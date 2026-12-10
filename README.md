@@ -26,9 +26,16 @@ or Intel artifact. Intel rollout requires a qualified prerelease tag (see
 [tester guide](plans/intel-mac-support/TESTER_GUIDE.md)); older stable releases
 may have no Intel zip. On Apple Silicon, run:
 
+The repository is private, so the installer needs a GitHub token with read access
+to `thisiscortex/Cortex-AI` (Contents: read):
+
 ```bash
-curl -fsSL 'https://github.com/thisiscortex/cortex-ai-sessions-dist/releases/latest/download/install.sh?download=1' | bash
+export GH_TOKEN=<token>
+curl -fsSL -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github.raw" \
+  "https://api.github.com/repos/thisiscortex/Cortex-AI/contents/install.sh?ref=main" | bash
 ```
+
+Pin a version with `?ref=cortex-vX.Y.Z` and `| CORTEX_VERSION=cortex-vX.Y.Z bash`.
 
 This installs **Cortex.app** to `/Applications`, provisions a data dir
 at `~/.cortex-ai-sessions` (bot + shared state), and installs the runtime

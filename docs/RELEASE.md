@@ -59,7 +59,9 @@ it), so it is read offline and always matches the running build.
 - `TAG` = `cortex-vX.Y.Z`. W3I is a different flow: read §14 first.
 - Main checkout: `<repo-root>`.
 - Release clone (macOS build): `<release-clone>`.
-- Dist repository: `thisiscortex/cortex-ai-sessions-dist`.
+- Release repository: `thisiscortex/Cortex-AI` itself, for Cortex and W3I. There is
+  no separate dist repository. It is private: the token used to release needs
+  write access to it, and users install with a token (§8).
 
 Below, replace `X.Y.Z` everywhere.
 
@@ -221,12 +223,12 @@ If it failed during upload, do not rebuild; tell me and I will send the -Publish
 - **Cross-check the hashes** against the checksums Windows declared on the
   release (`Cortex-win-x64.zip` and `Cortex-Installer.exe` must match,
   lower-cased):
-  `gh release download cortex-vX.Y.Z --repo thisiscortex/cortex-ai-sessions-dist -p installer-artifacts.json -O -`
+  `gh release download cortex-vX.Y.Z --repo thisiscortex/Cortex-AI -p installer-artifacts.json -O -`
 
 ## §6 Watch the release candidate
 
 ```bash
-gh release view cortex-vX.Y.Z --repo thisiscortex/cortex-ai-sessions-dist \
+gh release view cortex-vX.Y.Z --repo thisiscortex/Cortex-AI \
   --json isDraft,isPrerelease,assets --jq '{isDraft,isPrerelease,assets:[.assets[].name]|sort}'
 ```
 
@@ -240,29 +242,37 @@ gh release view cortex-vX.Y.Z --repo thisiscortex/cortex-ai-sessions-dist \
 ## §7 Verify Latest
 
 ```bash
-gh release view --repo thisiscortex/cortex-ai-sessions-dist \
+gh release view cortex-vX.Y.Z --repo thisiscortex/Cortex-AI \
   --json tagName,isDraft,isPrerelease,assets \
   --jq '{tagName,isDraft,isPrerelease,assets:[.assets[].name]|sort}'
 ```
 
-- **Expect:** `tagName` `cortex-vX.Y.Z`, `isDraft:false`, `isPrerelease:false`,
-  and exactly these nine assets: `Cortex-Installer.dmg`, `Cortex-Installer.exe`,
-  `Cortex-arm64.zip`, `Cortex-win-x64.zip`, `Cortex-x64.zip`, `install.ps1`,
-  `install.sh`, `installer-artifacts.json`, `support.tar.gz`.
+- **Expect:** `tagName` `cortex-vX.Y.Z`, `isDraft:false`, `isPrerelease:false`.
+  The repository is private, so the graphical installers are skipped and the
+  release does not wait for them: macOS publishes `Cortex-arm64.zip`,
+  `Cortex-x64.zip`, `install.sh`, `support.tar.gz`; Windows adds
+  `Cortex-win-x64.zip`, `install.ps1`, `installer-artifacts.json`.
+- **Latest:** `gh release view --repo thisiscortex/Cortex-AI` (no tag) must show
+  the newest Cortex release. Only Cortex is marked Latest; W3I releases
+  (`w3i-vX.Y.Z`) are published with `--make-latest false` and are found by tag
+  prefix.
 - **If it is still a draft or Latest is the old tag:** §15 "Draft stuck".
 
-## §8 Smoke-check the public links
+## §8 Smoke-check the install command (private repository)
+
+Anonymous download links do not work for a private repository. Check the command
+users run, with a token that has read access:
 
 ```bash
-for f in Cortex-Installer.dmg Cortex-Installer.exe install.sh install.ps1; do
-  printf '%s -> ' "$f"
-  curl -sIL -o /dev/null -w '%{http_code} %{url_effective}\n' \
-    "https://github.com/thisiscortex/cortex-ai-sessions-dist/releases/latest/download/$f"
-done
+export GH_TOKEN=<token with Contents: read on thisiscortex/Cortex-AI>
+curl -fsSL -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github.raw" \
+  "https://api.github.com/repos/thisiscortex/Cortex-AI/contents/install.sh?ref=cortex-vX.Y.Z" | head -5
 ```
 
-- **Expect:** four lines ending in `200` with URLs containing `cortex-vX.Y.Z`.
-  The website buttons and the Drive installer links use these URLs.
+- **Expect:** the first lines of `install.sh`. A user installs the newest Cortex
+  release with the same command piped to `bash` (see the header of `install.sh`;
+  pin a tag with `CORTEX_VERSION=cortex-vX.Y.Z`). Without a token the same URL
+  returns 404.
 
 ## §9 Done
 
@@ -391,7 +401,7 @@ commit` → §13.
 - **Pushed tags are permanent.** Never move one; the candidate refuses a draft
   from another commit (`A draft release for <tag> was made from another
   commit`). Ask the owner, then delete that draft
-  (`gh release delete cortex-vX.Y.Z --repo thisiscortex/cortex-ai-sessions-dist`)
+  (`gh release delete cortex-vX.Y.Z --repo thisiscortex/Cortex-AI`)
   or use a new version.
 - **Type errors abort `next build` mid-release** (cortex-v1.0.180 was lost to a
   missing WebSocket type package). §3 typechecks before the tag is pushed.
@@ -412,9 +422,10 @@ commit` → §13.
   `electron/standalone-state-policy.js`). If the standalone state policy or
   bundle budget fails, investigate the traced path; never weaken the policy.
 - **One Windows run at a time**: `.cortex-run/windows-release.lock`.
-- `products/cortex/profile.json` `release.distributionRepository` still says
-  `thisiscortex/...`; the release scripts ignore it and derive
-  `thisiscortex/cortex-ai-sessions-dist` from the GitHub origin.
+- `products/cortex/profile.json` `release.distributionRepository` is not read by
+  the release scripts: they publish to `PUBLISH_REPO`, which defaults to the
+  GitHub origin (`thisiscortex/Cortex-AI`). The in-app updater and the Windows
+  installer still read the profile, so they are not yet aligned with it.
 
 ## §14 W3I
 
@@ -425,7 +436,7 @@ the `w3i-main` copies of the scripts before a W3I release.
 | | Cortex | W3I |
 | --- | --- | --- |
 | Branch / tag | `main` / `cortex-vX.Y.Z` | `w3i-main` / `w3i-vX.Y.Z` |
-| Dist repository | `thisiscortex/cortex-ai-sessions-dist` | `thisiscortex/w3i-dist` |
+| Release repository | `thisiscortex/Cortex-AI` (Latest badge) | `thisiscortex/Cortex-AI` (not Latest; tag prefix `w3i-v`) |
 | Assets | `Cortex-*` | `W3I-arm64.zip`, `W3I-x64.zip`, `W3I-Installer.dmg`, `W3I-win-x64.zip`, `W3I-Installer.exe` + shared names |
 | Token | `SENTRY_AUTH_TOKEN_CORTEX` | `SENTRY_AUTH_TOKEN_W3I` |
 | Release clone | `../cortex-release` | `../w3i-release` (tag with `git tag w3i-vX.Y.Z origin/w3i-main`) |
@@ -459,7 +470,7 @@ Say which case applies and get the owner's OK before any deletion.
   `-PublishOnly` (or a full run if its build output is gone).
 - **A bad release is Latest.** Ask the owner. The normal fix is a new version.
   To point Latest back meanwhile:
-  `gh release edit cortex-vPREV --repo thisiscortex/cortex-ai-sessions-dist --latest`.
+  `gh release edit cortex-vPREV --repo thisiscortex/Cortex-AI --latest`.
   Users who already updated keep the bad build. Never delete a published
   release without an explicit owner instruction.
 

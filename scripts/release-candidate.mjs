@@ -15,6 +15,14 @@
 //   node scripts/release-candidate.mjs asset --repo R --id ID --name N
 //   node scripts/release-candidate.mjs finalize --repo R --id ID --tag T --product P
 //        --require macos,windows --prerelease true|false
+//        [--make-latest true|false] [--installers true|false]
+//   --make-latest false publishes without moving the repository's Latest badge. A
+//   repository that releases two products (Cortex and W3I share Cortex-AI) has only
+//   one Latest, so the product that does not own it publishes with false and is
+//   found by its tag prefix. Default true.
+//   --installers false does not wait for the graphical installers (.dmg/.exe). A
+//   private repository cannot serve them to anonymous downloads. Default: required
+//   unless the release is a prerelease.
 import crypto from 'node:crypto';
 import { pathToFileURL } from 'node:url';
 import path from 'node:path';
@@ -206,10 +214,10 @@ async function promoteIfLatest(gh, repo, release, tag) {
   return gh.request('PATCH', `/repos/${repo}/releases/${release.id}`, { body: { make_latest: 'true' } });
 }
 
-export async function finalizeCandidate(gh, { repo, id, tag, product, require: required, prerelease }) {
+export async function finalizeCandidate(gh, { repo, id, tag, product, require: required, prerelease, makeLatest = true, installers = !prerelease }) {
   let release = await gh.request('GET', `/repos/${repo}/releases/${id}`);
   const names = new Set(release.assets.filter((asset) => asset.state === 'uploaded').map((asset) => asset.name));
-  const missing = Object.fromEntries(PLATFORMS.map((platform) => [platform, platformAssetsComplete(platform, product, names, { installers: !prerelease })]));
+  const missing = Object.fromEntries(PLATFORMS.map((platform) => [platform, platformAssetsComplete(platform, product, names, { installers })]));
   if (!missing.windows.length) {
     if (await reconcileWindowsChecksums(gh, repo, release)) release = await gh.request('GET', `/repos/${repo}/releases/${id}`);
   }
@@ -223,10 +231,10 @@ export async function finalizeCandidate(gh, { repo, id, tag, product, require: r
   }
   if (release.draft) {
     release = await gh.request('PATCH', `/repos/${repo}/releases/${id}`, {
-      body: { draft: false, name: tag, make_latest: prerelease ? 'false' : 'true' },
+      body: { draft: false, name: tag, make_latest: prerelease || !makeLatest ? 'false' : 'true' },
     });
-    console.error(`Published ${tag}${prerelease ? ' as a prerelease' : ' as the latest release'}.`);
-  } else if (!prerelease) {
+    console.error(`Published ${tag}${prerelease ? ' as a prerelease' : makeLatest ? ' as the latest release' : ' (not marked Latest)'}.`);
+  } else if (!prerelease && makeLatest) {
     release = await promoteIfLatest(gh, repo, release, tag);
   }
   return { published: true, waiting: [], url: release.html_url };
@@ -282,7 +290,14 @@ export async function main(argv, { token, fetchImpl } = {}) {
     const required = list(options.require);
     if (!required.length || required.some((platform) => !PLATFORMS.includes(platform))) throw new Error('--require must list macos and/or windows');
     if (!options.tag || !options.product) throw new Error('--tag and --product are required');
-    return finalizeCandidate(gh, { ...options, require: required, prerelease: bool(options.prerelease, 'prerelease') });
+    const optional = (value, name) => (value === undefined ? undefined : bool(value, name));
+    return finalizeCandidate(gh, {
+      ...options,
+      require: required,
+      prerelease: bool(options.prerelease, 'prerelease'),
+      makeLatest: optional(options['make-latest'], 'make-latest'),
+      installers: optional(options.installers, 'installers'),
+    });
   }
   throw new Error(`unknown command ${command}; expected open, asset or finalize`);
 }

@@ -39,12 +39,13 @@ if (process.env.CORTEX_RELEASE_SKIP_SENTRY && !skipSentry) {
 }
 const clone = path.resolve(root, option('clone', product === 'cortex' ? '../cortex-release' : '../w3i-release'));
 
-// Same derivation as the release scripts: <owner of the GitHub origin>/<product>-dist.
+// Same derivation as the release scripts: releases go to the source repository
+// itself (the GitHub origin), for both products, unless PUBLISH_REPO says otherwise.
 const origin = git('remote', 'get-url', 'origin');
 const sourceRepo = (/github\.com[:/](.+?)(?:\.git)?$/.exec(origin) || [])[1] || '';
-const distRepo = `${sourceRepo.split('/')[0]}/${product === 'cortex' ? 'cortex-ai-sessions-dist' : 'w3i-dist'}`;
+const distRepo = process.env.PUBLISH_REPO || sourceRepo;
 report(sourceRepo ? 'OK' : 'FAIL', 'source repository', sourceRepo || `origin is not a GitHub URL: ${origin}`);
-console.log(`     dist repository: ${distRepo}`);
+console.log(`     release repository: ${distRepo}`);
 
 // 1. Release commit: origin/<branch> as last fetched (run `git fetch -q origin` first), or --commit.
 const commitRef = option('commit', `origin/${branch}`);

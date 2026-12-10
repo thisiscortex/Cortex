@@ -11,8 +11,13 @@ name: Build Windows Installer (manual)
 #
 # Run it from the Actions tab → "Build Windows Installer (manual)" → Run workflow.
 # The .exe is always uploaded as a workflow artifact. If you pass a release tag,
-# it is also attached to that release on both the private and public dist repos
-# (this is what the public install instructions hand out).
+# it is also attached to that release of THIS repository (Cortex and W3I both
+# release here; there is no separate dist repository). The installer is built to
+# download from this repository, which is private, so a user running the .exe
+# needs a token with read access to it.
+#
+# Run the workflow from the product's own branch: main for cortex, w3i-main for
+# w3i (the profile and install scripts it embeds come from that checkout).
 on:
   workflow_dispatch:
     inputs:
@@ -51,6 +56,8 @@ jobs:
           SIGN_PFX_BASE64: ${{ secrets.WINDOWS_SIGN_PFX_BASE64 }}
           SIGN_PFX_PASS: ${{ secrets.WINDOWS_SIGN_PFX_PASS }}
           APP_PRODUCT_ID: ${{ inputs.product }}
+          # Release repository embedded in the installer: this repository.
+          CORTEX_INSTALLER_DISTRIBUTION_REPO: ${{ github.repository }}
         run: |
           if ($env:SIGN_PFX_BASE64) {
             $pfx = Join-Path $env:RUNNER_TEMP 'cortex-sign.pfx'
@@ -63,8 +70,6 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'Native installer environment/child verification failed.' }
           pwsh ./build-installer.ps1 -Arch win-x64 -ProductId $env:APP_PRODUCT_ID
           if ($LASTEXITCODE -ne 0) { throw 'Installer build failed.' }
-          $profile = Get-Content "products/$env:APP_PRODUCT_ID/profile.json" -Raw | ConvertFrom-Json
-          "repository=$($profile.release.distributionRepository)" >> $env:GITHUB_OUTPUT
 
       # Always available for download straight from the run, even with no tag.
       - name: Upload installer artifact
@@ -76,22 +81,10 @@ jobs:
             dist-win/*.exe.build.json
           if-no-files-found: error
 
-      - name: Attach to release (private source repo)
+      - name: Attach to release (this repository)
         if: ${{ inputs.tag != '' }}
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ inputs.tag }}
-          files: |
-            dist-win/*.exe
-            dist-win/*.exe.build.json
-
-      # Mirror to the PUBLIC dist repo so the app installs with no GitHub token.
-      - name: Attach to PUBLIC dist release (tokenless downloads)
-        if: ${{ inputs.tag != '' }}
-        uses: softprops/action-gh-release@v2
-        with:
-          repository: ${{ steps.installer.outputs.repository }}
-          token: ${{ secrets.DIST_REPO_TOKEN }}
           tag_name: ${{ inputs.tag }}
           files: |
             dist-win/*.exe
