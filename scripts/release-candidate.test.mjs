@@ -244,3 +244,28 @@ test('a production release waits for both graphical installers; a prerelease doe
   const result = await run(development, ['finalize', '--repo', REPO, '--id', '3', '--tag', 'cortex-v1.0.1', '--product', 'Cortex', '--require', 'macos', '--prerelease', 'true']);
   assert.equal(result.published, true);
 });
+
+test('--installers false publishes a private-repository release without the graphical installers', async () => {
+  const gh = fakeGitHub();
+  const { id } = await run(gh, openArgs('macos'));
+  const release = gh.state.releases[0];
+  uploadMac(gh, release, 'mac-support', { installer: false });
+  const result = await run(gh, [...finalizeArgs(id, 'macos'), '--installers', 'false']);
+  assert.equal(result.published, true);
+  assert.equal(release.draft, false);
+  assert.equal(release.make_latest, 'true');
+});
+
+test('--make-latest false publishes without taking the Latest badge from the other product', async () => {
+  const gh = fakeGitHub();
+  const { id } = await run(gh, openArgs('macos'));
+  const release = gh.state.releases[0];
+  gh.state.latestId = 99;
+  uploadMac(gh, release, 'mac-support', { installer: false });
+  const result = await run(gh, [...finalizeArgs(id, 'macos'), '--installers', 'false', '--make-latest', 'false']);
+  assert.equal(result.published, true);
+  assert.equal(release.draft, false);
+  assert.equal(release.make_latest, 'false');
+  assert.equal(gh.state.latestId, 99, 'Latest must stay with the other product');
+  await assert.rejects(run(gh, [...finalizeArgs(id, 'macos'), '--make-latest', 'maybe']), /make-latest must be true or false/);
+});

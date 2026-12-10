@@ -6,6 +6,15 @@
 # release-windows-local.ps1. It is published only when every platform in
 # CORTEX_RELEASE_REQUIRE has uploaded; the last platform to finish publishes it.
 #
+# Where it is published: by default into the SOURCE repository itself (the GitHub
+# origin of this checkout, thisiscortex/Cortex-AI), for both products, so there is
+# no separate *-dist repository. The repository is private: the token needs write
+# access to it, and users install with a token (see install.sh). A repository that
+# is private skips the DMG (anonymous downloads cannot serve it) and does not wait
+# for the graphical installers. Cortex owns the repository's Latest badge; W3I
+# releases are not marked Latest and are found by their w3i-v tag prefix.
+# Set PUBLISH_REPO=owner/repo to publish somewhere else (Cortex Builder does).
+#
 # Direct release defaults (override any of them in the environment):
 #   CORTEX_RELEASE_PRERELEASE=false  SIGNED=1  BUILD_DMG=1
 #   CORTEX_SIGNING_DIR=$HOME/signing NODE_OPTIONS=--max-old-space-size=8192
@@ -149,11 +158,7 @@ infer_github_repo() {
 INFERRED_SOURCE_REPO="$(infer_github_repo || true)"
 SOURCE_REPO="${SOURCE_REPO:-$INFERRED_SOURCE_REPO}"
 [[ "$SOURCE_REPO" =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ ]] || { echo "set SOURCE_REPO=owner/repo or configure a GitHub origin remote" >&2; exit 1; }
-if [[ "$PROFILE_ID" == w3i ]]; then
-  PUBLISH_REPO="${PUBLISH_REPO:-thisiscortex/w3i-dist}"
-else
-  PUBLISH_REPO="${PUBLISH_REPO:-${SOURCE_REPO%%/*}/cortex-ai-sessions-dist}"
-fi
+PUBLISH_REPO="${PUBLISH_REPO:-$SOURCE_REPO}"
 [[ "$PUBLISH_REPO" =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ ]] || { echo "set PUBLISH_REPO=owner/repo" >&2; exit 1; }
 [[ "${PUBLISH_REPO%%/*}" != . && "${PUBLISH_REPO%%/*}" != .. && "${PUBLISH_REPO##*/}" != . && "${PUBLISH_REPO##*/}" != .. ]] || { echo "set PUBLISH_REPO=owner/repo" >&2; exit 1; }
 if [[ "$PUBLISH_REPO" == "$SOURCE_REPO" ]]; then
@@ -167,10 +172,41 @@ bun run verify:cua-driver-installer
 bun run verify:cua-driver-packaging
 INSTALL_ASSET="${CORTEX_INSTALL_SCRIPT:-$ROOT/install.sh}"
 [[ "$INSTALL_ASSET" == /* && -f "$INSTALL_ASSET" && -r "$INSTALL_ASSET" ]] || { echo "CORTEX_INSTALL_SCRIPT must be an absolute readable file" >&2; exit 1; }
+TOKEN="${GITHUB_TOKEN:-}"
+[[ -n "$TOKEN" || "${CORTEX_BUILD_ONLY:-}" == 1 ]] || TOKEN="$(printf 'protocol=https\nhost=github.com\n\n' | git credential fill | sed -n 's/^password=//p')"
+[[ -n "$TOKEN" || "${CORTEX_BUILD_ONLY:-}" == 1 ]] || { echo "set GITHUB_TOKEN or configure a GitHub Keychain credential" >&2; exit 1; }
+
+# Fail before the long build when the token cannot publish, and learn whether the
+# repository is private (it decides the DMG and the installer requirement below).
+# The token is read from a 0600 curl config, never from a command line.
+REPO_PRIVATE=false
+if [[ "${CORTEX_BUILD_ONLY:-}" != 1 ]]; then
+  command -v jq >/dev/null || { echo "jq is required to publish a release (brew install jq)" >&2; exit 1; }
+  PRECHECK_CONFIG="$(mktemp)"
+  chmod 600 "$PRECHECK_CONFIG"
+  printf 'header = "Authorization: Bearer %s"\n' "$TOKEN" > "$PRECHECK_CONFIG"
+  repo_probe="$(curl --fail --silent --show-error --config "$PRECHECK_CONFIG" -H 'X-GitHub-Api-Version: 2022-11-28' -H 'Accept: application/vnd.github+json' "https://api.github.com/repos/$PUBLISH_REPO")" \
+    || { rm -f "$PRECHECK_CONFIG"; echo "cannot read $PUBLISH_REPO with this token (no access, wrong repository, or no network)" >&2; exit 1; }
+  rm -f "$PRECHECK_CONFIG"
+  [[ "$(jq -r '.permissions.push // false' <<<"$repo_probe")" == true ]] \
+    || { echo "this token cannot write to $PUBLISH_REPO; it needs write access (repo scope / Contents: read and write)" >&2; exit 1; }
+  REPO_PRIVATE="$(jq -r '.private' <<<"$repo_probe")"
+fi
 BUILD_DMG="${BUILD_DMG:-0}"
 [[ "$BUILD_DMG" == 0 || "$BUILD_DMG" == 1 ]] || { echo "BUILD_DMG must be 0 or 1" >&2; exit 1; }
+# Private repository: the DMG installer downloads anonymously, so it cannot work.
+# Users install with `curl` plus a token instead, and the release does not wait for it.
+RELEASE_INSTALLERS=true
+if [[ "$REPO_PRIVATE" == true ]]; then
+  [[ "$BUILD_DMG" == 0 ]] || echo "note: $PUBLISH_REPO is private, so the DMG installer is skipped (install with curl and a token, see install.sh)." >&2
+  BUILD_DMG=0
+  RELEASE_INSTALLERS=false
+fi
+# The repository has one Latest badge. Cortex keeps it; W3I (same repository) does not.
+MAKE_LATEST=true
+[[ "$PUBLISH_REPO" != "$SOURCE_REPO" || "$PROFILE_ID" == cortex ]] || MAKE_LATEST=false
 DMG_BUILDER="${CORTEX_DMG_BUILDER_SCRIPT:-$ROOT/build-installer.sh}"
-if [[ "$BUILD_DMG" == 0 && "$RELEASE_PRERELEASE" == false && "${CORTEX_BUILD_ONLY:-}" != 1 ]]; then
+if [[ "$BUILD_DMG" == 0 && "$RELEASE_PRERELEASE" == false && "$RELEASE_INSTALLERS" == true && "${CORTEX_BUILD_ONLY:-}" != 1 ]]; then
   echo "warning: BUILD_DMG=0: the release candidate stays a draft until $ASSET_PREFIX-Installer.dmg is on it (the website links it)." >&2
 fi
 if [[ "$BUILD_DMG" == 1 ]]; then
@@ -180,10 +216,6 @@ if [[ "$BUILD_DMG" == 1 ]]; then
       || { echo "Signed DMG requires a signing folder selected in Cortex Builder" >&2; exit 1; }
   fi
 fi
-
-TOKEN="${GITHUB_TOKEN:-}"
-[[ -n "$TOKEN" || "${CORTEX_BUILD_ONLY:-}" == 1 ]] || TOKEN="$(printf 'protocol=https\nhost=github.com\n\n' | git credential fill | sed -n 's/^password=//p')"
-[[ -n "$TOKEN" || "${CORTEX_BUILD_ONLY:-}" == 1 ]] || { echo "set GITHUB_TOKEN or configure a GitHub Keychain credential" >&2; exit 1; }
 
 # The release-candidate protocol is Cortex's own code beside this script, never
 # the build workspace's copy (CORTEX_SOURCE_DIR may be a user-chosen clone).
@@ -335,7 +367,7 @@ fi
 install_asset="$(replace_asset "$PUBLISH_REPO" "$release" "$INSTALL_ASSET" install.sh)"
 echo "CORTEX_BUILDER_PHASE=Publishing GitHub release"
 status="$(release_candidate finalize --repo "$PUBLISH_REPO" --id "$release" --tag "$TAG" --product "$ASSET_PREFIX" \
-  --require "$RELEASE_REQUIRE" --prerelease "$RELEASE_PRERELEASE")"
+  --require "$RELEASE_REQUIRE" --prerelease "$RELEASE_PRERELEASE" --installers "$RELEASE_INSTALLERS" --make-latest "$MAKE_LATEST")"
 release_url="$(jq -r '.url' <<<"$status")"
 result="$(jq -nc \
   --arg repo "$PUBLISH_REPO" \

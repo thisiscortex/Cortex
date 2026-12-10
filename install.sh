@@ -1,10 +1,22 @@
 #!/bin/bash
-# W3I — installer (public distribution, no token needed).
+# W3I — installer.
 #
-# By default this downloads the prebuilt .app anonymously from the PUBLIC
-# distribution repo's latest GitHub Release — no GitHub token required:
+# Releases live in the source repository thisiscortex/Cortex-AI, which is PRIVATE,
+# so the installer needs a GitHub token with read access to it (Contents: read).
+# Export it, then fetch and run this script with the same token:
 #
-#   curl -fsSL https://raw.githubusercontent.com/thisiscortex/w3i-dist/main/install.sh | bash
+#   export GH_TOKEN=<token>
+#   curl -fsSL -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github.raw" \
+#     "https://api.github.com/repos/thisiscortex/Cortex-AI/contents/install.sh?ref=w3i-main" | bash
+#
+# Pin a version by fetching the script at its tag and naming the same tag:
+#
+#   curl -fsSL -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github.raw" \
+#     "https://api.github.com/repos/thisiscortex/Cortex-AI/contents/install.sh?ref=w3i-v1.0.1" \
+#     | CORTEX_VERSION=w3i-v1.0.1 bash
+#
+# The token is only sent to api.github.com. If the repository is ever made public,
+# the same command works without the token (the installer then downloads anonymously).
 #
 # Installs W3I beside Cortex at /Applications/W3I.app, provisions the isolated
 # data dir ~/.cortex-ai-sessions-w3i,
@@ -15,17 +27,20 @@
 # Unsigned: the app's quarantine flag is stripped so
 # Gatekeeper doesn't block it. Safe to re-run.
 #
-# Developers can instead pull an unreleased build from the PRIVATE source repo
-# by exporting a GitHub token with read access to it (GH_TOKEN); when a token is
-# present the installer downloads from the private repo via the authenticated
-# API rather than the public dist repo.
+# With a token the installer downloads through the authenticated GitHub API (a
+# private repository's browser_download_url 404s). Without one it falls back to
+# anonymous public downloads, which only work when the repository is public.
+#
+# One repository holds the releases of more than one product (Cortex and W3I), so
+# "latest" means the newest stable release whose tag starts with this product's
+# prefix (w3i-v), not the repository's Latest badge.
 #
 # Overrides (env):
-#   GH_TOKEN / GITHUB_TOKEN / CORTEX_TOKEN   token → pull from PRIVATE
-#                              source repo (optional; default is tokenless public).
-#   CORTEX_SOURCE_REPO  override the authenticated private repo (owner/name).
-#   CORTEX_PUBLIC_REPO  override the public dist repo (owner/name).
-#   CORTEX_VERSION    pin a release tag (default: latest)
+#   GH_TOKEN / GITHUB_TOKEN / CORTEX_TOKEN   token → authenticated download.
+#   CORTEX_SOURCE_REPO  repo to download from with a token (owner/name).
+#   CORTEX_PUBLIC_REPO  repo to download from without a token (owner/name).
+#   CORTEX_TAG_PREFIX   release tag prefix of this product (default: w3i-v).
+#   CORTEX_VERSION    pin a release tag (default: newest with that prefix)
 #   CORTEX_LOCAL_DIR  install W3I app/support artifacts from this directory
 #                              instead of downloading them. Pocket's model
 #                              remains a fixed verified download unless it is
@@ -33,8 +48,9 @@
 
 set -euo pipefail
 
-REPO="${CORTEX_SOURCE_REPO:-thisiscortex/claude-sessions}"
-PUBLIC_REPO="${CORTEX_PUBLIC_REPO:-thisiscortex/w3i-dist}"
+REPO="${CORTEX_SOURCE_REPO:-thisiscortex/Cortex-AI}"
+PUBLIC_REPO="${CORTEX_PUBLIC_REPO:-$REPO}"
+TAG_PREFIX="${CORTEX_TAG_PREFIX:-w3i-v}"
 APP_NAME="W3I"
 APP_PATH="/Applications/${APP_NAME}.app"
 # Every packaged product gets a separate data dir: sharing one would mean sharing
@@ -1099,17 +1115,54 @@ trap cleanup EXIT
 REL_JSON=""
 SOURCE_REPO="$PUBLIC_REPO"
 TAG=""
+
+# newest_release_tag <repo> [token] — print the newest published, non-prerelease
+# release tag that starts with $TAG_PREFIX (highest version, not newest by date).
+# GitHub pretty-prints the list, so a release's own keys sit at four spaces of
+# indent and its assets deeper; drafts are skipped. awk instead of jq: jq is not
+# installed on a fresh Mac. The array expansion keeps macOS bash 3.2 happy when
+# no token is given.
+newest_release_tag() {
+  local repo="$1" token="${2:-}" auth=()
+  [ -z "$token" ] || auth=(-H "Authorization: Bearer $token")
+  curl -fsSL --connect-timeout 15 --max-time 30 ${auth[@]+"${auth[@]}"} \
+    -H "Accept: application/vnd.github+json" \
+    "https://api.github.com/repos/${repo}/releases?per_page=100" \
+  | awk -v prefix="$TAG_PREFIX" '
+      function flush(   rest, n, parts, key) {
+        if (tag != "" && draft == "0" && pre == "0" && index(tag, prefix) == 1) {
+          rest = substr(tag, length(prefix) + 1)
+          n = split(rest, parts, ".")
+          if (n == 3 && rest ~ /^[0-9]+\.[0-9]+\.[0-9]+$/) {
+            key = parts[1] * 1000000000000 + parts[2] * 1000000 + parts[3]
+            if (best == "" || key > bestkey) { best = tag; bestkey = key }
+          }
+        }
+      }
+      /^    "tag_name":/ { flush(); tag = $0; sub(/^    "tag_name":[[:space:]]*"/, "", tag); sub(/".*/, "", tag); draft = ""; pre = ""; next }
+      /^    "draft":/ { draft = ($0 ~ /true/) ? "1" : "0"; next }
+      /^    "prerelease":/ { pre = ($0 ~ /true/) ? "1" : "0"; next }
+      END { flush(); if (best != "") print best }
+    '
+}
+
 if [ -z "${CORTEX_LOCAL_DIR:-}" ]; then
   step "Locating release"
-  REF="latest"
-  [ -n "${CORTEX_VERSION:-}" ] && REF="tags/${CORTEX_VERSION}"
   if [ -n "$TOKEN" ]; then
     SOURCE_REPO="$REPO"
+    if [ -n "${CORTEX_VERSION:-}" ]; then
+      TAG="$CORTEX_VERSION"
+    else
+      TAG="$(newest_release_tag "$REPO" "$TOKEN")" \
+        || die "Could not list the releases of ${REPO} (bad token, no read access, or the connection stalled)."
+      [ -n "$TAG" ] \
+        || die "No published ${TAG_PREFIX}* release found in ${REPO}. Check the token can read the repository (Contents: read), or pin one with CORTEX_VERSION."
+    fi
     REL_JSON="$(curl -fsSL --connect-timeout 15 --max-time 30 \
       -H "Authorization: Bearer $TOKEN" \
       -H "Accept: application/vnd.github+json" \
-      "https://api.github.com/repos/${REPO}/releases/${REF}")" \
-      || die "Could not fetch the release from ${REPO} (bad token, no read access, no release published yet, or the connection stalled)."
+      "https://api.github.com/repos/${REPO}/releases/tags/${TAG}")" \
+      || die "Could not fetch release ${TAG} from ${REPO} (bad token, no read access, no such published release, or the connection stalled)."
     TAG="$(printf '%s' "$REL_JSON" | grep -m1 '"tag_name"' | sed -E 's/.*"tag_name":[[:space:]]*"([^"]+)".*/\1/')"
   else
     if [ -n "${CORTEX_VERSION:-}" ]; then
@@ -1117,10 +1170,13 @@ if [ -z "${CORTEX_LOCAL_DIR:-}" ]; then
     else
       LATEST_URL="$(curl -fsSL --connect-timeout 15 --max-time 30 -o /dev/null -w '%{url_effective}' \
         "https://github.com/${PUBLIC_REPO}/releases/latest")" \
-        || die "Could not resolve the latest release from ${PUBLIC_REPO} (no response or the connection stalled)."
+        || die "Could not resolve the latest release from ${PUBLIC_REPO}. If it is private, export GH_TOKEN=<token with read access> and run the installer again."
       TAG="${LATEST_URL##*/}"
+      # The repository's Latest badge belongs to one product; another product's
+      # release may sit there, so fall back to this product's own newest tag.
+      case "$TAG" in "$TAG_PREFIX"*) ;; *) TAG="$(newest_release_tag "$PUBLIC_REPO" "" || true)" ;; esac
       [ -n "$TAG" ] && [ "$TAG" != "latest" ] \
-        || die "Could not resolve the latest release tag from ${PUBLIC_REPO}."
+        || die "Could not resolve the latest ${TAG_PREFIX}* release from ${PUBLIC_REPO}. If the repository is private, export GH_TOKEN=<token with read access> and run the installer again."
     fi
   fi
   ok "release ${TAG:-?} (${SOURCE_REPO})"

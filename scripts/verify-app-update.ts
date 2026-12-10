@@ -133,7 +133,10 @@ assert.ok(
   !updater.includes('raw.githubusercontent.com/${PUBLIC_REPO}/main/install.sh'),
   'the in-app updater must use the installer published with the latest release',
 );
-requireText(readme, 'w3i-dist/releases/latest/download/install.sh?download=1');
+// Releases live in the private source repository, so the documented install
+// command fetches install.sh through the authenticated contents API.
+requireText(readme, 'api.github.com/repos/thisiscortex/Cortex-AI/contents/install.sh?ref=w3i-main');
+requireText(readme, 'Authorization: Bearer $GH_TOKEN');
 requireText(updater, "{ match: 'Preparing update assets', progress: 18, label: 'Downloading update' }");
 requireText(updater, "{ match: 'Installing W3I.app', progress: 28, label: 'Restarting into the new app' }");
 requireText(updater, "{ match: 'Installing Cortex.app', progress: 28, label: 'Restarting into the new app' }");
