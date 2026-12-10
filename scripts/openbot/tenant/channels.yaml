@@ -1,0 +1,7 @@
+# One channel, open to everybody on this machine — which is one person.
+channels:
+  - id: cortex
+    name: Cortex
+    description: Ask for anything a bot with a browser and a workspace could do.
+    permitted_agents: [cortex]
+    allowed_groups: [all]

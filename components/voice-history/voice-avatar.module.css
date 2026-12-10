@@ -1,0 +1,21 @@
+.avatar {
+  position: relative;
+  flex: 0 0 30px;
+  width: 30px;
+  height: 32px;
+}
+
+.speaker {
+  position: absolute;
+  inset-inline-end: -5px;
+  bottom: -2px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--cortex-bg);
+  color: var(--cortex-text-muted);
+  pointer-events: none;
+}

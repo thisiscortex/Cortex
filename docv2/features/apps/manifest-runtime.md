@@ -1,0 +1,17 @@
+# Manifest app runtime
+
+A manifest app declares reviewed surfaces, install strategy, runtime/services,
+MCPs, skills and host capabilities. Core validates the signed package, stages
+and atomically activates an install, then launches only the declared bounded
+runtime. Session MCPs are attached by provider/session settings and turn
+capabilities, not by renderer prose.
+
+Owners: `lib/appstore/manifest.ts`, `lib/appstore/engine/`,
+`lib/appstore/host-bridge/`, `packages/app-sdk/`, App Store lifecycle routes.
+
+App API versions and confirmations are additive contracts. An app bearer never
+reaches an untrusted preload/page. MCP/AG-UI/`llm:invoke` remain distinct paths.
+
+Verify: app-owned checkout/archive/registry ladder plus shared manifest,
+artifact, session-MCP, host-bridge and SDK verifiers; real provider/native
+proof before release.

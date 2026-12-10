@@ -1,0 +1,6 @@
+{"type":"session_meta","timestamp":"2026-09-25T00:04:00Z","payload":{"id":"99999999-9999-4999-8999-999999999999","cwd":"/tmp/subagent-fixture","thread_source":"user"}}
+{"type":"event_msg","timestamp":"2026-09-25T00:04:01Z","payload":{"type":"item_completed","item":{"type":"SubAgentActivity","kind":"started","agent_thread_id":"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa","agent_path":"/root/keywords_a"}}}
+{"type":"event_msg","timestamp":"2026-09-25T00:04:05Z","payload":{"type":"item_completed","item":{"type":"SubAgentActivity","kind":"completed","agent_thread_id":"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa","agent_path":"/root/keywords_a"}}}
+{"type":"event_msg","timestamp":"2026-09-25T00:04:10Z","payload":{"type":"task_complete"}}
+{"type":"event_msg","timestamp":"2026-09-25T00:04:20Z","payload":{"type":"task_started"}}
+{"type":"event_msg","timestamp":"2026-09-25T00:04:21Z","payload":{"type":"item_completed","item":{"type":"SubAgentActivity","kind":"interacted","agent_thread_id":"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa","agent_path":"/root/keywords_a"}}}

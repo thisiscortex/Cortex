@@ -1,0 +1,114 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "archmap/architecture@1",
+  "title": "archmap architecture IR",
+  "description": "The semantic layer of a code map. Everything here is written by a model; every path, symbol and relationship in it is checked back against facts.json by `archmap verify`.",
+  "type": "object",
+  "required": ["title", "groups", "nodes"],
+  "additionalProperties": false,
+  "properties": {
+    "schema": { "const": "archmap/architecture@1" },
+    "title": {
+      "type": "string",
+      "description": "Name of the system as a reader would say it, e.g. 'Cortex — engines & skills'.",
+      "minLength": 3
+    },
+    "subtitle": { "type": "string" },
+    "groups": {
+      "type": "array",
+      "minItems": 1,
+      "description": "Vertical lanes, ordered left to right. Name them after the role they play ('TRUST GATES'), not after a directory.",
+      "items": {
+        "type": "object",
+        "required": ["id", "title"],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$" },
+          "title": { "type": "string", "minLength": 2 },
+          "order": { "type": "integer" },
+          "description": { "type": "string" }
+        }
+      }
+    },
+    "nodes": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["id", "title", "group", "kind", "description", "files"],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$" },
+          "title": { "type": "string", "minLength": 2 },
+          "group": { "type": "string", "description": "id of a group" },
+          "kind": {
+            "enum": ["entrypoint", "service", "build", "renderer", "runtime", "validation", "interface", "external"],
+            "description": "Drives the badge colour and the legend."
+          },
+          "description": {
+            "type": "string",
+            "minLength": 20,
+            "description": "What this module is responsible for, in one or two sentences. Say what it does, not what its files are named."
+          },
+          "files": {
+            "type": "array",
+            "minItems": 1,
+            "items": { "type": "string" },
+            "description": "Repo-relative paths. Every one must exist in facts.files."
+          },
+          "entrypoints": {
+            "type": "array",
+            "items": { "type": "string" },
+            "description": "Exported symbol names. Each must exist in facts.symbols for one of this node's files."
+          },
+          "constraints": {
+            "type": "array",
+            "items": { "type": "string" },
+            "description": "Invariants a future change must not break."
+          }
+        }
+      }
+    },
+    "edges": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["from", "to", "kind"],
+        "additionalProperties": false,
+        "properties": {
+          "from": { "type": "string", "description": "node id" },
+          "to": { "type": "string", "description": "node id" },
+          "kind": { "enum": ["imports", "calls", "references", "instantiates", "writes", "reads"] },
+          "label": { "type": "string" },
+          "inferred": {
+            "type": "boolean",
+            "description": "Set true when no edge in facts backs this relationship. Renders dashed and dimmed."
+          },
+          "evidence": {
+            "type": "string",
+            "description": "Required when inferred is true: how you know this relationship exists."
+          }
+        }
+      }
+    },
+    "flows": {
+      "type": "array",
+      "description": "End-to-end paths a reader can follow, e.g. 'a request arrives and a reply is sent'.",
+      "items": {
+        "type": "object",
+        "required": ["id", "title", "steps"],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$" },
+          "title": { "type": "string", "minLength": 2 },
+          "description": { "type": "string" },
+          "steps": {
+            "type": "array",
+            "minItems": 2,
+            "items": { "type": "string", "description": "node id" }
+          }
+        }
+      }
+    }
+  }
+}

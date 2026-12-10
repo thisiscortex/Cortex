@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Internal Browser DOM Targeting Fixture</title>
+  <style>
+    body { font: 16px system-ui, sans-serif; margin: 32px; }
+    section { display: grid; gap: 12px; max-width: 520px; margin-bottom: 28px; }
+    button, input, select { font: inherit; padding: 8px 12px; }
+    #hover-menu { display: none; padding: 8px; background: #def7ec; }
+    #hover-target:hover + #hover-menu { display: block; }
+    #drag-source { width: 100px; padding: 16px; background: #dbeafe; cursor: grab; }
+    #drop-target { width: 220px; height: 80px; border: 2px dashed #64748b; }
+    #covered-wrap { position: relative; width: 240px; }
+    #cover { position: absolute; inset: 0; z-index: 2; background: rgb(220 38 38 / 0.15); }
+  </style>
+</head>
+<body>
+  <h1>DOM targeting fixture</h1>
+  <section>
+    <button id="route-button" type="button">Open dashboard</button>
+    <output id="route-output">idle</output>
+
+    <label for="name-input">Display name</label>
+    <input id="name-input" name="displayName" placeholder="Type a name">
+    <output id="input-output">empty</output>
+
+    <label for="country-select">Country</label>
+    <select id="country-select">
+      <option value="us">United States</option>
+      <option value="vn">Vietnam</option>
+      <option value="jp">Japan</option>
+    </select>
+    <output id="select-output">United States</output>
+
+    <button id="hover-target" type="button">Hover for menu</button>
+    <div id="hover-menu" role="menu">Hover menu ready</div>
+
+    <button id="async-button" type="button">Start async update</button>
+    <div id="async-state">ready</div>
+
+    <div id="drag-source" draggable="true">Drag card</div>
+    <div id="drop-target">Drop here</div>
+    <output id="drag-output">pending</output>
+    <output id="drag-events">none</output>
+
+    <div id="covered-wrap">
+      <button id="covered-button" type="button">Covered button</button>
+      <div id="cover" role="dialog" aria-label="Blocking overlay"></div>
+    </div>
+
+    <label for="secret-input">Password</label>
+    <input id="secret-input" name="password" type="password" value="must-not-leak">
+  </section>
+  <script>
+    document.querySelector('#route-button').addEventListener('click', () => {
+      document.querySelector('#route-output').textContent = 'dashboard opened';
+      history.pushState({}, '', '/dashboard');
+    });
+    document.querySelector('#name-input').addEventListener('input', (event) => {
+      document.querySelector('#input-output').textContent = event.target.value;
+    });
+    document.querySelector('#country-select').addEventListener('change', (event) => {
+      document.querySelector('#select-output').textContent = event.target.selectedOptions[0].textContent;
+    });
+    document.querySelector('#async-button').addEventListener('click', () => {
+      const state = document.querySelector('#async-state');
+      state.textContent = 'loading';
+      setTimeout(() => { state.textContent = 'finished'; }, 350);
+    });
+    const drop = document.querySelector('#drop-target');
+    const dragEvents = document.querySelector('#drag-events');
+    const seenDragEvents = [];
+    const noteDragEvent = (name) => {
+      seenDragEvents.push(name);
+      dragEvents.textContent = seenDragEvents.join(',');
+    };
+    document.querySelector('#drag-source').addEventListener('mousedown', (event) => noteDragEvent(`mousedown@${event.clientX}:${event.clientY}`));
+    document.querySelector('#drag-source').addEventListener('dragstart', (event) => {
+      event.dataTransfer.setData('text/plain', 'fixture-card');
+      noteDragEvent(`dragstart@${event.clientX}:${event.clientY}`);
+    });
+    document.querySelector('#drag-source').addEventListener('drag', (event) => {
+      if (seenDragEvents.filter((name) => name.startsWith('drag@')).length < 5) {
+        noteDragEvent(`drag@${event.clientX}:${event.clientY}`);
+      }
+    });
+    drop.addEventListener('dragenter', () => noteDragEvent('dragenter'));
+    drop.addEventListener('dragover', (event) => {
+      event.preventDefault();
+      dragEvents.textContent = `${seenDragEvents.join(',')},dragover@${event.clientX}:${event.clientY}`;
+    });
+    drop.addEventListener('drop', (event) => {
+      event.preventDefault();
+      noteDragEvent('drop');
+      document.querySelector('#drag-output').textContent = 'dropped';
+    });
+  </script>
+</body>
+</html>

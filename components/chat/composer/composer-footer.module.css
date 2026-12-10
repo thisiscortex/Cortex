@@ -1,0 +1,15 @@
+.row {
+  display: flex;
+  /* One line: the project bar gives way first (it drops its text, then
+     truncates the name), the folder takes what is left, the quota keeps its
+     size. */
+  align-items: center;
+  gap: 8px;
+  width: min(100%, 1120px);
+  min-width: 0;
+  margin: 5px auto 0;
+}
+.row:empty { display: none; }
+.row > [data-project-session-bar] { flex-shrink: 100; }
+/* The quota never squeezes into two lines; the folder starts at 0 and grows. */
+.row > :not([data-project-session-bar]) { flex-shrink: 0; }

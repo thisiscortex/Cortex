@@ -1,0 +1,87 @@
+# Cortex-managed Postiz self-host stack.
+#
+# This template is bundled with Cortex and copied into POSTIZ_DIR by
+# lib/postiz-installer.ts, which also writes the sibling `postiz.env`. Run it
+# from POSTIZ_DIR with `docker compose --env-file postiz.env up -d`.
+#
+# Services: the single `postiz-app` image (frontend + backend + workers behind
+# nginx on port 5000), Postgres, Redis, and Temporal. Current Postiz builds
+# REQUIRE Temporal — the backend does a one-shot connect to it at boot and
+# exits if it is unreachable, so `postiz` is gated on the temporal healthcheck.
+#
+# Temporal runs as the all-in-one dev server with IN-MEMORY persistence: zero
+# extra config, arm64-native, and free. Its workflow state resets if the
+# temporal container restarts; Postiz re-creates workflows from its Postgres
+# data, so scheduled posts survive. For a production self-host, swap this for a
+# persistent Temporal (temporalio/auto-setup + its own DB). See docs.postiz.com.
+services:
+  postiz:
+    image: ${POSTIZ_IMAGE:-ghcr.io/gitroomhq/postiz-app:latest}
+    container_name: cortex-postiz
+    restart: unless-stopped
+    env_file:
+      - postiz.env
+      # User-owned overrides (social provider credentials, SMTP, …). Loaded last
+      # so it wins; the installer never overwrites it. Optional so a fresh
+      # install without it still boots.
+      - path: postiz.local.env
+        required: false
+    ports:
+      - "${POSTIZ_PORT:-5000}:5000"
+    volumes:
+      - postiz-config:/config/
+      - postiz-uploads:/uploads/
+    depends_on:
+      postiz-postgres:
+        condition: service_healthy
+      postiz-redis:
+        condition: service_healthy
+      postiz-temporal:
+        condition: service_healthy
+
+  postiz-postgres:
+    image: postgres:17-alpine
+    container_name: cortex-postiz-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTIZ_DB_USER:-postiz-user}
+      POSTGRES_PASSWORD: ${POSTIZ_DB_PASSWORD:-postiz-password}
+      POSTGRES_DB: ${POSTIZ_DB_NAME:-postiz-db-local}
+    volumes:
+      - postiz-postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTIZ_DB_USER:-postiz-user} -d ${POSTIZ_DB_NAME:-postiz-db-local}"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
+  postiz-redis:
+    image: redis:7.2
+    container_name: cortex-postiz-redis
+    restart: unless-stopped
+    volumes:
+      - postiz-redis:/data
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli ping | grep -q PONG"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
+  postiz-temporal:
+    image: temporalio/temporal:latest
+    container_name: cortex-postiz-temporal
+    restart: unless-stopped
+    command: ["server", "start-dev", "--ip", "0.0.0.0", "--namespace", "default"]
+    healthcheck:
+      # Gate `postiz` until the "default" namespace exists so the backend's
+      # boot-time connect succeeds on a fresh `up -d` without a manual restart.
+      test: ["CMD-SHELL", "temporal operator namespace describe --namespace default --address 127.0.0.1:7233 >/dev/null 2>&1 || exit 1"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+volumes:
+  postiz-config:
+  postiz-uploads:
+  postiz-postgres:
+  postiz-redis:

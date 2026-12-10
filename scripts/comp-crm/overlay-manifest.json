@@ -1,0 +1,134 @@
+{
+  "version": 1,
+  "upstreamCommit": "d585dc3b1b3b1cc6d991efebf81311b8538644f2",
+  "files": [
+    {
+      "path": "bun.lock",
+      "baseSha256": "dff74191f72a9a2b26d7a92ccec172af3bcbd48c92587fcf245682575846a03f",
+      "overlaySha256": "9f0508da4ba3de0d509126e0c3b5dd07b7f48fd5c410fb70c61c905a13e5c394",
+      "outputSha256": "74d3bbaacd0c8588dd9e0524ed0fbe926970e8955a0379a181a04b1a6b9a9d6e",
+      "patch": true,
+      "overlayPath": "bun.lock.patch"
+    },
+    {
+      "path": "packages/auth/src/auth.ts",
+      "baseSha256": "c297c2f10d93fcc853765c7a1b7a7c3c701cb9674694f01eb6f279120e824f23",
+      "overlaySha256": "6c444c80b707ca5df957ab1c242506b71832f6132610a3d3dc4e080d89b8ab2b",
+      "outputSha256": "0a54eb2e9d08bba8e0dbcc19075998feb70b23c8d692ab72ea578f1ef91a79d7",
+      "patch": true,
+      "overlayPath": "google-account-chooser.patch"
+    },
+    {
+      "path": "apps/agent/package.json",
+      "baseSha256": "f366da357ca974175312671e0a9d1cc0bf243ed8d3c768cd06e1b794226ec137",
+      "overlaySha256": "b9dbc13e016704fecb99224677d8bcc30d1c9e4ba7a95cb3878ee39a2e0e3f5d"
+    },
+    {
+      "path": "apps/agent/scripts/start.ts",
+      "baseSha256": "ed5bbc602c908b680f12dd5b4de37820fc6dd10803b83acf3c068fb6de0fc228",
+      "overlaySha256": "cce9dd77d31399326276362e024672d22fb1e06bfdcd42a4234b761fc7430b71"
+    },
+    {
+      "path": "apps/agent/agent/agent.ts",
+      "baseSha256": "94605d3015f018c6510d41ee04aa8ba2d82b2eb82f7b1d31363e033e5498dcaf",
+      "overlaySha256": "2d828beccc7ee7b150192935ba3877167b392760b920d2a275402adfec7c804c"
+    },
+    {
+      "path": "apps/agent/agent/sandbox/sandbox.ts",
+      "baseSha256": "af45cf3a69adfc4965f158151c5dfb4c241e7a802f6b3a1ee4ec68594645cd2f",
+      "overlaySha256": "51a67e8983c3b5bb176d67eb7a908b342d94087d66f344035fa37942aaab3d70"
+    },
+    {
+      "path": "apps/agent/agent/lib/model.ts",
+      "baseSha256": "1f3130213b096bd6b962e013f4aa9c57f58230936e06b64bef017adca75e0345",
+      "overlaySha256": "f2b77c89cc244e7119c70f750204884eb1c715b41fdc37030b1fe847e5bd1149"
+    },
+    {
+      "path": "apps/agent/agent/lib/cortex-model.ts",
+      "baseSha256": null,
+      "overlaySha256": "18342da152267fbd617d83ac8b064fb1b0fe669345275a889cf34c4bc29cfec2"
+    },
+    {
+      "path": "apps/agent/agent/subagents/agent_builder/agent.ts",
+      "baseSha256": "8a8c4a27fb154ad5def83ce580751850f8b48929e9ac10a5fd6d3a611245b342",
+      "overlaySha256": "2d7847c7c8661977161ba3883be30964a2fa08e1a0a65a3cf967ab7d16b8781e"
+    },
+    {
+      "path": "apps/agent/agent/subagents/agent_builder/sandbox/sandbox.ts",
+      "baseSha256": "af45cf3a69adfc4965f158151c5dfb4c241e7a802f6b3a1ee4ec68594645cd2f",
+      "overlaySha256": "51a67e8983c3b5bb176d67eb7a908b342d94087d66f344035fa37942aaab3d70"
+    },
+    {
+      "path": "apps/agent/agent/subagents/agent_runner/agent.ts",
+      "baseSha256": "5e2f6cc811a79545c0f26d659d7d195b0a0a0d1fe9b9aa4ca0b810f47699fe89",
+      "overlaySha256": "8006b47f2cff6a1dd2871f43b3246980ed839dc3691e3510683b31fcf07ca5eb"
+    },
+    {
+      "path": "apps/agent/agent/subagents/agent_runner/sandbox/sandbox.ts",
+      "baseSha256": "af45cf3a69adfc4965f158151c5dfb4c241e7a802f6b3a1ee4ec68594645cd2f",
+      "overlaySha256": "51a67e8983c3b5bb176d67eb7a908b342d94087d66f344035fa37942aaab3d70"
+    },
+    {
+      "path": "apps/api/src/app.module.ts",
+      "baseSha256": "789fc3fa288a729e6dcaf47edfbaca50d4f35260e2f16f38560ca3c74f465f14",
+      "overlaySha256": "f4eaa56f0e933d34f94837c1e01ee7de05cd1deda48aa041542d1769c30149ca"
+    },
+    {
+      "path": "apps/api/src/main.ts",
+      "baseSha256": "b0d1d45c60e7e59e12bfbf1a0ff8eb48b8960909bbb95fe0f4c7f583cc071ddd",
+      "overlaySha256": "10d482a6cb9d7b0505e6696ec9853d5d29175c7c13d2fe5204ed00a2998ce5fb",
+      "outputSha256": "6215d88bda30fd4ca7c769d22b0e6241a8d45b2cde999d501e99898e2ae35c03",
+      "patch": true,
+      "overlayPath": "api-main.patch"
+    },
+    {
+      "path": "apps/api/src/search/search.module.ts",
+      "baseSha256": "6a12320c038a316827ef4dce7308128bc3fff00875ae49f394d58a2b3293ff7e",
+      "overlaySha256": "b8d86433446fa14f353037547665c16031b62ae292c85277f3843fa284ff760e"
+    },
+    {
+      "path": "apps/api/src/cortex/cortex.module.ts",
+      "baseSha256": null,
+      "overlaySha256": "09d244d683c1598746b73a7c27f8c064046b1316d1aeb4a9764292b00a3bc889"
+    },
+    {
+      "path": "apps/api/src/cortex/cortex.controller.ts",
+      "baseSha256": null,
+      "overlaySha256": "de7a119e246277fd473839df32053d2ce38e2ed1a5c02e6c790c5b7935e0871d"
+    },
+    {
+      "path": "apps/api/src/cortex/cortex.service.ts",
+      "baseSha256": null,
+      "overlaySha256": "0735521d502fe2f96423cb5aecad170f734f32c9e714430b62972306f86467c6"
+    },
+    {
+      "path": "apps/api/src/users/users.service.ts",
+      "baseSha256": "947cb3678a83673aefd0d7b4853bda8da4c6032d0c0c8370176e756212c917b8",
+      "overlaySha256": "c309974ef89b254b2b930f44806394f0037652fe6773daccacd793e4b6f00835",
+      "outputSha256": "3c2acf2e7a5a78f43d66bea5bc322aa215bbdd57ce88550283e24fe634fb0e7e",
+      "patch": true,
+      "overlayPath": "users-service.patch"
+    },
+    {
+      "path": "apps/api/src/settings/settings.service.ts",
+      "baseSha256": "30eb5caf49b9a4237b4471105ed490ff445ee75fe24ee752791247c8a11a3d50",
+      "overlaySha256": "73fcce7a50055e4d3d79168c9a00b0ee24170491b3366829c8e2a810761d329f",
+      "outputSha256": "edd583cb2d5cf8bbbdeb7459f112013d3a1f721806cbc43c43bf99973c0be5fe",
+      "patch": true,
+      "overlayPath": "settings-service.patch"
+    },
+    {
+      "path": "apps/app/app/(app)/[slug]/settings/agent-model.tsx",
+      "baseSha256": "a292a69ceba38b39e03f597b49d2d799fd97084b66a134f72cab668e0c3201b1",
+      "overlaySha256": "ac5094cc049c0443a61ff179823f743411fb16488b1d3527f12ad45afacfc975",
+      "outputSha256": "b6e28f23495941004ec846d0b6004ae7cd898db1023b72ab1335c0e71f09ab19",
+      "patch": true,
+      "overlayPath": "agent-model.patch"
+    },
+    {
+      "path": "apps/app/lib/onboarding.ts",
+      "baseSha256": "27474b8a1b37419c09cdab7059a0674da0b2f55a12dba1b213687d962d79a9d0",
+      "overlaySha256": "75e696554f766d23340331fb9243e6c52f669787f27b8460c4b27171117e042f"
+    }
+  ]
+}

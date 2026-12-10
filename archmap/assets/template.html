@@ -1,0 +1,656 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>__TITLE__</title>
+<style>
+  :root {
+    --bg: #070d15;
+    --panel: #0b1420;
+    --lane: #0d1926;
+    --lane-line: #16283c;
+    --card: #10202f;
+    --card-line: #1e3a55;
+    --edge: #2d5478;
+    --ink: #e6f0fa;
+    --ink-dim: #7d95ad;
+    --ink-faint: #4a5f75;
+    --accent: #43b0ff;
+    --upstream: #f2637e;
+    --flow: #e2a33c;
+    --changed: #f2637e;
+    --impacted: #e2a33c;
+    --k-entrypoint: #34d399;
+    --k-service: #43b0ff;
+    --k-build: #9b8cfa;
+    --k-renderer: #e2a33c;
+    --k-runtime: #34d399;
+    --k-validation: #f2637e;
+    --k-interface: #43b0ff;
+    --k-external: #8ba0b6;
+    --mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, monospace;
+  }
+
+  * { box-sizing: border-box; }
+
+  html, body {
+    margin: 0; height: 100%;
+    background: var(--bg); color: var(--ink);
+    font: 14px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    overflow: hidden;
+  }
+
+  #app { display: grid; grid-template-columns: 260px 1fr 320px; height: 100%; }
+
+  /* ---- panels ---- */
+  .side {
+    background: var(--panel);
+    border-right: 1px solid var(--lane-line);
+    overflow-y: auto;
+    padding: 16px 14px 40px;
+  }
+  .side.right { border-right: 0; border-left: 1px solid var(--lane-line); }
+
+  .brand { display: flex; align-items: center; gap: 9px; margin-bottom: 18px; }
+  .brand .mark {
+    width: 26px; height: 26px; border-radius: 7px;
+    display: grid; place-items: center;
+    border: 1px solid var(--k-entrypoint); color: var(--k-entrypoint);
+    font-weight: 700; font-size: 13px;
+  }
+  .brand .name { font-weight: 600; font-size: 13px; }
+  .brand .sub { color: var(--ink-faint); font-size: 11px; }
+
+  h2 {
+    font-size: 10px; letter-spacing: .13em; text-transform: uppercase;
+    color: var(--ink-faint); margin: 20px 0 9px; font-weight: 600;
+  }
+  h2:first-of-type { margin-top: 0; }
+
+  input[type=search] {
+    width: 100%; padding: 7px 9px;
+    background: var(--card); border: 1px solid var(--card-line); border-radius: 7px;
+    color: var(--ink); font-size: 13px;
+  }
+  input[type=search]:focus { outline: none; border-color: var(--accent); }
+  .hint { color: var(--ink-faint); font-size: 11px; margin-top: 6px; }
+  .hint kbd {
+    font-family: var(--mono); font-size: 10px;
+    border: 1px solid var(--card-line); border-radius: 3px; padding: 0 3px;
+  }
+
+  .flow-btn {
+    display: block; width: 100%; text-align: left; cursor: pointer;
+    margin-bottom: 6px; padding: 7px 9px; border-radius: 7px;
+    background: transparent; color: var(--ink);
+    border: 1px solid var(--card-line); font: inherit;
+  }
+  .flow-btn .t { font-weight: 600; font-size: 12px; }
+  .flow-btn .d { color: var(--ink-faint); font-size: 11px; margin-top: 2px; }
+  .flow-btn:hover { border-color: var(--flow); }
+  .flow-btn[aria-pressed=true] { border-color: var(--flow); background: rgba(226,163,60,.1); }
+  .flow-btn[aria-pressed=true] .t { color: var(--flow); }
+
+  .check { display: flex; align-items: center; gap: 8px; margin-bottom: 5px; font-size: 12px; }
+  .check input { accent-color: var(--k-entrypoint); }
+  .check .count { margin-left: auto; color: var(--ink-faint); font-size: 11px; }
+
+  .legend { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--ink-dim); margin-bottom: 4px; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; flex: none; }
+
+  /* ---- canvas ---- */
+  #canvas { position: relative; overflow: hidden; background: var(--bg); }
+  #stage { position: absolute; top: 0; left: 0; transform-origin: 0 0; }
+  #edges { position: absolute; top: 0; left: 0; overflow: visible; pointer-events: none; }
+
+  .lane {
+    position: absolute; border: 1px solid var(--lane-line); border-radius: 14px;
+    background: var(--lane); pointer-events: none;
+  }
+  .lane-title {
+    position: absolute; font-size: 11px; letter-spacing: .16em;
+    text-transform: uppercase; color: var(--ink-faint); font-weight: 600;
+    pointer-events: none;
+  }
+
+  .node {
+    position: absolute; cursor: pointer;
+    background: var(--card); border: 1px solid var(--card-line);
+    border-radius: 11px; padding: 11px 12px;
+    transition: opacity .15s, border-color .15s, box-shadow .15s;
+  }
+  .node:hover { border-color: var(--accent); }
+  .node .head { display: flex; align-items: flex-start; gap: 7px; margin-bottom: 5px; }
+  .node .title { font-weight: 600; font-size: 13px; line-height: 1.25; }
+  .node .badge {
+    margin-left: auto; flex: none;
+    font-size: 8.5px; letter-spacing: .1em; text-transform: uppercase; font-weight: 700;
+    border: 1px solid currentColor; border-radius: 999px; padding: 2px 6px;
+  }
+  .node .desc {
+    color: var(--ink-dim); font-size: 11.5px; line-height: 1.4;
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+  }
+  .node .path {
+    font-family: var(--mono); font-size: 10px; color: var(--ink-faint);
+    margin-top: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .node .flags { display: flex; gap: 4px; margin-top: 7px; }
+  .node .flag {
+    font-size: 8.5px; letter-spacing: .08em; font-weight: 700; text-transform: uppercase;
+    border-radius: 999px; padding: 2px 6px;
+  }
+  .flag.changed { color: var(--changed); border: 1px solid var(--changed); }
+  .flag.impacted { color: var(--impacted); border: 1px solid var(--impacted); }
+
+  .node.dim { opacity: .18; }
+  .node.selected { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent), 0 8px 26px rgba(0,0,0,.5); }
+  .node.up { border-color: var(--upstream); }
+  .node.down { border-color: var(--accent); }
+  .node.inflow { border-color: var(--flow); }
+  .node.hidden { display: none; }
+
+  #controls { position: absolute; top: 14px; right: 14px; display: flex; gap: 7px; }
+  #zoom { position: absolute; top: 14px; left: 14px; display: flex; gap: 5px; }
+  .btn {
+    background: var(--card); color: var(--ink); cursor: pointer;
+    border: 1px solid var(--card-line); border-radius: 7px;
+    padding: 5px 11px; font: inherit; font-size: 12px;
+  }
+  .btn:hover { border-color: var(--accent); }
+  .btn.icon { width: 30px; padding: 5px 0; text-align: center; }
+
+  /* ---- selection panel ---- */
+  #sel .empty { color: var(--ink-faint); font-size: 12px; line-height: 1.6; }
+  #sel .title { font-size: 16px; font-weight: 600; margin-bottom: 6px; }
+  #sel .desc { color: var(--ink-dim); font-size: 12.5px; margin-bottom: 12px; }
+  #sel code, .code {
+    display: block; font-family: var(--mono); font-size: 10.5px;
+    color: var(--ink-dim); background: rgba(255,255,255,.03);
+    border-radius: 5px; padding: 5px 7px; margin-bottom: 3px;
+    word-break: break-all;
+  }
+  .chip {
+    display: inline-block; font-size: 10.5px; border-radius: 999px;
+    padding: 2px 8px; margin: 0 4px 4px 0;
+    border: 1px solid var(--card-line); color: var(--ink-dim);
+  }
+  .chip.test { border-color: #6d4d9c; color: #b79aeb; font-family: var(--mono); font-size: 10px; }
+  .chip.flow { border-color: var(--flow); color: var(--flow); }
+  .chip.link { cursor: pointer; }
+  .chip.link:hover { border-color: var(--accent); color: var(--accent); }
+  .bullet { font-size: 11.5px; color: var(--ink-dim); padding-left: 13px; position: relative; margin-bottom: 4px; }
+  .bullet::before { content: "•"; position: absolute; left: 3px; color: var(--ink-faint); }
+  .rel-line { display: flex; align-items: center; gap: 8px; font-size: 11.5px; color: var(--ink-dim); margin-bottom: 3px; }
+  .rel-line .swatch { width: 16px; height: 2px; flex: none; border-radius: 2px; }
+</style>
+</head>
+<body>
+<div id="app">
+  <aside class="side left">
+    <div class="brand">
+      <div class="mark">A</div>
+      <div>
+        <div class="name">archmap</div>
+        <div class="sub" id="brand-sub"></div>
+      </div>
+    </div>
+
+    <h2>Find a module</h2>
+    <input type="search" id="search" placeholder="Search name, path, or symbol" autocomplete="off">
+    <div class="hint"><kbd>/</kbd> to focus. Matches titles, file paths and exported symbols.</div>
+
+    <div id="flows-section" hidden>
+      <h2>End-to-end flows</h2>
+      <div id="flows"></div>
+    </div>
+
+    <h2>Module filters</h2>
+    <div id="filters"></div>
+
+    <h2>Legend</h2>
+    <div id="legend"></div>
+  </aside>
+
+  <main id="canvas">
+    <div id="zoom">
+      <button class="btn icon" id="zoom-in" title="Zoom in">+</button>
+      <button class="btn icon" id="zoom-out" title="Zoom out">&minus;</button>
+      <button class="btn icon" id="zoom-reset" title="Reset zoom">&#9679;</button>
+    </div>
+    <div id="controls">
+      <button class="btn" id="fit">Fit map</button>
+      <button class="btn" id="clear">Clear focus</button>
+    </div>
+    <div id="stage">
+      <svg id="edges"></svg>
+    </div>
+  </main>
+
+  <aside class="side right" id="sel"></aside>
+</div>
+
+<script id="archmap-data" type="application/json">__DATA__</script>
+<script>
+(() => {
+  const DATA = JSON.parse(document.getElementById('archmap-data').textContent);
+  const { title, subtitle, groups, nodes, edges, flows, facts } = DATA;
+
+  const NODE_W = 262, NODE_H = 128, GAP_Y = 26, LANE_PAD = 22, LANE_GAP = 44, LANE_TOP = 58;
+
+  const byId = new Map(nodes.map(n => [n.id, n]));
+  const groupOrder = new Map(groups.map((g, i) => [g.id, i]));
+
+  document.getElementById('brand-sub').textContent = subtitle || title;
+
+  /* ---------- layout ---------- */
+  const lanes = groups.map(g => ({ ...g, nodes: nodes.filter(n => n.group === g.id) }));
+  orderLanes();
+  const laneX = [];
+  let x = LANE_GAP;
+  for (const lane of lanes) {
+    laneX.push(x);
+    x += NODE_W + LANE_PAD * 2 + LANE_GAP;
+  }
+  const tallest = Math.max(1, ...lanes.map(l => l.nodes.length));
+  const laneH = LANE_PAD * 2 + tallest * NODE_H + (tallest - 1) * GAP_Y;
+  const stageW = x, stageH = LANE_TOP + laneH + LANE_GAP;
+
+  for (const [i, lane] of lanes.entries()) {
+    lane.x = laneX[i];
+    lane.nodes.forEach((n, j) => {
+      n.x = laneX[i] + LANE_PAD;
+      n.y = LANE_TOP + LANE_PAD + j * (NODE_H + GAP_Y);
+    });
+  }
+
+  // Barycentre passes: pull each node towards the average row of what it connects
+  // to, so arrows mostly run left-to-right without crossing.
+  function orderLanes() {
+    const neighbours = new Map(nodes.map(n => [n.id, []]));
+    for (const e of edges) {
+      neighbours.get(e.from)?.push(e.to);
+      neighbours.get(e.to)?.push(e.from);
+    }
+    const row = new Map(nodes.map(n => [n.id, 0]));
+    for (const lane of lanes) lane.nodes.forEach((n, i) => row.set(n.id, i));
+    for (let pass = 0; pass < 4; pass++) {
+      for (const lane of lanes) {
+        const score = new Map();
+        for (const n of lane.nodes) {
+          const linked = (neighbours.get(n.id) || []).filter(id => byId.get(id) && byId.get(id).group !== n.group);
+          const avg = linked.length
+            ? linked.reduce((sum, id) => sum + row.get(id), 0) / linked.length
+            : row.get(n.id);
+          score.set(n.id, avg);
+        }
+        lane.nodes.sort((a, b) => score.get(a.id) - score.get(b.id));
+        lane.nodes.forEach((n, i) => row.set(n.id, i));
+      }
+    }
+  }
+
+  /* ---------- render ---------- */
+  const stage = document.getElementById('stage');
+  const svg = document.getElementById('edges');
+  stage.style.width = stageW + 'px';
+  stage.style.height = stageH + 'px';
+  svg.setAttribute('width', stageW);
+  svg.setAttribute('height', stageH);
+
+  svg.innerHTML = `<defs>
+    <marker id="a-down" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M0 0 L8 4 L0 8 z" fill="var(--accent)"/></marker>
+    <marker id="a-up" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M0 0 L8 4 L0 8 z" fill="var(--upstream)"/></marker>
+    <marker id="a-flow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M0 0 L8 4 L0 8 z" fill="var(--flow)"/></marker>
+  </defs>`;
+
+  for (const lane of lanes) {
+    const box = document.createElement('div');
+    box.className = 'lane';
+    box.style.cssText = `left:${lane.x}px;top:${LANE_TOP}px;width:${NODE_W + LANE_PAD * 2}px;height:${laneH}px`;
+    stage.appendChild(box);
+    const label = document.createElement('div');
+    label.className = 'lane-title';
+    label.style.cssText = `left:${lane.x + LANE_PAD}px;top:${LANE_TOP - 22}px`;
+    label.textContent = lane.title;
+    stage.appendChild(label);
+  }
+
+  const els = new Map();
+  for (const n of nodes) {
+    const el = document.createElement('div');
+    el.className = 'node';
+    el.style.cssText = `left:${n.x}px;top:${n.y}px;width:${NODE_W}px;height:${NODE_H}px`;
+    const colour = `var(--k-${n.kind})`;
+    el.innerHTML = `
+      <div class="head">
+        <span class="title">${esc(n.title)}</span>
+        <span class="badge" style="color:${colour}">${esc(n.kind)}</span>
+      </div>
+      <div class="desc">${esc(n.description)}</div>
+      <div class="path">${esc(n.files[0] || '')}${n.files.length > 1 ? ` +${n.files.length - 1}` : ''}</div>
+      ${flagsHtml(n)}`;
+    el.addEventListener('click', () => select(n.id));
+    stage.appendChild(el);
+    els.set(n.id, el);
+  }
+
+  const edgeEls = [];
+  for (const e of edges) {
+    const a = byId.get(e.from), b = byId.get(e.to);
+    if (!a || !b) continue;
+    const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    path.setAttribute('d', curve(a, b));
+    path.setAttribute('fill', 'none');
+    path.setAttribute('stroke', 'var(--edge)');
+    path.setAttribute('stroke-width', '1.4');
+    if (e.inferred) path.setAttribute('stroke-dasharray', '5 4');
+    path.setAttribute('marker-end', 'url(#a-down)');
+    svg.appendChild(path);
+
+    const label = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+    const mid = midpoint(a, b);
+    label.setAttribute('x', mid.x);
+    label.setAttribute('y', mid.y - 5);
+    label.setAttribute('text-anchor', 'middle');
+    label.setAttribute('fill', 'var(--ink-faint)');
+    label.setAttribute('font-size', '10');
+    label.setAttribute('font-family', 'var(--mono)');
+    label.textContent = e.label || e.kind;
+    svg.appendChild(label);
+
+    edgeEls.push({ edge: e, path, label });
+  }
+
+  function curve(a, b) {
+    const sameLane = a.group === b.group;
+    const x1 = sameLane ? a.x + NODE_W / 2 : a.x + NODE_W;
+    const y1 = sameLane ? a.y + NODE_H : a.y + NODE_H / 2;
+    const x2 = sameLane ? b.x + NODE_W / 2 : b.x;
+    const y2 = sameLane ? b.y : b.y + NODE_H / 2;
+    if (sameLane) return `M${x1},${y1} L${x2},${y2 - 6}`;
+    const dx = Math.max(30, (x2 - x1) / 2);
+    return `M${x1},${y1} C${x1 + dx},${y1} ${x2 - dx},${y2} ${x2 - 6},${y2}`;
+  }
+  function midpoint(a, b) {
+    return { x: (a.x + NODE_W + b.x) / 2, y: (a.y + b.y + NODE_H) / 2 };
+  }
+
+  function flagsHtml(n) {
+    const flags = [];
+    if (n.changed) flags.push('<span class="flag changed">changed</span>');
+    else if (n.impacted) flags.push('<span class="flag impacted">impacted</span>');
+    return flags.length ? `<div class="flags">${flags.join('')}</div>` : '';
+  }
+
+  /* ---------- sidebar ---------- */
+  const flowsSection = document.getElementById('flows-section');
+  if (flows.length) {
+    flowsSection.hidden = false;
+    const host = document.getElementById('flows');
+    for (const f of flows) {
+      const btn = document.createElement('button');
+      btn.className = 'flow-btn';
+      btn.setAttribute('aria-pressed', 'false');
+      btn.setAttribute('aria-label', `Highlight flow: ${f.title}`);
+      btn.innerHTML = `<div class="t">${esc(f.title)}</div>${f.description ? `<div class="d">${esc(f.description)}</div>` : ''}`;
+      btn.addEventListener('click', () => toggleFlow(f.id, btn));
+      host.appendChild(btn);
+    }
+  }
+
+  const hiddenGroups = new Set();
+  const filters = document.getElementById('filters');
+  for (const lane of lanes) {
+    const row = document.createElement('label');
+    row.className = 'check';
+    row.innerHTML = `<input type="checkbox" checked><span>${esc(lane.title)}</span><span class="count">${lane.nodes.length}</span>`;
+    row.querySelector('input').addEventListener('change', (ev) => {
+      if (ev.target.checked) hiddenGroups.delete(lane.id);
+      else hiddenGroups.add(lane.id);
+      applyVisibility();
+    });
+    filters.appendChild(row);
+  }
+
+  const legend = document.getElementById('legend');
+  for (const kind of [...new Set(nodes.map(n => n.kind))].sort()) {
+    const row = document.createElement('div');
+    row.className = 'legend';
+    row.innerHTML = `<span class="dot" style="background:var(--k-${kind})"></span>${kind}`;
+    legend.appendChild(row);
+  }
+
+  /* ---------- interaction ---------- */
+  let selected = null, activeFlow = null, query = '';
+
+  const search = document.getElementById('search');
+  search.addEventListener('input', () => { query = search.value.trim().toLowerCase(); applyVisibility(); });
+  document.addEventListener('keydown', (ev) => {
+    if (ev.key === '/' && document.activeElement !== search) { ev.preventDefault(); search.focus(); }
+    if (ev.key === 'Escape') clearFocus();
+  });
+
+  function matches(n) {
+    if (!query) return true;
+    const hay = [n.title, n.description, n.kind, ...n.files, ...(n.entrypoints || [])].join(' ').toLowerCase();
+    return hay.includes(query);
+  }
+
+  function applyVisibility() {
+    for (const n of nodes) {
+      const el = els.get(n.id);
+      el.classList.toggle('hidden', hiddenGroups.has(n.group) || !matches(n));
+    }
+    for (const { edge, path, label } of edgeEls) {
+      const on = !els.get(edge.from).classList.contains('hidden') && !els.get(edge.to).classList.contains('hidden');
+      path.style.display = on ? '' : 'none';
+      label.style.display = on ? '' : 'none';
+    }
+  }
+
+  function select(id) {
+    selected = id;
+    activeFlow = null;
+    document.querySelectorAll('.flow-btn').forEach(b => b.setAttribute('aria-pressed', 'false'));
+    paint();
+    renderPanel(byId.get(id));
+  }
+
+  function toggleFlow(id, btn) {
+    const on = activeFlow !== id;
+    activeFlow = on ? id : null;
+    selected = null;
+    document.querySelectorAll('.flow-btn').forEach(b => b.setAttribute('aria-pressed', 'false'));
+    btn.setAttribute('aria-pressed', String(on));
+    paint();
+    renderPanel(null);
+  }
+
+  function clearFocus() {
+    selected = null; activeFlow = null;
+    document.querySelectorAll('.flow-btn').forEach(b => b.setAttribute('aria-pressed', 'false'));
+    paint();
+    renderPanel(null);
+  }
+
+  function paint() {
+    const up = new Set(), down = new Set();
+    let inFlow = new Set();
+
+    if (selected) {
+      for (const e of edges) {
+        if (e.to === selected) up.add(e.from);
+        if (e.from === selected) down.add(e.to);
+      }
+    }
+    if (activeFlow) {
+      const flow = flows.find(f => f.id === activeFlow);
+      inFlow = new Set(flow ? flow.steps : []);
+    }
+
+    const focused = Boolean(selected || activeFlow);
+    for (const n of nodes) {
+      const el = els.get(n.id);
+      const lit = n.id === selected || up.has(n.id) || down.has(n.id) || inFlow.has(n.id);
+      el.classList.toggle('dim', focused && !lit);
+      el.classList.toggle('selected', n.id === selected);
+      el.classList.toggle('up', up.has(n.id));
+      el.classList.toggle('down', down.has(n.id));
+      el.classList.toggle('inflow', inFlow.has(n.id));
+    }
+
+    for (const { edge, path, label } of edgeEls) {
+      let stroke = 'var(--edge)', marker = 'a-down', width = '1.4', opacity = '1';
+      if (activeFlow && consecutiveInFlow(edge)) { stroke = 'var(--flow)'; marker = 'a-flow'; width = '2'; }
+      else if (selected && edge.to === selected) { stroke = 'var(--upstream)'; marker = 'a-up'; width = '2'; }
+      else if (selected && edge.from === selected) { stroke = 'var(--accent)'; marker = 'a-down'; width = '2'; }
+      else if (focused) { opacity = '.12'; }
+      path.setAttribute('stroke', stroke);
+      path.setAttribute('stroke-width', width);
+      path.setAttribute('marker-end', `url(#${marker})`);
+      path.style.opacity = opacity;
+      label.style.opacity = opacity === '1' ? '1' : '.12';
+    }
+  }
+
+  function consecutiveInFlow(edge) {
+    const flow = flows.find(f => f.id === activeFlow);
+    if (!flow) return false;
+    for (let i = 0; i < flow.steps.length - 1; i++) {
+      if (flow.steps[i] === edge.from && flow.steps[i + 1] === edge.to) return true;
+    }
+    return false;
+  }
+
+  /* ---------- selection panel ---------- */
+  const sel = document.getElementById('sel');
+
+  function renderPanel(n) {
+    if (!n) {
+      sel.innerHTML = `<h2>Selection</h2>
+        <div class="empty">Click a module to see its files, exported entrypoints, the tests that cover it, and who calls it.<br><br>
+        ${facts.source === 'codegraph'
+          ? 'Structure comes from the CodeGraph index; only the grouping and prose are model-written, and both were checked against the index before this page was rendered.'
+          : 'Structure comes from a regex scan of imports and exports; relationships are coarser than a full index.'}</div>
+        ${relationshipKey()}`;
+      return;
+    }
+
+    const tests = [...new Set(n.files.flatMap(f => facts.tests[f] || []))];
+    const inFlows = flows.filter(f => f.steps.includes(n.id));
+    const upstream = edges.filter(e => e.to === n.id).map(e => byId.get(e.from)).filter(Boolean);
+    const downstream = edges.filter(e => e.from === n.id).map(e => byId.get(e.to)).filter(Boolean);
+
+    sel.innerHTML = `
+      <h2>Selection</h2>
+      <div class="title">${esc(n.title)}</div>
+      <div class="desc">${esc(n.description)}</div>
+      ${n.files.map(f => `<code>${esc(f)}</code>`).join('')}
+      ${section('Entrypoints', (n.entrypoints || []).map(s => chip(esc(s))))}
+      ${section('Related tests', tests.map(t => chip(esc(t), 'test')))}
+      ${listSection('Constraints', n.constraints || [])}
+      ${section('Flows', inFlows.map(f => chip(esc(f.title), 'flow')))}
+      ${section('Upstream callers', upstream.map(u => linkChip(u)))}
+      ${section('Downstream dependencies', downstream.map(d => linkChip(d)))}
+      ${section('Evidence', (n.evidence || []).map(e => `<div class="code">${esc(e)}</div>`))}
+      ${relationshipKey()}`;
+
+    sel.querySelectorAll('.chip.link').forEach(el => {
+      el.addEventListener('click', () => select(el.dataset.id));
+    });
+    sel.scrollTop = 0;
+  }
+
+  function relationshipKey() {
+    return `<h2>Relationship colors</h2>
+      <div class="rel-line"><span class="swatch" style="background:var(--upstream)"></span>Upstream callers</div>
+      <div class="rel-line"><span class="swatch" style="background:var(--accent)"></span>Downstream dependencies</div>
+      <div class="rel-line"><span class="swatch" style="background:var(--flow)"></span>Selected flow</div>
+      <div class="rel-line"><span class="swatch" style="background:var(--ink-faint)"></span>Dashed = inferred, not proven by the index</div>`;
+  }
+
+  function section(heading, items) {
+    if (!items.length) return '';
+    return `<h2>${heading}</h2><div>${items.join('')}</div>`;
+  }
+  function listSection(heading, items) {
+    if (!items.length) return '';
+    return `<h2>${heading}</h2>${items.map(i => `<div class="bullet">${esc(i)}</div>`).join('')}`;
+  }
+  function chip(text, extra = '') {
+    return `<span class="chip ${extra}">${text}</span>`;
+  }
+  function linkChip(node) {
+    return `<span class="chip link" data-id="${esc(node.id)}">${esc(node.title)}</span>`;
+  }
+  function esc(value) {
+    return String(value ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  }
+
+  /* ---------- pan & zoom ---------- */
+  const canvas = document.getElementById('canvas');
+  let scale = 1, tx = 0, ty = 0, touched = false;
+
+  function apply() { stage.style.transform = `translate(${tx}px,${ty}px) scale(${scale})`; }
+  function fit() {
+    const rect = canvas.getBoundingClientRect();
+    // On the first paint the pane can still measure 0×0; fitting to that would
+    // scale the map to nothing and look like a blank canvas.
+    if (rect.width < 1 || rect.height < 1) return;
+    scale = Math.min(1, rect.width / (stageW + 40), rect.height / (stageH + 40));
+    tx = (rect.width - stageW * scale) / 2;
+    ty = Math.max(20, (rect.height - stageH * scale) / 2);
+    apply();
+  }
+  function zoom(factor) {
+    touched = true;
+    const rect = canvas.getBoundingClientRect();
+    const cx = rect.width / 2, cy = rect.height / 2;
+    const next = Math.min(2.5, Math.max(0.15, scale * factor));
+    tx = cx - (cx - tx) * (next / scale);
+    ty = cy - (cy - ty) * (next / scale);
+    scale = next;
+    apply();
+  }
+
+  const refit = () => { touched = false; fit(); };
+  document.getElementById('fit').addEventListener('click', refit);
+  document.getElementById('clear').addEventListener('click', clearFocus);
+  document.getElementById('zoom-in').addEventListener('click', () => zoom(1.2));
+  document.getElementById('zoom-out').addEventListener('click', () => zoom(1 / 1.2));
+  document.getElementById('zoom-reset').addEventListener('click', refit);
+
+  let dragging = false, lastX = 0, lastY = 0;
+  canvas.addEventListener('mousedown', (ev) => {
+    if (ev.target.closest('.node') || ev.target.closest('.btn')) return;
+    dragging = true; lastX = ev.clientX; lastY = ev.clientY;
+  });
+  window.addEventListener('mousemove', (ev) => {
+    if (!dragging) return;
+    touched = true;
+    tx += ev.clientX - lastX; ty += ev.clientY - lastY;
+    lastX = ev.clientX; lastY = ev.clientY;
+    apply();
+  });
+  window.addEventListener('mouseup', () => { dragging = false; });
+  canvas.addEventListener('wheel', (ev) => {
+    ev.preventDefault();
+    zoom(ev.deltaY < 0 ? 1.08 : 1 / 1.08);
+  }, { passive: false });
+
+  renderPanel(null);
+  applyVisibility();
+  fit();
+  requestAnimationFrame(fit);
+  // Keep re-fitting while the reader has not panned or zoomed themselves, so a
+  // late layout pass or a window resize does not leave the map off-screen.
+  new ResizeObserver(() => { if (!touched) fit(); }).observe(canvas);
+})();
+</script>
+</body>
+</html>

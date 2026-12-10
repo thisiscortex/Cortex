@@ -1,0 +1,4312 @@
+{
+  "schemaVersion": 1,
+  "generatedAt": "2026-12-10T10:19:41.525Z",
+  "sourceCommit": "768008cafb120814cb1c2af9bd3af285a997b20c",
+  "matrixFiles": [
+    ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+    ".cortex-run/docv2-verification/20261202T175315Z/matrix.json",
+    ".cortex-run/docv2-verification/20261202T175338Z/matrix.json",
+    ".cortex-run/docv2-verification/20261202T175855Z/matrix.json",
+    ".cortex-run/docv2-verification/20261202T180422Z/matrix.json",
+    ".cortex-run/docv2-verification/20261202T181659Z/matrix.json",
+    ".cortex-run/docv2-verification/20261202T182846Z/matrix.json",
+    ".cortex-run/docv2-verification/20261202T183120Z/matrix.json",
+    ".cortex-run/docv2-verification/20261209T093312Z/matrix.json",
+    ".cortex-run/docv2-verification/20261209T093523Z/matrix.json",
+    ".cortex-run/docv2-verification/20261209T100148Z/matrix.json",
+    ".cortex-run/docv2-verification/20261209T100241Z/matrix.json",
+    ".cortex-run/docv2-verification/20261209T100901Z/matrix.json",
+    ".cortex-run/docv2-verification/20261209T102117Z/matrix.json",
+    ".cortex-run/docv2-verification/20261209T102157Z/matrix.json",
+    ".cortex-run/docv2-verification/20261210T101729Z/matrix.json"
+  ],
+  "isolatedBuild": {
+    "status": "passed",
+    "app": ".cortex-run/isolated-builds/cortex-isolated-test-20261209T094343Z-arm64/Cortex Isolated Test.app",
+    "sourceCommit": "6505ebef7477b01ce8e9b4e3a89b34e33321b553",
+    "signing": "local-ad-hoc",
+    "gates": [
+      "production compile/typecheck",
+      "local ad-hoc signature verification",
+      "launch and /api/about",
+      "Mach-O arm64",
+      "bundle budget",
+      "packaged realtime voice"
+    ],
+    "notarized": false
+  },
+  "counts": {
+    "passed": 384,
+    "failed": 84,
+    "timeout": 6,
+    "not-run": 0
+  },
+  "results": [
+    {
+      "name": "verify:accountant",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261209T100148Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:accountant-multi-account",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261209T100148Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:accountant-session-ui",
+      "status": "failed",
+      "category": "hermetic",
+      "failureClass": "assertion-or-contract-drift",
+      "reason": "AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:agent-model-discovery",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:ai-trader",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T181659Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:ai-trader-inference",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:ai-trader-page-bridge",
+      "status": "failed",
+      "category": "hermetic",
+      "failureClass": "assertion-or-contract-drift",
+      "reason": "error: script \"verify:ai-trader-page-bridge\" exited with code 1",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:ai-trader-platform-isolation",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:android-emulator",
+      "status": "failed",
+      "category": "hermetic",
+      "failureClass": "assertion-or-contract-drift",
+      "reason": "AssertionError: View menu and header must retain explicit Mobile Emulator toggles",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:antigravity-mcp-menu",
+      "status": "failed",
+      "category": "hermetic",
+      "failureClass": "ui-or-process-timeout",
+      "reason": "TimeoutError: waitForFunction: Timeout 10000ms exceeded.",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:antigravity-quota",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:antigravity-readiness",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:app-uninstall",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:app-update",
+      "status": "failed",
+      "category": "hermetic",
+      "failureClass": "assertion-or-contract-drift",
+      "reason": "AssertionError: missing updater invariant: Remove-Item -LiteralPath $resolvedInstallDir -Recurse -Force",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:approvals",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:appstore-adapter-error",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:appstore-ag-ui",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:appstore-api-version",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:appstore-app-approval",
+      "status": "timeout",
+      "category": "hermetic",
+      "failureClass": "timeout",
+      "reason": "error: script \"verify:appstore-app-approval\" was terminated by signal SIGTERM (Polite quit request)",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:appstore-app-reporting",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:appstore-app-size",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:appstore-approvals",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:appstore-artifact-source-auth",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:appstore-artifact-strategy",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:appstore-core",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:appstore-dev-install",
+      "status": "timeout",
+      "category": "hermetic",
+      "failureClass": "timeout",
+      "reason": "Error: uninstall failed: Cannot verify whether \"control\" is active.",
+      "matrix": ".cortex-run/docv2-verification/20261202T181659Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:appstore-docker-autostart",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:appstore-docker-start",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:appstore-engine",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:appstore-ffmpeg-runtime",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:appstore-git-strategy",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:appstore-host-bridge",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:appstore-host-socket-path",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:appstore-install-log",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:appstore-installed-evidence",
+      "status": "failed",
+      "category": "hermetic",
+      "failureClass": "assertion-or-contract-drift",
+      "reason": "AssertionError: capforge reports a size",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:appstore-legacy-uninstall-noop",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:appstore-license",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:appstore-lifecycle",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:appstore-lifecycle-mcp",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:appstore-lifecycle-mcp:electron",
+      "status": "failed",
+      "category": "artifact",
+      "failureClass": "assertion-or-contract-drift",
+      "reason": "AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:",
+      "matrix": ".cortex-run/docv2-verification/20261202T175315Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:appstore-mcp-reporting-runtime",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:appstore-mcp-runtime",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:appstore-mcp-services",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:appstore-node-runtime",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:appstore-npm-strategy",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:appstore-on-demand",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:appstore-platform-isolation",
+      "status": "failed",
+      "category": "hermetic",
+      "failureClass": "assertion-or-contract-drift",
+      "reason": "AssertionError [ERR_ASSERTION]: idle: macOS shutdown must match HEAD",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:appstore-purchase-restore",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:appstore-python-runtime",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:appstore-registry",
+      "status": "timeout",
+      "category": "hermetic",
+      "failureClass": "timeout",
+      "reason": "Error: Registry uninstall removes the managed app root.",
+      "matrix": ".cortex-run/docv2-verification/20261202T181659Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:appstore-registry-mcp",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:appstore-release-track",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T181659Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:appstore-routes",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:appstore-runtime-singleflight",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:appstore-sdk-package",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:appstore-session-binding",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:appstore-session-mcp",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:appstore-site-bridge",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:appstore-stage-runtime-deps",
+      "status": "failed",
+      "category": "hermetic",
+      "failureClass": "missing-script",
+      "reason": "error: Module not found \"scripts/verify-appstore-stage-runtime-deps.ts\"",
+      "matrix": ".cortex-run/docv2-verification/20261209T100241Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:appstore-uv-runtime",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:archive-cleanup",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:artifact-download",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:audit-shared-libs",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:autoreply-guards",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:background-tasks",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:brain-history",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:brain-history:ui",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:brain-mcp",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:brain-mcp:live",
+      "status": "passed",
+      "category": "live",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T180422Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:brain-mcp:ui",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:browser-e2e",
+      "status": "failed",
+      "category": "live",
+      "failureClass": "ui-or-process-timeout",
+      "reason": "error: script \"verify:browser-e2e\" exited with code 1",
+      "matrix": ".cortex-run/docv2-verification/20261202T180422Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:browser-extensions",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:build-isolated-test",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:builder-actions-usage",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:builder-app-branding",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:builder-app-submission",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:builder-appstore",
+      "status": "failed",
+      "category": "hermetic",
+      "failureClass": "assertion-or-contract-drift",
+      "reason": "actual: \"'use client';\\n\\n// The Cortex Builder add-on's only UI: a full-screen overlay inside the Cortex\\n// window. It replaces the standalone Builder app's guided Release flow; the\\n// Develop tab is gone because Cortex itself is the development surface — the\\n// workspace card on the rail hands the checkout to Cortex's own conversations\\n// and terminal. Inside each step, icons and values lead and explanations sit\\n// behind ⓘ tips.\\n//\\n// The wording is deliberately plain (\\\"Small update\\\"",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:builder-develop-run",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:builder-fork-flow",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:builder-gh",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:builder-macos-cloud",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:builder-miniapp-package",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:builder-miniapp-store",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261209T093523Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:builder-product-channel",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:builder-release-driver",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:builder-release-recovery",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:builder-windows-cloud",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:bundle-budget",
+      "status": "passed",
+      "category": "artifact-explicit",
+      "failureClass": null,
+      "reason": "Explicit isolated Cortex.app path; arm64 bundle budget and runtime-load gate passed.",
+      "matrix": ".cortex-run/docv2-verification/20261202T175315Z/matrix.json",
+      "overridden": true
+    },
+    {
+      "name": "verify:call-assistant",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:callbot-release",
+      "status": "passed",
+      "category": "artifact",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T175315Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:callbot-updates",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:caveman-appstore",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T181659Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:chat-hud",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:chat-lock",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:chat-markdown",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:chat-markdown:surfaces",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:chat-popup",
+      "status": "failed",
+      "category": "hermetic",
+      "failureClass": "assertion-or-contract-drift",
+      "reason": "TypeError: Cannot read properties of null (reading 'querySelectorAll')",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:chat-work-ui",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:chatgpt-locked-chats",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:chatgpt-locked-chats-e2e",
+      "status": "failed",
+      "category": "live",
+      "failureClass": "requires-running-dev-server",
+      "reason": "error: script \"verify:chatgpt-locked-chats-e2e\" exited with code 1",
+      "matrix": ".cortex-run/docv2-verification/20261202T180422Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:chatgpt-web-app",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:child-turn",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:chrome-devtools-mcp",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:cinematic-filter",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:claude-auth-diagnostics",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:claude-auth-ui",
+      "status": "failed",
+      "category": "hermetic",
+      "failureClass": "ui-or-process-timeout",
+      "reason": "error: script \"verify:claude-auth-ui\" exited with code 1",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:claude-automations",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:claude-cli-login",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:claude-cli-login:native",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:claude-cli-login:ui",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:claude-desktop-bridge",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:claude-held-sessions",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:claude-login-refresh",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:claude-oauth",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:claude-remote-control",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:claude-session-leases",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:claude-thinking-stream",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:claude-turn-auth-gate",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:cli-anything",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:cli-anything:live",
+      "status": "failed",
+      "category": "live",
+      "failureClass": "assertion-or-contract-drift",
+      "reason": "\"message\": \"CLI-Anything operation failed.\",",
+      "matrix": ".cortex-run/docv2-verification/20261202T180422Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:cli-auth-status",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:cli-updates",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:clipboard",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:codex-app-automations",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:codex-app-server-lifecycle",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:codex-app-server-retries",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:codex-async-question",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:codex-held-thread-peers",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:codex-history-segments",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:codex-realtime-voice",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:codex-remote-control",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:codex-rollout-cache",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:codex-session-leases",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:codex-session-paths",
+      "status": "failed",
+      "category": "hermetic",
+      "failureClass": "assertion-or-contract-drift",
+      "reason": "AssertionError [ERR_ASSERTION]: {\"error\":\"ENOENT: no such file or directory, lstat '<repo>/scripts/session-transcripts/generated/codex-parser.manifest.json'\",\"code\":\"page_worker_unavailable\"}",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:codex-title",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:comp-crm",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:comp-crm-window",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:comp-crm:build",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:composer-drafts",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:composer-quota",
+      "status": "failed",
+      "category": "hermetic",
+      "failureClass": "ui-or-process-timeout",
+      "reason": "TimeoutError: waitForFunction: Timeout 30000ms exceeded.",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:computer-use-contract",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:computer-use-preview",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:context-compaction",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:conversation-graph-cache",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:conversation-mcp",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:conversation-project",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:cortex-builder-fullflow",
+      "status": "failed",
+      "category": "live",
+      "failureClass": "assertion-or-contract-drift",
+      "reason": "error: script \"verify:cortex-builder-fullflow\" exited with code 1",
+      "matrix": ".cortex-run/docv2-verification/20261202T180422Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:cortex-builder-mcp",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:cortex-builder-source-clean-live",
+      "status": "passed",
+      "category": "live",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T180422Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:cortex-capability-context",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261209T100901Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:cortex-core-tools",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:cortex-mcp",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:cortex-skills",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:cortex-skills-e2e",
+      "status": "passed",
+      "category": "live",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T180422Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:council",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:crucix-appstore",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:cua-driver-embedded-live",
+      "status": "passed",
+      "category": "live",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T180422Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:cua-driver-installer",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:cua-driver-live",
+      "status": "passed",
+      "category": "live",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T180422Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:cua-driver-mcp",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:cua-driver-packaging",
+      "status": "passed",
+      "category": "artifact",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T175315Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:cua-driver-service",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:cua-driver-tools",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:cua-driver-windows-e2e",
+      "status": "passed",
+      "category": "live",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T180422Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:cua-driver-zip",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:dependency-locks",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261210T101729Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:disk-warning",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:docs-v2",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261210T101729Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:dopamine-appstore",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:dots",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261209T093312Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:electron-dev-branded-app",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:electron-dev-fast-smoke",
+      "status": "failed",
+      "category": "hermetic",
+      "failureClass": "assertion-or-contract-drift",
+      "reason": "Error: electron:dev exited before http://127.0.0.1:63331/api/subscriber was ready: [electron:dev:fast] Reusing the existing production renderer; run electron:dev:fast:rebuild after source changes.",
+      "matrix": ".cortex-run/docv2-verification/20261202T183120Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:electron-dev-smoke",
+      "status": "failed",
+      "category": "hermetic",
+      "failureClass": "assertion-or-contract-drift",
+      "reason": "Error: electron:dev exited before http://127.0.0.1:63354/api/subscriber was ready: Built parser artifact 67fb8a2ed63444ceafa1cc4e16c634a0aa7b826ebd0486dd44bd28ac755c4d35 and page contract 9a15ed26a71f745fcc8161f64a8981b45f075e9726951b536a1ee68968eff19f.",
+      "matrix": ".cortex-run/docv2-verification/20261202T183120Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:electron-launcher",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261209T100901Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:error-fix",
+      "status": "failed",
+      "category": "hermetic",
+      "failureClass": "requires-running-dev-server",
+      "reason": "error: script \"verify:error-fix\" exited with code 1",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:external-codex-live",
+      "status": "passed",
+      "category": "live",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T180422Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:fast-mode",
+      "status": "failed",
+      "category": "hermetic",
+      "failureClass": "missing-external-checkout",
+      "reason": "actual: \"import fs from 'fs';\\nimport os from 'os';\\nimport path from 'path';\\nimport { spawn, execFile, execFileSync } from 'child_process';\\nimport {\\n  cwdToSlug,\\n  cwdForClaudeProject,\\n  findSlugForSession,\\n  invalidateProjectsCache,\\n  listProjects,\\n  readCliSession,\\n  resolveSessionPath,\\n  slugToCwd,\\n} from '@/lib/sessions';\\nimport { AI_TRADER_PRODUCT_ID, OPENBOT_PRODUCT_ID, OPENMONTAGE_PRODUCT_ID, POSTIZ_PRODUCT_ID, SKOOL_PRODUCT_ID } from '@/lib/appstore';\\nimport { aiTraderMcpSp",
+      "matrix": ".cortex-run/docv2-verification/20261202T181659Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:file-preview",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:file-viewer",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:folder-access",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:folder-delete",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:git-review",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:git-review:last-turn",
+      "status": "failed",
+      "category": "hermetic",
+      "failureClass": "ui-or-process-timeout",
+      "reason": "TimeoutError: waitForFunction: Timeout 20000ms exceeded.",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:git-review:layout",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:gitnexus-fullflow-live",
+      "status": "failed",
+      "category": "live",
+      "failureClass": "missing-external-checkout",
+      "reason": "FULL FLOW FAILED: Set CORTEX_APP_SOURCE_GITNEXUS to the app checkout.",
+      "matrix": ".cortex-run/docv2-verification/20261202T180422Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:gitnexus-package",
+      "status": "failed",
+      "category": "hermetic",
+      "failureClass": "assertion-or-contract-drift",
+      "reason": "GitNexus 1.8 must require Cortex App API 1.3.",
+      "matrix": ".cortex-run/docv2-verification/20261209T100241Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:global-search-folder",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:global-search-highlight",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:google-cloud-mcp",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:header-tools-menu",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:heuristic-extraction",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:injected-messages",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:installed-apps",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:installed-apps:electron",
+      "status": "passed",
+      "category": "artifact",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T175315Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:installed-apps:windows",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:integrated-titlebar",
+      "status": "timeout",
+      "category": "interactive",
+      "failureClass": "timeout",
+      "reason": "error: script \"verify:integrated-titlebar\" exited with code 1",
+      "matrix": ".cortex-run/docv2-verification/20261202T175338Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:intel-mac",
+      "status": "failed",
+      "category": "hermetic",
+      "failureClass": "assertion-or-contract-drift",
+      "reason": "AssertionError: strict lifecycle schema still precedes platform restrictions",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:internal-browser-agent-bridge",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:internal-browser-agent-bridge:electron",
+      "status": "passed",
+      "category": "artifact",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T175315Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:internal-browser-devtools",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:internal-browser-dom-targeting",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:internal-browser-injection",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:internal-browser-intent",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:internal-browser-native",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:internal-browser-page-window",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:internal-browser-view-bounds",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:ios-simulator",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:ios-simulator-packaged",
+      "status": "passed",
+      "category": "artifact-explicit",
+      "failureClass": null,
+      "reason": "Explicit isolated Cortex.app and arm64; AXe 1.8.0, framework architectures and signatures passed.",
+      "matrix": ".cortex-run/docv2-verification/20261202T175315Z/matrix.json",
+      "overridden": true
+    },
+    {
+      "name": "verify:ios-simulator-packaging",
+      "status": "passed",
+      "category": "artifact",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T175315Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:jarvis-context",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:jarvis-memory-parity",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:jarvis-session-read:live",
+      "status": "failed",
+      "category": "live",
+      "failureClass": "assertion-or-contract-drift",
+      "reason": "error: Usage: bun scripts/verify-jarvis-session-read-live.ts <codex-session-id>",
+      "matrix": ".cortex-run/docv2-verification/20261202T180422Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:keep-awake",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:keyboard-shortcuts",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:knowledge-graph-bootstrap",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:legacy-travel-flights-migration",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:local-concierge",
+      "status": "failed",
+      "category": "hermetic",
+      "failureClass": "assertion-or-contract-drift",
+      "reason": "AssertionError: the global renderer feed discovers only the process-local connected automatic call with its exact owner",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:local-concierge-business-realtime",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:local-concierge-call-audio",
+      "status": "failed",
+      "category": "hermetic",
+      "failureClass": "assertion-or-contract-drift",
+      "reason": "AssertionError: destroy must mute input before peer teardown",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:local-concierge-call-audio-packaged",
+      "status": "failed",
+      "category": "artifact",
+      "failureClass": "assertion-or-contract-drift",
+      "reason": "AssertionError [ERR_ASSERTION]: generic dist must remain unchanged",
+      "matrix": ".cortex-run/docv2-verification/20261202T175315Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:local-concierge-call-audio-release",
+      "status": "passed",
+      "category": "artifact",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T175315Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:local-concierge-mcp",
+      "status": "failed",
+      "category": "hermetic",
+      "failureClass": "assertion-or-contract-drift",
+      "reason": "AssertionError: lib/codex-harness-capabilities.ts is missing Local Concierge provider/packaging anchor: localConciergeMcpSpawnSpec(input.concierge)",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:local-concierge-native",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:local-concierge-realtime-supervisor",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:local-concierge-renderer",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:local-concierge-windows-phone-automation",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:local-concierge-windows-voicemeeter-engine",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:local-llm-adapter",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:local-llm-agent",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:macho-arch",
+      "status": "passed",
+      "category": "artifact-explicit",
+      "failureClass": null,
+      "reason": "Explicit isolated Cortex.app path; signing plan and arm64 Mach-O gate passed.",
+      "matrix": ".cortex-run/docv2-verification/20261202T175315Z/matrix.json",
+      "overridden": true
+    },
+    {
+      "name": "verify:macro-hud",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:macro-hud:packaged",
+      "status": "failed",
+      "category": "hermetic",
+      "failureClass": "assertion-or-contract-drift",
+      "reason": "Error: Missing packaged standalone file: <repo>/.cortex-run/isolated-builds/cortex-isolated-test-20261209T094343Z-arm64/Cortex Isolated Test.app/Contents/Resources/standalone/scripts/verify-macro-hud-smoke.mjs",
+      "matrix": ".cortex-run/docv2-verification/20261209T100241Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:main-merge-readiness",
+      "status": "failed",
+      "category": "hermetic",
+      "failureClass": "missing-script",
+      "reason": "Error: Cannot find module '<repo>/scripts/verify-main-merge-readiness.mjs'",
+      "matrix": ".cortex-run/docv2-verification/20261209T100241Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:mcp-creator-skill",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:mcp-management",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:mcp-provider-list",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:mcp-ui",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:memory",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:message-reveal",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261209T093312Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:messenger-runtime",
+      "status": "failed",
+      "category": "hermetic",
+      "failureClass": "assertion-or-contract-drift",
+      "reason": "error: WhatsApp auto-reply files are missing. Update or reinstall Cortex.",
+      "matrix": ".cortex-run/docv2-verification/20261209T100241Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:messenger-tools",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:meta-engine",
+      "status": "failed",
+      "category": "hermetic",
+      "failureClass": "assertion-or-contract-drift",
+      "reason": "AssertionError: Meta must receive the turn-bound CRM MCP bridge",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:meta-model-api-proxy",
+      "status": "failed",
+      "category": "hermetic",
+      "failureClass": "assertion-or-contract-drift",
+      "reason": "AssertionError: Expected values to be strictly equal:",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:meta-usage",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:mini-app-mcp",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261209T093312Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:miniapp-cli-sdk",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:miniapp-cli-sdk:live",
+      "status": "passed",
+      "category": "live",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T180422Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:miniapp-cli-sdk:session-live",
+      "status": "passed",
+      "category": "live",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T180422Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:miniapp-dependencies",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:miniapp-dev-runtime",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:miniapp-foundation",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:miniapp-local-artifact",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:miniapp-native-bridge",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:miniapp-native-install",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:miniapp-native-storage:live",
+      "status": "failed",
+      "category": "hermetic",
+      "failureClass": "assertion-or-contract-drift",
+      "reason": "Error: Local Electron artifact build plan is invalid.",
+      "matrix": ".cortex-run/docv2-verification/20261209T093523Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:miniapp-project-source",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:miniapp-tauri-local",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:miniapp-tauri-source",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:miniapp-workspace",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:models",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:muse-code-subscription",
+      "status": "failed",
+      "category": "hermetic",
+      "failureClass": "assertion-or-contract-drift",
+      "reason": "SessionTranscriptPageServiceError: ENOENT: no such file or directory, lstat '<repo>/scripts/session-transcripts/generated/codex-parser.manifest.json'",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:native-automations",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:network-status",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:new-session-view-isolation",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:next-output-isolation",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:node-pty",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:notification-permission-electron",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:observability",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:observability:electron",
+      "status": "passed",
+      "category": "artifact",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T175315Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:obsidian-skills",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:openbot-ag-ui",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:openbot-appstore",
+      "status": "failed",
+      "category": "hermetic",
+      "failureClass": "assertion-or-contract-drift",
+      "reason": "error: the OpenBot card must offer the Docker panel, not just Postiz",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:openbot-fullflow-live",
+      "status": "failed",
+      "category": "live",
+      "failureClass": "missing-external-checkout",
+      "reason": "FULL FLOW FAILED: Set CORTEX_APP_SOURCE_OPENBOT to the app checkout.",
+      "matrix": ".cortex-run/docv2-verification/20261202T180422Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:openbot-live",
+      "status": "failed",
+      "category": "live",
+      "failureClass": "assertion-or-contract-drift",
+      "reason": "error: OpenBot is not installed. Install it from the App Store first.",
+      "matrix": ".cortex-run/docv2-verification/20261202T180422Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:openbot-package",
+      "status": "failed",
+      "category": "hermetic",
+      "failureClass": "missing-external-checkout",
+      "reason": "error: script \"verify:openbot-package\" exited with code 1",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:pending-session-rows",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:perspectives",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:perspectives:defaults",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:perspectives:defaults:distinctiveness",
+      "status": "failed",
+      "category": "hermetic",
+      "failureClass": "assertion-or-contract-drift",
+      "reason": "AiTraderInferenceError: Failed to authenticate: OAuth session expired and could not be refreshed",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:perspectives:defaults:live",
+      "status": "failed",
+      "category": "live",
+      "failureClass": "assertion-or-contract-drift",
+      "reason": "\"error\": \"Failed to authenticate: OAuth session expired and could not be refreshed\"",
+      "matrix": ".cortex-run/docv2-verification/20261202T180422Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:perspectives:identity",
+      "status": "failed",
+      "category": "hermetic",
+      "failureClass": "assertion-or-contract-drift",
+      "reason": "AiTraderInferenceError: Failed to authenticate: OAuth session expired and could not be refreshed",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:perspectives:live-calibration",
+      "status": "failed",
+      "category": "live",
+      "failureClass": "assertion-or-contract-drift",
+      "reason": "AssertionError: Build the Neil Patel Perspective before running live calibration.",
+      "matrix": ".cortex-run/docv2-verification/20261202T180422Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:pets",
+      "status": "failed",
+      "category": "hermetic",
+      "failureClass": "assertion-or-contract-drift",
+      "reason": "AssertionError: desktop pet settings is missing: <DesktopPetSection />",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:pointer-context",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:ponytail",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:postiz-appstore",
+      "status": "failed",
+      "category": "hermetic",
+      "failureClass": "assertion-or-contract-drift",
+      "reason": "error: renderer must show Grab values only for explicitly supported provider groups",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:postiz-windows",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:private-state",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:product-platform",
+      "status": "failed",
+      "category": "hermetic",
+      "failureClass": "assertion-or-contract-drift",
+      "reason": "actual: '#!/usr/bin/env node\\n\\nimport fs from \\'node:fs\\';\\nimport os from \\'node:os\\';\\nimport path from \\'node:path\\';\\nimport { execFileSync, spawnSync } from \\'node:child_process\\';\\nimport { createRequire } from \\'node:module\\';\\n\\nconst require = createRequire(import.meta.url);\\nconst plist = require(\\'plist\\');\\nconst { signAsync } = require(\\'@electron/osx-sign\\');\\nconst { MAC_STATIC_RESOURCE_SIGN_IGNORE } = require(\\'../electron/native-arch-policy.js\\');\\nconst { resolveProductProfile",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:project-file-mentions",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:project-labels",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:project-pins",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:project-tags",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:prompt-suggestions",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:provider-api-keys",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:python-qualification",
+      "status": "failed",
+      "category": "hermetic",
+      "failureClass": "missing-platform-tool",
+      "reason": "/bin/bash: powershell: command not found",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:read-aloud",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:read-aloud:live",
+      "status": "failed",
+      "category": "live",
+      "failureClass": "assertion-or-contract-drift",
+      "reason": "error: script \"verify:read-aloud:live\" exited with code 1",
+      "matrix": ".cortex-run/docv2-verification/20261202T180422Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:realtime-browser-context",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:realtime-chat-ui",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:realtime-continuity",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:realtime-draft-adoption",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:realtime-relay",
+      "status": "passed",
+      "category": "live",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T180422Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:realtime-voice",
+      "status": "failed",
+      "category": "hermetic",
+      "failureClass": "assertion-or-contract-drift",
+      "reason": "AssertionError: app/api/internal-browser/route.ts is missing \"Automatic voice API-key setup requires the Cortex desktop browser.\"",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:realtime-voice:packaged",
+      "status": "passed",
+      "category": "artifact-explicit",
+      "failureClass": null,
+      "reason": "Explicit CORTEX_PACKAGED_APP; packaged realtime-voice assets and policies passed.",
+      "matrix": ".cortex-run/docv2-verification/20261202T175315Z/matrix.json",
+      "overridden": true
+    },
+    {
+      "name": "verify:reflex-workspace",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:release-candidate",
+      "status": "passed",
+      "category": "artifact",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T175315Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:release-notes",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:remote-resume",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:response-styles",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:selection-reply",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:self-debug",
+      "status": "failed",
+      "category": "hermetic",
+      "failureClass": "ui-or-process-timeout",
+      "reason": "error: script \"verify:self-debug\" exited with code 1",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:session-apps",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261209T093312Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:session-catalog",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:session-catalog-adapters",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:session-catalog-client",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:session-catalog-conditional",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:session-catalog-electron-mount",
+      "status": "failed",
+      "category": "hermetic",
+      "failureClass": "assertion-or-contract-drift",
+      "reason": "AssertionError: Electron catalog verification requires Node 22; set CORTEX_NODE22_BIN when it is not first on PATH.",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:session-catalog-electron-mount:matrix",
+      "status": "failed",
+      "category": "hermetic",
+      "failureClass": "assertion-or-contract-drift",
+      "reason": "AssertionError: Electron catalog verification requires Node 22; set CORTEX_NODE22_BIN when it is not first on PATH.",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:session-catalog-electron-mount:no-cache",
+      "status": "failed",
+      "category": "hermetic",
+      "failureClass": "assertion-or-contract-drift",
+      "reason": "stderr: \"85 | })}\\\\n`, { mode: 0o600 });\\n86 | \\n87 | const port = 3237;\\n88 | const node22 = process.env.CORTEX_NODE22_BIN\\n89 |   || execFileSync('node', ['-p', 'process.execPath'], { encoding: 'utf8' }).trim();\\n90 | assert.equal(execFileSync(node22, ['-p', 'process.versions.node.split(\\\".\\\")[0]'], { encoding: 'utf8' }).trim(), '22',\\n            ^\\nAssertionError: Electron catalog verification requires Node 22; set CORTEX_NODE22_BIN when it is not first on PATH.\\n\\n'24' !== '22'\\n\\n generate",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:session-catalog-etag",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:session-catalog-freshness",
+      "status": "failed",
+      "category": "hermetic",
+      "failureClass": "assertion-or-contract-drift",
+      "reason": "Error: spawn <home>/.local/bin/node ENOENT",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:session-catalog-page",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:session-catalog-relaunch",
+      "status": "failed",
+      "category": "hermetic",
+      "failureClass": "assertion-or-contract-drift",
+      "reason": "AssertionError [ERR_ASSERTION]: Standalone server is missing at <repo>/.next/standalone/server.js",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:session-catalog-route",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:session-catalog-snapshot",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:session-catalog-watch",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:session-completion-notifications",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:session-delegation",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:session-delete-idempotency",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:session-export",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:session-feedback",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:session-fork",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:session-fork-archive-check",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:session-fork-live-meta",
+      "status": "failed",
+      "category": "live",
+      "failureClass": "assertion-or-contract-drift",
+      "reason": "AssertionError: Enable Meta only for this test process.",
+      "matrix": ".cortex-run/docv2-verification/20261202T180422Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:session-fork-live-secondary",
+      "status": "failed",
+      "category": "live",
+      "failureClass": "live-prerequisite",
+      "reason": "error: Grok Build is not signed in. Sign in with your Grok account, then try again.",
+      "matrix": ".cortex-run/docv2-verification/20261202T180422Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:session-fork-merge",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:session-fork-parity",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:session-fork-recovery",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:session-fork-recovery:soak",
+      "status": "timeout",
+      "category": "soak",
+      "failureClass": "timeout",
+      "reason": "error: script \"verify:session-fork-recovery:soak\" was terminated by signal SIGTERM (Polite quit request)",
+      "matrix": ".cortex-run/docv2-verification/20261202T175855Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:session-fork-route",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:session-fork-service",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:session-fork-snapshot-equivalence",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:session-fork-source-adapters",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:session-fork-stream",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:session-fork-tree",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:session-handoff",
+      "status": "failed",
+      "category": "hermetic",
+      "failureClass": "assertion-or-contract-drift",
+      "reason": "error: Could not read inherited history.",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:session-http-matrix",
+      "status": "failed",
+      "category": "hermetic",
+      "failureClass": "assertion-or-contract-drift",
+      "reason": "error: Rollout trace positive control did not observe the cold parser path",
+      "matrix": ".cortex-run/docv2-verification/20261202T183120Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:session-http-matrix:full",
+      "status": "failed",
+      "category": "hermetic",
+      "failureClass": "assertion-or-contract-drift",
+      "reason": "error: Rollout trace positive control did not observe the cold parser path",
+      "matrix": ".cortex-run/docv2-verification/20261202T183120Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:session-interaction-performance",
+      "status": "timeout",
+      "category": "hermetic",
+      "failureClass": "timeout",
+      "reason": "error: script \"verify:session-interaction-performance\" was terminated by signal SIGTERM (Polite quit request)",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:session-memory-streaming",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:session-metadata",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:session-navigation-scroll",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:session-page-etag",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:session-perf-baseline",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:session-pins",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:session-reattach-live",
+      "status": "failed",
+      "category": "live",
+      "failureClass": "assertion-or-contract-drift",
+      "reason": "error: Electron renderer verifier process timed out.",
+      "matrix": ".cortex-run/docv2-verification/20261202T180422Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:session-reconnect-ownership",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:session-rendering",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:session-representation",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:session-response-cache",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:session-rewind",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:session-runtime-approval",
+      "status": "failed",
+      "category": "hermetic",
+      "failureClass": "assertion-or-contract-drift",
+      "reason": "Error: approval deadline exceeded: 1510",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:session-runtime-etag",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:session-settings",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:session-side-chat",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:session-sidebar-activity",
+      "status": "failed",
+      "category": "hermetic",
+      "failureClass": "assertion-or-contract-drift",
+      "reason": "TypeError: Cannot read properties of null (reading 'querySelectorAll')",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:session-system-notifications",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:session-title",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:session-transcript-control-under-parse",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:session-transcript-file-identity",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:session-transcript-incremental",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:session-transcript-large-source",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:session-transcript-line-reader",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:session-transcript-load-more",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:session-transcript-page-client",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:session-transcript-page-contract",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:session-transcript-page-entry-cache",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:session-transcript-page-fragments",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:session-transcript-page-route",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:session-transcript-parser",
+      "status": "failed",
+      "category": "hermetic",
+      "failureClass": "assertion-or-contract-drift",
+      "reason": "AssertionError: the current legacy reader no longer reproduces the frozen S05.A0 output",
+      "matrix": ".cortex-run/docv2-verification/20261209T100241Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:session-transcript-parser-artifact",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:session-transcript-parser-artifact:standalone",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T183120Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:session-transcript-parser-resolver",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:session-transcript-provenance",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:session-transcript-renderer",
+      "status": "failed",
+      "category": "hermetic",
+      "failureClass": "ui-or-process-timeout",
+      "reason": "AssertionError: Timed out waiting for the mounted renderer harness. Logs: Electron Security Warning (Insecure Content-Security-Policy) This renderer process has either no Content Security",
+      "matrix": ".cortex-run/docv2-verification/20261209T100241Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:session-transcript-renderer:visible",
+      "status": "failed",
+      "category": "hermetic",
+      "failureClass": "assertion-or-contract-drift",
+      "reason": "TypeError: Cannot read properties of null (reading 'querySelectorAll')",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:session-transcript-split-equivalence",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:session-transcript-worker",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:session-transcript-worker-control",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:session-transcript-worker-cutover",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:session-transcript-worker-page",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:session-transcript-worker-resource",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:session-transcript-worker:packaged",
+      "status": "passed",
+      "category": "artifact-explicit",
+      "failureClass": null,
+      "reason": "Alias of packaged transcript verification; explicit isolated app run passed.",
+      "matrix": ".cortex-run/docv2-verification/20261202T183120Z/matrix.json",
+      "overridden": true
+    },
+    {
+      "name": "verify:session-transcript-zstd-capability",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:session-transcript-zstd-line-reader",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:session-transcript-zstd-scratch",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:session-transcripts",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:session-transcripts:packaged",
+      "status": "passed",
+      "category": "artifact-explicit",
+      "failureClass": null,
+      "reason": "Explicit CORTEX_UNPACKED_APP; packaged parser and worker passed under Electron Node.",
+      "matrix": ".cortex-run/docv2-verification/20261202T183120Z/matrix.json",
+      "overridden": true
+    },
+    {
+      "name": "verify:session-transcripts:standalone",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T183120Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:session-turn-gate",
+      "status": "failed",
+      "category": "hermetic",
+      "failureClass": "assertion-or-contract-drift",
+      "reason": "actual: \"You are a relay. Do not use file, shell, or network capabilities and do not\\nperform work yourself in this conversation.\\nStart the requested work directly. Do not repeat, paraphrase, or restate the user's request as an acknowledgement or announce what you intend to do.\\nFor an actionable request, invoke the task or tool silently before producing any speech. Do not give a spoken acknowledgement, preview, or progress preamble before delegation.\\nDo not say generic filler such as \\\"On it\\",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:session-two-codex-live",
+      "status": "failed",
+      "category": "live",
+      "failureClass": "assertion-or-contract-drift",
+      "reason": "[Error: Could not find a production build in the '.next' directory. Try building your app with 'next build' before starting the production server. https://nextjs.org/docs/messages/production-start-no-build-id]",
+      "matrix": ".cortex-run/docv2-verification/20261202T180422Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:session-usage",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:session-ux-electron",
+      "status": "failed",
+      "category": "hermetic",
+      "failureClass": "ui-or-process-timeout",
+      "reason": "actual: \"Error: Timed out waiting for composer textarea\\n    at waitFor (<repo>/scripts/session-ux-electron-main.cjs:22:9)\\n    at async mount (<repo>/scripts/session-ux-electron-main.cjs:119:3)\\n    at async <repo>/scripts/session-ux-electron-main.cjs:247:16\",",
+      "matrix": ".cortex-run/docv2-verification/20261202T183120Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:session-workbench-shortcuts",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:session-workbench-tabs",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:settings-durability",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:shared-libs",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:sidebar-folders-and-notifications",
+      "status": "failed",
+      "category": "hermetic",
+      "failureClass": "assertion-or-contract-drift",
+      "reason": "AssertionError: app/api/session/[slug]/[sessionId]/route.ts must report reconciliation status",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:sidecar-lifecycle",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T182846Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:sites-hosting",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:skill-bundles",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:skill-catalog-apps",
+      "status": "failed",
+      "category": "hermetic",
+      "failureClass": "external-catalog-drift",
+      "reason": "Error: anthropic-skills: manifest is missing",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:skool-mcp",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261210T101729Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:steering",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:storage",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:subagent-cortex-access",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:subagent-open-performance",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:subagent-transcripts",
+      "status": "failed",
+      "category": "hermetic",
+      "failureClass": "assertion-or-contract-drift",
+      "reason": "actual: \"'use client';\\n\\nimport NotificationSettingsSection from './task-notifications/NotificationSettingsSection';\\nimport KeepAwakeSettingsSection from './keep-awake/KeepAwakeSettingsSection';\\nimport PromptSuggestionsSettingsSection from './prompt-suggestions/PromptSuggestionsSettingsSection';\\nimport ErrorReportingSettings from './observability/ErrorReportingSettings';\\nimport RemoteControlSettingsSection from './claude-remote-control/RemoteControlSettingsSection';\\nimport CodexRemoteContr",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:support-bundle",
+      "status": "failed",
+      "category": "hermetic",
+      "failureClass": "assertion-or-contract-drift",
+      "reason": "AssertionError [ERR_ASSERTION]: Required support asset missing: scripts/session-transcripts/generated/verify-worker-host.mjs",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:system-prompts",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261209T100901Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:telegram-autoreply",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T182846Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:trading-safety",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:turn-activity-shortcircuit",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:turn-endings",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:turn-limit",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261209T093312Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:turn-models",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:turn-result-images",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:ui-shared-reads",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:ui-sidebar-hygiene",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:uninstall",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:usage",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:usage-dashboard-loading",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:usage-limit-continuation",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:user-mcps",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:visualize",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:voice-conversion",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:voice-conversion-protocol",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:voice-executor",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:voice-history-navigation",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261209T093312Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:voice-input-ownership",
+      "status": "failed",
+      "category": "hermetic",
+      "failureClass": "ui-or-process-timeout",
+      "reason": "TimeoutError: waitForFunction: Timeout 30000ms exceeded.",
+      "matrix": ".cortex-run/docv2-verification/20261209T093312Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:voice-live-release",
+      "status": "failed",
+      "category": "artifact",
+      "failureClass": "assertion-or-contract-drift",
+      "reason": "AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:",
+      "matrix": ".cortex-run/docv2-verification/20261202T175315Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:voice-migration",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:voice-model-gate",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:voice-passive-capability",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:voice-relay-handoff",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:voice-response-policy",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:voice-session-opening",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261209T093312Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:voice-session-recall-baseline",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:voice-single-instance",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:voice-tts-idle",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:voice-unclipped-playback",
+      "status": "failed",
+      "category": "hermetic",
+      "failureClass": "ui-or-process-timeout",
+      "reason": "TimeoutError: waitForFunction: Timeout 30000ms exceeded.",
+      "matrix": ".cortex-run/docv2-verification/20261209T093312Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:voice-windows-install",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:voice-windows-install:live",
+      "status": "failed",
+      "category": "live",
+      "failureClass": "assertion-or-contract-drift",
+      "reason": "AssertionError [ERR_ASSERTION]: This live installer gate requires Windows",
+      "matrix": ".cortex-run/docv2-verification/20261202T180422Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:web-artifacts",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261209T093312Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:web-conversation-popups",
+      "status": "failed",
+      "category": "hermetic",
+      "failureClass": "requires-running-dev-server",
+      "reason": "error: script \"verify:web-conversation-popups\" exited with code 1",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:web-conversations",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:whatsapp-antigravity:live",
+      "status": "passed",
+      "category": "live",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T180422Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:whatsapp-cross-provider",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:whatsapp-grok:live",
+      "status": "passed",
+      "category": "live",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T180422Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:whatsapp-multi-account",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:whatsapp-muse:live",
+      "status": "passed",
+      "category": "live",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T180422Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:whatsapp-two-account:live",
+      "status": "passed",
+      "category": "live",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T180422Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:whop-purchase-restore",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:whop-purchase-restore:electron",
+      "status": "passed",
+      "category": "artifact",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T175315Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:windows",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:windows-appstore-download",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:windows-appstore-install",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:windows-appstore-service-stop",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:windows-installer",
+      "status": "failed",
+      "category": "hermetic",
+      "failureClass": "missing-platform-tool",
+      "reason": "/bin/bash: pwsh: command not found",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:windows-installer-native",
+      "status": "failed",
+      "category": "hermetic",
+      "failureClass": "missing-platform-tool",
+      "reason": "/bin/bash: pwsh: command not found",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:windows-local-release",
+      "status": "failed",
+      "category": "artifact",
+      "failureClass": "missing-platform-tool",
+      "reason": "/bin/bash: pwsh: command not found",
+      "matrix": ".cortex-run/docv2-verification/20261202T175315Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:windows-notification-registration",
+      "status": "passed",
+      "category": "hermetic",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T172701Z/matrix.json",
+      "overridden": false
+    },
+    {
+      "name": "verify:windows-unpacked",
+      "status": "passed",
+      "category": "artifact",
+      "failureClass": null,
+      "reason": "",
+      "matrix": ".cortex-run/docv2-verification/20261202T175315Z/matrix.json",
+      "overridden": false
+    }
+  ]
+}

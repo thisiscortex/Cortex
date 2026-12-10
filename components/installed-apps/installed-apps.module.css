@@ -1,0 +1,125 @@
+.installButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 28px;
+  padding: 5px 9px;
+  border: 1px solid rgba(var(--cortex-line), 0.12);
+  border-radius: 8px;
+  background: rgba(var(--cortex-line), 0.05);
+  color: var(--cortex-text-2);
+  font: inherit;
+  cursor: pointer;
+}
+
+.installButton:hover:not(:disabled) {
+  border-color: color-mix(in srgb, var(--cortex-accent) 35%, transparent);
+  background: color-mix(in srgb, var(--cortex-accent) 10%, transparent);
+  color: var(--cortex-accent-soft);
+}
+
+.installButton:disabled {
+  opacity: 0.48;
+  cursor: not-allowed;
+}
+
+.compact {
+  min-height: 24px;
+  margin-left: 4px;
+  padding: 2px 7px;
+  border-radius: 6px;
+  font-size: 11px;
+  vertical-align: middle;
+}
+
+.iconOnly {
+  justify-content: center;
+  width: 28px;
+  min-width: 28px;
+  margin-left: 0;
+  padding-inline: 0;
+}
+
+.iconOnly span { display: none; }
+
+.overlay {
+  position: fixed;
+  z-index: 1310;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: rgba(4, 6, 10, 0.64);
+  backdrop-filter: blur(8px);
+}
+
+.iconButton {
+  display: inline-grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--cortex-text-muted);
+  cursor: pointer;
+}
+
+.iconButton:hover {
+  background: rgba(var(--cortex-line), 0.08);
+  color: var(--cortex-text);
+}
+
+.spinner {
+  animation: spin 0.9s linear infinite;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+.smallIcon svg {
+  display: block;
+}
+
+.error {
+  margin: 0 20px 14px;
+  padding: 9px 10px;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--cortex-danger) 12%, transparent);
+  color: var(--cortex-danger);
+  font-size: 12px;
+}
+
+.iconButton:focus-visible,
+.installButton:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--cortex-accent) 65%, transparent);
+  outline-offset: 2px;
+}
+
+@media (max-width: 560px) {
+  .overlay { padding: 10px; }
+}
+
+.settingsSection { display:grid; gap:14px; }
+.settingsIntro { display:flex; align-items:flex-start; justify-content:space-between; gap:16px; }
+.settingsIntro strong { color:var(--cortex-text); font-size:14px; }
+.settingsIntro p, .settingsStatus { margin:4px 0 0; color:var(--cortex-text-muted); font-size:12px; }
+.settingsStatus { display:flex; align-items:center; gap:7px; }
+.appList { display:grid; gap:8px; }
+.appRow { display:grid; grid-template-columns:44px minmax(0, 1fr) auto; align-items:center; gap:12px; padding:12px; border:1px solid rgba(var(--cortex-line), .09); border-radius:11px; background:rgba(var(--cortex-line), .025); }
+.smallIcon { display:grid; place-items:center; width:42px; height:42px; border-radius:11px; color:white; font-weight:700; }
+.appDetails { display:grid; min-width:0; gap:3px; }
+.appDetails strong { color:var(--cortex-text); font-size:13px; }
+.revisionBadge { margin-left:7px; color:var(--cortex-text-muted); font-size:10px; font-style:normal; font-weight:600; }
+.updateBadge { margin-left:7px; color:var(--cortex-accent-soft); font-size:10px; font-style:normal; font-weight:500; }
+.appDetails span, .appDetails small { color:var(--cortex-text-muted); font-size:11px; }
+.levelPicker { display:flex; align-items:center; gap:6px; color:var(--cortex-text-muted); font-size:11px; }
+.levelPicker select { min-height:26px; border:1px solid rgba(var(--cortex-line), .1); border-radius:6px; background:var(--cortex-surface-2); color:var(--cortex-text-2); font:inherit; }
+.rememberActions { display:flex; flex-wrap:wrap; gap:4px 10px; padding-top:3px; }
+.rememberActions label { display:inline-flex; align-items:center; gap:4px; color:var(--cortex-text-muted); font-size:10px; }
+.rowActions { display:flex; flex-wrap:wrap; justify-content:flex-end; gap:5px; }
+.rowActions button { display:inline-flex; align-items:center; gap:5px; min-height:29px; padding:5px 8px; border:1px solid rgba(var(--cortex-line), .1); border-radius:7px; background:var(--cortex-surface-2); color:var(--cortex-text-2); font:inherit; font-size:11px; cursor:pointer; }
+.rowActions button:hover:not(:disabled) { color:var(--cortex-text); border-color:rgba(var(--cortex-line), .2); }
+.rowActions button:disabled { opacity:.5; cursor:not-allowed; }
+@media (max-width: 760px) { .appRow { grid-template-columns:42px 1fr; } .rowActions { grid-column:1 / -1; justify-content:flex-start; } }

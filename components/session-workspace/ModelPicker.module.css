@@ -1,0 +1,94 @@
+.root {
+  position: relative;
+  min-width: 0;
+}
+
+.trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  text-align: left;
+}
+
+.trigger:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.triggerLabel {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.menu {
+  position: fixed;
+  z-index: 95;
+  width: max-content;
+  max-width: min(340px, calc(100vw - 32px));
+  overflow-y: auto;
+  margin: 0;
+  padding: 5px;
+  list-style: none;
+  border: 1px solid rgba(var(--cortex-line), 0.1);
+  border-radius: 10px;
+  background: var(--cortex-surface-3);
+  box-shadow: 0 16px 38px rgba(var(--cortex-shadow), 0.42);
+}
+
+.option {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 30px;
+  padding: 0 10px 0 6px;
+  border-radius: 7px;
+  color: var(--cortex-text-2);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.option.active {
+  background: rgba(var(--cortex-line), 0.07);
+}
+
+.option.unavailable {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.check {
+  width: 14px;
+  display: inline-flex;
+  flex: none;
+  color: var(--cortex-accent-soft);
+}
+
+.optionLabel {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.upgrade {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex: none;
+  margin-left: 8px;
+  padding: 2px 7px;
+  border-radius: 6px;
+  background: rgba(var(--cortex-line), 0.07);
+  color: var(--cortex-text-faint);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.option.active .upgrade {
+  color: var(--cortex-text-2);
+}

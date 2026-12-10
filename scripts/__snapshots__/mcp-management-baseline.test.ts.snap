@@ -1,0 +1,143 @@
+// Bun Snapshot v1, https://bun.sh/docs/test/snapshots
+
+exports[`MCP-management neighbours retain their pre-implementation contract 1`] = `
+{
+  "activeTurnPublicNeighbourFields": {
+    "provider": "codex",
+    "resumable": true,
+    "sessionId": "baseline-session",
+    "slug": "baseline-project",
+    "state": "starting",
+    "stopRequested": false,
+  },
+  "mcpBackendExports": {
+    "addMcpServer": "function",
+    "listMcpServers": "function",
+    "removeMcpServer": "function",
+  },
+  "sessionSettingsTools": [
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true,
+      },
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {},
+        "required": [],
+        "type": "object",
+      },
+      "name": "session_settings_read",
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": false,
+      },
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "capforge": {
+            "type": "boolean",
+          },
+          "chromeDevToolsTarget": {
+            "enum": [
+              "isolated",
+              "cortex",
+            ],
+            "type": "string",
+          },
+          "computerControl": {
+            "description": "Computer control (desktop automation, action macro replay). When the user wants you to see or operate their computer and this is off, turn it on yourself (the user only approves one card) instead of telling them to find the toggle.",
+            "type": "boolean",
+          },
+          "obsidian": {
+            "type": "boolean",
+          },
+          "ponytailMode": {
+            "enum": [
+              "off",
+              "lite",
+              "full",
+              "ultra",
+            ],
+            "type": "string",
+          },
+          "rea": {
+            "description": "Requires the REA app to be installed.",
+            "type": "boolean",
+          },
+        },
+        "required": [],
+        "type": "object",
+      },
+      "name": "session_settings_set",
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true,
+      },
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {},
+        "required": [],
+        "type": "object",
+      },
+      "name": "computer_permissions_read",
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false,
+        "readOnlyHint": false,
+      },
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "target": {
+            "enum": [
+              "accessibility",
+              "screen-recording",
+            ],
+            "type": "string",
+          },
+        },
+        "required": [
+          "target",
+        ],
+        "type": "object",
+      },
+      "name": "computer_permissions_open",
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false,
+        "readOnlyHint": true,
+      },
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "reason": {
+            "description": "Short note shown on the card, e.g. which file you need.",
+            "maxLength": 200,
+            "type": "string",
+          },
+        },
+        "required": [],
+        "type": "object",
+      },
+      "name": "composer_open_file_picker",
+    },
+  ],
+}
+`;

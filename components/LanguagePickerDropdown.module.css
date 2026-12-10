@@ -1,0 +1,131 @@
+.container {
+  position: relative;
+  display: inline-block;
+}
+
+.trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  height: 28px;
+  min-width: 136px;
+  padding: 0 10px;
+  background: rgba(var(--cortex-shadow), 0.22);
+  border: 1px solid rgba(var(--cortex-line), 0.12);
+  border-radius: 8px;
+  color: var(--cortex-text);
+  font-size: 11px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease;
+  user-select: none;
+}
+
+.trigger:hover:not(:disabled) {
+  border-color: rgba(var(--cortex-line), 0.22);
+  background: rgba(var(--cortex-shadow), 0.32);
+}
+
+.trigger:focus-visible {
+  outline: 2px solid var(--cortex-focus, #3b82f6);
+  outline-offset: 1px;
+}
+
+.trigger:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.triggerContent {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.flag {
+  font-size: 13px;
+  line-height: 1;
+}
+
+.label {
+  color: var(--cortex-text);
+  font-weight: 500;
+}
+
+.chevron {
+  color: var(--cortex-text-faint);
+  transition: transform 0.18s ease;
+  flex-shrink: 0;
+}
+
+.chevronOpen {
+  transform: rotate(180deg);
+}
+
+.dropdownMenu {
+  position: absolute;
+  top: calc(100% + 4px);
+  right: 0;
+  min-width: 148px;
+  padding: 4px;
+  background: var(--cortex-surface-3, #1c1c1f);
+  border: 1px solid rgba(var(--cortex-line), 0.14);
+  border-radius: 9px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4), 0 2px 6px rgba(0, 0, 0, 0.2);
+  z-index: 1000;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  animation: dropdownFadeIn 0.12s ease-out;
+}
+
+@keyframes dropdownFadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(-3px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.optionItem {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: 6px 10px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--cortex-text-2, rgba(255, 255, 255, 0.75));
+  font-size: 11px;
+  font-weight: 500;
+  cursor: pointer;
+  text-align: left;
+  transition: background 0.12s ease, color 0.12s ease;
+}
+
+.optionItem:hover {
+  background: rgba(var(--cortex-line), 0.08);
+  color: var(--cortex-text);
+}
+
+.optionItemActive {
+  background: rgba(var(--cortex-line), 0.06);
+  color: var(--cortex-text);
+  font-weight: 600;
+}
+
+.optionContent {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.checkIcon {
+  color: var(--cortex-accent, #3b82f6);
+  flex-shrink: 0;
+}

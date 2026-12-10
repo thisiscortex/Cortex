@@ -1,0 +1,83 @@
+.loadMore {
+  width: calc(100% - 18px);
+  margin: 2px 0 4px 18px;
+  padding: 6px 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border: 0;
+  border-radius: 7px;
+  color: var(--cortex-text-disabled);
+  background: transparent;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.loadMore:hover:not(:disabled),
+.loadMore:focus-visible {
+  color: var(--cortex-text-2);
+  background: rgba(var(--cortex-line), 0.07);
+}
+
+.loadMore:focus-visible,
+.error button:focus-visible {
+  outline: 2px solid var(--cortex-accent);
+  outline-offset: 1px;
+}
+
+.loadMore:disabled {
+  cursor: default;
+  opacity: 0.72;
+}
+
+.spinner {
+  animation: project-session-pager-spin 0.8s linear infinite;
+}
+
+.error {
+  margin: 2px 0 4px 18px;
+  padding: 6px 8px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  color: var(--cortex-danger-strong);
+  background: var(--cortex-danger-bg);
+  border-radius: 7px;
+  font-size: 11px;
+}
+
+.error span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.error button {
+  flex: none;
+  padding: 3px 5px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  border: 0;
+  border-radius: 5px;
+  color: inherit;
+  background: rgba(var(--cortex-line), 0.08);
+  font: inherit;
+  cursor: pointer;
+}
+
+.projectPin {
+  flex: none;
+  color: var(--cortex-accent-soft);
+}
+
+@keyframes project-session-pager-spin {
+  to { transform: rotate(360deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spinner { animation: none; }
+}

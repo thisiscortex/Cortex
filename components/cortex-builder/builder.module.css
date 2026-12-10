@@ -1,0 +1,1592 @@
+/* Cortex Builder overlay.
+   Follows the standalone app's guided-release language: a branded rail with
+   titled steps, a persistent hero, and one card per step — not a dense form. */
+
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  background: rgba(var(--cortex-shadow), 0.62);
+  backdrop-filter: blur(8px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+}
+
+.panel {
+  width: min(1240px, 100%);
+  height: min(880px, 100%);
+  display: flex;
+  flex-direction: column;
+  background: var(--cortex-bg);
+  color: var(--cortex-text);
+  border: 1px solid rgba(var(--cortex-line), 0.12);
+  border-radius: 18px;
+  overflow: hidden;
+  box-shadow: 0 40px 90px rgba(var(--cortex-shadow), 0.6);
+}
+
+.titlebar {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 12px 16px;
+  border-bottom: 1px solid rgba(var(--cortex-line), 0.07);
+}
+
+.account {
+  margin-right: auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+  color: var(--cortex-text-muted);
+}
+
+.accountName {
+  color: var(--cortex-text);
+  font-weight: 600;
+}
+
+.body {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 300px minmax(0, 1fr);
+}
+
+/* ── Rail ───────────────────────────────────────────── */
+
+.rail {
+  border-right: 1px solid rgba(var(--cortex-line), 0.08);
+  background: linear-gradient(180deg, rgba(25, 224, 140, 0.05), transparent 320px), var(--cortex-surface);
+  padding: 22px 18px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.brandMark {
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  background: var(--cortex-accent-grad);
+  color: var(--cortex-accent-ink);
+  flex: none;
+}
+
+.brandName {
+  display: block;
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+}
+
+.brandSub {
+  display: block;
+  font-size: 12px;
+  color: var(--cortex-text-muted);
+}
+
+.steps {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.step {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  width: 100%;
+  padding: 11px 12px;
+  border-radius: 12px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--cortex-text);
+  text-align: left;
+  cursor: pointer;
+}
+
+.step:hover:not(:disabled) {
+  background: rgba(var(--cortex-line), 0.05);
+}
+
+.step:disabled {
+  cursor: not-allowed;
+}
+
+.step:disabled .stepTitle,
+.step:disabled .stepHint {
+  display: block;
+  color: var(--cortex-text-disabled);
+}
+
+.stepActive {
+  background: rgba(25, 224, 140, 0.09);
+  border-color: rgba(25, 224, 140, 0.32);
+}
+
+.stepMark {
+  width: 26px;
+  height: 26px;
+  border-radius: 999px;
+  display: grid;
+  place-items: center;
+  border: 1px solid rgba(var(--cortex-line), 0.2);
+  color: var(--cortex-text-muted);
+  font-size: 12px;
+  font-weight: 650;
+  flex: none;
+  margin-top: 1px;
+}
+
+.stepMarkCurrent {
+  background: var(--cortex-accent);
+  border-color: transparent;
+  color: var(--cortex-accent-ink);
+}
+
+.stepMarkDone {
+  border-color: rgba(25, 224, 140, 0.5);
+  color: var(--cortex-accent);
+}
+
+.stepTitle {
+  display: block;
+  font-size: 13.5px;
+  font-weight: 620;
+  letter-spacing: -0.01em;
+}
+
+.stepHint {
+  font-size: 11.5px;
+  color: var(--cortex-text-muted);
+  margin-top: 1px;
+}
+
+.railFoot {
+  margin-top: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+/* The reassurance card: this add-on force-pushes source and publishes
+   releases, so say plainly what leaves the machine and what does not. */
+.assurance {
+  display: flex;
+  gap: 10px;
+  border: 1px solid rgba(25, 224, 140, 0.22);
+  background: rgba(25, 224, 140, 0.05);
+  border-radius: 12px;
+  padding: 12px;
+}
+
+.assuranceTitle {
+  display: block;
+  font-size: 12.5px;
+  font-weight: 620;
+}
+
+.assuranceCopy {
+  display: block;
+  font-size: 11.5px;
+  line-height: 1.5;
+  color: var(--cortex-text-muted);
+  margin-top: 2px;
+}
+
+/* ── Workspace card ─────────────────────────────────── */
+
+.workspace {
+  border: 1px solid rgba(var(--cortex-line), 0.1);
+  border-radius: 12px;
+  background: var(--cortex-surface-2);
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.workspaceHead {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--cortex-text-muted);
+}
+
+.path {
+  font-family: var(--font-mono, ui-monospace, SFMono-Regular, monospace);
+  font-size: 11px;
+  color: var(--cortex-text-2);
+  word-break: break-all;
+  line-height: 1.45;
+}
+
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  border: 1px solid rgba(var(--cortex-line), 0.14);
+  border-radius: 999px;
+  padding: 3px 9px;
+  font-size: 11px;
+  color: var(--cortex-text-2);
+}
+
+.chipWarn {
+  border-color: rgba(250, 204, 21, 0.35);
+  color: #facc15;
+}
+
+.chipOk {
+  border-color: rgba(25, 224, 140, 0.35);
+  color: var(--cortex-accent-soft);
+}
+
+.workspaceActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.workspaceLoading {
+  opacity: 0.55;
+  pointer-events: none;
+  transition: opacity 150ms ease;
+}
+
+.workspaceLoading .path {
+  color: var(--cortex-text-muted);
+}
+
+/* ── Main column ────────────────────────────────────── */
+
+.main {
+  padding: 30px 40px 40px;
+  overflow-y: auto;
+  min-width: 0;
+}
+
+.card {
+  border: 1px solid rgba(var(--cortex-line), 0.1);
+  border-radius: 16px;
+  background: var(--cortex-surface);
+  padding: 24px;
+  max-width: 780px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.cardCopy {
+  font-size: 13.5px;
+  line-height: 1.6;
+  color: var(--cortex-text-muted);
+  margin-top: 8px;
+  max-width: 62ch;
+}
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.sectionLabel {
+  font-size: 13px;
+  font-weight: 620;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.rowChips {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.rowActions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-left: auto;
+}
+
+/* ── Option cards (release size, repositories) ──────── */
+
+.options {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.option {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  width: 100%;
+  padding: 13px 15px;
+  border-radius: 12px;
+  border: 1px solid rgba(var(--cortex-line), 0.12);
+  background: var(--cortex-surface-2);
+  color: var(--cortex-text);
+  text-align: left;
+  cursor: pointer;
+}
+
+.option:hover {
+  border-color: rgba(var(--cortex-line), 0.2);
+}
+
+.optionActive {
+  border-color: rgba(25, 224, 140, 0.5);
+  background: rgba(25, 224, 140, 0.07);
+}
+
+.radio {
+  width: 16px;
+  height: 16px;
+  border-radius: 999px;
+  border: 1.5px solid rgba(var(--cortex-line), 0.3);
+  flex: none;
+  margin-top: 2px;
+  display: grid;
+  place-items: center;
+}
+
+.radioOn {
+  border-color: var(--cortex-accent);
+}
+
+.radioDot {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--cortex-accent);
+}
+
+.optionTitle {
+  display: block;
+  font-size: 13.5px;
+  font-weight: 620;
+}
+
+.optionList {
+  max-height: 340px;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+/* ── Controls ───────────────────────────────────────── */
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  border-radius: 10px;
+  border: 1px solid rgba(var(--cortex-line), 0.14);
+  background: var(--cortex-surface-3);
+  color: var(--cortex-text);
+  font-size: 13px;
+  font-weight: 560;
+  padding: 9px 14px;
+  cursor: pointer;
+}
+
+.button:hover:not(:disabled) {
+  background: var(--cortex-surface-4);
+}
+
+.button:disabled {
+  opacity: 0.42;
+  cursor: not-allowed;
+}
+
+.primary {
+  background: var(--cortex-accent-grad);
+  border-color: transparent;
+  color: var(--cortex-accent-ink);
+  font-weight: 670;
+}
+
+.ghost {
+  background: transparent;
+}
+
+.danger {
+  border-color: rgba(239, 68, 68, 0.35);
+  color: var(--cortex-danger);
+}
+
+.iconButton {
+  display: inline-grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+  border: 1px solid rgba(var(--cortex-line), 0.14);
+  background: var(--cortex-surface-3);
+  color: var(--cortex-text-2);
+  cursor: pointer;
+}
+
+.iconButton:hover {
+  background: var(--cortex-surface-4);
+  color: var(--cortex-text);
+}
+
+.input {
+  flex: 1;
+  min-width: 220px;
+  border-radius: 10px;
+  border: 1px solid rgba(var(--cortex-line), 0.14);
+  background: var(--cortex-surface-3);
+  color: var(--cortex-text);
+  padding: 10px 12px;
+  font-size: 13px;
+}
+
+.input::placeholder {
+  color: var(--cortex-text-faint);
+}
+
+.toggleRow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 11px 14px;
+  border-radius: 11px;
+  border: 1px solid rgba(var(--cortex-line), 0.1);
+  background: var(--cortex-surface-2);
+  cursor: pointer;
+}
+
+.toggleRow input[type='checkbox'] {
+  /* globals.css declares no color-scheme, so the platform would draw a white
+     box on the dark surface. */
+  color-scheme: dark;
+  accent-color: var(--cortex-accent-deep);
+  width: 15px;
+  height: 15px;
+  flex: none;
+}
+
+:global(.theme-light) .toggleRow input[type='checkbox'] {
+  color-scheme: light;
+}
+
+.toggleTitle {
+  display: block;
+  font-size: 13px;
+  font-weight: 560;
+}
+
+.toggleHint {
+  display: block;
+  font-size: 11.5px;
+  color: var(--cortex-text-muted);
+  margin-top: 1px;
+}
+
+/* ── Status surfaces ────────────────────────────────── */
+
+.code {
+  font-family: var(--font-mono, ui-monospace, SFMono-Regular, monospace);
+  font-size: 26px;
+  font-weight: 600;
+  letter-spacing: 0.24em;
+  padding: 12px 18px;
+  border-radius: 12px;
+  border: 1px dashed rgba(25, 224, 140, 0.42);
+  color: var(--cortex-accent-soft);
+  background: rgba(25, 224, 140, 0.06);
+}
+
+.notice {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  border: 1px solid rgba(var(--cortex-line), 0.12);
+  background: var(--cortex-surface-2);
+  border-radius: 11px;
+  padding: 12px 14px;
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--cortex-text-2);
+}
+
+.error {
+  border: 1px solid rgba(239, 68, 68, 0.35);
+  background: var(--cortex-danger-bg);
+  color: var(--cortex-danger);
+  border-radius: 11px;
+  padding: 12px 14px;
+  font-size: 13px;
+  line-height: 1.55;
+  white-space: pre-wrap;
+  margin-bottom: 16px;
+}
+
+/* ── Preflight ──────────────────────────────────────── */
+
+.checks {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.check {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 7px 10px;
+  border-radius: 8px;
+  font-size: 12.5px;
+  color: var(--cortex-accent);
+}
+
+.check:nth-child(odd) {
+  background: rgba(var(--cortex-line), 0.025);
+}
+
+.checkFail {
+  background: rgba(239, 68, 68, 0.08);
+  color: var(--cortex-danger);
+}
+
+.checkName {
+  color: var(--cortex-text-2);
+}
+
+.checkFail .checkName {
+  color: var(--cortex-danger);
+}
+
+.checkDetail {
+  margin-left: auto;
+  color: var(--cortex-text-faint);
+  font-size: 11.5px;
+  text-align: right;
+}
+
+/* ── Job ────────────────────────────────────────────── */
+
+.progressTrack {
+  height: 6px;
+  border-radius: 999px;
+  background: rgba(var(--cortex-line), 0.1);
+  overflow: hidden;
+}
+
+.progressFill {
+  height: 100%;
+  background: var(--cortex-accent-grad);
+  transition: width 300ms ease;
+}
+
+.log {
+  font-family: var(--font-mono, ui-monospace, SFMono-Regular, monospace);
+  font-size: 11.5px;
+  line-height: 1.55;
+  white-space: pre-wrap;
+  word-break: break-word;
+  background: #000;
+  color: #cfe9d9;
+  border: 1px solid rgba(var(--cortex-line), 0.1);
+  border-radius: 11px;
+  padding: 14px;
+  height: 300px;
+  overflow-y: auto;
+}
+
+.commands {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.commandBlock {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.commandLabel {
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--cortex-text-faint);
+}
+
+.command {
+  font-family: var(--font-mono, ui-monospace, SFMono-Regular, monospace);
+  font-size: 11.5px;
+  background: var(--cortex-surface-2);
+  border: 1px solid rgba(var(--cortex-line), 0.1);
+  border-radius: 10px;
+  padding: 12px;
+  word-break: break-all;
+}
+
+/* ── Refined release-studio presentation ──────────────────────────────
+   The Builder is still part of Cortex, but should feel like a calm guided
+   workspace rather than a modal form. These layers intentionally stay on the
+   shared theme tokens so the same depth hierarchy survives in light mode. */
+
+.overlay {
+  padding: clamp(12px, 2.4vw, 28px);
+  background:
+    radial-gradient(circle at 18% 12%, color-mix(in srgb, var(--cortex-accent) 11%, transparent), transparent 34%),
+    radial-gradient(circle at 82% 88%, color-mix(in srgb, var(--cortex-teal) 7%, transparent), transparent 38%),
+    rgba(var(--cortex-shadow), 0.7);
+  backdrop-filter: blur(16px) saturate(0.82);
+  -webkit-backdrop-filter: blur(16px) saturate(0.82);
+}
+
+.panel {
+  position: relative;
+  width: min(1280px, 100%);
+  height: min(900px, 100%);
+  isolation: isolate;
+  border-color: rgba(var(--cortex-line), 0.15);
+  border-radius: 22px;
+  background:
+    linear-gradient(145deg, color-mix(in srgb, var(--cortex-accent) 2.5%, transparent), transparent 36%),
+    var(--cortex-bg);
+  box-shadow:
+    0 1px 0 rgba(var(--cortex-line), 0.08) inset,
+    0 34px 100px rgba(var(--cortex-shadow), 0.72),
+    0 0 0 1px rgba(var(--cortex-shadow), 0.18);
+  animation: panelEnter 380ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.panel::before {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  pointer-events: none;
+  content: '';
+  background:
+    radial-gradient(ellipse 56% 46% at 72% 0%, color-mix(in srgb, var(--cortex-accent) 5%, transparent), transparent 72%),
+    linear-gradient(90deg, transparent 0 23%, rgba(var(--cortex-line), 0.018) 48%, transparent 72%);
+}
+
+.titlebar {
+  /* Above the studio below it: the Builder Pass popover hangs out of this bar
+     (its backdrop blur makes a stacking context, so z-index inside cannot win). */
+  position: relative;
+  z-index: 40;
+  min-height: 54px;
+  /* The extra trailing space keeps the controls clear of Next's floating
+     development indicator; in packaged builds it simply becomes breathing room. */
+  padding: 9px 54px 9px 18px;
+  gap: 10px;
+  border-bottom-color: rgba(var(--cortex-line), 0.08);
+  background: color-mix(in srgb, var(--cortex-surface) 78%, transparent);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+}
+
+.titlebarProduct {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--cortex-text-2);
+  font-size: 12px;
+  font-weight: 680;
+  letter-spacing: -0.01em;
+}
+
+.titlebarMark {
+  width: 25px;
+  height: 25px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  box-shadow: 0 7px 20px color-mix(in srgb, var(--cortex-accent) 10%, transparent);
+}
+
+.titlebarLogo {
+  display: block;
+  width: 25px;
+  height: 25px;
+  object-fit: cover;
+}
+
+.titlebarMode {
+  padding: 3px 7px;
+  border: 1px solid rgba(var(--cortex-line), 0.1);
+  border-radius: 999px;
+  color: var(--cortex-text-faint);
+  background: rgba(var(--cortex-line), 0.035);
+  font-size: 9px;
+  font-weight: 650;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.account {
+  margin-right: 0;
+  margin-left: auto;
+  max-width: 220px;
+  min-width: 0;
+  flex: 0 1 220px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: 11.5px;
+}
+
+.busyStatus {
+  max-width: 210px;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 10px;
+  border: 1px solid color-mix(in srgb, var(--cortex-accent) 22%, transparent);
+  border-radius: 999px;
+  color: var(--cortex-accent-soft);
+  background: color-mix(in srgb, var(--cortex-accent) 7%, var(--cortex-surface));
+  font-size: 10.5px;
+  white-space: nowrap;
+}
+
+.busyStatus span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.spinner {
+  flex: none;
+  animation: spin 850ms linear infinite;
+}
+
+.iconButton {
+  flex: none;
+  width: 34px;
+  height: 34px;
+  border-color: transparent;
+  border-radius: 11px;
+  background: transparent;
+  transition: color 160ms ease, background 160ms ease, border-color 160ms ease, transform 160ms ease;
+}
+
+.iconButton:hover {
+  border-color: rgba(var(--cortex-line), 0.11);
+  transform: translateY(-1px);
+}
+
+.body {
+  grid-template-columns: 276px minmax(0, 1fr);
+}
+
+.rail {
+  gap: 18px;
+  padding: 22px 16px 18px;
+  border-right-color: rgba(var(--cortex-line), 0.075);
+  background:
+    radial-gradient(circle at 0 0, color-mix(in srgb, var(--cortex-accent) 11%, transparent), transparent 33%),
+    linear-gradient(180deg, color-mix(in srgb, var(--cortex-accent) 3%, var(--cortex-surface)), var(--cortex-surface) 46%);
+  scrollbar-color: rgba(var(--cortex-line), 0.14) transparent;
+  scrollbar-width: thin;
+}
+
+.rail::-webkit-scrollbar,
+.main::-webkit-scrollbar,
+.optionList::-webkit-scrollbar,
+.log::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.rail::-webkit-scrollbar-track,
+.main::-webkit-scrollbar-track,
+.optionList::-webkit-scrollbar-track,
+.log::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.rail::-webkit-scrollbar-thumb,
+.main::-webkit-scrollbar-thumb,
+.optionList::-webkit-scrollbar-thumb,
+.log::-webkit-scrollbar-thumb {
+  border-radius: 999px;
+  background: rgba(var(--cortex-line), 0.14);
+}
+
+.brand {
+  padding: 1px 7px 3px;
+  gap: 12px;
+}
+
+.brandMark {
+  display: block;
+  width: 44px;
+  height: 44px;
+  flex: none;
+  border-radius: 13px;
+  background: none;
+  object-fit: cover;
+  box-shadow: 0 10px 28px color-mix(in srgb, var(--cortex-accent) 13%, transparent);
+}
+
+.brandName {
+  font-size: 15px;
+  font-weight: 720;
+}
+
+.brandSub {
+  margin-top: 2px;
+  font-size: 11.5px;
+}
+
+.steps {
+  gap: 2px;
+  padding-block: 2px;
+}
+
+.step {
+  position: relative;
+  min-height: 49px;
+  padding: 7px 9px;
+  border-radius: 13px;
+  transition: color 180ms ease, background 180ms ease, border-color 180ms ease, transform 180ms ease, box-shadow 180ms ease;
+}
+
+.step:not(:last-child)::after {
+  position: absolute;
+  top: 36px;
+  left: 22px;
+  width: 1px;
+  height: 19px;
+  background: rgba(var(--cortex-line), 0.1);
+  content: '';
+  transition: background 180ms ease, box-shadow 180ms ease;
+}
+
+.stepDone:not(:last-child)::after {
+  background: color-mix(in srgb, var(--cortex-accent) 52%, transparent);
+  box-shadow: 0 0 8px color-mix(in srgb, var(--cortex-accent) 22%, transparent);
+}
+
+.step:hover:not(:disabled) {
+  background: rgba(var(--cortex-line), 0.055);
+  transform: translateX(2px);
+}
+
+.stepActive {
+  border-color: color-mix(in srgb, var(--cortex-accent) 18%, transparent);
+  background:
+    linear-gradient(90deg, color-mix(in srgb, var(--cortex-accent) 12%, transparent), color-mix(in srgb, var(--cortex-accent) 4%, transparent));
+  box-shadow:
+    0 10px 26px rgba(var(--cortex-shadow), 0.14),
+    3px 0 0 color-mix(in srgb, var(--cortex-accent) 68%, transparent) inset;
+}
+
+.stepMark {
+  width: 26px;
+  height: 26px;
+  border-color: rgba(var(--cortex-line), 0.17);
+  background: color-mix(in srgb, var(--cortex-surface-3) 72%, transparent);
+  transition: color 180ms ease, background 180ms ease, border-color 180ms ease, transform 180ms ease, box-shadow 180ms ease;
+}
+
+.stepMarkCurrent {
+  background: var(--cortex-accent-grad);
+  box-shadow: 0 0 0 5px color-mix(in srgb, var(--cortex-accent) 9%, transparent), 0 7px 18px color-mix(in srgb, var(--cortex-accent) 20%, transparent);
+  transform: scale(1.04);
+}
+
+.stepMarkDone {
+  background: color-mix(in srgb, var(--cortex-accent) 10%, var(--cortex-surface-2));
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--cortex-accent) 5%, transparent);
+}
+
+.stepTitle {
+  font-size: 12.5px;
+  font-weight: 650;
+}
+
+.railFoot {
+  gap: 9px;
+}
+
+.workspace,
+.assurance {
+  border-color: rgba(var(--cortex-line), 0.09);
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--cortex-surface-2) 82%, transparent);
+  box-shadow: 0 8px 24px rgba(var(--cortex-shadow), 0.1), 0 1px 0 rgba(var(--cortex-line), 0.04) inset;
+}
+
+.workspace {
+  position: relative;
+  overflow: hidden;
+  padding: 11px;
+  gap: 8px;
+  border-color: color-mix(in srgb, var(--cortex-accent) 14%, rgba(var(--cortex-line), 0.09));
+  background:
+    radial-gradient(circle at 100% 0, color-mix(in srgb, var(--cortex-accent) 8%, transparent), transparent 46%),
+    color-mix(in srgb, var(--cortex-surface-2) 88%, transparent);
+}
+
+.workspace::before {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 2px;
+  background: linear-gradient(180deg, transparent, var(--cortex-accent), transparent);
+  opacity: 0.72;
+  content: '';
+}
+
+.workspaceHead {
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.workspaceHead > span:first-child {
+  min-width: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.workspaceReady {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 6px;
+  border: 1px solid color-mix(in srgb, var(--cortex-accent) 24%, transparent);
+  border-radius: 999px;
+  color: var(--cortex-accent-soft);
+  background: color-mix(in srgb, var(--cortex-accent) 7%, transparent);
+  font-size: 8px;
+  letter-spacing: 0.06em;
+}
+
+.workspace .path {
+  overflow: hidden;
+  padding: 7px 8px;
+  border: 1px solid rgba(var(--cortex-line), 0.075);
+  border-radius: 8px;
+  color: var(--cortex-text-2);
+  background: rgba(var(--cortex-shadow), 0.12);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.workspace .meta {
+  gap: 5px;
+}
+
+.workspace .chip,
+.workspace .chipOk,
+.workspace .chipWarn {
+  padding: 2px 7px;
+  font-size: 10px;
+}
+
+.workspace .error {
+  margin: 0;
+  padding: 8px 9px;
+  font-size: 10.5px;
+}
+
+.workspaceActions {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.workspaceActions .button {
+  width: 100%;
+  min-height: 38px;
+  min-width: 0;
+  padding: 8px 11px;
+  justify-content: center;
+  white-space: nowrap;
+}
+
+.workspacePrimary {
+  border-color: color-mix(in srgb, var(--cortex-accent) 42%, transparent);
+  color: var(--cortex-accent-ink);
+  background: var(--cortex-accent-grad);
+  box-shadow: 0 9px 22px color-mix(in srgb, var(--cortex-accent) 16%, transparent), 0 1px 0 rgba(255, 255, 255, 0.22) inset;
+  font-weight: 690;
+}
+
+.workspacePrimary:hover:not(:disabled) {
+  border-color: var(--cortex-accent-soft);
+  background: linear-gradient(180deg, var(--cortex-accent-soft), var(--cortex-accent-deep));
+  box-shadow: 0 12px 28px color-mix(in srgb, var(--cortex-accent) 24%, transparent);
+}
+
+.assurance {
+  padding: 11px;
+  border-color: color-mix(in srgb, var(--cortex-accent) 17%, transparent);
+  background: linear-gradient(135deg, color-mix(in srgb, var(--cortex-accent) 6%, transparent), transparent);
+}
+
+.assuranceCopy {
+  font-size: 11px;
+  line-height: 1.42;
+}
+
+.main {
+  position: relative;
+  padding: clamp(34px, 4.2vw, 56px) clamp(34px, 5vw, 68px) 54px;
+  background:
+    radial-gradient(ellipse 70% 45% at 16% 0%, color-mix(in srgb, var(--cortex-accent) 5%, transparent), transparent 76%),
+    linear-gradient(135deg, transparent, rgba(var(--cortex-line), 0.012));
+  scrollbar-width: thin;
+}
+
+.card {
+  position: relative;
+  max-width: 840px;
+  gap: 20px;
+  padding: clamp(22px, 3vw, 32px);
+  overflow: hidden;
+  border-color: rgba(var(--cortex-line), 0.115);
+  border-radius: 20px;
+  background:
+    linear-gradient(145deg, rgba(var(--cortex-line), 0.035), transparent 34%),
+    color-mix(in srgb, var(--cortex-surface) 94%, transparent);
+  box-shadow:
+    0 24px 70px rgba(var(--cortex-shadow), 0.21),
+    0 1px 0 rgba(var(--cortex-line), 0.055) inset;
+  animation: cardSwap 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.card::before {
+  position: absolute;
+  top: 0;
+  left: 28px;
+  width: 88px;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--cortex-accent), transparent);
+  opacity: 0.78;
+  content: '';
+  box-shadow: 0 0 20px color-mix(in srgb, var(--cortex-accent) 42%, transparent);
+}
+
+.cardCopy {
+  max-width: 68ch;
+  margin-top: 9px;
+  line-height: 1.65;
+}
+
+.section {
+  gap: 15px;
+}
+
+.sectionLabel {
+  margin-top: 2px;
+  font-weight: 660;
+}
+
+.option,
+.toggleRow,
+.button,
+.input {
+  transition: border-color 170ms ease, background 170ms ease, color 170ms ease, box-shadow 170ms ease, transform 170ms ease;
+}
+
+.option {
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--cortex-surface-2) 88%, transparent);
+}
+
+.option:hover {
+  border-color: rgba(var(--cortex-line), 0.24);
+  background: color-mix(in srgb, var(--cortex-surface-3) 72%, transparent);
+  transform: translateY(-1px);
+  box-shadow: 0 9px 22px rgba(var(--cortex-shadow), 0.12);
+}
+
+.optionCompact {
+  align-items: center;
+  padding-block: 10px;
+}
+
+.optionActive,
+.optionActive:hover {
+  border-color: color-mix(in srgb, var(--cortex-accent) 48%, transparent);
+  background: linear-gradient(90deg, color-mix(in srgb, var(--cortex-accent) 10%, var(--cortex-surface-2)), color-mix(in srgb, var(--cortex-accent) 4%, var(--cortex-surface-2)));
+  box-shadow: 0 10px 28px color-mix(in srgb, var(--cortex-accent) 7%, transparent), 3px 0 0 color-mix(in srgb, var(--cortex-accent) 70%, transparent) inset;
+}
+
+.radio {
+  margin-top: 1px;
+  transition: border-color 170ms ease, box-shadow 170ms ease, transform 170ms ease;
+}
+
+.radioOn {
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--cortex-accent) 8%, transparent);
+}
+
+.radioDot {
+  box-shadow: 0 0 8px color-mix(in srgb, var(--cortex-accent) 52%, transparent);
+  animation: radioPop 200ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.button {
+  min-height: 38px;
+  padding: 9px 15px;
+  border-radius: 11px;
+}
+
+.button:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: 0 8px 18px rgba(var(--cortex-shadow), 0.16);
+}
+
+.button:active:not(:disabled) {
+  transform: translateY(0) scale(0.985);
+  transition-duration: 80ms;
+}
+
+.primary {
+  box-shadow: 0 8px 22px color-mix(in srgb, var(--cortex-accent) 14%, transparent), 0 1px 0 rgba(255, 255, 255, 0.25) inset;
+}
+
+.primary:hover:not(:disabled) {
+  background: linear-gradient(180deg, var(--cortex-accent-soft), var(--cortex-accent-deep));
+  box-shadow: 0 11px 28px color-mix(in srgb, var(--cortex-accent) 22%, transparent);
+}
+
+.input {
+  min-height: 40px;
+  outline: none;
+}
+
+.input:focus-visible {
+  border-color: color-mix(in srgb, var(--cortex-accent) 58%, transparent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--cortex-accent) 10%, transparent);
+}
+
+.button:focus-visible,
+.iconButton:focus-visible,
+.step:focus-visible,
+.option:focus-visible,
+.toggleRow:focus-within {
+  outline: none;
+  border-color: color-mix(in srgb, var(--cortex-accent) 62%, transparent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--cortex-accent) 11%, transparent);
+}
+
+.toggleRow {
+  min-height: 58px;
+  border-radius: 13px;
+}
+
+.toggleRow:hover {
+  border-color: rgba(var(--cortex-line), 0.19);
+  background: color-mix(in srgb, var(--cortex-surface-3) 64%, transparent);
+}
+
+.notice,
+.error {
+  border-radius: 13px;
+  box-shadow: 0 8px 24px rgba(var(--cortex-shadow), 0.08);
+}
+
+.notice svg {
+  margin-top: 2px;
+  color: var(--cortex-accent-soft);
+}
+
+.progressFill {
+  position: relative;
+  overflow: hidden;
+  transition: width 520ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.progressFill::after {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.38), transparent);
+  transform: translateX(-100%);
+  animation: progressSheen 1.8s ease-in-out infinite;
+  content: '';
+}
+
+@keyframes panelEnter {
+  from { opacity: 0; transform: translateY(10px) scale(0.985); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes contentRise {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes cardSwap {
+  from { opacity: 0; transform: translateY(10px) scale(0.993); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes radioPop {
+  from { opacity: 0; transform: scale(0.35); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+@keyframes progressSheen {
+  55%, 100% { transform: translateX(100%); }
+}
+
+@media (max-width: 980px) {
+  .body { grid-template-columns: 250px minmax(0, 1fr); }
+  .rail { padding-inline: 14px; }
+  .main { padding-inline: 30px; }
+  .brand { padding-inline: 5px; }
+  .workspaceActions .button { width: 100%; justify-content: center; }
+}
+
+@media (max-height: 760px) and (min-width: 761px) {
+  .rail {
+    gap: 14px;
+    padding-block: 17px 14px;
+  }
+
+  .brandMark {
+    width: 40px;
+    height: 40px;
+  }
+
+  .step {
+    min-height: 46px;
+    padding-block: 5px;
+  }
+
+  .step:not(:last-child)::after {
+    top: 34px;
+    height: 17px;
+  }
+
+  .workspace {
+    padding: 10px;
+    gap: 7px;
+  }
+
+  .assurance {
+    align-items: center;
+    padding-block: 9px;
+  }
+
+  .assuranceCopy {
+    display: none;
+  }
+}
+
+@media (max-width: 760px) {
+  .overlay { padding: 8px; }
+  .panel { height: 100%; border-radius: 18px; }
+  .titlebarMode, .account { display: none; }
+  .titlebarProduct { margin-right: auto; }
+  .busyStatus { max-width: 150px; }
+  .body { display: flex; flex-direction: column; }
+  .rail {
+    flex: none;
+    gap: 12px;
+    padding: 12px 16px 10px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    border-right: 0;
+    border-bottom: 1px solid rgba(var(--cortex-line), 0.08);
+    scrollbar-width: none;
+  }
+  .rail::-webkit-scrollbar { display: none; }
+  .brand, .railFoot { display: none; }
+  .steps { flex-direction: row; width: max-content; }
+  .step { width: auto; min-height: 42px; padding: 7px 10px; align-items: center; }
+  .step:not(:last-child)::after { display: none; }
+  .stepMark { width: 25px; height: 25px; margin: 0; }
+  .stepHint { display: none; }
+  .stepActive { box-shadow: 0 6px 18px rgba(var(--cortex-shadow), 0.12); }
+  .main { padding: 26px 22px 38px; }
+  .card { max-width: none; }
+}
+
+@media (max-width: 520px) {
+  .overlay { padding: 0; }
+  .panel { border: 0; border-radius: 0; }
+  .titlebar { min-height: 50px; padding: 8px 50px 8px 12px; }
+  .titlebarProduct > span:nth-child(2), .busyStatus span { display: none; }
+  .busyStatus { width: 30px; height: 30px; padding: 0; justify-content: center; }
+  .main { padding: 22px 15px 32px; }
+  .card { padding: 19px 16px; border-radius: 17px; }
+  .row { align-items: stretch; }
+  .row > .input { flex-basis: 100%; min-width: 0; }
+  .row > .button { justify-content: center; }
+  .rowActions { margin-left: 0; flex-basis: 100%; }
+  .rowActions > .button { flex: 1 1 0; justify-content: center; }
+  .code { width: 100%; overflow: auto; font-size: 20px; }
+  .check { align-items: flex-start; flex-wrap: wrap; }
+  .checkDetail { width: 100%; margin-left: 23px; text-align: left; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .panel,
+  .card,
+  .radioDot,
+  .spinner,
+  .progressFill::after {
+    animation: none;
+  }
+
+  .step,
+  .stepMark,
+  .option,
+  .toggleRow,
+  .button,
+  .input,
+  .iconButton,
+  .progressFill {
+    transition: none;
+  }
+}
+
+/* ── Connect step: guided setup, device code, signing readiness ───── */
+
+.codeRow {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.copied {
+  color: var(--cortex-accent-soft);
+  border-color: rgba(25, 224, 140, 0.45);
+}
+
+.guide {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.guideLead {
+  margin: 4px 0 2px;
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--cortex-text-2);
+}
+
+.guideStep {
+  display: grid;
+  grid-template-columns: 28px 1fr;
+  gap: 14px;
+  align-items: start;
+  padding: 14px 16px;
+  border-radius: 13px;
+  border: 1px solid rgba(var(--cortex-line), 0.12);
+  background: var(--cortex-surface-2);
+}
+
+.guideNum {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--cortex-accent-soft);
+  border: 1px solid rgba(25, 224, 140, 0.4);
+  background: rgba(25, 224, 140, 0.08);
+}
+
+.guideBody {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.guideTitle {
+  font-size: 14px;
+  font-weight: 620;
+  color: var(--cortex-text);
+}
+
+.guideHint {
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--cortex-text-muted);
+}
+
+.guideActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.pill {
+  margin-left: 6px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--cortex-text-muted);
+  border: 1px solid rgba(var(--cortex-line), 0.16);
+}
+
+.altNote {
+  margin: 2px 2px 0;
+  font-size: 12px;
+  line-height: 1.55;
+  color: var(--cortex-text-faint);
+}
+
+.guideFooter {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 6px;
+  padding-top: 14px;
+  border-top: 1px solid rgba(var(--cortex-line), 0.08);
+}
+
+.signingBox {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  border-radius: 13px;
+  border: 1px solid rgba(var(--cortex-line), 0.12);
+  background: var(--cortex-surface-2);
+}
+
+.signingHint {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.55;
+  color: var(--cortex-text-muted);
+}
+
+/* Device code: the copy control is an icon beside the code, not a labelled button. */
+.codeCopy {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+}
+
+.iconButton.copied {
+  color: var(--cortex-accent-soft);
+  border-color: rgba(25, 224, 140, 0.45);
+  background: rgba(25, 224, 140, 0.08);
+}
+
+/* A guide step the user has already acted on. */
+.guideStepDone {
+  border-color: rgba(25, 224, 140, 0.32);
+  background: linear-gradient(110deg, color-mix(in srgb, var(--cortex-accent) 7%, transparent), var(--cortex-surface-2));
+}
+
+.guideNumDone {
+  color: #04140c;
+  background: var(--cortex-accent);
+  border-color: var(--cortex-accent);
+}
+
+.buttonDone {
+  color: var(--cortex-accent-soft);
+  border-color: rgba(25, 224, 140, 0.4);
+}
+
+.ghOutput {
+  margin: 0;
+  max-height: 120px;
+  overflow: auto;
+  white-space: pre-wrap;
+  font-size: 12px;
+  opacity: 0.8;
+}
+
+.fallbackSummary {
+  cursor: pointer;
+  font-size: 13px;
+  opacity: 0.8;
+  margin: 4px 0 8px;
+}
+
+.cornerLink {
+  align-self: flex-end;
+  background: none;
+  border: 0;
+  padding: 0;
+  font-size: 12px;
+  opacity: 0.6;
+  text-decoration: underline;
+  cursor: pointer;
+  color: inherit;
+}
+
+.cornerLink:hover:not(:disabled) {
+  opacity: 1;
+}
+
+.linkAction {
+  align-self: center;
+  background: none;
+  border: 0;
+  padding: 0 4px;
+  font-size: 13px;
+  opacity: 0.75;
+  text-decoration: underline;
+  cursor: pointer;
+  color: inherit;
+}
+
+.linkAction:hover:not(:disabled) {
+  opacity: 1;
+}

@@ -1,0 +1,231 @@
+{
+  "scope": "Current checkout Markdown highlighter; not a generic file viewer",
+  "probes": [
+    {
+      "language": "c",
+      "filename": "sample.c",
+      "source": "#include <stdio.h>\nint main(void) { printf(\"hello\"); return 0; }",
+      "sourceSha256": "6db2b557a99e0e97331dded4eda8d11374a14a7d54fe04c9e0a17f658c9db5d2",
+      "hasSyntaxTokens": false,
+      "tokenClasses": [],
+      "renderSha256": "9aa76bcf308ee10e49ee55bb37ef585bc48df46df8361933583dab9ab92cf752"
+    },
+    {
+      "language": "cpp",
+      "filename": "sample.cpp",
+      "source": "#include <vector>\nclass Sample { public: int value = 42; };",
+      "sourceSha256": "70a67077abd2cc0cd1f0dc6730b95446db5da2033ef1052ed2c4204372206c5c",
+      "hasSyntaxTokens": false,
+      "tokenClasses": [],
+      "renderSha256": "67e78c42008ee2222655448eef7f790079cfda2e9eefcd86dee876d1c5e06a4d"
+    },
+    {
+      "language": "js",
+      "filename": "sample.js",
+      "source": "export const square = (value) => value * value;",
+      "sourceSha256": "72c24c66cdbb42eb17389a0fddea66e57e0734aa0a8cc80cc03d3987bc03988f",
+      "hasSyntaxTokens": true,
+      "tokenClasses": [
+        "hljs-keyword",
+        "hljs-params",
+        "hljs-title"
+      ],
+      "renderSha256": "22ab3ab721c588aece16d1a9a32f49b69832aa283ed9e891c6e0fb1b8f592860"
+    },
+    {
+      "language": "jsx",
+      "filename": "sample.jsx",
+      "source": "export const Card = () => <section className=\"card\">Hello</section>;",
+      "sourceSha256": "9dae9c8a9448f58e8b1dd9fdf69bd8cd953e89b209974230e9363f2bdb6fd4c9",
+      "hasSyntaxTokens": true,
+      "tokenClasses": [
+        "hljs-attr",
+        "hljs-keyword",
+        "hljs-name",
+        "hljs-params",
+        "hljs-string",
+        "hljs-tag",
+        "hljs-title"
+      ],
+      "renderSha256": "5302e2a486af952f7939329f95b5893e161b0829747b1159a81bbc8ca25a4740"
+    },
+    {
+      "language": "ts",
+      "filename": "sample.ts",
+      "source": "interface Sample { value: number }\nconst value: Sample = { value: 42 };",
+      "sourceSha256": "855387e0bf260b12efb8f417ffd3b1ffd6a0508df83a70c08e268d70c369f476",
+      "hasSyntaxTokens": true,
+      "tokenClasses": [
+        "hljs-attr",
+        "hljs-built_in",
+        "hljs-keyword",
+        "hljs-number",
+        "hljs-title"
+      ],
+      "renderSha256": "1a5537c0a8ab7d61fca2d2ed715840fe23bb520e176edb210ee37d9327f674e0"
+    },
+    {
+      "language": "tsx",
+      "filename": "sample.tsx",
+      "source": "interface Props { name: string }\nexport const Card = ({ name }: Props) => <div>{name}</div>;",
+      "sourceSha256": "cc97c7a3c8cc8a84cfad239a86c22f2732cac5917f5249e61693d117ff5ce1b0",
+      "hasSyntaxTokens": true,
+      "tokenClasses": [
+        "hljs-attr",
+        "hljs-built_in",
+        "hljs-keyword",
+        "hljs-name",
+        "hljs-params",
+        "hljs-tag",
+        "hljs-title"
+      ],
+      "renderSha256": "9c1878d206586dc6fd0fcf3c32db72c7a18269b535d637a34c9239732cfe0747"
+    },
+    {
+      "language": "python",
+      "filename": "sample.py",
+      "source": "def square(value: int) -> int:\n    return value * value",
+      "sourceSha256": "b421df3261658d184bae88d945566344008422a0583adb7004f92d3c79936ad5",
+      "hasSyntaxTokens": true,
+      "tokenClasses": [
+        "hljs-built_in",
+        "hljs-keyword",
+        "hljs-params",
+        "hljs-title"
+      ],
+      "renderSha256": "d380091565a4017955465bd99477135807c7b412f6edfbb7270d3bbc02b5ddf2"
+    },
+    {
+      "language": "go",
+      "filename": "sample.go",
+      "source": "package main\nfunc main() { value := 42; println(value) }",
+      "sourceSha256": "940bf9c8c025447868e815ee2aefa8b5b81c944960c75b334a9b915d4b3a9c19",
+      "hasSyntaxTokens": false,
+      "tokenClasses": [],
+      "renderSha256": "940bf9c8c025447868e815ee2aefa8b5b81c944960c75b334a9b915d4b3a9c19"
+    },
+    {
+      "language": "rust",
+      "filename": "sample.rs",
+      "source": "fn main() { let value: i32 = 42; println!(\"{}\", value); }",
+      "sourceSha256": "dbb5193af1229bb6557903a3defe459b52eb0aaee8966048d236d3b75df451e8",
+      "hasSyntaxTokens": false,
+      "tokenClasses": [],
+      "renderSha256": "e85f80bd93b2028f595527894f6f950298dc19309f7a4be1e71075a51309dbd5"
+    },
+    {
+      "language": "java",
+      "filename": "Sample.java",
+      "source": "public class Sample { public static void main(String[] args) { int value = 42; } }",
+      "sourceSha256": "674eb213263d6ee6f2acf933befff1ad39326fa1695db9ed93f7d04cc2a74b07",
+      "hasSyntaxTokens": false,
+      "tokenClasses": [],
+      "renderSha256": "674eb213263d6ee6f2acf933befff1ad39326fa1695db9ed93f7d04cc2a74b07"
+    },
+    {
+      "language": "bash",
+      "filename": "sample.sh",
+      "source": "#!/bin/bash\nif [ -f \"sample.txt\" ]; then echo \"hello\"; fi",
+      "sourceSha256": "0cf686c6d7d7e4d61601445003e47c228296fce2eb535793c444e45d5fb8ff2f",
+      "hasSyntaxTokens": true,
+      "tokenClasses": [
+        "hljs-built_in",
+        "hljs-keyword",
+        "hljs-meta",
+        "hljs-string"
+      ],
+      "renderSha256": "ada1481fddadd55b3ab6deef7ce032844a3341d1b9f41b97a135cf529f21f641"
+    },
+    {
+      "language": "json",
+      "filename": "sample.json",
+      "source": "{\"enabled\": true, \"count\": 42}",
+      "sourceSha256": "174cb3955742b886ba9ea0b006c9d41cf402d660f35fddc79b259c3090ed4533",
+      "hasSyntaxTokens": true,
+      "tokenClasses": [
+        "hljs-attr",
+        "hljs-keyword",
+        "hljs-literal",
+        "hljs-number",
+        "hljs-punctuation"
+      ],
+      "renderSha256": "69454b54e88f881b64a1efacb897db43f09163e0c707fc98096015b248349c5b"
+    },
+    {
+      "language": "yaml",
+      "filename": "sample.yaml",
+      "source": "enabled: true\nitems:\n  - sample",
+      "sourceSha256": "1658d398516a7138b94b92cf30d962d32022373dea5dd137fb5eea603d9732ec",
+      "hasSyntaxTokens": true,
+      "tokenClasses": [
+        "hljs-attr",
+        "hljs-bullet",
+        "hljs-literal",
+        "hljs-string"
+      ],
+      "renderSha256": "e2fd425fd0017ef8a6c660135c069b662ead4bd564306a0d8bd533864f7b7f72"
+    },
+    {
+      "language": "html",
+      "filename": "sample.html",
+      "source": "<section class=\"card\"><h1>Hello</h1></section>",
+      "sourceSha256": "391d753c51c81f80c1a3f0f90ecbeb5f2562f5235b0d022e9471814fcb291bd9",
+      "hasSyntaxTokens": true,
+      "tokenClasses": [
+        "hljs-attr",
+        "hljs-name",
+        "hljs-string",
+        "hljs-tag"
+      ],
+      "renderSha256": "d446cc79666d6c1df92c80100d620cb0cc660d89dbbe0e0ab654f130a03b3ef9"
+    },
+    {
+      "language": "css",
+      "filename": "sample.css",
+      "source": ".card { color: red; padding: 12px; }",
+      "sourceSha256": "153f30c1da3efed760cea030d472ebd9198d26e00253cb00f686ebb00c24668a",
+      "hasSyntaxTokens": true,
+      "tokenClasses": [
+        "hljs-attribute",
+        "hljs-number",
+        "hljs-selector-class"
+      ],
+      "renderSha256": "ad2c4abc748916a198e6990a10a1556e1104258b9bbfa303596e287a284c581a"
+    },
+    {
+      "language": "sql",
+      "filename": "sample.sql",
+      "source": "SELECT name FROM samples WHERE id = 42;",
+      "sourceSha256": "61bd8b6e6c27c5389ba5fde3d37ced7cfb35805e2e58ffd7f332ccff763beaf6",
+      "hasSyntaxTokens": true,
+      "tokenClasses": [
+        "hljs-keyword",
+        "hljs-number",
+        "hljs-operator"
+      ],
+      "renderSha256": "e1172d4ba52692d3bf29266d15f2de1b88a8aba1bcc816aec4dbd8e83cdb2caa"
+    },
+    {
+      "language": "markdown",
+      "filename": "sample.md",
+      "source": "# Title\n\n**Bold** and `code`.",
+      "sourceSha256": "f5e07ea0719dcc25bc7dba1ca18695c119c9aea913864f15a470b1c5979de6f0",
+      "hasSyntaxTokens": true,
+      "tokenClasses": [
+        "hljs-code",
+        "hljs-section",
+        "hljs-strong"
+      ],
+      "renderSha256": "3cf1d1d25ef700811d30fecff64cab764c55469ce283a1586f5daec6808ee8c4"
+    },
+    {
+      "language": "plaintext",
+      "filename": "sample.txt",
+      "source": "Plain text is intentionally uncolored.",
+      "sourceSha256": "50747db7ac0e03e1a9fb87a213b4c7260986e5e0a031468a46675b3a492dade6",
+      "hasSyntaxTokens": false,
+      "tokenClasses": [],
+      "renderSha256": "50747db7ac0e03e1a9fb87a213b4c7260986e5e0a031468a46675b3a492dade6"
+    }
+  ]
+}

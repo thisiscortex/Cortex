@@ -1,0 +1,10 @@
+# Required by the package validator, and read by nothing here.
+#
+# `provider` must be `openai` — the validator refuses anything else. It applies
+# to `built-in` agents, and this package declares none: a `remote-ag-ui`
+# coworker carries its model at the far end of its endpoint. The credential ref
+# names a secret that need never exist.
+model:
+  provider: openai
+  credential_secret_ref: openai-api-key
+  default_model: gpt-4o-mini

@@ -1,0 +1,4 @@
+{"type":"turn","turnId":"turn-error-1"}
+{"type":"message"}
+{"type":"delta","text":"Attempting the requested change"}
+{"type":"error","error":"Provider process exited unexpectedly","code":"provider_crashed"}

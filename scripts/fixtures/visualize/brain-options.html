@@ -1,0 +1,41 @@
+<div id="brain-options">
+<style>
+#brain-options{font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;--bg:light-dark(#fafafa,#161719);--surface:light-dark(#ffffff,#202124);--text:light-dark(#252629,#ececef);--muted:light-dark(#666971,#a2a4ab);--line:light-dark(#e0e1e5,#34363b);--accent:light-dark(#526a32,#c5db9b);color:var(--text)}
+#brain-options .window{background:var(--bg);border:1px solid var(--line);border-radius:14px;overflow:hidden;min-height:490px;display:flex;flex-direction:column}
+#brain-options .header{padding:15px 20px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:10px;background:var(--surface)}
+#brain-options .brand{font-size:14px;font-weight:600;flex:1} #brain-options .sub{color:var(--muted);font-size:12px} #brain-options .label{font-size:13px;padding:12px 20px;color:var(--muted)}
+#brain-options .conversation{padding:12px 28px;flex:1;display:flex;flex-direction:column;gap:22px;font-size:14px;line-height:1.65}
+#brain-options .user{align-self:flex-end;padding:10px 15px;border-radius:14px;background:var(--surface);max-width:85%;border:1px solid var(--line)}
+#brain-options .reply{display:flex;gap:12px;align-items:flex-start} #brain-options .avatar{flex:0 0 27px;width:27px;height:27px;display:grid;place-items:center;border:1px solid var(--line);border-radius:9px;background:var(--surface);font-size:12px;color:var(--accent)}
+#brain-options .event{display:flex;align-items:center;gap:10px;color:var(--muted);font-size:12px;flex-wrap:wrap} #brain-options .event:before,#brain-options .event:after{content:'';height:1px;background:var(--line);flex:1;min-width:12px} #brain-options strong{color:var(--text);font-weight:500}
+#brain-options .status{display:flex;gap:8px;align-items:center;font-size:12px;color:var(--muted);padding:10px 14px;border-bottom:1px solid var(--line);flex-wrap:wrap} #brain-options .status i{color:var(--accent)}
+#brain-options .bottom{padding:16px 24px 12px} #brain-options .composer{background:var(--surface);border:1px solid var(--line);border-radius:14px;overflow:hidden} #brain-options .input{padding:14px;color:var(--muted);font-size:14px} #brain-options .tools{display:flex;align-items:center;gap:10px;padding:0 10px 10px} #brain-options button,#brain-options select{font:inherit;font-size:12px;color:var(--text);background:var(--surface);border:1px solid var(--line);border-radius:7px;padding:7px 10px;cursor:pointer} #brain-options .send{margin-left:auto;background:var(--accent);color:var(--bg);border-color:var(--accent)} #brain-options .foot{padding-top:9px;font-size:11px;color:var(--muted);text-align:center} #brain-options .headerstatus{font-size:12px;color:var(--muted);padding:8px 20px;background:var(--surface);border-bottom:1px solid var(--line)} #brain-options .check{color:var(--accent)}
+@media(max-width:480px){#brain-options .conversation{padding:12px 14px}#brain-options .bottom{padding:14px 10px}#brain-options .header{padding:14px}#brain-options .event{font-size:11px}#brain-options .window{min-height:530px}}
+</style>
+<div class="viz-carousel" aria-label="Brain change notice options" data-previous-label="Previous" data-next-label="Next">
+<section data-variant="History line" aria-label="History line"><div class="window" data-mode="history"></div></section>
+<section data-variant="Above the composer" aria-label="Above the composer" hidden><div class="window" data-mode="composer"></div></section>
+<section data-variant="In the header" aria-label="In the header" hidden><div class="window" data-mode="header"></div></section>
+</div>
+<script>
+(()=>{
+const root=document.getElementById('brain-options');
+root.querySelectorAll('.window').forEach(win=>{
+const mode=win.dataset.mode;let name='Steve Jobs',sent=false;
+win.innerHTML=`<div class="header"><span class="avatar">C</span><span class="brand">Cortex <span class="sub">/ Product strategy</span></span><span class="sub">Codex</span></div><div class="header-slot"></div><div class="label">Today</div><div class="conversation"><div class="user">What should I prioritise for the first version?</div><div class="reply"><span class="avatar">C</span><div>Pick one specific problem, make the main flow excellent, then validate with users.</div></div><div class="event-slot"></div><div class="newreply"></div></div><div class="bottom"><div class="composer"><div class="status-slot"></div><div class="input">Type the next message…</div><div class="tools"><select aria-label="Try changing Brain"><option>Steve Jobs</option><option>Paul Graham</option><option>Normal</option></select><button class="send" type="button">Send test</button></div></div><div class="foot">Interactive mock · Does not change the real conversation’s Brain</div></div>`;
+function render(){
+const pending=sent?'In use for new messages':'Applies from the next message';
+const line=`<span class="check">✓</span> <strong>Brain: ${name}</strong> <span>· ${pending}</span>`;
+win.querySelector('.header-slot').innerHTML=mode==='header'?`<div class="headerstatus" role="status">${line}</div>`:'';
+win.querySelector('.status-slot').innerHTML=mode==='composer'?`<div class="status" role="status">${line}</div>`:'';
+win.querySelector('.event-slot').innerHTML=mode==='history'?`<div class="event" role="status"><span class="check">✓</span><span>Switched ${name==='Normal'?'back to':'to'} <strong>${name}</strong> · From the next message</span></div>`:'';
+win.querySelector('.newreply').innerHTML=sent?`<div class="reply"><span class="avatar">${name==='Normal'?'C':name.slice(0,1)}</span><div><strong>${name}</strong><br>Choose one core experience and make it excellent.</div></div>`:'';
+win.querySelector('.send').textContent=sent?'Reset preview':'Send test';
+}
+win.querySelector('select').addEventListener('change',e=>{name=e.target.value;sent=false;render()});
+win.querySelector('.send').addEventListener('click',()=>{sent=!sent;render()});render();
+if(globalThis.Tweak){const state={compact:false};const tweak=new Tweak({container:win,onChange:()=>{win.querySelector('.conversation').style.gap=state.compact?'12px':'22px'}});tweak.addToggle(state,'compact',{label:'Compact spacing'});}
+});
+})();
+</script>
+</div>

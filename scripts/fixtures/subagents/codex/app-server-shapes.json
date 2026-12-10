@@ -1,0 +1,517 @@
+[
+  {
+    "method": "remoteControl/status/changed",
+    "itemType": null,
+    "keys": [],
+    "kind": null,
+    "status": null
+  },
+  {
+    "method": "account/updated",
+    "itemType": null,
+    "keys": [],
+    "kind": null,
+    "status": null
+  },
+  {
+    "method": "thread/started",
+    "itemType": null,
+    "keys": [],
+    "kind": null,
+    "status": null
+  },
+  {
+    "method": "mcpServer/startupStatus/updated",
+    "itemType": null,
+    "keys": [],
+    "kind": null,
+    "status": null
+  },
+  {
+    "method": "mcpServer/startupStatus/updated",
+    "itemType": null,
+    "keys": [],
+    "kind": null,
+    "status": null
+  },
+  {
+    "method": "mcpServer/startupStatus/updated",
+    "itemType": null,
+    "keys": [],
+    "kind": null,
+    "status": null
+  },
+  {
+    "method": "mcpServer/startupStatus/updated",
+    "itemType": null,
+    "keys": [],
+    "kind": null,
+    "status": null
+  },
+  {
+    "method": "mcpServer/startupStatus/updated",
+    "itemType": null,
+    "keys": [],
+    "kind": null,
+    "status": null
+  },
+  {
+    "method": "mcpServer/startupStatus/updated",
+    "itemType": null,
+    "keys": [],
+    "kind": null,
+    "status": null
+  },
+  {
+    "method": "thread/status/changed",
+    "itemType": null,
+    "keys": [],
+    "kind": null,
+    "status": null
+  },
+  {
+    "method": "turn/started",
+    "itemType": null,
+    "keys": [],
+    "kind": null,
+    "status": null
+  },
+  {
+    "method": "mcpServer/startupStatus/updated",
+    "itemType": null,
+    "keys": [],
+    "kind": null,
+    "status": null
+  },
+  {
+    "method": "mcpServer/startupStatus/updated",
+    "itemType": null,
+    "keys": [],
+    "kind": null,
+    "status": null
+  },
+  {
+    "method": "mcpServer/startupStatus/updated",
+    "itemType": null,
+    "keys": [],
+    "kind": null,
+    "status": null
+  },
+  {
+    "method": "mcpServer/startupStatus/updated",
+    "itemType": null,
+    "keys": [],
+    "kind": null,
+    "status": null
+  },
+  {
+    "method": "mcpServer/startupStatus/updated",
+    "itemType": null,
+    "keys": [],
+    "kind": null,
+    "status": null
+  },
+  {
+    "method": "mcpServer/startupStatus/updated",
+    "itemType": null,
+    "keys": [],
+    "kind": null,
+    "status": null
+  },
+  {
+    "method": "item/started",
+    "itemType": "userMessage",
+    "keys": [
+      "clientId",
+      "content",
+      "id",
+      "type"
+    ],
+    "kind": null,
+    "status": null
+  },
+  {
+    "method": "item/completed",
+    "itemType": "userMessage",
+    "keys": [
+      "clientId",
+      "content",
+      "id",
+      "type"
+    ],
+    "kind": null,
+    "status": null
+  },
+  {
+    "method": "item/started",
+    "itemType": "reasoning",
+    "keys": [
+      "content",
+      "id",
+      "summary",
+      "type"
+    ],
+    "kind": null,
+    "status": null
+  },
+  {
+    "method": "item/completed",
+    "itemType": "reasoning",
+    "keys": [
+      "content",
+      "id",
+      "summary",
+      "type"
+    ],
+    "kind": null,
+    "status": null
+  },
+  {
+    "method": "item/started",
+    "itemType": "agentMessage",
+    "keys": [
+      "delivery",
+      "id",
+      "memoryCitation",
+      "phase",
+      "questions",
+      "text",
+      "type"
+    ],
+    "kind": null,
+    "status": null
+  },
+  {
+    "method": "item/agentMessage/delta",
+    "itemType": null,
+    "keys": [],
+    "kind": null,
+    "status": null
+  },
+  {
+    "method": "item/agentMessage/delta",
+    "itemType": null,
+    "keys": [],
+    "kind": null,
+    "status": null
+  },
+  {
+    "method": "item/agentMessage/delta",
+    "itemType": null,
+    "keys": [],
+    "kind": null,
+    "status": null
+  },
+  {
+    "method": "item/agentMessage/delta",
+    "itemType": null,
+    "keys": [],
+    "kind": null,
+    "status": null
+  },
+  {
+    "method": "item/agentMessage/delta",
+    "itemType": null,
+    "keys": [],
+    "kind": null,
+    "status": null
+  },
+  {
+    "method": "item/agentMessage/delta",
+    "itemType": null,
+    "keys": [],
+    "kind": null,
+    "status": null
+  },
+  {
+    "method": "item/agentMessage/delta",
+    "itemType": null,
+    "keys": [],
+    "kind": null,
+    "status": null
+  },
+  {
+    "method": "item/agentMessage/delta",
+    "itemType": null,
+    "keys": [],
+    "kind": null,
+    "status": null
+  },
+  {
+    "method": "item/agentMessage/delta",
+    "itemType": null,
+    "keys": [],
+    "kind": null,
+    "status": null
+  },
+  {
+    "method": "item/agentMessage/delta",
+    "itemType": null,
+    "keys": [],
+    "kind": null,
+    "status": null
+  },
+  {
+    "method": "item/agentMessage/delta",
+    "itemType": null,
+    "keys": [],
+    "kind": null,
+    "status": null
+  },
+  {
+    "method": "item/agentMessage/delta",
+    "itemType": null,
+    "keys": [],
+    "kind": null,
+    "status": null
+  },
+  {
+    "method": "item/agentMessage/delta",
+    "itemType": null,
+    "keys": [],
+    "kind": null,
+    "status": null
+  },
+  {
+    "method": "item/agentMessage/delta",
+    "itemType": null,
+    "keys": [],
+    "kind": null,
+    "status": null
+  },
+  {
+    "method": "item/agentMessage/delta",
+    "itemType": null,
+    "keys": [],
+    "kind": null,
+    "status": null
+  },
+  {
+    "method": "item/agentMessage/delta",
+    "itemType": null,
+    "keys": [],
+    "kind": null,
+    "status": null
+  },
+  {
+    "method": "item/agentMessage/delta",
+    "itemType": null,
+    "keys": [],
+    "kind": null,
+    "status": null
+  },
+  {
+    "method": "item/agentMessage/delta",
+    "itemType": null,
+    "keys": [],
+    "kind": null,
+    "status": null
+  },
+  {
+    "method": "item/completed",
+    "itemType": "agentMessage",
+    "keys": [
+      "delivery",
+      "id",
+      "memoryCitation",
+      "phase",
+      "questions",
+      "text",
+      "type"
+    ],
+    "kind": null,
+    "status": null
+  },
+  {
+    "method": "thread/status/changed",
+    "itemType": null,
+    "keys": [],
+    "kind": null,
+    "status": null
+  },
+  {
+    "method": "item/started",
+    "itemType": "subAgentActivity",
+    "keys": [
+      "agentPath",
+      "agentThreadId",
+      "id",
+      "kind",
+      "type"
+    ],
+    "kind": "started",
+    "status": null
+  },
+  {
+    "method": "item/completed",
+    "itemType": "subAgentActivity",
+    "keys": [
+      "agentPath",
+      "agentThreadId",
+      "id",
+      "kind",
+      "type"
+    ],
+    "kind": "started",
+    "status": null
+  },
+  {
+    "method": "mcpServer/startupStatus/updated",
+    "itemType": null,
+    "keys": [],
+    "kind": null,
+    "status": null
+  },
+  {
+    "method": "mcpServer/startupStatus/updated",
+    "itemType": null,
+    "keys": [],
+    "kind": null,
+    "status": null
+  },
+  {
+    "method": "thread/status/changed",
+    "itemType": null,
+    "keys": [],
+    "kind": null,
+    "status": null
+  },
+  {
+    "method": "turn/started",
+    "itemType": null,
+    "keys": [],
+    "kind": null,
+    "status": null
+  },
+  {
+    "method": "mcpServer/startupStatus/updated",
+    "itemType": null,
+    "keys": [],
+    "kind": null,
+    "status": null
+  },
+  {
+    "method": "thread/tokenUsage/updated",
+    "itemType": null,
+    "keys": [],
+    "kind": null,
+    "status": null
+  },
+  {
+    "method": "account/rateLimits/updated",
+    "itemType": null,
+    "keys": [],
+    "kind": null,
+    "status": null
+  },
+  {
+    "method": "mcpServer/startupStatus/updated",
+    "itemType": null,
+    "keys": [],
+    "kind": null,
+    "status": null
+  },
+  {
+    "method": "item/started",
+    "itemType": "collabAgentToolCall",
+    "keys": [
+      "agentsStates",
+      "id",
+      "model",
+      "prompt",
+      "reasoningEffort",
+      "receiverThreadIds",
+      "senderThreadId",
+      "status",
+      "tool",
+      "type"
+    ],
+    "kind": null,
+    "status": "inProgress"
+  },
+  {
+    "method": "item/started",
+    "itemType": "agentMessage",
+    "keys": [
+      "delivery",
+      "id",
+      "memoryCitation",
+      "phase",
+      "questions",
+      "text",
+      "type"
+    ],
+    "kind": null,
+    "status": null
+  },
+  {
+    "method": "item/agentMessage/delta",
+    "itemType": null,
+    "keys": [],
+    "kind": null,
+    "status": null
+  },
+  {
+    "method": "item/agentMessage/delta",
+    "itemType": null,
+    "keys": [],
+    "kind": null,
+    "status": null
+  },
+  {
+    "method": "item/completed",
+    "itemType": "agentMessage",
+    "keys": [
+      "delivery",
+      "id",
+      "memoryCitation",
+      "phase",
+      "questions",
+      "text",
+      "type"
+    ],
+    "kind": null,
+    "status": null
+  },
+  {
+    "method": "thread/tokenUsage/updated",
+    "itemType": null,
+    "keys": [],
+    "kind": null,
+    "status": null
+  },
+  {
+    "method": "account/rateLimits/updated",
+    "itemType": null,
+    "keys": [],
+    "kind": null,
+    "status": null
+  },
+  {
+    "method": "thread/status/changed",
+    "itemType": null,
+    "keys": [],
+    "kind": null,
+    "status": null
+  },
+  {
+    "method": "item/started",
+    "itemType": "subAgentActivity",
+    "keys": [
+      "agentPath",
+      "agentThreadId",
+      "id",
+      "kind",
+      "type"
+    ],
+    "kind": "completed",
+    "status": null
+  },
+  {
+    "method": "turn/completed",
+    "itemType": null,
+    "keys": [],
+    "kind": null,
+    "status": null
+  }
+]

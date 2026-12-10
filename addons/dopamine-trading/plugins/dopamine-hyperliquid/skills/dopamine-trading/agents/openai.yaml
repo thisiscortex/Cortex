@@ -1,0 +1,4 @@
+interface:
+  display_name: "Dopamine Trading"
+  short_description: "Analyze TradingView and Dopamine strategies"
+  default_prompt: "Use $dopamine-trading to inspect my current TradingView chart."

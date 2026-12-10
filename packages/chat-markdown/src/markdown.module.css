@@ -1,0 +1,257 @@
+.markdown { min-width: 0; max-width: 100%; color: inherit; overflow-wrap: anywhere; white-space: normal; }
+.content { min-width: 0; }
+.content > :first-child { margin-top: 0; }
+.content > :last-child { margin-bottom: 0; }
+.markdown p { margin: .6em 0; }
+.markdown h1, .markdown h2, .markdown h3, .markdown h4, .markdown h5, .markdown h6 { font-weight: 600; line-height: 1.35; margin: 1.1em 0 .45em; }
+.markdown h1 { font-size: 20px; }
+.markdown h2 { font-size: 17px; }
+.markdown h3, .markdown h4, .markdown h5, .markdown h6 { font-size: 15px; }
+.user h1, .user h2, .user h3, .compact h1, .compact h2, .compact h3 { font-size: 1.07em; }
+.markdown ul, .markdown ol { padding-left: 1.4em; margin: .6em 0; }
+.markdown ul { list-style: disc; }
+.markdown ol { list-style: decimal; }
+.markdown ul ul { list-style: circle; }
+/* Claude numbers nested ordered lists 1./a./i. by depth; CSS is the web counterpart. */
+.markdown ol ol { list-style: lower-alpha; }
+.markdown ol ol ol { list-style: lower-roman; }
+.markdown li { padding-left: .1em; margin: .15em 0; }
+.markdown li > ul, .markdown li > ol, .markdown li > p { margin: .25em 0; }
+.markdown :global(.contains-task-list) { list-style: none; }
+.markdown input[type='checkbox'] { margin: 0 .45em 0 -1.25em; accent-color: var(--cortex-accent); }
+.markdown blockquote { margin: .7em 0; padding-left: 1em; border-left: 3px solid rgba(var(--cortex-line), .25); color: var(--cortex-text-muted); }
+.markdown hr { margin: 1em 0; border: 0; border-top: 1px solid rgba(var(--cortex-line), .15); }
+.markdown a { color: var(--cortex-accent-soft); text-decoration: none; }
+.markdown a:hover { text-decoration: underline; }
+.markdown :global(.chat-file-path) { color: var(--cortex-accent-soft); }
+.markdown :global(.chat-file-path):hover { text-decoration: underline; }
+.markdown :global(.chat-file-path):focus-visible { outline: 2px solid var(--cortex-accent); outline-offset: 2px; }
+.markdown code { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: .9em; border-radius: 4px; padding: .1em .3em; background: rgba(var(--cortex-line), .07); }
+.codeBlock, .tableBlock, .mermaidBlock { max-width: 100%; min-width: 0; margin: .75em 0; border: 1px solid rgba(var(--cortex-line), .14); border-radius: 8px; background: var(--cortex-surface); color: var(--cortex-text-2); overflow: hidden; }
+.codeBlock, .mermaidBlock { width: 720px; }
+.toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 4px; padding: 5px 8px; font-size: 11px; line-height: 1.5; }
+.toolbar button, .expand { appearance: none; cursor: pointer; border: 0; border-radius: 4px; padding: 3px 7px; background: transparent; color: inherit; font: inherit; }
+.toolbar button:hover, .expand:hover { background: rgba(var(--cortex-line), .08); }
+.toolbar .iconButton { width: 28px; height: 28px; padding: 0; display: inline-flex; align-items: center; justify-content: center; border-radius: 6px; color: var(--cortex-text-muted); }
+.toolbar .iconButton:hover { color: var(--cortex-text); }
+.srOnly { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.toolbar button[aria-pressed='true'] { background: rgba(var(--cortex-line), .12); }
+.toolbar button:focus-visible, .expand:focus-visible, .tableScroll:focus-visible, .mermaidScroll:focus-visible, .codeBlock pre:focus-visible { outline: 2px solid var(--cortex-accent); outline-offset: -2px; }
+.language { margin-right: auto; font-family: ui-monospace, SFMono-Regular, Consolas, monospace; color: var(--cortex-text-muted); }
+.highlightNotice { padding: 4px 12px 8px; font-size: 11px; color: var(--cortex-text-muted); }
+.codeBlock pre { margin: 0; padding: 12px; overflow: auto; white-space: pre; word-break: normal; overflow-wrap: normal; font-size: 12.5px; line-height: 1.6; border-top: 1px solid rgba(var(--cortex-line), .09); }
+.codeBlock pre code { background: transparent; border: 0; padding: 0; font-size: inherit; }
+.codeLines { margin: 0; padding: 0 0 0 3.5ch; list-style: none; min-width: max-content; }
+.codeLines > li { counter-increment: code-line; }
+.codeLines > li::marker { content: counter(code-line); color: var(--cortex-text-muted); font-variant-numeric: tabular-nums; }
+.codeLine { min-width: 0; }
+.truncatedCode .codeLines { max-width: 100%; }
+.truncatedCode .codeLine { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.codeBlock[data-diff] .codeLine :global(.hljs-addition) { color: #7ee2a8; }
+.codeBlock[data-diff] .codeLine :global(.hljs-deletion) { color: #f49a9a; }
+.codeBlock[data-diff] .codeLine :global(.hljs-meta) { color: var(--cortex-text-muted); }
+.wrapToggle { margin-left: 4px; }
+.mermaidScroll { max-width: 100%; overflow: auto; border-top: 1px solid rgba(var(--cortex-line), .09); }
+.mermaidDiagram { display: flex; min-height: 120px; align-items: center; justify-content: center; padding: 12px; }
+.mermaidDiagram :global(svg) { display: block; max-width: 100%; height: auto; }
+.mermaidFullscreenBackdrop { position: fixed; inset: 0; z-index: 1000; display: flex; align-items: center; justify-content: center; padding: 20px; background: rgb(0 0 0 / .78); backdrop-filter: blur(2px); -webkit-app-region: no-drag; }
+.mermaidFullscreenPanel { display: flex; flex-direction: column; width: min(96vw, 1600px); height: min(94vh, 1100px); min-width: 0; min-height: 0; overflow: hidden; border: 1px solid rgba(var(--cortex-line), .18); border-radius: 12px; background: var(--cortex-bg); color: var(--cortex-text); box-shadow: 0 24px 70px rgb(0 0 0 / .55); -webkit-app-region: no-drag; }
+.mermaidFullscreenHeader { display: flex; flex: 0 0 auto; align-items: center; gap: 8px; padding: 9px 12px; border-bottom: 1px solid rgba(var(--cortex-line), .12); background: var(--cortex-surface); }
+.mermaidFullscreenTitle { flex: 1; min-width: 0; font-size: 13px; font-weight: 600; }
+.mermaidFullscreenControls { display: inline-flex; align-items: center; gap: 2px; }
+.mermaidFullscreenControls button, .mermaidFullscreenClose { display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; padding: 0; border: 0; border-radius: 6px; background: transparent; color: var(--cortex-text-muted); cursor: pointer; }
+.mermaidFullscreenControls button:hover:not(:disabled), .mermaidFullscreenClose:hover { background: rgba(var(--cortex-line), .09); color: var(--cortex-text); }
+.mermaidFullscreenControls button:disabled { opacity: .42; cursor: default; }
+.mermaidFullscreenControls button:focus-visible, .mermaidFullscreenClose:focus-visible { outline: 2px solid var(--cortex-accent); outline-offset: 2px; }
+.mermaidFullscreenControls .mermaidFullscreenZoom { width: 52px; font: inherit; font-size: 11px; font-variant-numeric: tabular-nums; }
+.mermaidFullscreenViewport { flex: 1 1 auto; min-width: 0; min-height: 0; overflow: auto; overscroll-behavior: contain; touch-action: none; }
+.mermaidFullscreenStage { display: grid; place-items: center; box-sizing: border-box; width: max-content; min-width: 100%; height: max-content; min-height: 100%; padding: clamp(28px, 4vmin, 48px); }
+.mermaidFullscreenDiagram { flex: 0 0 auto; width: min(100%, 1200px); max-width: 100%; user-select: none; }
+.mermaidFullscreenDiagram :global(svg) { display: block; width: 100% !important; max-width: none !important; height: auto !important; }
+.mermaidFullscreenDiagramScaled :global(svg) { height: 100% !important; }
+.mermaidFullscreenViewport[data-pannable] { cursor: grab; }
+.mermaidFullscreenViewport[data-dragging] { cursor: grabbing; }
+.collapsedCode { max-height: 600px; }
+.expand { display: block; width: 100%; padding: 6px; font-size: 12px; }
+.tableScroll { overflow-x: auto; max-width: 100%; }
+.tableBlock { width: max-content; }
+.tableBlock table { border-collapse: collapse; width: 100%; font-size: inherit; }
+.tableBlock th, .tableBlock td { padding: 6px 10px; border: 1px solid rgba(var(--cortex-line), .13); min-width: 70px; }
+.tableBlock th { background: var(--cortex-surface-2); font-weight: 600; white-space: nowrap; }
+.tableBlock tbody tr:nth-child(even) { background: rgba(var(--cortex-line), .025); }
+.tableBlock td { min-width: 100px; }
+.userMessage { min-width: 0; }
+.userMessage > .toolbar { padding: 4px 0 0; opacity: .8; }
+.raw { white-space: pre-wrap; overflow-wrap: anywhere; }
+/* Widen only messages that contain tables/code; ordinary prose keeps its measure. */
+:global(.assistant-turn-final):has(.markdown pre, .markdown table, .markdown [data-markdown-mermaid]) { max-width: 100%; }
+.assistant { max-width: 540px; }
+.assistant:has(pre, table, [data-markdown-mermaid]) { max-width: 100%; }
+.markdown :global(.hljs-keyword), .markdown :global(.hljs-selector-tag), .markdown :global(.hljs-literal) { color: var(--cortex-purple); }
+.markdown :global(.hljs-string), .markdown :global(.hljs-addition), .markdown :global(.hljs-attr) { color: var(--cortex-success); }
+.markdown :global(.hljs-number), .markdown :global(.hljs-built_in), .markdown :global(.hljs-type) { color: var(--cortex-warning); }
+.markdown :global(.hljs-title), .markdown :global(.hljs-tag) { color: var(--cortex-info); }
+.markdown :global(.hljs-comment), .markdown :global(.hljs-meta) { color: var(--cortex-text-muted); }
+.markdown :global(.hljs-deletion) { color: var(--cortex-danger); }
+@media (pointer: coarse) { .toolbar button, .expand, .mermaidFullscreenControls button, .mermaidFullscreenClose { min-height: 44px; } .toolbar .iconButton, .mermaidFullscreenControls button, .mermaidFullscreenClose { min-width: 44px; } }
+.markdown :global(.cortex-markdown-box) {
+  margin: 0.75em 0;
+  padding: 0.85em 1em;
+  border: 1px solid rgba(var(--cortex-line), .2);
+  border-radius: 12px;
+  background: var(--cortex-surface);
+  overflow-wrap: anywhere;
+}
+
+.markdown :global(.cortex-markdown-box) > :first-child { margin-top: 0; }
+.markdown :global(.cortex-markdown-box) > :last-child { margin-bottom: 0; }
+
+.markdown :global(.cortex-gpt-row), .markdown :global(.cortex-gpt-carousel) { display: flex; flex-wrap: wrap; gap: .75em; align-items: flex-start; }
+.markdown :global(.cortex-gpt-carousel) { flex-wrap: nowrap; overflow-x: auto; }
+.markdown :global(.cortex-gpt-carousel) > * { flex: 0 0 min(260px, 80%); }
+.markdown :global(.cortex-gpt-row) > * { min-width: 0; margin: 0; }
+.markdown :global(.cortex-gpt-grid) { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: .75em; }
+.markdown :global(.cortex-gpt-caption) { color: var(--cortex-text-muted); font-size: .9em; }
+.markdown :global(.cortex-gpt-chip) { display: inline-block; margin: 0 .2em; padding: 0 .55em; border: 1px solid rgba(var(--cortex-line), .2); border-radius: 999px; background: var(--cortex-surface); font-size: .85em; }
+.markdown :global(.cortex-gpt-entity) { font-weight: 600; }
+.markdown :global(.cortex-gpt-video) { display: block; position: relative; max-width: 640px; aspect-ratio: 16 / 9; margin: .75em 0; overflow: hidden; border-radius: 16px; background: var(--cortex-surface); }
+.markdown :global(.cortex-gpt-video) iframe, .markdown :global(.cortex-gpt-video) button, .markdown :global(.cortex-gpt-video) img { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; padding: 0; margin: 0; object-fit: cover; }
+.markdown :global(.cortex-gpt-video) button { cursor: pointer; background: transparent; }
+.markdown :global(.cortex-gpt-video) button svg { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); color: #fff; filter: drop-shadow(0 2px 8px rgb(0 0 0 / .7)); }
+.markdown :global(.cortex-gpt-map) { display: flex; flex-direction: column; gap: .5em; margin: .75em 0; padding: .85em 1em; border: 1px solid rgba(var(--cortex-line), .2); border-radius: 12px; background: var(--cortex-surface); }
+.markdown :global(.cortex-gpt-map-group) { display: flex; flex-direction: column; gap: .4em; }
+.markdown :global(.cortex-gpt-map-group) em { font-style: normal; font-weight: 600; }
+.markdown :global(.cortex-gpt-place) { display: flex; gap: .5em; align-items: flex-start; }
+.markdown :global(.cortex-gpt-place) small { display: block; color: var(--cortex-text-muted); }
+.markdown :global(.cortex-gpt-image) { display: block; margin: .75em 0; }
+.markdown :global(.cortex-gpt-image) img { display: block; width: 100%; margin: 0; border-radius: 12px; background: #fff; }
+.markdown :global(.cortex-gpt-writing) { margin: .75em 0; border: 1px solid rgba(var(--cortex-line), .2); border-radius: 16px; background: var(--cortex-surface); }
+.markdown :global(.cortex-gpt-writing-bar) { display: flex; gap: .75em; align-items: center; justify-content: space-between; padding: .55em .75em .55em 1em; border-bottom: 1px solid rgba(var(--cortex-line), .12); }
+.markdown :global(.cortex-gpt-writing-body) { padding: .85em 1em; }
+.markdown :global(.cortex-gpt-writing-body) > :first-child { margin-top: 0; }
+.markdown :global(.cortex-gpt-writing-body) > :last-child { margin-bottom: 0; }
+.markdown :global(.cortex-gpt-col), .markdown :global(.cortex-gpt-card) { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.markdown :global(.cortex-gpt-col) > *, .markdown :global(.cortex-gpt-card) > * { margin: 0; }
+.markdown :global(.cortex-gpt-card) { margin: .75em 0; padding: 16px; border: 1px solid rgba(var(--cortex-line), .16); border-radius: 16px; background: var(--cortex-surface); overflow: hidden; overflow-wrap: anywhere; }
+.markdown :global(.cortex-gpt-linkcard) { display: flex; flex-direction: column; gap: 4px; max-width: 360px; margin: .5em 0; padding: 12px; border: 1px solid rgba(var(--cortex-line), .16); border-radius: 16px; background: var(--cortex-surface); }
+.markdown :global(.cortex-gpt-linkcard) small, .markdown :global(.cortex-gpt-rating) small, .markdown :global(.cortex-gpt-sources) small { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; color: var(--cortex-text-muted); }
+.markdown :global(.cortex-gpt-linkcard) img { width: 100%; max-height: 180px; margin: 0; border-radius: 12px; background: #fff; object-fit: contain; }
+.markdown :global(.cortex-gpt-rating) { display: inline-flex; gap: 4px; align-items: center; }
+.markdown :global(.cortex-gpt-file) { display: inline-flex; gap: .35em; align-items: center; max-width: 22em; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: var(--cortex-text-muted); }
+.markdown :global(.cortex-gpt-sources) { margin: .75em 0; }
+.markdown :global(.cortex-gpt-sources) summary { display: inline-block; padding: .15em .8em; border: 1px solid rgba(var(--cortex-line), .2); border-radius: 999px; cursor: pointer; font-size: .85em; }
+.markdown :global(.cortex-gpt-sources) > span { margin-top: .5em; }
+.markdown :global(.cortex-gpt-followup) { border-bottom: 1px dotted currentColor; color: var(--cortex-text-muted); }
+.markdown :global(.cortex-gpt-unsupported) { display: block; margin: .5em 0; }
+.markdown :global(.cortex-gpt-unsupported) > * { display: block; }
+.markdown :global(.cortex-gpt-unsupported) small { color: var(--cortex-text-muted); }
+.markdown :global(.cortex-gpt-images) { display: flex; gap: .5em; margin: .75em 0; overflow-x: auto; }
+.markdown :global(.cortex-gpt-images) > span { flex: 0 0 175px; }
+.markdown :global(.cortex-gpt-images) img { display: block; width: 100%; height: 140px; margin: 0; border-radius: 16px; background: #fff; object-fit: cover; }
+.markdown :global(.cortex-gpt-bento) { display: grid; grid-template-columns: 2fr 1fr; grid-template-rows: 1fr 1fr; gap: 2px; height: 360px; overflow: hidden; border-radius: 16px; }
+.markdown :global(.cortex-gpt-bento) > span { position: relative; min-width: 0; min-height: 0; }
+.markdown :global(.cortex-gpt-bento) > span:first-child { grid-row: 1 / 3; }
+.markdown :global(.cortex-gpt-bento) a { display: block; height: 100%; }
+.markdown :global(.cortex-gpt-bento) img { height: 100%; border-radius: 0; }
+.markdown :global(.cortex-gpt-bento) small { position: absolute; right: 8px; bottom: 8px; padding: 1px 8px; border-radius: 999px; background: rgba(0, 0, 0, .6); color: #fff; font-size: .75em; }
+.markdown :global(.cortex-gpt-svg) { display: block; max-width: 100%; }
+.markdown :global(.cortex-gpt-svg) img { display: block; max-width: 100%; height: auto; margin: .5em auto; }
+.markdown :global(.cortex-gpt-graph) { display: block; max-width: 640px; margin: .75em 0; padding: 8px; border: 1px solid rgba(var(--cortex-line), .16); border-radius: 16px; background: var(--cortex-surface); }
+.markdown :global(.cortex-gpt-graph) > svg { display: block; width: 100%; height: auto; }
+.markdown :global(.cortex-gpt-graph) code { margin: 0 .6em 0 0; font-size: .85em; }
+/* Chart series slots: the same hue order in both themes, stepped per surface. */
+.markdown :global(.cortex-gpt-graph) { --gpt-series-1: #338ced; --gpt-series-2: #e76624; --gpt-series-3: #00a888; --gpt-series-4: #d28e05; --gpt-series-5: #e24d8b; --gpt-series-6: #0aac23; --gpt-series-7: #9887ef; --gpt-series-8: #eb6263; }
+:global(.theme-light) .markdown :global(.cortex-gpt-graph) { --gpt-series-1: #257de0; --gpt-series-2: #f47230; --gpt-series-3: #00b894; --gpt-series-4: #f2a600; --gpt-series-5: #ee7fac; --gpt-series-6: #008a17; --gpt-series-7: #6a4ce2; --gpt-series-8: #ec4647; }
+.markdown :global(.cortex-gpt-graph) > strong, .markdown :global(.cortex-gpt-graph) > small { display: block; margin: 0 4px; }
+.markdown :global(.cortex-gpt-graph) > small, .markdown :global(.cortex-gpt-graph) summary { color: var(--cortex-text-muted); }
+.markdown :global(.cortex-gpt-graph) summary { cursor: pointer; width: fit-content; padding: 0 6px; }
+.markdown :global(.cortex-gpt-graph) table { width: 100%; margin: .25em 0 0; font-size: .85em; }
+.markdown :global(.cortex-gpt-legend) { display: flex; flex-wrap: wrap; gap: .4em 1em; margin: .25em 4px; font-size: .85em; }
+.markdown :global(.cortex-gpt-legend) i { display: inline-block; width: 8px; height: 8px; margin-right: .4em; border-radius: 2px; }
+.markdown :global(.cortex-gpt-widget) { display: flex; flex-direction: column; gap: 8px; margin: .75em 0; padding: 14px 16px; border: 1px solid rgba(var(--cortex-line), .16); border-radius: 16px; background: var(--cortex-surface); overflow-wrap: anywhere; }
+.markdown :global(.cortex-gpt-widget-label) { color: var(--cortex-text-muted); text-transform: uppercase; letter-spacing: .04em; font-size: 11px; }
+.markdown :global(.cortex-gpt-widget-image) { width: 100%; max-height: 220px; margin: 0; border-radius: 12px; object-fit: cover; }
+.markdown :global(.cortex-gpt-widget-facts) { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 8px 14px; }
+.markdown :global(.cortex-gpt-widget-facts) > span { display: flex; flex-direction: column; min-width: 0; }
+.markdown :global(.cortex-gpt-widget-facts) small, .markdown :global(.cortex-gpt-widget-row) small { color: var(--cortex-text-muted); }
+.markdown :global(.cortex-gpt-widget-chips) { display: flex; flex-wrap: wrap; gap: 6px; }
+.markdown :global(.cortex-gpt-widget-row) { display: flex; gap: 10px; align-items: flex-start; padding-top: 8px; border-top: 1px solid rgba(var(--cortex-line), .1); }
+.markdown :global(.cortex-gpt-widget-row) > span { display: flex; flex-direction: column; min-width: 0; }
+.markdown :global(.cortex-gpt-widget-row) img { width: 56px; height: 56px; margin: 0; border-radius: 10px; object-fit: cover; flex: none; }
+.markdown :global(.cortex-gpt-widget) table { width: 100%; font-size: .92em; }
+.markdown :global(.cortex-gpt-table) { width: 100%; border-collapse: collapse; border: 0; }
+.markdown :global(.cortex-gpt-table) :is(td, th) { padding: 8px 6px; border: 0; background: transparent; }
+.markdown :global(.cortex-gpt-table) thead td { color: var(--cortex-text-muted); }
+.markdown :global(.cortex-gpt-control) { font: inherit; color: inherit; }
+.markdown :global(input.cortex-gpt-control:not([type=checkbox]):not([type=range]):not([type=radio])), .markdown :global(textarea.cortex-gpt-control) { width: 100%; padding: 8px 14px; border: 1px solid rgba(var(--cortex-line), .2); border-radius: 999px; background: transparent; }
+.markdown :global(button.cortex-gpt-control) { cursor: pointer; }
+.markdown :global(.cortex-gpt-program) { display: block; }
+.markdown :global(.cortex-gpt-program) > div { margin: 0; }
+.markdown :global(.cortex-gpt-program), .markdown :global(.cortex-gpt-program) > div { width: 100%; }
+.markdown :global(.cortex-gpt-program) .markdown { max-width: none; }
+.markdown :global(.cortex-gpt-check) { display: flex; align-items: center; gap: 10px; padding: 4px 0; cursor: pointer; }
+.markdown :global(.cortex-gpt-segments) { display: inline-flex; gap: 4px; padding: 3px; border-radius: 999px; background: rgba(var(--cortex-line), .1); }
+.markdown :global(.cortex-gpt-segments) button { border: 0; background: transparent; padding: 6px 14px; border-radius: 999px; }
+.markdown :global(.cortex-gpt-segments) button[aria-pressed=true] { background: var(--cortex-surface); box-shadow: 0 0 0 1px rgba(var(--cortex-line), .2); }
+.markdown :global(select.cortex-gpt-control) { padding: 6px 10px; border: 1px solid rgba(var(--cortex-line), .2); border-radius: 10px; background: transparent; }
+.markdown :global(input[type=checkbox].cortex-gpt-control) { appearance: none; width: 20px; height: 20px; margin: 0; border: 1.5px solid rgba(var(--cortex-line), .35); border-radius: 50%; background: transparent center / 12px no-repeat; flex: none; cursor: pointer; }
+.markdown :global(input[type=checkbox].cortex-gpt-control:checked) { border-color: #16a34a; background-color: #16a34a; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2.5 6.5l2.5 2.5 4.5-5'/%3E%3C/svg%3E"); }
+.markdown :global(input[type=range].cortex-gpt-control) { appearance: none; width: 100%; height: 14px; margin: 6px 0; border-radius: 999px; background: rgba(var(--cortex-line), .14); cursor: pointer; }
+.markdown :global(input[type=range].cortex-gpt-control)::-webkit-slider-thumb { appearance: none; width: 20px; height: 20px; border-radius: 50%; background: #fff; box-shadow: 0 1px 4px rgba(0, 0, 0, .4); }
+
+/* ChatGPT clinical calculators */
+.markdown :global(.cortex-gpt-clinical) { display: block; margin: .8em 0; border: 1px solid rgba(var(--cortex-line), .16); border-radius: 18px; overflow: hidden; background: var(--cortex-surface); }
+.markdown :global(.cortex-gpt-clinical-head) { display: flex; flex-direction: column; gap: .35em; padding: 14px 18px; background: rgba(59, 130, 246, .14); }
+.markdown :global(.cortex-gpt-clinical-head strong) { font-size: 1.2em; font-weight: 500; }
+.markdown :global(.cortex-gpt-clinical-body) { display: flex; flex-direction: column; gap: 14px; padding: 16px 18px 18px; }
+.markdown :global(.cortex-gpt-clinical-box) { display: flex; flex-direction: column; gap: .4em; padding: 12px 14px; border: 1px solid rgba(var(--cortex-line), .12); border-radius: 14px; background: rgba(var(--cortex-line), .05); min-width: 0; }
+.markdown :global(.cortex-gpt-clinical-result) { display: flex; flex-wrap: wrap; gap: 12px; align-items: stretch; }
+.markdown :global(.cortex-gpt-clinical-result > .cortex-gpt-clinical-box:first-child) { min-width: 148px; }
+.markdown :global(.cortex-gpt-clinical-result > .cortex-gpt-clinical-box:last-child) { flex: 1; min-width: 220px; }
+.markdown :global(.cortex-gpt-score) { font-size: 2em; font-variant-numeric: tabular-nums; }
+.markdown :global(.cortex-gpt-clinical-title) { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.markdown :global(.cortex-gpt-clinical-field) { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 12px; }
+.markdown :global(.cortex-gpt-clinical-field > span) { display: flex; flex-direction: column; gap: .35em; flex: 1; min-width: 220px; }
+.markdown :global(.cortex-gpt-clinical-notes) { display: flex; flex-direction: column; gap: .4em; align-items: flex-start; }
+.markdown :global(.cortex-gpt-input-row) { display: flex !important; flex-direction: row !important; align-items: center; gap: 8px; }
+.markdown :global(.cortex-gpt-chip[data-tone=success]) { border-color: #16a34a; color: #16a34a; }
+.markdown :global(.cortex-gpt-chip[data-tone=warning]) { border-color: #d97706; color: #d97706; }
+.markdown :global(.cortex-gpt-chip[data-tone=danger]) { border-color: #dc2626; color: #dc2626; }
+.markdown :global(.cortex-gpt-segments > button[data-active=true]) { background: rgba(var(--cortex-line), .16); }
+.markdown :global(.cortex-gpt-clinical button.cortex-gpt-control) { padding: 4px 12px; border: 1px solid rgba(var(--cortex-line), .2); border-radius: 999px; background: transparent; color: inherit; font: inherit; font-size: .9em; cursor: pointer; white-space: nowrap; }
+.markdown :global(.cortex-gpt-clinical .cortex-gpt-segments) { display: flex; flex-wrap: wrap; gap: 4px; padding: 3px; border-radius: 999px; background: rgba(var(--cortex-line), .1); }
+.markdown :global(.cortex-gpt-clinical .cortex-gpt-segments > button.cortex-gpt-control) { flex: 1; border-color: transparent; }
+.markdown :global(.cortex-gpt-clinical select.cortex-gpt-control), .markdown :global(.cortex-gpt-clinical input.cortex-gpt-control) { width: 100%; padding: 6px 10px; border: 1px solid rgba(var(--cortex-line), .2); border-radius: 10px; background: transparent; color: inherit; font: inherit; }
+
+/* ChatGPT study widgets */
+.markdown :global(.cortex-gpt-study) { display: flex; flex-direction: column; gap: 10px; align-items: stretch; margin: .8em 0; padding: 16px; border: 1px solid rgba(var(--cortex-line), .16); border-radius: 18px; background: var(--cortex-surface); }
+.markdown :global(.cortex-gpt-study-row) { display: flex; gap: 8px; justify-content: space-between; align-items: center; }
+.markdown :global(.cortex-gpt-study-answers) { display: flex; flex-direction: column; gap: 8px; }
+.markdown :global(.cortex-gpt-flashcard) { min-height: 140px; padding: 20px; border: 1px solid rgba(var(--cortex-line), .2); border-radius: 16px; background: rgba(var(--cortex-line), .05); color: inherit; font: inherit; font-size: 1.15em; text-align: center; cursor: pointer; white-space: pre-wrap; }
+.markdown :global(.cortex-gpt-study button.cortex-gpt-control) { padding: 4px 14px; border: 1px solid rgba(var(--cortex-line), .2); border-radius: 999px; background: transparent; color: inherit; font: inherit; cursor: pointer; }
+.markdown :global(.cortex-gpt-study button.cortex-gpt-control[data-tone=known]) { border-color: #04b84c; color: #04b84c; }
+.markdown :global(.cortex-gpt-study button.cortex-gpt-control[data-tone=missed]) { border-color: #ee7c37; color: #ee7c37; }
+.markdown :global(.cortex-gpt-study button.cortex-gpt-control:disabled) { opacity: .4; cursor: default; }
+.markdown :global(.cortex-gpt-study .cortex-gpt-check) { display: flex; flex-direction: row; align-items: center; justify-content: flex-start; gap: 10px; text-align: left; cursor: pointer; }
+.markdown :global(.cortex-gpt-study .cortex-gpt-check > span) { flex: 1; min-width: 0; }
+.markdown :global(input[type=radio].cortex-gpt-control) { appearance: none; width: 20px; height: 20px; margin: 0; flex: none; border: 1.5px solid rgba(var(--cortex-line), .35); border-radius: 50%; background: transparent; cursor: pointer; }
+.markdown :global(input[type=radio].cortex-gpt-control:checked) { border-color: #16a34a; background: radial-gradient(#16a34a 45%, transparent 50%); }
+.markdown :global(.cortex-gpt-study [data-result=right]) { color: #16a34a; }
+.markdown :global(.cortex-gpt-study [data-result=wrong]) { color: #dc2626; }
+.markdown :global(.cortex-gpt-choice) { display: flex; align-items: flex-start; gap: 12px; padding: 6px 4px; border: 0; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.markdown :global(.cortex-gpt-choice:disabled) { cursor: default; }
+.markdown :global(.cortex-gpt-choice > b) { display: inline-flex; flex: none; align-items: center; justify-content: center; width: 24px; height: 24px; border-radius: 50%; background: rgba(var(--cortex-line), .1); font-size: .8em; font-weight: 500; }
+.markdown :global(.cortex-gpt-choice > span) { display: flex; flex-direction: column; gap: 2px; }
+.markdown :global(.cortex-gpt-choice[data-result=right] > b) { background: #16a34a; color: #fff; }
+.markdown :global(.cortex-gpt-choice[data-result=wrong] > b) { background: #dc2626; color: #fff; }
+.markdown :global(.cortex-gpt-tool) { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 16px 20px; border: 1px solid rgba(var(--cortex-line), .12); border-radius: 18px; }
+.markdown :global(.cortex-gpt-tool[data-result=right]) { background: rgba(22, 163, 74, .18); }
+.markdown :global(.cortex-gpt-digits) { font-size: 1.9em; font-weight: 600; font-variant-numeric: tabular-nums; }
+.markdown :global(.cortex-gpt-widget[data-nested]) { margin-top: 8px; padding: 10px 12px; border: 1px solid rgba(var(--cortex-line), .1); border-radius: 12px; }
+/* Inside a ChatGPT card a bare <box> is only a container, as ChatGPT draws it. */
+.markdown :global(.cortex-gpt-card .cortex-markdown-box) { border: 0; padding: 0; background: none; border-radius: 0; }
+.markdown :global(.cortex-gpt-row[style*="height"]) > * { align-self: stretch; }
+.markdown :global(.cortex-gpt-control[data-block]) { display: flex; width: 100%; justify-content: center; }
+.markdown :global(.cortex-gpt-control[data-solid]) { background: var(--cortex-text); color: var(--cortex-bg, #111); border-color: transparent; }
+.markdown :global(.cortex-gpt-math[data-display]) { display: block; margin: .75em 0; overflow-x: auto; text-align: center; }
+.markdown :global(.cortex-gpt-math math) { font-size: 1.25em; }

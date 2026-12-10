@@ -1,0 +1,30 @@
+.section { margin-top: 18px; padding-top: 18px; border-top: 1px solid rgba(var(--cortex-line), .08); display: grid; gap: 12px; }
+.header { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.title { font-size: 13px; font-weight: 650; color: var(--cortex-text); }
+.note, .description, .meta, .requires, .blocked { color: var(--cortex-text-muted); font-size: 12px; line-height: 1.45; }
+.search { width: 100%; min-height: 34px; border: 1px solid rgba(var(--cortex-line), .1); border-radius: 8px; padding: 7px 10px; background: var(--cortex-surface-3); color: var(--cortex-text); }
+.list { display: grid; gap: 8px; max-height: 420px; overflow: auto; }
+.row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 11px; border: 1px solid rgba(var(--cortex-line), .08); border-radius: 10px; background: var(--cortex-surface-2); }
+.rowBody { min-width: 0; display: grid; gap: 3px; }
+.rowTitle { color: var(--cortex-text); font-size: 13px; font-weight: 620; }
+.rowTitle span { margin-left: 6px; font-size: 10px; font-weight: 500; text-transform: uppercase; color: var(--cortex-text-faint); }
+.actions { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+.primary, .secondary, .danger { display: inline-flex; align-items: center; gap: 5px; border-radius: 7px; min-height: 30px; padding: 5px 9px; font-size: 12px; cursor: pointer; }
+.primary { color: var(--cortex-accent-ink); background: var(--cortex-accent-grad); border: 1px solid transparent; }
+.secondary { color: var(--cortex-text); background: var(--cortex-surface-3); border: 1px solid rgba(var(--cortex-line), .1); }
+.danger { color: var(--cortex-danger); background: transparent; border: 1px solid color-mix(in srgb, var(--cortex-danger) 35%, transparent); }
+.primary:disabled, .secondary:disabled, .danger:disabled { opacity: .55; cursor: default; }
+.confirm, .operation, .success, .error, .warning { padding: 10px; border-radius: 9px; font-size: 12px; line-height: 1.45; }
+.confirm, .operation { border: 1px solid rgba(var(--cortex-line), .1); background: var(--cortex-surface-2); display: grid; gap: 6px; }
+.success { border: 1px solid color-mix(in srgb, var(--cortex-success) 35%, transparent); color: var(--cortex-success); background: color-mix(in srgb, var(--cortex-success) 7%, transparent); }
+.error { border: 1px solid color-mix(in srgb, var(--cortex-danger) 35%, transparent); color: var(--cortex-danger); background: var(--cortex-danger-bg); }
+.warning { border: 1px solid rgba(var(--cortex-line), .1); color: var(--cortex-text-muted); background: var(--cortex-surface-2); }
+.operationHead { display: flex; align-items: center; gap: 7px; }
+.operationHead button { margin-left: auto; }
+.progress { height: 4px; overflow: hidden; border-radius: 999px; background: var(--cortex-surface-4); }
+.progress span { display: block; height: 100%; background: var(--cortex-accent); transition: width 180ms ease; }
+.operation pre { max-height: 150px; overflow: auto; white-space: pre-wrap; color: var(--cortex-text-muted); font-size: 11px; }
+.spin { animation: cliAnythingSpin 1s linear infinite; }
+@keyframes cliAnythingSpin { to { transform: rotate(360deg); } }
+@media (max-width: 640px) { .header, .row { align-items: stretch; flex-direction: column; } .actions { justify-content: flex-start; } }
+@media (prefers-reduced-motion: reduce) { .spin { animation: none; } .progress span { transition: none; } }

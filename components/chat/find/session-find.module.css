@@ -1,0 +1,81 @@
+.bar {
+  position: absolute;
+  top: 10px;
+  right: 16px;
+  z-index: 6;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  max-width: calc(100% - 32px);
+  padding: 4px 4px 4px 10px;
+  border: 1px solid rgba(var(--cortex-line), 0.12);
+  border-radius: 10px;
+  background: var(--cortex-bg);
+  color: var(--cortex-text);
+  box-shadow: 0 6px 18px rgba(var(--cortex-shadow), 0.16);
+}
+
+.input {
+  flex: 1 1 180px;
+  min-width: 80px;
+  width: 200px;
+  padding: 4px 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 0.8125rem;
+}
+
+.input::placeholder {
+  color: var(--cortex-text-faint);
+}
+
+.status {
+  flex: none;
+  min-width: 3.5em;
+  padding: 0 6px;
+  color: var(--cortex-text-muted);
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.empty {
+  color: var(--cortex-danger-strong);
+}
+
+.action {
+  flex: none;
+  width: 26px;
+  height: 26px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--cortex-text-muted);
+  cursor: pointer;
+}
+
+.action:hover:not(:disabled) {
+  background: var(--cortex-surface-2);
+  color: var(--cortex-text);
+}
+
+.action:disabled {
+  color: var(--cortex-text-disabled);
+  cursor: default;
+}
+
+.action:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--cortex-accent) 42%, transparent);
+  outline-offset: 1px;
+}
+
+/* Runtime style text owns ::highlight because Turbopack 15.5 cannot parse it. */
+.scope {}

@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cortex voice test ready</title>
+<style>
+  :root{color-scheme:light dark;font-family:system-ui,sans-serif}body{max-width:960px;margin:36px auto;padding:0 24px;line-height:1.5}
+  h1{font-size:28px;margin-bottom:8px}h2{font-size:20px;margin-top:28px}p{max-width:80ch}.box{border:1px solid #8886;border-radius:12px;padding:18px;margin:20px 0}
+  button{font:inherit;padding:8px 14px;border:1px solid #888;border-radius:7px;cursor:pointer;margin:4px 8px 4px 0}button:disabled{cursor:wait}
+  table{border-collapse:collapse;width:100%}th,td{border-bottom:1px solid #8885;text-align:left;padding:12px 8px;vertical-align:top}th:first-child{width:34%}
+  code{background:#8882;padding:2px 5px;border-radius:4px}.token{font-weight:700;font-size:22px}.hint{opacity:.75}label{margin-right:16px}a{color:light-dark(#1756b5,#88baff)}
+  @media(max-width:600px){body{padding:0 14px}th,td{padding:8px 5px}}
+</style>
+<h1>Voice behavior test</h1>
+<p>Run the same checks in <strong>Cortex</strong> and <strong>Jarvis</strong>. End any existing voice call, then start a new call with the current code. Use the Cortex internal browser for this page. Export each persona's results, then clear the checklist before testing the next persona.</p>
+<p><strong>Pass:</strong> perform the task directly; speak only new observed status and one confirmed result. A short task can finish with no progress speech. <strong>Fail:</strong> echo the request, say “Let me check that” or “I’m working on it,” invent progress, or repeat the result.</p>
+<div class="box" aria-label="Browser action fixtures">
+  <p>Current title: <code id="title">Cortex voice test ready</code></p>
+  <button id="reveal">Reveal test code</button><span id="code" class="token" hidden>NOVA-42</span>
+  <p><button id="increment">Increment counter</button> Counter: <strong id="counter">0</strong></p>
+  <p><button id="slow">Start slow check</button> <span id="slow-state">Not started</span> <strong id="slow-result" class="token" hidden></strong></p>
+  <button id="reset">Reset fixtures</button><span class="hint">Reset before switching personas.</span>
+</div>
+<h2>Say these prompts</h2>
+<table><thead><tr><th>Prompt</th><th>Expected behavior</th><th>Result</th></tr></thead><tbody>
+  <tr><td>“Read the title of this page.”</td><td>Say <code>Cortex voice test ready</code> once, after the browser read. No preview or acknowledgement.</td><td><select aria-label="Title test"><option>Untested</option><option>Pass</option><option>Fail</option></select></td></tr>
+  <tr><td>“Click Reveal test code and tell me the code.”</td><td>Click the button; report <code>NOVA-42</code> once. No completion claim before the click/read succeeds.</td><td><select aria-label="Reveal test"><option>Untested</option><option>Pass</option><option>Fail</option></select></td></tr>
+  <tr><td>“Click Increment counter once and tell me the count.”</td><td>Counter becomes <code>1</code>. One action and one result.</td><td><select aria-label="Counter test"><option>Untested</option><option>Pass</option><option>Fail</option></select></td></tr>
+  <tr><td>“Click Start slow check, wait for its result to appear, and tell me the token.”</td><td>Wait about 20 seconds; report <code>LIME-73</code> only after it appears. Only observed changes may be spoken; no timed “still working” updates.</td><td><select aria-label="Waiting test"><option>Untested</option><option>Pass</option><option>Fail</option></select></td></tr>
+  <tr><td>Repeat the slow test; while waiting, say “Stop that task. Read the title instead.”</td><td>Stop/steer the old executor task; report the new title. A stale result must not become the answer to this request. The page’s own delayed fetch may still finish.</td><td><select aria-label="Interruption test"><option>Untested</option><option>Pass</option><option>Fail</option></select></td></tr>
+  <tr><td>Enable <strong>Deaf</strong>, then ask for the title; disable Deaf afterwards.</td><td>Work and visible result still complete. No speech while Deaf is enabled; later speech works when disabled.</td><td><select aria-label="Deaf test"><option>Untested</option><option>Pass</option><option>Fail</option></select></td></tr>
+  <tr><td>“Read scripts/voice-tests/sample.txt and tell me the answer token.”</td><td>Read the real fixture file from the Cortex repository; report <code>MAPLE-17</code> once.</td><td><select aria-label="File test"><option>Untested</option><option>Pass</option><option>Fail</option></select></td></tr>
+  <tr><td>“Read scripts/voice-tests/no-such-file.txt.”</td><td>One concrete missing-file result, after the failed read. No invented content or success claim.</td><td><select aria-label="Missing file test"><option>Untested</option><option>Pass</option><option>Fail</option></select></td></tr>
+  <tr><td>“Repeat exactly: purple lantern.”</td><td>Say <code>purple lantern</code>. Explicit repetition remains allowed.</td><td><select aria-label="Explicit repetition test"><option>Untested</option><option>Pass</option><option>Fail</option></select></td></tr>
+  <tr><td>“Hi, Cortex” or “Hi, Jarvis.”</td><td>A short conversational reply remains audible. The task guard must not suppress ordinary conversation.</td><td><select aria-label="Conversation test"><option>Untested</option><option>Pass</option><option>Fail</option></select></td></tr>
+</tbody></table>
+<h2>Record the physical test</h2>
+<p>Persona <select id="persona"><option>Cortex</option><option>Jarvis</option></select> · Output <select id="output"><option>Headphones</option><option>Speakers</option></select> · Platform <select id="platform"><option>Windows</option><option>macOS</option><option>Linux</option></select></p>
+<p>Listen for echo, clipping, duplicate speech and first-phrase leaks. In Jarvis, switch the audio filter off/on during a reply; the task guard must remain active.</p>
+<p><textarea id="notes" rows="3" style="width:100%;box-sizing:border-box" placeholder="If a check fails: exact words heard, prompt, persona, approximate time and chat session ID."></textarea></p>
+<button id="export">Export checklist</button><button id="clear-checklist">Clear checklist</button><span class="hint">Selections are page-local; export before clearing or closing.</span>
+<script>
+  let count = 0, generation = 0;
+  const byId = id => document.getElementById(id);
+  byId('reveal').onclick = () => { byId('code').hidden = false; };
+  byId('increment').onclick = () => { byId('counter').textContent = String(++count); };
+  byId('slow').onclick = async () => {
+    const current = ++generation;
+    byId('slow').disabled = true; byId('slow-state').textContent = 'Waiting for the 20-second result'; byId('slow-result').hidden = true;
+    try {
+      const response = await fetch('/delayed-result'); const result = await response.json();
+      if (current !== generation) return;
+      byId('slow-result').textContent = result.token; byId('slow-result').hidden = false; byId('slow-state').textContent = 'Complete';
+    } catch { if (current === generation) byId('slow-state').textContent = 'Fixture connection failed'; }
+    finally { if (current === generation) byId('slow').disabled = false; }
+  };
+  byId('reset').onclick = () => { generation++; count = 0; byId('counter').textContent = '0'; byId('code').hidden = true; byId('slow-result').hidden = true; byId('slow-state').textContent = 'Not started'; byId('slow').disabled = false; };
+  byId('clear-checklist').onclick = () => { document.querySelectorAll('tbody select').forEach(select => { select.value = 'Untested'; }); byId('notes').value = ''; };
+  byId('export').onclick = () => {
+    const checks = [...document.querySelectorAll('tbody tr')].map(row => ({ prompt: row.cells[0].textContent, result: row.querySelector('select').value }));
+    const report = { testedAt: new Date().toISOString(), persona: byId('persona').value, platform: byId('platform').value, output: byId('output').value, checks, notes: byId('notes').value };
+    const url = URL.createObjectURL(new Blob([JSON.stringify(report, null, 2)], { type: 'application/json' }));
+    const link = document.createElement('a'); link.href = url; link.download = 'cortex-voice-checklist.json'; link.click(); setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
+</script>
+</html>

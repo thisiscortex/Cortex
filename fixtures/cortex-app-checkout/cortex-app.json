@@ -1,0 +1,40 @@
+{
+  "schemaVersion": 1,
+  "id": "checkout",
+  "name": "Checkout",
+  "kind": "addon",
+  "version": "1.0.0",
+  "cortexApiRange": ">=1.3 <2",
+  "install": {
+    "strategy": "git-pin",
+    "preflight": ["git", "node>=20"],
+    "sources": [
+      {
+        "id": "upstream",
+        "kind": "git",
+        "repo": "https://example.invalid/upstream.git",
+        "commit": "0123456789abcdef0123456789abcdef01234567",
+        "into": "vendor"
+      }
+    ],
+    "secrets": [
+      { "name": "CHECKOUT_TOKEN", "bytes": 32, "encoding": "hex" }
+    ],
+    "adapter": "cortex/adapter.mjs"
+  },
+  "run": {
+    "managed": {
+      "services": [
+        {
+          "id": "checkout",
+          "healthPath": "/health",
+          "portRange": [5520, 5530],
+          "portEnv": "CHECKOUT_PORT",
+          "start": { "cmd": "node", "args": ["vendor/server.mjs", "--port", "${PORT}"] }
+        }
+      ]
+    }
+  },
+  "surfaces": { "settings": false },
+  "permissions": ["settings:read"]
+}

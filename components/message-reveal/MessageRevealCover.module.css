@@ -1,0 +1,26 @@
+.cover {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  background: var(--cortex-bg);
+  color: var(--cortex-text-muted);
+  font-size: 13px;
+}
+
+.spinner {
+  width: 22px;
+  height: 22px;
+  border: 2px solid color-mix(in srgb, currentColor 25%, transparent);
+  border-top-color: var(--cortex-accent);
+  border-radius: 50%;
+  animation: reveal-cover-spin 700ms linear infinite;
+}
+
+@keyframes reveal-cover-spin {
+  to { transform: rotate(360deg); }
+}

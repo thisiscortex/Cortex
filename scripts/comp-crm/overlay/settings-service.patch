@@ -1,0 +1,31 @@
+diff --git a/apps/api/src/settings/settings.service.ts b/apps/api/src/settings/settings.service.ts
+index ebb6e1b..2087e94 100644
+--- a/apps/api/src/settings/settings.service.ts
++++ b/apps/api/src/settings/settings.service.ts
+@@ -60,7 +60,26 @@ export class SettingsService {
+ 		};
+ 	}
+ 
++	async setManagedAgentModel(input: {
++		modelId: string;
++		contextWindowTokens: number;
++	}): Promise<void> {
++		await writeAgentModel(this.db, {
++			id: input.modelId,
++			contextWindowTokens: input.contextWindowTokens,
++		});
++		this.logger.log({
++			message: "Managed agent model synchronized",
++			modelId: input.modelId,
++		});
++	}
++
+ 	async setAgentModel(modelId: string | null): Promise<AgentModelSettings> {
++		if (process.env.CORTEX_LLM_MODEL_ID?.startsWith("cortex-crm/")) {
++			throw new BadRequestException(
++				"The agent model is managed by Cortex. Change it from the Comp AI CRM card.",
++			);
++		}
+ 		if (modelId === null) {
+ 			await writeAgentModel(this.db, null);
+ 			this.logger.log({ message: "Agent model reset to the default" });

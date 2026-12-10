@@ -1,0 +1,13 @@
+{
+  "transport": "gemini-batchexecute",
+  "responses": [
+    {
+      "kind": "pinned",
+      "body": "[[\"wrb.fr\",\"MaZiqc\",\"[null,null,[[\\\"c_pin\\\",\\\"Pinned planning\\\",true,null,null,[1784040000,0]]]]\"]]"
+    },
+    {
+      "kind": "recent",
+      "body": "[[\"wrb.fr\",\"MaZiqc\",\"[null,null,[[\\\"c_recent\\\",\\\"Release notes\\\",false,null,null,[1784030000,500000000]],[\\\"c_pin\\\",\\\"Pinned planning\\\",true,null,null,[1784040000,0]]]]\"]]"
+    }
+  ]
+}

@@ -1,0 +1,58 @@
+.live:global(.turn-activity) {
+  width: min(760px, 100%);
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  overflow: visible;
+  margin-bottom: 0;
+}
+.liveHeading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px 10px;
+  margin-bottom: 12px;
+  color: var(--cortex-text-muted);
+  font-size: 12px;
+}
+.live :global(.turn-activity-body) { border: 0; background: transparent; padding: 0; animation: none; }
+.live :global(.turn-activity-timeline) { gap: 14px; }
+.reasoning { min-width: 0; padding-left: 12px; border-left: 2px solid rgba(var(--cortex-line), .15); }
+.reasoningLabel { display: flex; align-items: center; gap: 6px; margin-bottom: 5px; color: var(--cortex-text-muted); font-size: 11px; }
+.reasoningContent { color: var(--cortex-text-2); font-size: 13px; line-height: 1.6; overflow-wrap: anywhere; }
+.reasoningContent > :first-child { margin-top: 0; }
+.reasoningContent > :last-child { margin-bottom: 0; }
+.compactTool:global(.tool-use) { width: 100%; margin-top: 0; border-radius: 8px; box-shadow: none; }
+.compactTool :global(.tool-header) { min-height: 38px; padding: 6px 10px; grid-template-columns: 22px minmax(0, 1fr) 16px; gap: 8px; }
+.compactTool :global(.tool-kind-icon) { width: 22px; height: 22px; border-radius: 6px; font-size: 11px; }
+.compactTool :global(.tool-title) { font-size: 12px; font-weight: 550; }
+.compactTool:not(:global(.open)) :global(.tool-primary),
+.compactTool:not(:global(.open)) :global(.tool-meta-row) { display: none; }
+.compactTool :global(.tool-header):focus-visible { outline: 2px solid var(--cortex-accent); outline-offset: -2px; }
+@media (pointer: coarse) { .compactTool :global(.tool-header) { min-height: 44px; } }
+
+.toolGroup { min-width: 0; }
+.toolGroupProgress { margin-bottom: 8px; }
+.toolGroupToggle {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  width: 100%;
+  min-height: 32px;
+  padding: 5px 8px;
+  border: 1px solid rgba(var(--cortex-line), .1);
+  border-radius: 7px;
+  background: var(--cortex-surface-2);
+  color: var(--cortex-text-muted);
+  text-align: left;
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+.toolGroupToggle > span { flex: 1; min-width: 0; }
+.toolGroupToggle > svg { flex-shrink: 0; }
+.toolGroupToggle:hover { background: var(--cortex-surface-3); color: var(--cortex-text-2); }
+.toolGroupToggle:focus-visible { outline: 2px solid var(--cortex-accent); outline-offset: 2px; }
+.toolGroupToggle[aria-expanded='true'] .toolGroupChevron { transform: rotate(90deg); }
+.toolGroupBody { display: flex; flex-direction: column; gap: 8px; padding: 8px 0 0 12px; }
+@media (pointer: coarse) { .toolGroupToggle { min-height: 44px; } }

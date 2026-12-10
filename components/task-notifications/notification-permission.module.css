@@ -1,0 +1,36 @@
+.backdrop {
+  position: fixed;
+  z-index: 1200;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: color-mix(in srgb, var(--cortex-bg) 72%, transparent);
+}
+
+.dialog {
+  width: min(100%, 460px);
+  padding: 24px;
+  border: 1px solid rgba(var(--cortex-line), .2);
+  border-radius: 14px;
+  color: var(--cortex-text);
+  background: var(--cortex-surface-2);
+  box-shadow: 0 18px 52px rgb(0 0 0 / 28%);
+}
+
+.icon { color: var(--cortex-accent-soft); }
+.dialog h2 { margin: 12px 0 8px; font-size: 1.05rem; }
+.dialog p { margin: 0; color: var(--cortex-text-2); line-height: 1.45; }
+.notice, .error { margin-top: 12px !important; }
+.error { color: var(--cortex-danger, #d75a5a) !important; }
+.actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 20px; }
+.primary, .secondary { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 36px; border-radius: 8px; padding: 7px 12px; font: inherit; cursor: pointer; }
+.primary { border: 1px solid var(--cortex-accent); color: var(--cortex-bg); background: var(--cortex-accent); }
+.secondary { border: 1px solid rgba(var(--cortex-line), .2); color: var(--cortex-text); background: transparent; }
+.primary:disabled, .secondary:disabled { cursor: wait; opacity: .65; }
+
+@media (max-width: 420px) {
+  .backdrop { padding: 12px; }
+  .dialog { padding: 18px; }
+  .actions > button { width: 100%; }
+}

@@ -1,0 +1,430 @@
+{
+  "schemaVersion": 1,
+  "generatedAt": "2026-12-10T11:46:30.591Z",
+  "gitHead": "c1a6be3648b40b301f2febc8bfce56f9084827ec",
+  "scope": "git tracked plus untracked non-ignored regular files; generated audit output excluded",
+  "files": 5418,
+  "textLines": 1283980,
+  "bytes": 107094924,
+  "implementationFiles": 3169,
+  "implementationExactPathMentionedByLegacyDocs": 1233,
+  "routes": 396,
+  "routesWithDetectedMethods": 396,
+  "routesMentionedByLegacyDocs": 357,
+  "byKind": {
+    "binary-asset": 128,
+    "built-artifact": 7,
+    "bundled-addon": 92,
+    "config-or-asset": 18,
+    "data-or-config": 54,
+    "doc-v2": 835,
+    "generated-knowledge": 24,
+    "legacy-doc": 42,
+    "runtime-source": 2725,
+    "test-or-fixture": 835,
+    "text-asset-or-doc": 306,
+    "verification-build-or-sidecar": 352
+  },
+  "byTopLevel": {
+    ".agents": {
+      "files": 1,
+      "textLines": 137,
+      "bytes": 6623
+    },
+    ".claude": {
+      "files": 14,
+      "textLines": 1844,
+      "bytes": 87562
+    },
+    ".gitattributes": {
+      "files": 1,
+      "textLines": 14,
+      "bytes": 721
+    },
+    ".github": {
+      "files": 9,
+      "textLines": 839,
+      "bytes": 32131
+    },
+    ".gitignore": {
+      "files": 1,
+      "textLines": 210,
+      "bytes": 5287
+    },
+    ".impeccable": {
+      "files": 1,
+      "textLines": 664,
+      "bytes": 38443
+    },
+    "AGENTS.md": {
+      "files": 1,
+      "textLines": 506,
+      "bytes": 60298
+    },
+    "CLAUDE.md": {
+      "files": 1,
+      "textLines": 50,
+      "bytes": 3148
+    },
+    "CONTRIBUTING.md": {
+      "files": 1,
+      "textLines": 102,
+      "bytes": 5394
+    },
+    "DESIGN.md": {
+      "files": 1,
+      "textLines": 545,
+      "bytes": 24111
+    },
+    "HANDOFF.md": {
+      "files": 1,
+      "textLines": 759,
+      "bytes": 38829
+    },
+    "README.md": {
+      "files": 1,
+      "textLines": 347,
+      "bytes": 16345
+    },
+    "RVC_Local_Realtime_Research.md": {
+      "files": 1,
+      "textLines": 217,
+      "bytes": 3504
+    },
+    "addons": {
+      "files": 98,
+      "textLines": 23864,
+      "bytes": 1030623
+    },
+    "app": {
+      "files": 417,
+      "textLines": 48320,
+      "bytes": 1982798
+    },
+    "archmap": {
+      "files": 13,
+      "textLines": 1819,
+      "bytes": 83691
+    },
+    "assets": {
+      "files": 15,
+      "textLines": 25,
+      "bytes": 2910253
+    },
+    "bot": {
+      "files": 22,
+      "textLines": 4029,
+      "bytes": 161641
+    },
+    "build-installer.ps1": {
+      "files": 1,
+      "textLines": 91,
+      "bytes": 5735
+    },
+    "build-installer.sh": {
+      "files": 1,
+      "textLines": 213,
+      "bytes": 10466
+    },
+    "build-session-transcript-parser.mjs": {
+      "files": 1,
+      "textLines": 42,
+      "bytes": 2386
+    },
+    "buildopt": {
+      "files": 2,
+      "textLines": 212,
+      "bytes": 11372
+    },
+    "bun.lock": {
+      "files": 1,
+      "textLines": 0,
+      "bytes": 371662
+    },
+    "callbot-install.sh": {
+      "files": 1,
+      "textLines": 289,
+      "bytes": 15460
+    },
+    "chat-hud-main.js": {
+      "files": 1,
+      "textLines": 632,
+      "bytes": 24109
+    },
+    "claude-session": {
+      "files": 6,
+      "textLines": 273,
+      "bytes": 6864
+    },
+    "codex-email.sh": {
+      "files": 1,
+      "textLines": 58,
+      "bytes": 1837
+    },
+    "components": {
+      "files": 1056,
+      "textLines": 139181,
+      "bytes": 5752148
+    },
+    "cortex-release-driver.sh": {
+      "files": 1,
+      "textLines": 358,
+      "bytes": 18090
+    },
+    "cortex-skills": {
+      "files": 25,
+      "textLines": 1043,
+      "bytes": 98640
+    },
+    "cortex_knowledge": {
+      "files": 24,
+      "textLines": 2338,
+      "bytes": 125800
+    },
+    "dev-win.ps1": {
+      "files": 1,
+      "textLines": 38,
+      "bytes": 1788
+    },
+    "dist": {
+      "files": 7,
+      "textLines": 157,
+      "bytes": 1329401
+    },
+    "docs": {
+      "files": 42,
+      "textLines": 45600,
+      "bytes": 3265806
+    },
+    "docv2": {
+      "files": 835,
+      "textLines": 51749,
+      "bytes": 3760883
+    },
+    "electron-builder.call-audio-release.cjs": {
+      "files": 1,
+      "textLines": 5,
+      "bytes": 186
+    },
+    "electron-builder.config.cjs": {
+      "files": 1,
+      "textLines": 94,
+      "bytes": 4254
+    },
+    "electron": {
+      "files": 323,
+      "textLines": 98622,
+      "bytes": 4435411
+    },
+    "fixtures": {
+      "files": 20,
+      "textLines": 509,
+      "bytes": 17352
+    },
+    "handoff": {
+      "files": 1,
+      "textLines": 400,
+      "bytes": 17499
+    },
+    "i18n": {
+      "files": 1,
+      "textLines": 41,
+      "bytes": 1528
+    },
+    "install.ps1": {
+      "files": 1,
+      "textLines": 1542,
+      "bytes": 78677
+    },
+    "install.sh": {
+      "files": 1,
+      "textLines": 1876,
+      "bytes": 84559
+    },
+    "installer-win": {
+      "files": 6,
+      "textLines": 837,
+      "bytes": 41210
+    },
+    "installer": {
+      "files": 20,
+      "textLines": 2248,
+      "bytes": 102948
+    },
+    "instrumentation-client.ts": {
+      "files": 1,
+      "textLines": 2,
+      "bytes": 106
+    },
+    "instrumentation.ts": {
+      "files": 1,
+      "textLines": 77,
+      "bytes": 4251
+    },
+    "issues": {
+      "files": 1,
+      "textLines": 377,
+      "bytes": 15456
+    },
+    "lib": {
+      "files": 1135,
+      "textLines": 212215,
+      "bytes": 9322371
+    },
+    "messages": {
+      "files": 3,
+      "textLines": 12715,
+      "bytes": 675227
+    },
+    "native": {
+      "files": 42,
+      "textLines": 7469,
+      "bytes": 305638
+    },
+    "next.config.mjs": {
+      "files": 1,
+      "textLines": 253,
+      "bytes": 12393
+    },
+    "obsidian": {
+      "files": 4,
+      "textLines": 57,
+      "bytes": 1210
+    },
+    "package-lock.json": {
+      "files": 1,
+      "textLines": 18594,
+      "bytes": 619190
+    },
+    "package.json": {
+      "files": 1,
+      "textLines": 653,
+      "bytes": 66207
+    },
+    "packages": {
+      "files": 34,
+      "textLines": 2062,
+      "bytes": 113358
+    },
+    "products": {
+      "files": 9,
+      "textLines": 149,
+      "bytes": 4871
+    },
+    "public": {
+      "files": 185,
+      "textLines": 422296,
+      "bytes": 42610947
+    },
+    "release-macos-local.sh": {
+      "files": 1,
+      "textLines": 337,
+      "bytes": 19540
+    },
+    "release-notes.json": {
+      "files": 1,
+      "textLines": 1473,
+      "bytes": 102611
+    },
+    "release-windows-local.ps1": {
+      "files": 1,
+      "textLines": 304,
+      "bytes": 20419
+    },
+    "release": {
+      "files": 6,
+      "textLines": 379,
+      "bytes": 18859
+    },
+    "scripts": {
+      "files": 982,
+      "textLines": 165479,
+      "bytes": 26748103
+    },
+    "setup.command": {
+      "files": 1,
+      "textLines": 515,
+      "bytes": 26328
+    },
+    "setup.ps1": {
+      "files": 1,
+      "textLines": 527,
+      "bytes": 25828
+    },
+    "start-bot.cmd": {
+      "files": 1,
+      "textLines": 2,
+      "bytes": 112
+    },
+    "start-bot.command": {
+      "files": 1,
+      "textLines": 2,
+      "bytes": 125
+    },
+    "start.cmd": {
+      "files": 1,
+      "textLines": 12,
+      "bytes": 243
+    },
+    "start.command": {
+      "files": 1,
+      "textLines": 10,
+      "bytes": 204
+    },
+    "styles": {
+      "files": 1,
+      "textLines": 321,
+      "bytes": 13374
+    },
+    "subscriber": {
+      "files": 1,
+      "textLines": 555,
+      "bytes": 18335
+    },
+    "tests": {
+      "files": 10,
+      "textLines": 2754,
+      "bytes": 200908
+    },
+    "third_party": {
+      "files": 2,
+      "textLines": 30,
+      "bytes": 1434
+    },
+    "tsconfig.json": {
+      "files": 1,
+      "textLines": 43,
+      "bytes": 730
+    },
+    "types": {
+      "files": 1,
+      "textLines": 7,
+      "bytes": 274
+    },
+    "uninstall.ps1": {
+      "files": 1,
+      "textLines": 291,
+      "bytes": 17789
+    },
+    "uninstall.sh": {
+      "files": 1,
+      "textLines": 417,
+      "bytes": 19909
+    },
+    "version.json": {
+      "files": 1,
+      "textLines": 6,
+      "bytes": 70
+    },
+    "voice-jarvis-mvp": {
+      "files": 3,
+      "textLines": 855,
+      "bytes": 30594
+    },
+    "whatsapp-autoreply": {
+      "files": 1,
+      "textLines": 3,
+      "bytes": 437
+    }
+  }
+}

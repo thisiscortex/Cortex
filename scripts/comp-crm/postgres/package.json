@@ -1,0 +1,11 @@
+{
+  "name": "cortex-comp-crm-postgres-runtime",
+  "private": true,
+  "dependencies": {
+    "embedded-postgres": "17.10.0-beta.17"
+  },
+  "trustedDependencies": [
+    "@embedded-postgres/darwin-arm64",
+    "@embedded-postgres/darwin-x64"
+  ]
+}

@@ -1,0 +1,207 @@
+/* Telegram-specific bits only. The panel and dialog reuse the shared sidebar
+   and modal classes (.control-section, .bot-btn, .webhook-modal, …) so this
+   sits beside the WhatsApp control without a second visual language.
+   Colours come from the --cortex-* tokens in app/globals.css. */
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+/* api_id is a short number, api_hash a long hex string — sizing them the same
+   wastes the row and hides how different the two values are. */
+.credentialGrid {
+  display: grid;
+  grid-template-columns: minmax(96px, 128px) 1fr;
+  gap: 8px;
+}
+
+@media (max-width: 520px) {
+  .credentialGrid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.fieldLabel {
+  font: 10px/1 var(--cortex-font-mono, ui-monospace, monospace);
+  letter-spacing: 0.02em;
+  color: var(--cortex-text-faint);
+}
+
+/* Matches .whatsapp-persona-input so the two dialogs feel like one app. */
+.input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 7px 9px;
+  border: 1px solid rgba(var(--cortex-line), 0.08);
+  border-radius: 8px;
+  background: rgba(var(--cortex-shadow), 0.18);
+  color: var(--cortex-text-2);
+  font: 11px/1.45 -apple-system, BlinkMacSystemFont, sans-serif;
+}
+
+.input::placeholder {
+  color: var(--cortex-text-disabled);
+}
+
+.input:focus {
+  outline: none;
+  border-color: var(--cortex-accent);
+}
+
+.input:disabled {
+  color: var(--cortex-text-disabled);
+  cursor: not-allowed;
+}
+
+.hint {
+  font-size: 11px;
+  line-height: 1.45;
+  color: var(--cortex-text-muted);
+}
+
+.link {
+  color: var(--cortex-accent);
+  text-decoration: none;
+  cursor: pointer;
+  background: none;
+  border: 0;
+  padding: 0;
+  font: inherit;
+}
+
+.link:hover {
+  text-decoration: underline;
+}
+
+.row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+/* Dialog buttons.
+ *
+ * The sidebar's .bot-btn / .bot-logs-btn cannot be reused here. .bot-logs-btn
+ * is a fixed 28x26 icon button, so text inside it overflows and overlaps its
+ * neighbours; and .bot-btn's label is hidden by the container query on
+ * .control-section, which these dialogs now render inside because AppOverlay
+ * renders in place rather than through a portal. Both are sized by their own
+ * content instead, and neither responds to the sidebar's width. */
+.button {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 5px 12px;
+  border: 1px solid rgba(var(--cortex-line), 0.08);
+  border-radius: 6px;
+  background: rgba(var(--cortex-line), 0.05);
+  color: var(--cortex-text-2);
+  font: 11px/1.45 -apple-system, BlinkMacSystemFont, sans-serif;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background .15s, color .15s, opacity .15s;
+}
+
+.button:hover:not(:disabled) {
+  background: rgba(var(--cortex-line), 0.09);
+}
+
+.button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.buttonPrimary {
+  border-color: transparent;
+  background: var(--cortex-success-strong);
+  color: var(--cortex-on-accent);
+}
+
+.buttonPrimary:hover:not(:disabled) {
+  background: var(--cortex-success-strong);
+  opacity: 0.9;
+}
+
+.rowEnd {
+  margin-left: auto;
+}
+
+/* Once an application is saved there is nothing to do here most of the time, so
+   the form collapses to a single line and gives the dialog back to the persona
+   and the logs. */
+.summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border: 1px solid rgba(var(--cortex-line), 0.08);
+  border-radius: 8px;
+  background: rgba(var(--cortex-shadow), 0.18);
+}
+
+.summaryText {
+  min-width: 0;
+  font-size: 11px;
+  color: var(--cortex-text-2);
+  overflow-wrap: anywhere;
+}
+
+.badge {
+  flex: none;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font: 10px/1.6 -apple-system, BlinkMacSystemFont, sans-serif;
+  letter-spacing: 0.01em;
+}
+
+.badgeLinked {
+  color: var(--cortex-success-strong);
+  background: rgba(var(--cortex-line), 0.06);
+}
+
+.badgeIdle {
+  color: var(--cortex-text-faint);
+  background: rgba(var(--cortex-line), 0.06);
+}
+
+.status {
+  font-size: 11px;
+  color: var(--cortex-text-faint);
+}
+
+.error {
+  font-size: 11px;
+  line-height: 1.35;
+  color: var(--cortex-danger-strong);
+  overflow-wrap: anywhere;
+}
+
+/* Telegram restricts accounts it judges to be automated, and the cost of that
+   is the account itself — not just this feature. The warning belongs in the
+   control, not buried in a dialog. */
+.warning {
+  margin-top: 8px;
+  font-size: 10px;
+  line-height: 1.45;
+  color: var(--cortex-text-faint);
+}
+
+.sectionHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.logsEmpty {
+  padding: 14px 0;
+  text-align: center;
+  font-size: 11px;
+  color: var(--cortex-text-faint);
+}

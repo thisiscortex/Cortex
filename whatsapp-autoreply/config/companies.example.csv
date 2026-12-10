@@ -1,0 +1,3 @@
+group_id,company_slug,company_name,language,employees,reminder_cron,reminder_prompt,respond_to_mentions,report_template_url
+120363041234567890@g.us,acme,ACME Trading Co,vi,"84901234567;84907654321",0 9 * * 1-5,Ask the group if anyone has new bills or receipts to submit,true,https://docs.google.com/spreadsheets/d/example/edit
+120363049876543210@g.us,globex,Globex Ltd,en,"41761112233",0 17 * * 5,Weekly receipt round-up reminder,false,

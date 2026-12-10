@@ -1,0 +1,25 @@
+.root {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-right: 6px;
+  color: var(--cortex-accent-soft);
+  font-weight: 600;
+}
+
+.spinner {
+  flex: 0 0 auto;
+  animation: session-activity-spin 900ms linear infinite;
+}
+
+@keyframes session-activity-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spinner {
+    animation: none;
+  }
+}

@@ -1,0 +1,7 @@
+{"type":"turn","turnId":"turn-tool-1"}
+{"type":"thinking","text":"Considering approach"}
+{"type":"tool","name":"read_file","input":{"path":"README.md"}}
+{"type":"progress","message":"read_file running"}
+{"type":"message"}
+{"type":"delta","text":"Here is the file summary."}
+{"type":"done","reply":"Here is the file summary.","sessionId":"session-2","slug":"codex","model":"gpt-5.6"}

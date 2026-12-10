@@ -1,0 +1,161 @@
+{
+  "schemaVersion": 1,
+  "fixture": "s05-a2-host-policies.jsonl",
+  "fixtureSha256": "e57105ae4b2d89bdf8a8609b533734a1373930753589f4ce1813f7282f96fad1",
+  "legacyProjection": {
+    "sessionId": "55555555-5555-4555-8555-555555555555",
+    "cwd": "/fixture/workspaces/s05-a2-host-policies",
+    "derivedTitle": "Use the attached fixture to verify host policies",
+    "messages": [
+      {
+        "role": "user",
+        "text": "# Files mentioned by the user:\n- original-fixture.png\n\n## My request for Codex:\nUse the attached fixture to verify host policies",
+        "images": [
+          {
+            "name": "uploaded.png",
+            "url": "/api/local-file?path=%2Ffixture%2Fworkspaces%2Fs05-a2-host-policies%2Faaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa-uploaded.png"
+          },
+          {
+            "name": "inline-user.png",
+            "url": "https://example.test/inline-user.png"
+          }
+        ],
+        "files": [
+          {
+            "name": "notes.txt",
+            "path": "/fixture/workspaces/s05-a2-host-policies/notes.txt"
+          }
+        ],
+        "timestamp": "2026-09-15T00:03:00.003Z"
+      },
+      {
+        "role": "assistant",
+        "text": "Humanized fixture reply",
+        "model": "gpt-5-codex",
+        "timestamp": "2026-09-15T00:03:00.005Z"
+      },
+      {
+        "role": "assistant",
+        "text": "",
+        "model": "gpt-5-codex",
+        "toolUses": [
+          {
+            "name": "render_fixture_ui",
+            "input": {
+              "route": "first"
+            },
+            "ui": {
+              "id": "7d3c6adc3f72c4cca25f2e6181342791",
+              "uri": "ui://s05-a2/first"
+            }
+          }
+        ],
+        "timestamp": "2026-09-15T00:03:00.006Z"
+      },
+      {
+        "role": "assistant",
+        "text": "",
+        "model": "gpt-5-codex",
+        "toolUses": [
+          {
+            "name": "apply_patch",
+            "input": {
+              "patch": "*** Update File: src/fixture.ts\n@@\n-old\n+new\n"
+            }
+          }
+        ],
+        "timestamp": "2026-09-15T00:03:00.008Z"
+      },
+      {
+        "role": "assistant",
+        "text": "The local model returned a tool request as plain text instead of using the tool protocol (fixture_fallback).",
+        "model": "gpt-5-codex",
+        "timestamp": "2026-09-15T00:03:00.009Z"
+      },
+      {
+        "role": "assistant",
+        "text": "Host policy final answer",
+        "model": "gpt-5-codex",
+        "phase": "final_answer",
+        "timestamp": "2026-09-15T00:03:00.010Z",
+        "usage": {
+          "model": "gpt-5-codex",
+          "tokens": {
+            "input": 75,
+            "output": 40,
+            "cacheRead": 25,
+            "cacheWrite5m": 0,
+            "cacheWrite1h": 0,
+            "cacheWrite": 0,
+            "total": 140
+          },
+          "costUsd": 0.000496875,
+          "unpricedTokens": 0
+        }
+      },
+      {
+        "role": "assistant",
+        "text": "",
+        "model": "gpt-5-codex",
+        "images": [
+          {
+            "name": "remote.png",
+            "url": "https://example.test/remote.png"
+          },
+          {
+            "name": "inline.png",
+            "url": "data:image/png;base64,AQI="
+          },
+          {
+            "name": "diagram.png",
+            "url": "/api/local-file?path=%2Ffixture%2Fworkspaces%2Fs05-a2-host-policies%2Fdiagram.png"
+          },
+          {
+            "name": "file-url.png",
+            "url": "/api/local-file?path=%2Ffixture%2Fworkspaces%2Fs05-a2-host-policies%2Ffile-url.png"
+          }
+        ],
+        "timestamp": "2026-09-15T00:03:00.013Z",
+        "changeSummary": {
+          "baselineId": "chat:0:lby26v",
+          "scope": "chat",
+          "createdAt": "2026-09-15T00:03:00.013Z",
+          "repoRoot": "/fixture/workspaces/s05-a2-host-policies",
+          "branch": "chat",
+          "head": null,
+          "summary": {
+            "files": 1,
+            "additions": 1,
+            "deletions": 1
+          },
+          "files": [
+            {
+              "path": "src/fixture.ts",
+              "status": "M",
+              "additions": 1,
+              "deletions": 1,
+              "diff": "*** Update File: src/fixture.ts\n@@\n-old\n+new\n"
+            }
+          ]
+        }
+      },
+      {
+        "role": "user",
+        "text": "Second turn remains active",
+        "timestamp": "2026-09-15T00:03:00.016Z"
+      }
+    ],
+    "contextUsage": {
+      "usedTokens": 140,
+      "limitTokens": 128000
+    },
+    "activeTurn": true,
+    "openTurnIds": [
+      "turn-a2-2"
+    ],
+    "project": {
+      "slug": "-fixture-workspaces-s05-a2-host-policies",
+      "label": "workspaces/s05-a2-host-policies"
+    }
+  }
+}

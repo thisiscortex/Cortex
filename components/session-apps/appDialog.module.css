@@ -1,0 +1,213 @@
+/* Confirmations of the session apps toolbar. Theme tokens only. */
+
+.dialog {
+  width: min(440px, calc(100vw / var(--font-scale, 1) - 32px));
+  margin: auto;
+  padding: 20px;
+  border: 1px solid rgba(var(--cortex-line), 0.16);
+  border-radius: 14px;
+  background: var(--cortex-surface-2);
+  color: var(--cortex-text);
+  box-shadow: 0 24px 60px rgba(var(--cortex-shadow), 0.35);
+}
+
+.dialog::backdrop { background: rgba(0, 0, 0, 0.5); }
+
+.dialog h2 {
+  margin: 0 0 8px;
+  font-size: 15px;
+  text-wrap: balance;
+}
+
+.dialog p {
+  margin: 0;
+  color: var(--cortex-text-2);
+  font-size: 12.5px;
+  line-height: 1.55;
+}
+
+.field {
+  display: grid;
+  gap: 6px;
+  margin-top: 14px;
+  color: var(--cortex-text-muted);
+  font-size: 11.5px;
+}
+
+.field textarea {
+  box-sizing: border-box;
+  width: 100%;
+  resize: vertical;
+  padding: 9px 11px;
+  border: 1px solid rgba(var(--cortex-line), 0.16);
+  border-radius: 10px;
+  background: var(--cortex-surface);
+  color: var(--cortex-text);
+  font: inherit;
+  font-size: 13px;
+}
+
+.field textarea:focus-visible {
+  outline: 2px solid var(--cortex-accent);
+  outline-offset: 1px;
+}
+
+.dialog .error {
+  margin-top: 10px;
+  color: var(--cortex-danger);
+}
+
+.buttons {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 18px;
+}
+
+.buttons button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  margin: 0;
+  padding: 0 13px;
+  border: 1px solid rgba(var(--cortex-line), 0.16);
+  border-radius: 9px;
+  background: var(--cortex-surface-3);
+  color: var(--cortex-text);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.buttons .confirm {
+  border-color: transparent;
+  background: var(--cortex-accent-grad);
+  color: var(--cortex-accent-ink);
+}
+
+.buttons button:focus-visible {
+  outline: 2px solid var(--cortex-accent);
+  outline-offset: 2px;
+}
+
+.buttons button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.spin { animation: dialogSpin 0.9s linear infinite; }
+
+@keyframes dialogSpin { to { transform: rotate(360deg); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .spin { animation: none; }
+}
+
+.buttons .destroy {
+  border-color: color-mix(in srgb, var(--cortex-danger) 55%, transparent);
+  background: color-mix(in srgb, var(--cortex-danger) 16%, var(--cortex-surface-3));
+  color: var(--cortex-danger);
+}
+
+.dialog .detail { margin-top: 10px; }
+
+.field .path { margin-top: 0; }
+
+.path {
+  display: block;
+  margin-top: 6px;
+  padding: 7px 9px;
+  border-radius: 8px;
+  background: var(--cortex-surface);
+  color: var(--cortex-text-muted);
+  font-size: 11px;
+  overflow-wrap: anywhere;
+}
+
+.sessions {
+  margin-top: 14px;
+  padding: 10px 11px;
+  border: 1px solid rgba(var(--cortex-line), 0.16);
+  border-radius: 10px;
+}
+
+.check {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.check input {
+  margin: 2px 0 0;
+  accent-color: var(--cortex-danger);
+}
+
+.sessions ul {
+  max-height: 96px;
+  margin: 8px 0 0;
+  padding: 0 0 0 22px;
+  overflow-y: auto;
+  color: var(--cortex-text-muted);
+  font-size: 11.5px;
+  line-height: 1.6;
+  list-style: none;
+}
+
+.sessions li {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dialog .warning {
+  margin-top: 8px;
+  color: var(--cortex-danger);
+  font-size: 11.5px;
+}
+
+/* How the new app runs: three cards in one row, narrow windows stack them. */
+.runtimes {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.runtimes legend {
+  margin-bottom: 6px;
+  padding: 0;
+  color: var(--cortex-text-2);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.runtime {
+  position: relative;
+  display: grid;
+  gap: 2px;
+  padding: 8px 10px;
+  border: 1px solid rgba(var(--cortex-line), 0.13);
+  border-radius: 9px;
+  cursor: pointer;
+}
+
+.runtime[data-selected] {
+  border-color: color-mix(in srgb, var(--cortex-accent) 55%, transparent);
+  background: color-mix(in srgb, var(--cortex-accent) 9%, transparent);
+}
+
+.runtime input { position: absolute; opacity: 0; pointer-events: none; }
+.runtime:focus-within { outline: 2px solid color-mix(in srgb, var(--cortex-accent) 65%, transparent); outline-offset: 2px; }
+.runtime strong { color: var(--cortex-text); font-size: 12.5px; }
+.runtime small { color: var(--cortex-text-muted); font-size: 11px; line-height: 1.4; }
+
+@media (max-width: 520px) {
+  .runtimes { grid-template-columns: 1fr; }
+}

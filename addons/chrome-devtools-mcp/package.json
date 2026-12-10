@@ -1,0 +1,12 @@
+{
+  "name": "@cortex/chrome-devtools-mcp-addon",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "check": "node --check server.mjs"
+  },
+  "dependencies": {
+    "chrome-devtools-mcp": "1.8.0"
+  }
+}

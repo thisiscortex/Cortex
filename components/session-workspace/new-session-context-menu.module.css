@@ -1,0 +1,2 @@
+.menu { max-width: calc(100vw / var(--font-scale, 1) - 16px); box-sizing: border-box; }
+.menu button:focus-visible { outline: 2px solid var(--cortex-accent); outline-offset: -2px; background: var(--cortex-surface-4); color: var(--cortex-text); }

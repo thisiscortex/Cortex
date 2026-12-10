@@ -1,0 +1,42 @@
+{
+  "id": "cortex",
+  "packageName": "cortex",
+  "productName": "Cortex",
+  "marketingName": "Cortex",
+  "appId": "com.local.cortex",
+  "electronUserDataName": "Cortex",
+  "stateDirectoryName": ".cortex-ai-sessions",
+  "browserPartition": "persist:cortex-internal-browser-native",
+  "browserName": "Cortex Browser",
+  "loopbackPorts": {
+    "desktop": {
+      "development": [31000, 31999],
+      "production": [32000, 32999]
+    },
+    "appStore": {
+      "development": [35000, 35999],
+      "production": [36000, 36999]
+    }
+  },
+  "release": {
+    "tagPrefix": "v",
+    "distributionRepository": "thisiscortex/cortex-ai-sessions-dist",
+    "macArm64Artifact": "Cortex-arm64.zip",
+    "macX64Artifact": "Cortex-x64.zip",
+    "windowsX64Artifact": "Cortex-win-x64.zip"
+  },
+  "branding": {
+    "appIcon": "/cortex-logo.png",
+    "appIconAlt": "Cortex",
+    "documentTitle": "Cortex"
+  },
+  "mac": {
+    "icon": "assets/icon.icns",
+    "microphoneUsage": "Cortex uses the microphone to transcribe your voice into chat messages.",
+    "appleEventsUsage": "Cortex controls the Phone app only for phone calls you explicitly request.",
+    "fileAccessUsage": "Cortex lists file names in this folder so you can @-mention them in chat."
+  },
+  "windows": {
+    "icon": "assets/icon.png"
+  }
+}

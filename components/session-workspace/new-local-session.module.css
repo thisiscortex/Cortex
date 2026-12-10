@@ -1,0 +1,23 @@
+.row { display: flex; align-items: stretch; gap: 6px; margin: 2px 8px 8px; }
+.row :global(.new-session-btn) { flex: 1 1 auto; width: auto; min-width: 0; margin: 0; }
+
+/* Matches .new-session-btn. It keeps its own class because that selector is the
+   single New session button to the verifiers that look it up. */
+.folderButton {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 7px 10px;
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+  color: var(--cortex-accent);
+  background: rgba(25, 224, 140, 0.08);
+  border: 1px dashed rgba(25, 224, 140, 0.35);
+  border-radius: 8px;
+  cursor: pointer;
+  transition: background 0.1s, border-color 0.1s;
+}
+.folderButton:hover { background: rgba(25, 224, 140, 0.14); border-color: rgba(25, 224, 140, 0.55); }

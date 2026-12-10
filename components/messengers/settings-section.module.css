@@ -1,0 +1,99 @@
+/* A titled card in a messenger settings dialog. Colours are --cortex-* tokens,
+   so both themes follow. The controls inside bring their own outer margins for
+   other hosts; here the section's gap owns the spacing instead. */
+
+.section {
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin-top: 14px;
+  padding: 16px;
+  border-radius: 12px;
+  border: 1px solid rgba(var(--cortex-line), 0.12);
+  background: rgba(var(--cortex-line), 0.03);
+}
+
+.head {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+/* Numbered badge for the steps of the setup flow. */
+.step {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: rgba(25, 224, 140, 0.14);
+  color: var(--cortex-accent-soft, var(--cortex-accent));
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.heading {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.title {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 22px;
+  color: var(--cortex-text);
+}
+
+.description {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--cortex-text-muted);
+}
+
+.action {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+
+.section .body > * {
+  margin-top: 0;
+  margin-bottom: 0;
+}
+
+/* A hairline between groups of one section, e.g. who gets replies and who never does. */
+.divided > * + * {
+  padding-top: 14px;
+  border-top: 1px solid rgba(var(--cortex-line), 0.08);
+}
+
+/* A group inside the Advanced card: no box of its own, just a hairline between groups. */
+.flat {
+  margin-top: 0;
+  padding: 18px 0;
+  border: 0;
+  border-top: 1px solid rgba(var(--cortex-line), 0.1);
+  border-radius: 0;
+  background: none;
+}
+
+.flat:first-child { border-top: 0; padding-top: 4px; }
+.flat:last-child { padding-bottom: 4px; }
+
+.flat .title { font-size: 13px; }

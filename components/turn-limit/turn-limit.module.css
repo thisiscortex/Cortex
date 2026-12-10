@@ -1,0 +1,67 @@
+.card {
+  --limit-tone: var(--cortex-warning);
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr) 24px;
+  align-items: start;
+  gap: 10px;
+  width: min(100%, 720px);
+  box-sizing: border-box;
+  margin: 12px auto;
+  padding: 12px 12px 12px 14px;
+  border: 1px solid color-mix(in srgb, var(--limit-tone) 35%, transparent);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--limit-tone) 7%, var(--cortex-surface-2));
+  color: var(--cortex-text-2);
+  font-size: calc(13px * var(--font-scale, 1));
+  line-height: 1.5;
+}
+.icon { margin-top: 2px; color: var(--limit-tone); }
+.copy { display: grid; min-width: 0; overflow-wrap: anywhere; }
+.title { font-weight: 600; color: var(--cortex-text); }
+.detail { margin-top: 4px; font-size: calc(12px * var(--font-scale, 1)); color: var(--cortex-text-muted); }
+.failure { margin-top: 4px; font-size: calc(12px * var(--font-scale, 1)); color: var(--cortex-danger, #e5484d); }
+.actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+
+.primary,
+.secondary {
+  padding: 5px 12px;
+  border: 1px solid var(--cortex-border);
+  border-radius: 7px;
+  background: transparent;
+  color: var(--cortex-text);
+  font: inherit;
+  font-size: calc(12px * var(--font-scale, 1));
+  font-weight: 600;
+  cursor: pointer;
+}
+.primary {
+  border-color: color-mix(in srgb, var(--limit-tone) 55%, transparent);
+  background: color-mix(in srgb, var(--limit-tone) 18%, var(--cortex-surface-2));
+}
+.primary:hover:enabled,
+.secondary:hover:enabled { background: var(--cortex-surface-3); }
+.primary:disabled,
+.secondary:disabled { opacity: .55; cursor: default; }
+
+.dismiss {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: none;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--cortex-text-muted);
+  cursor: pointer;
+}
+.dismiss:hover:enabled { color: var(--cortex-text); background: var(--cortex-surface-3); }
+.primary:focus-visible,
+.secondary:focus-visible,
+.dismiss:focus-visible { outline: 2px solid var(--cortex-accent); outline-offset: 2px; }
+
+@media (pointer: coarse) {
+  .primary,
+  .secondary,
+  .dismiss { min-width: 44px; min-height: 44px; }
+}

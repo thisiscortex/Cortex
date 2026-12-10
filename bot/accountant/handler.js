@@ -1,0 +1,510 @@
+'use strict';
+
+const fs = require('fs');
+const path = require('path');
+const { NO_REPLY } = require('./prompt');
+const { normalizePhone } = require('./config');
+const { downloadMessageMedia } = require('../shared/media-download');
+
+const MAX_MEDIA_BYTES = 10 * 1024 * 1024;
+
+function createCompanyMessageHandler({
+  askCompanyEngine,
+  loadSettings,
+  blacklist,
+  logEvent = () => {},
+  syncRecordedReceipt = null,
+}) {
+  const queues = new Map();
+  const pendingConfirmations = new Map();
+
+  function handleCompanyMessage(company, chat, message, options = {}) {
+    const previous = queues.get(company.slug) || Promise.resolve();
+    const run = previous.catch(() => {}).then(() => processCompanyMessage({
+      company,
+      chat,
+      message,
+      askCompanyEngine,
+      loadSettings,
+      blacklist,
+      logEvent,
+      syncRecordedReceipt,
+      pendingConfirmations,
+      isMentioned: options.isMentioned === true,
+    }));
+    queues.set(company.slug, run);
+    run.finally(() => {
+      if (queues.get(company.slug) === run) queues.delete(company.slug);
+    }).catch(() => {});
+    return run;
+  }
+
+  return { handleCompanyMessage };
+}
+
+async function processCompanyMessage({
+  company,
+  chat,
+  message,
+  askCompanyEngine,
+  loadSettings,
+  blacklist,
+  logEvent,
+  syncRecordedReceipt,
+  pendingConfirmations,
+  isMentioned,
+}) {
+  let sender;
+  try {
+    sender = await getSenderInfo(message);
+  } catch (err) {
+    logEvent('company_message_failed', { company_slug: company.slug, groupId: company.groupId, error: err.message });
+    return;
+  }
+
+  if (blacklist?.has(sender.contactId)) {
+    logEvent('company_message_skipped', {
+      company_slug: company.slug,
+      groupId: company.groupId,
+      reason: 'blacklisted',
+      sender: sender.contactId,
+      senderName: sender.name,
+    });
+    return;
+  }
+
+  const employeeStatus = company.employeeSet.has(sender.phone) ? 'employee' : 'not in employee list';
+  logEvent('company_message', {
+    company_slug: company.slug,
+    groupId: company.groupId,
+    groupName: chat?.name || '',
+    sender: sender.contactId,
+    senderPhone: sender.phone,
+    senderName: sender.name,
+    employee: employeeStatus === 'employee',
+    hasMedia: message.hasMedia === true,
+    mentioned: isMentioned === true,
+    body: message.body || '',
+  });
+
+  const pending = pendingConfirmations.get(company.slug);
+  if (pending && pending.expiresAt <= Date.now()) pendingConfirmations.delete(company.slug);
+  if (
+    pending &&
+    pending.expiresAt > Date.now() &&
+    pending.senderPhone === sender.phone &&
+    message.hasMedia !== true &&
+    isReceiptConfirmationAcknowledgment(message.body)
+  ) {
+    const acknowledgment = receiptConfirmationReply(company.language);
+    try {
+      await message.reply(acknowledgment);
+      pendingConfirmations.delete(company.slug);
+      logEvent('receipt_confirmation_acknowledged', {
+        company_slug: company.slug,
+        groupId: company.groupId,
+        sender: sender.contactId,
+        receiptFile: pending.receiptFile,
+        body: message.body || '',
+        reply: acknowledgment,
+      });
+    } catch (err) {
+      logEvent('reply_failed', {
+        company_slug: company.slug,
+        groupId: company.groupId,
+        sender: sender.contactId,
+        error: err.message,
+      });
+    }
+    return;
+  }
+
+  const mediaInfo = await handleMedia(company, message, sender, logEvent);
+  if (mediaInfo.ignored && !String(message.body || '').trim()) {
+    logEvent('no_reply', {
+      company_slug: company.slug,
+      groupId: company.groupId,
+      reason: mediaInfo.reason || 'ignored_media',
+    });
+    return;
+  }
+
+  ensureDailyLedgerBackup(company, logEvent);
+
+  const prompt = buildMessagePrompt({ company, message, sender, employeeStatus, mediaInfo, isMentioned });
+  let reply;
+  try {
+    reply = await askCompanyEngine(company, prompt, loadSettings());
+  } catch (err) {
+    logEvent('company_engine_failed', {
+      company_slug: company.slug,
+      groupId: company.groupId,
+      sender: sender.contactId,
+      error: err.message,
+    });
+    if (isMentioned) {
+      const fallbackReply = mentionFailureReply(company.language);
+      try {
+        await message.reply(fallbackReply);
+        logEvent('mention_fallback_reply_sent', {
+          company_slug: company.slug,
+          groupId: company.groupId,
+          sender: sender.contactId,
+          error: err.message,
+          reply: fallbackReply,
+        });
+      } catch (replyError) {
+        logEvent('reply_failed', {
+          company_slug: company.slug,
+          groupId: company.groupId,
+          sender: sender.contactId,
+          error: replyError.message,
+        });
+      }
+    }
+    return;
+  }
+
+  const { text, trailers } = extractRecordedTrailers(reply || '');
+  for (const trailer of trailers) {
+    const recorded = moveRecordedReceipt(company, trailer, logEvent);
+    if (recorded && typeof syncRecordedReceipt === 'function') {
+      void syncRecordedReceipt(company, recorded)
+        .then((result) => {
+          logEvent('receipt_drive_sync_completed', {
+            company_slug: company.slug,
+            groupId: company.groupId,
+            receiptFile: recorded.recordedFile,
+            fileId: result?.fileId || '',
+            fileUrl: result?.fileUrl || '',
+            cached: result?.cached === true,
+          });
+        })
+        .catch((err) => {
+          logEvent('receipt_drive_sync_failed', {
+            company_slug: company.slug,
+            groupId: company.groupId,
+            receiptFile: recorded.recordedFile,
+            error: err.message || String(err),
+          });
+        });
+    }
+  }
+
+  const trimmed = text.trim();
+  if (!trimmed || trimmed === NO_REPLY) {
+    logEvent('no_reply', {
+      company_slug: company.slug,
+      groupId: company.groupId,
+      sender: sender.contactId,
+      body: message.body || '',
+    });
+    return;
+  }
+
+  try {
+    await message.reply(trimmed);
+    if (trailers.length > 0) {
+      pendingConfirmations.set(company.slug, {
+        senderPhone: sender.phone,
+        receiptFile: trailers[trailers.length - 1].file || '',
+        expiresAt: Date.now() + 24 * 60 * 60 * 1000,
+      });
+    }
+    logEvent('reply_sent', {
+      company_slug: company.slug,
+      groupId: company.groupId,
+      sender: sender.contactId,
+      body: message.body || '',
+      reply: trimmed,
+    });
+  } catch (err) {
+    logEvent('reply_failed', {
+      company_slug: company.slug,
+      groupId: company.groupId,
+      sender: sender.contactId,
+      error: err.message,
+    });
+  }
+}
+
+function mentionFailureReply(_language) {
+  return 'I am temporarily unable to process that. Please mention me again in a few minutes.';
+}
+
+async function getSenderInfo(message) {
+  // Same evaluate() as getChat(); a missing display name must not drop the message.
+  let contact = null;
+  try {
+    contact = await message.getContact();
+  } catch (err) {
+    console.error('Could not resolve the group sender, using their id:', err.message);
+  }
+  const contactId = message.author || contact?.id?._serialized || message.from || '';
+  const phone = normalizePhone(contactId || contact?.number);
+  const name = contact?.pushname || contact?.name || contact?.shortName || contact?.number || phone || 'Unknown';
+  return { contact, contactId, phone, name };
+}
+
+async function handleMedia(company, message, sender, logEvent) {
+  if (!message.hasMedia) return { promptLines: [] };
+
+  let media;
+  try {
+    media = await downloadMessageMedia(message);
+  } catch (err) {
+    logEvent('media_download_failed', {
+      company_slug: company.slug,
+      groupId: company.groupId,
+      sender: sender.contactId,
+      error: err.message,
+    });
+    return { promptLines: ['[Attachment download failed. Ask the sender to resend the receipt photo if accounting action is needed.]'] };
+  }
+
+  const mimetype = String(media?.mimetype || '').toLowerCase();
+  if (!media?.data) {
+    logEvent('media_download_failed', {
+      company_slug: company.slug,
+      groupId: company.groupId,
+      sender: sender.contactId,
+      error: 'empty media payload',
+    });
+    return { promptLines: ['[Attachment download failed. Ask the sender to resend the receipt photo if accounting action is needed.]'] };
+  }
+
+  if (!mimetype.startsWith('image/')) {
+    const isAudioOrVideo = mimetype.startsWith('audio/') || mimetype.startsWith('video/');
+    logEvent('media_ignored', {
+      company_slug: company.slug,
+      groupId: company.groupId,
+      sender: sender.contactId,
+      mimetype,
+      reason: isAudioOrVideo ? 'audio_or_video' : 'unsupported_mimetype',
+    });
+    if (isAudioOrVideo) return { ignored: true, reason: 'audio_or_video', promptLines: [] };
+    return { promptLines: [`[Unsupported attachment type ${mimetype || 'unknown'} received. Only receipt photos are supported in this group.]`] };
+  }
+
+  const buffer = Buffer.from(media.data, 'base64');
+  if (buffer.length > MAX_MEDIA_BYTES) {
+    logEvent('media_download_failed', {
+      company_slug: company.slug,
+      groupId: company.groupId,
+      sender: sender.contactId,
+      mimetype,
+      bytes: buffer.length,
+      error: 'media exceeds 10 MB cap',
+    });
+    return { promptLines: ['[Receipt photo was larger than the 10 MB limit. Ask the sender to resend a smaller image if accounting action is needed.]'] };
+  }
+
+  const ext = extensionForMedia(mimetype, media.filename);
+  const timestamp = message.timestamp ? new Date(message.timestamp * 1000) : new Date();
+  const base = `${formatFileTimestamp(timestamp)}-${sender.phone || 'unknown'}`;
+  const absolutePath = uniquePath(company.receiptsInboxDir, base, ext);
+  const relativePath = toPosix(path.relative(company.workdir, absolutePath));
+  fs.writeFileSync(absolutePath, buffer, { flag: 'wx' });
+  logEvent('receipt_saved', {
+    company_slug: company.slug,
+    groupId: company.groupId,
+    sender: sender.contactId,
+    file: relativePath,
+    mimetype,
+    bytes: buffer.length,
+  });
+
+  return { relativePath, promptLines: [`[Attached image saved at ${relativePath}]`] };
+}
+
+function buildMessagePrompt({ message, sender, employeeStatus, mediaInfo, isMentioned }) {
+  const sentAt = message.timestamp ? new Date(message.timestamp * 1000) : new Date();
+  const body = String(message.body || '').trim() || '(no text)';
+  const lines = [
+    'Use $whatsapp-accountant for this turn.',
+    `[Group message from ${sender.name} (${sender.phone || sender.contactId}, ${employeeStatus}) at ${formatPromptTimestamp(sentAt)}]`,
+    body,
+  ];
+  if (isMentioned) {
+    lines.push('[The bot was explicitly mentioned. Reply concisely even if this is not an accounting request. Do not change the ledger unless accounting action is requested.]');
+  }
+  lines.push(...(mediaInfo.promptLines || []));
+  return lines.join('\n');
+}
+
+function isReceiptConfirmationAcknowledgment(value) {
+  const normalized = String(value || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[đĐ]/g, 'd')
+    .toLowerCase()
+    .replace(/[^a-z0-9\s]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+  if (!normalized || normalized.length > 80) return false;
+  return [
+    /^ok(?:ay)?$/,
+    /^yes(?: correct)?$/,
+    /^correct$/,
+    /^confirmed$/,
+    /^looks good$/,
+    /^all good$/,
+    /^thanks?(?: you)?$/,
+  ].some((pattern) => pattern.test(normalized));
+}
+
+function receiptConfirmationReply(language) {
+  const normalized = String(language || '').toLowerCase();
+  if (normalized.startsWith('de')) return 'Bestätigt. Der Beleg wurde gespeichert.';
+  if (normalized.startsWith('fr')) return 'Confirmé. Le reçu a été enregistré.';
+  if (normalized.startsWith('es')) return 'Confirmado. El recibo se ha guardado.';
+  return 'Confirmed. The receipt has been saved.';
+}
+
+function extractRecordedTrailers(reply) {
+  const trailers = [];
+  const text = String(reply || '').replace(/(?:^|\r?\n)\[RECORDED\s+([^\]\r\n]+)\]\s*/g, (match, body) => {
+    trailers.push(parseTrailerAttributes(body));
+    return '\n';
+  });
+  return { text: text.trim(), trailers };
+}
+
+function parseTrailerAttributes(body) {
+  const attrs = {};
+  const re = /([a-zA-Z_][a-zA-Z0-9_]*)=("[^"]*"|\S+)/g;
+  let match;
+  while ((match = re.exec(body))) {
+    attrs[match[1]] = match[2].replace(/^"|"$/g, '');
+  }
+  return attrs;
+}
+
+function moveRecordedReceipt(company, trailer, logEvent) {
+  if (!trailer.file) return null;
+  try {
+    const source = safeResolve(company.workdir, trailer.file);
+    const inbox = path.resolve(company.receiptsInboxDir);
+    if (!source.startsWith(`${inbox}${path.sep}`)) throw new Error('recorded file is not in receipts/inbox');
+    if (!fs.existsSync(source)) throw new Error('recorded file is missing from inbox');
+    const destination = uniqueDestination(company.receiptsRecordedDir, path.basename(source));
+    fs.renameSync(source, destination);
+    logEvent('receipt_recorded', {
+      company_slug: company.slug,
+      groupId: company.groupId,
+      file: trailer.file,
+      recordedFile: toPosix(path.relative(company.workdir, destination)),
+      amount: trailer.amount || '',
+      currency: trailer.currency || '',
+    });
+    return {
+      recordedFile: toPosix(path.relative(company.workdir, destination)),
+      absolutePath: destination,
+    };
+  } catch (err) {
+    logEvent('receipt_recorded', {
+      company_slug: company.slug,
+      groupId: company.groupId,
+      file: trailer.file,
+      amount: trailer.amount || '',
+      currency: trailer.currency || '',
+      moveError: err.message,
+    });
+    return null;
+  }
+}
+
+function ensureDailyLedgerBackup(company, logEvent) {
+  try {
+    if (!fs.existsSync(company.ledgerPath)) return;
+    fs.mkdirSync(company.backupsDir, { recursive: true });
+    const today = new Date().toISOString().slice(0, 10);
+    const backupPath = path.join(company.backupsDir, `${today}.csv`);
+    if (!fs.existsSync(backupPath)) {
+      fs.copyFileSync(company.ledgerPath, backupPath);
+      logEvent('ledger_backup_created', {
+        company_slug: company.slug,
+        backup: toPosix(path.relative(company.workdir, backupPath)),
+      });
+    }
+    rotateBackups(company.backupsDir, 30);
+  } catch (err) {
+    logEvent('ledger_backup_failed', { company_slug: company.slug, error: err.message });
+  }
+}
+
+function rotateBackups(backupsDir, keep) {
+  const backups = fs.readdirSync(backupsDir)
+    .filter((name) => /^\d{4}-\d{2}-\d{2}\.csv$/.test(name))
+    .sort();
+  for (const name of backups.slice(0, Math.max(0, backups.length - keep))) {
+    fs.unlinkSync(path.join(backupsDir, name));
+  }
+}
+
+function extensionForMedia(mimetype, filename = '') {
+  const fromName = path.extname(filename || '').replace(/^\./, '').toLowerCase();
+  if (/^[a-z0-9]{1,8}$/.test(fromName)) return fromName;
+  const map = {
+    'image/jpeg': 'jpg',
+    'image/jpg': 'jpg',
+    'image/png': 'png',
+    'image/webp': 'webp',
+    'image/gif': 'gif',
+    'image/heic': 'heic',
+    'image/heif': 'heif',
+  };
+  return map[mimetype] || 'jpg';
+}
+
+function uniquePath(dir, base, ext) {
+  fs.mkdirSync(dir, { recursive: true });
+  for (let i = 0; i < 1000; i += 1) {
+    const suffix = i === 0 ? '' : `-${i}`;
+    const candidate = path.join(dir, `${base}${suffix}.${ext}`);
+    if (!fs.existsSync(candidate)) return candidate;
+  }
+  throw new Error('could not allocate receipt filename');
+}
+
+function uniqueDestination(dir, basename) {
+  fs.mkdirSync(dir, { recursive: true });
+  const ext = path.extname(basename);
+  const stem = basename.slice(0, basename.length - ext.length);
+  for (let i = 0; i < 1000; i += 1) {
+    const suffix = i === 0 ? '' : `-${i}`;
+    const candidate = path.join(dir, `${stem}${suffix}${ext}`);
+    if (!fs.existsSync(candidate)) return candidate;
+  }
+  throw new Error('could not allocate recorded receipt filename');
+}
+
+function safeResolve(root, relativePath) {
+  const resolved = path.resolve(root, relativePath);
+  const normalizedRoot = path.resolve(root);
+  if (resolved !== normalizedRoot && !resolved.startsWith(`${normalizedRoot}${path.sep}`)) {
+    throw new Error('path escapes company workspace');
+  }
+  return resolved;
+}
+
+function formatFileTimestamp(date) {
+  const pad = (value) => String(value).padStart(2, '0');
+  return `${date.getFullYear()}${pad(date.getMonth() + 1)}${pad(date.getDate())}-${pad(date.getHours())}${pad(date.getMinutes())}${pad(date.getSeconds())}`;
+}
+
+function formatPromptTimestamp(date) {
+  const pad = (value) => String(value).padStart(2, '0');
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}`;
+}
+
+function toPosix(value) {
+  return value.split(path.sep).join('/');
+}
+
+module.exports = {
+  createCompanyMessageHandler,
+  extractRecordedTrailers,
+  isReceiptConfirmationAcknowledgment,
+  receiptConfirmationReply,
+};

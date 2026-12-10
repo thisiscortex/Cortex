@@ -1,0 +1,664 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-09-07T07:31:33Z",
+  "title": "Design System: Cortex",
+  "extensions": {
+    "themes": {
+      "note": "Dark is the default and is defined on :root. Light is an opt-in override on html.theme-light. The frontmatter in DESIGN.md carries the dark (normative) value; the `light` field on each colorMeta entry carries its light counterpart. docs/THEMING.md is the maintained both-theme table.",
+      "default": "dark",
+      "lightSelector": "html.theme-light",
+      "storageKey": "cortex.theme"
+    },
+    "colorMeta": {
+      "bg": {
+        "role": "neutral",
+        "displayName": "Deep Slate",
+        "canonical": "#080808",
+        "light": "#ffffff",
+        "tonalRamp": [
+          "#080808",
+          "#0e0e0e",
+          "#161616",
+          "#1c1c1c",
+          "#2e2e2e",
+          "#3a3a3a",
+          "#555555",
+          "#777777"
+        ]
+      },
+      "surface": {
+        "role": "neutral",
+        "displayName": "Panel",
+        "canonical": "#0e0e0e",
+        "light": "#f6f6f7"
+      },
+      "surface-2": {
+        "role": "neutral",
+        "displayName": "Card",
+        "canonical": "#161616",
+        "light": "#eeeef1"
+      },
+      "surface-3": {
+        "role": "neutral",
+        "displayName": "Field",
+        "canonical": "#1c1c1c",
+        "light": "#e6e6ea"
+      },
+      "surface-4": {
+        "role": "neutral",
+        "displayName": "Hover Fill",
+        "canonical": "#2e2e2e",
+        "light": "#dadade"
+      },
+      "surface-5": {
+        "role": "neutral",
+        "displayName": "Strong Fill",
+        "canonical": "#3a3a3a",
+        "light": "#cccdd3"
+      },
+      "text": {
+        "role": "neutral",
+        "displayName": "Primary Ink",
+        "canonical": "#e5e5e5",
+        "light": "#1a1a1a"
+      },
+      "text-2": {
+        "role": "neutral",
+        "displayName": "Secondary Ink",
+        "canonical": "#cfcfcf",
+        "light": "#3a3a3a"
+      },
+      "text-muted": {
+        "role": "neutral",
+        "displayName": "Muted Ink",
+        "canonical": "#999999",
+        "light": "#6a6a6a"
+      },
+      "text-faint": {
+        "role": "neutral",
+        "displayName": "Faint Ink",
+        "canonical": "#777777",
+        "light": "#8a8a8a"
+      },
+      "text-disabled": {
+        "role": "neutral",
+        "displayName": "Disabled Ink",
+        "canonical": "#555555",
+        "light": "#b0b0b0"
+      },
+      "on-accent": {
+        "role": "neutral",
+        "displayName": "On Accent (fixed)",
+        "canonical": "#ffffff",
+        "light": "#ffffff"
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Dark Ink (fixed)",
+        "canonical": "#1a1a1d",
+        "light": "#1a1a1d"
+      },
+      "accent-ink": {
+        "role": "neutral",
+        "displayName": "Green Ink (fixed)",
+        "canonical": "#04150d",
+        "light": "#04150d"
+      },
+      "accent": {
+        "role": "primary",
+        "displayName": "Cortex Green",
+        "canonical": "#19e08c",
+        "light": "#0caf67",
+        "tonalRamp": [
+          "#04150d",
+          "#073d26",
+          "#0a6b41",
+          "#0caf67",
+          "#19e08c",
+          "#5cf0b4",
+          "#a6f8d6",
+          "#e2fdf1"
+        ]
+      },
+      "accent-2": {
+        "role": "primary",
+        "displayName": "Green Gradient Start",
+        "canonical": "#22e89a",
+        "light": "#16c982"
+      },
+      "accent-deep": {
+        "role": "primary",
+        "displayName": "Green Gradient End",
+        "canonical": "#0caf67",
+        "light": "#0a9d5c"
+      },
+      "accent-soft": {
+        "role": "primary",
+        "displayName": "Soft Green",
+        "canonical": "#5cf0b4",
+        "light": "#0a9d5c"
+      },
+      "danger": {
+        "role": "secondary",
+        "displayName": "Danger",
+        "canonical": "#fca5a5",
+        "light": "#dc2626"
+      },
+      "danger-strong": {
+        "role": "secondary",
+        "displayName": "Danger Strong",
+        "canonical": "#ef4444",
+        "light": "#b91c1c"
+      },
+      "danger-soft": {
+        "role": "secondary",
+        "displayName": "Danger Soft",
+        "canonical": "#fecaca",
+        "light": "#fca5a5"
+      },
+      "danger-bg": {
+        "role": "secondary",
+        "displayName": "Danger Surface",
+        "canonical": "#211313",
+        "light": "#fdecec"
+      },
+      "warning": {
+        "role": "secondary",
+        "displayName": "Warning",
+        "canonical": "#fde68a",
+        "light": "#b45309"
+      },
+      "warning-strong": {
+        "role": "secondary",
+        "displayName": "Warning Strong",
+        "canonical": "#f5a623",
+        "light": "#92400e"
+      },
+      "info": {
+        "role": "secondary",
+        "displayName": "Info",
+        "canonical": "#93c5fd",
+        "light": "#2563eb"
+      },
+      "info-strong": {
+        "role": "secondary",
+        "displayName": "Info Strong",
+        "canonical": "#2563eb",
+        "light": "#1d4ed8"
+      },
+      "info-soft": {
+        "role": "secondary",
+        "displayName": "Info Soft",
+        "canonical": "#bfdbfe",
+        "light": "#93c5fd"
+      },
+      "info-bg": {
+        "role": "secondary",
+        "displayName": "Info Surface",
+        "canonical": "#1e3a6e",
+        "light": "#e8f0fe"
+      },
+      "success": {
+        "role": "secondary",
+        "displayName": "Success",
+        "canonical": "#86efac",
+        "light": "#16a34a"
+      },
+      "success-strong": {
+        "role": "secondary",
+        "displayName": "Success Strong",
+        "canonical": "#22c55e",
+        "light": "#15803d"
+      },
+      "purple": {
+        "role": "tertiary",
+        "displayName": "Connector Purple",
+        "canonical": "#c084fc",
+        "light": "#7c3aed"
+      },
+      "purple-strong": {
+        "role": "tertiary",
+        "displayName": "Connector Purple Strong",
+        "canonical": "#b06ef7",
+        "light": "#6d28d9"
+      },
+      "purple-bg": {
+        "role": "tertiary",
+        "displayName": "Connector Surface",
+        "canonical": "#2d1f4a",
+        "light": "#f1eafe"
+      },
+      "teal": {
+        "role": "tertiary",
+        "displayName": "Context Teal",
+        "canonical": "#99f6e4",
+        "light": "#0d9488"
+      },
+      "teal-strong": {
+        "role": "tertiary",
+        "displayName": "Context Teal Strong",
+        "canonical": "#14b8a6",
+        "light": "#0f766e"
+      },
+      "pink": {
+        "role": "tertiary",
+        "displayName": "Pink",
+        "canonical": "#f9a8d4",
+        "light": "#db2777"
+      },
+      "message-user-bg": {
+        "role": "secondary",
+        "displayName": "User Bubble",
+        "canonical": "#1e3a6e",
+        "light": "rgba(51, 65, 85, 0.07)"
+      },
+      "message-user-text": {
+        "role": "secondary",
+        "displayName": "User Bubble Ink",
+        "canonical": "#bfdbfe",
+        "light": "#334155"
+      },
+      "message-meta": {
+        "role": "neutral",
+        "displayName": "Timestamp",
+        "canonical": "#777777",
+        "light": "#6a6a6a"
+      },
+      "claude": {
+        "role": "tertiary",
+        "displayName": "Claude Orange (fixed)",
+        "canonical": "#e8912d",
+        "light": "#e8912d"
+      },
+      "whatsapp": {
+        "role": "tertiary",
+        "displayName": "WhatsApp Green (fixed)",
+        "canonical": "#25d366",
+        "light": "#25d366"
+      }
+    },
+    "channels": [
+      {
+        "name": "line",
+        "dark": "255, 255, 255",
+        "light": "22, 22, 26",
+        "purpose": "Hairline borders and hover overlays. RGB triplet only; consume as rgba(var(--cortex-line), alpha). Common alphas: 0.035, 0.04, 0.06, 0.08, 0.09, 0.1, 0.11, 0.12, 0.18."
+      },
+      {
+        "name": "shadow",
+        "dark": "0, 0, 0",
+        "light": "0, 0, 0",
+        "purpose": "Drop shadows for genuinely floating layers. Consume as rgba(var(--cortex-shadow), alpha)."
+      }
+    ],
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "The welcome greeting only. Rendered as gradient-clipped text; one per app."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Hero panels, paywall headers, empty-state leads."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Section and panel titles, sidebar brand, button labels."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Chat transcript and composer text. The only generous line-height in the app."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Control labels, chips, badges, table headers. The most common size in the app."
+      },
+      "meta": {
+        "displayName": "Meta",
+        "purpose": "Metadata, timestamps, counts, secondary rows."
+      },
+      "mono": {
+        "displayName": "Mono",
+        "purpose": "Inline code, paths, terminal, diff bodies. Content only, never chrome."
+      }
+    },
+    "shadows": [
+      {
+        "name": "popover-lift",
+        "value": "0 8px 24px rgba(var(--cortex-shadow), 0.45)",
+        "purpose": "Menus, dropdowns, composer popovers."
+      },
+      {
+        "name": "overlay-lift",
+        "value": "0 12px 32px rgba(var(--cortex-shadow), 0.5)",
+        "purpose": "Modal surfaces and side sheets."
+      },
+      {
+        "name": "deep-overlay",
+        "value": "0 24px 70px rgba(var(--cortex-shadow), 0.42)",
+        "purpose": "Full-screen scrim-backed dialogs."
+      },
+      {
+        "name": "inset-hairline",
+        "value": "inset 0 1px 0 rgba(var(--cortex-line), 0.06)",
+        "purpose": "Top highlight on a raised filled control."
+      },
+      {
+        "name": "accent-glow",
+        "value": "0 2px 10px rgba(25, 224, 140, 0.28)",
+        "purpose": "Accent-filled marks and launch controls only. Never ambient."
+      }
+    ],
+    "motion": [
+      {
+        "name": "duration-instant",
+        "value": "0.1s",
+        "purpose": "List-row background change."
+      },
+      {
+        "name": "duration-fast",
+        "value": "0.12s",
+        "purpose": "Icon-button color and background."
+      },
+      {
+        "name": "duration-base",
+        "value": "0.15s",
+        "purpose": "Default control state transition. The most common duration in the app."
+      },
+      {
+        "name": "duration-emphasis",
+        "value": "0.16s",
+        "purpose": "Card hover: border-color, transform, box-shadow."
+      },
+      {
+        "name": "duration-enter",
+        "value": "240ms",
+        "purpose": "Chat message arrival."
+      },
+      {
+        "name": "duration-overlay",
+        "value": "320ms",
+        "purpose": "Overlay and side-sheet entry."
+      },
+      {
+        "name": "ease-standard",
+        "value": "ease",
+        "purpose": "Default easing for state transitions."
+      },
+      {
+        "name": "ease-enter",
+        "value": "cubic-bezier(0.22, 0.75, 0.3, 1)",
+        "purpose": "Content arriving into place."
+      },
+      {
+        "name": "ease-overshoot",
+        "value": "cubic-bezier(0.22, 1, 0.36, 1)",
+        "purpose": "Hero and overlay entry with a settle."
+      },
+      {
+        "name": "reduced-motion",
+        "value": "@media (prefers-reduced-motion: reduce)",
+        "purpose": "Every decorative animation must be removed here. Progress must stay readable without motion."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "compress",
+        "value": "520px",
+        "purpose": "Compresses image-generation skeleton art and copy."
+      },
+      {
+        "name": "stack",
+        "value": "560px",
+        "purpose": "Stacks setup cards, runtime actions, and modal spacing."
+      },
+      {
+        "name": "policy",
+        "value": "720px",
+        "purpose": "Stacks MCP policy cards and tightens usage legends."
+      },
+      {
+        "name": "panel",
+        "value": "760px",
+        "purpose": "Single-column macro popover; Builder rail becomes a scrolling step bar."
+      },
+      {
+        "name": "dashboard",
+        "value": "860px",
+        "purpose": "Stacks usage header actions, quota strips, and KPI cards."
+      },
+      {
+        "name": "composer-container",
+        "value": "680px",
+        "purpose": "Container query on the composer's own inline size, not the viewport \u2014 the browser dock resizes the center pane independently of the window."
+      },
+      {
+        "name": "chat-column",
+        "value": "900px",
+        "purpose": "The chat transcript's centered reading column. #chat-body pads symmetrically with max(32px, calc((100% - 900px) / 2)), so the narrow and docked cases keep the plain 32px inset."
+      }
+    ],
+    "scaling": {
+      "mechanism": "Chromium `zoom` on body, not root font-size",
+      "variable": "--font-scale",
+      "values": [
+        "1.00",
+        "1.08",
+        "1.30"
+      ],
+      "default": "1.08",
+      "note": "body pre-divides width/height by the scale before applying zoom, so a scaled 100vh layout is not clipped. Never apply a second zoom or transform to a full-screen overlay or native-view bounds without re-checking coordinates."
+    },
+    "nonCssConsumers": [
+      {
+        "name": "xterm",
+        "location": "components/QuickTerminal.tsx",
+        "note": "XTERM_DARK_THEME / XTERM_LIGHT_THEME are literal palettes. A MutationObserver watches the root class. CSS variables alone will not recolor xterm."
+      },
+      {
+        "name": "Knowledge Graph canvas",
+        "location": "lib/knowledge-graph/colors.ts",
+        "note": "ENTITY_TYPE_HEX is a literal palette for canvas-rendered nodes; ENTITY_TYPE_COLOR is the CSS-variable twin for HTML tags."
+      },
+      {
+        "name": "Electron windows",
+        "location": "electron/",
+        "note": "Main BrowserWindow creation background is a fixed #111111. The macro HUD is a fixed dark glass surface and does not follow cortex.theme."
+      },
+      {
+        "name": "Builder assistant",
+        "location": ".builder-assistant-* in app/globals.css",
+        "note": "A deliberately fixed dark companion surface. Does not read or write cortex.theme."
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The single most important action on a surface. Accent fill, accent ink, never more than one per view.",
+      "html": "<button class=\"ds-btn-primary\">Add server</button>",
+      "css": ".ds-btn-primary { display: inline-flex; align-items: center; justify-content: center; gap: 6px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; font-size: 13px; font-weight: 600; padding: 8px 14px; border-radius: 10px; border: 1px solid transparent; background: var(--cortex-accent, #19e08c); color: var(--cortex-accent-ink, #04150d); cursor: pointer; transition: background 0.15s ease; } .ds-btn-primary:hover:not(:disabled) { background: var(--cortex-accent-2, #22e89a); } .ds-btn-primary:focus-visible { outline: 2px solid var(--cortex-accent, #19e08c); outline-offset: 2px; } .ds-btn-primary:disabled { opacity: 0.5; cursor: default; }"
+    },
+    {
+      "name": "Secondary Button",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "The default button. Surface fill with a hairline border \u2014 most actions in the app are this.",
+      "html": "<button class=\"ds-btn-secondary\">Cancel</button>",
+      "css": ".ds-btn-secondary { display: inline-flex; align-items: center; justify-content: center; gap: 6px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; font-size: 13px; padding: 8px 14px; border-radius: 10px; border: 1px solid rgba(var(--cortex-line, 255, 255, 255), 0.12); background: var(--cortex-surface-2, #161616); color: var(--cortex-text, #e5e5e5); cursor: pointer; transition: background 0.15s ease; } .ds-btn-secondary:hover:not(:disabled) { background: var(--cortex-surface-4, #2e2e2e); } .ds-btn-secondary:focus-visible { outline: 2px solid var(--cortex-accent, #19e08c); outline-offset: 2px; } .ds-btn-secondary:disabled { opacity: 0.5; cursor: default; }"
+    },
+    {
+      "name": "Hero Launch Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The advertised action \u2014 App Store launch and equivalents. Gradient fill, soft-green border, accent glow. Rare by design.",
+      "html": "<button class=\"ds-btn-hero\"><svg width=\"15\" height=\"15\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M5 12h14M12 5l7 7-7 7\"/></svg>Open App Store</button>",
+      "css": ".ds-btn-hero { display: flex; align-items: center; justify-content: center; gap: 9px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; font-size: 13px; font-weight: 700; padding: 11px 12px; border-radius: 9px; border: 1px solid rgba(92, 240, 180, 0.6); background: var(--cortex-accent-grad, linear-gradient(#22e89a 0%, #0caf67 100%)); color: var(--cortex-accent-ink, #04150d); cursor: pointer; box-shadow: 0 2px 10px rgba(25, 224, 140, 0.28); transition: transform 0.14s ease, box-shadow 0.14s ease, filter 0.14s ease; } .ds-btn-hero:hover { transform: translateY(-1px); box-shadow: 0 8px 24px rgba(25, 224, 140, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.24); } .ds-btn-hero:focus-visible { outline: 2px solid var(--cortex-accent, #19e08c); outline-offset: 2px; }"
+    },
+    {
+      "name": "Filter Chip",
+      "kind": "chip",
+      "refersTo": "chip-filter",
+      "description": "Pill filter and category selector. Active state is the only place a small control earns the accent gradient.",
+      "html": "<div style=\"display:flex;gap:6px\"><button class=\"ds-chip is-active\">All</button><button class=\"ds-chip\">Installed</button><button class=\"ds-chip\">Updates</button></div>",
+      "css": ".ds-chip { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; padding: 6px 11px; font-size: 11.5px; font-weight: 600; color: var(--cortex-text-muted, #999999); background: rgba(var(--cortex-line, 255, 255, 255), 0.04); border: 1px solid rgba(var(--cortex-line, 255, 255, 255), 0.1); border-radius: 999px; cursor: pointer; transition: color 0.14s ease, background 0.14s ease, border-color 0.14s ease; } .ds-chip:hover { color: var(--cortex-text-2, #cfcfcf); background: rgba(var(--cortex-line, 255, 255, 255), 0.08); } .ds-chip.is-active { color: var(--cortex-accent-ink, #04150d); background: var(--cortex-accent-grad, linear-gradient(#22e89a 0%, #0caf67 100%)); border-color: rgba(92, 240, 180, 0.6); } .ds-chip:focus-visible { outline: 2px solid var(--cortex-accent, #19e08c); outline-offset: 2px; }"
+    },
+    {
+      "name": "Card",
+      "kind": "card",
+      "refersTo": "card",
+      "description": "The standard content container. Its background is a low-alpha line-channel gradient, not a flat fill, so it stays legible on any surface step.",
+      "html": "<div class=\"ds-card\"><div class=\"ds-card-title\">Postiz</div><div class=\"ds-card-body\">Self-hosted social scheduling, bridged over MCP.</div></div>",
+      "css": ".ds-card { position: relative; display: flex; flex-direction: column; gap: 6px; padding: 16px; border: 1px solid rgba(var(--cortex-line, 255, 255, 255), 0.09); border-radius: 12px; background: linear-gradient(180deg, rgba(var(--cortex-line, 255, 255, 255), 0.035), rgba(var(--cortex-line, 255, 255, 255), 0.012)); transition: border-color 0.16s ease, transform 0.16s ease, box-shadow 0.16s ease; } .ds-card:hover { border-color: rgba(var(--cortex-line, 255, 255, 255), 0.16); transform: translateY(-1px); } .ds-card-title { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; font-size: 14px; font-weight: 600; color: var(--cortex-text, #e5e5e5); } .ds-card-body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; font-size: 12px; line-height: 1.5; color: var(--cortex-text-muted, #999999); }"
+    },
+    {
+      "name": "Sidebar List Row",
+      "kind": "nav",
+      "refersTo": "list-row",
+      "description": "The session and conversation row. Transparent at rest; hover and active are line-channel washes, and the title steps up a text level when selected.",
+      "html": "<div style=\"display:flex;flex-direction:column\"><div class=\"ds-row is-active\"><div class=\"ds-row-title\">Cortex design system pass</div><div class=\"ds-row-meta\">Claude \u00b7 2m ago</div></div><div class=\"ds-row\"><div class=\"ds-row-title\">Postiz add-on E2E</div><div class=\"ds-row-meta\">Codex \u00b7 yesterday</div></div></div>",
+      "css": ".ds-row { padding: 7px 10px; cursor: pointer; border-radius: 8px; transition: background 0.1s; margin-bottom: 1px; } .ds-row:hover { background: rgba(var(--cortex-line, 255, 255, 255), 0.06); } .ds-row.is-active { background: rgba(var(--cortex-line, 255, 255, 255), 0.1); } .ds-row-title { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; font-size: 13px; color: var(--cortex-text-2, #cfcfcf); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.4; } .ds-row.is-active .ds-row-title { color: var(--cortex-text, #e5e5e5); } .ds-row-meta { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; font-size: 11px; color: var(--cortex-text-disabled, #555555); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }"
+    },
+    {
+      "name": "Composer",
+      "kind": "input",
+      "refersTo": "composer",
+      "description": "The app's signature container. The shell owns the border, radius, and focus affordance; the textarea inside is fully transparent and borderless.",
+      "html": "<div class=\"ds-composer\"><textarea class=\"ds-composer-input\" placeholder=\"Ask Cortex anything\" rows=\"2\"></textarea><div class=\"ds-composer-bar\"><button class=\"ds-pill\">@ Files</button><button class=\"ds-pill\">Default</button><span style=\"flex:1\"></span><button class=\"ds-btn-send\" aria-label=\"Send\"><svg width=\"15\" height=\"15\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M12 19V5M5 12l7-7 7 7\"/></svg></button></div></div>",
+      "css": ".ds-composer { position: relative; width: min(100%, 1120px); margin: 0 auto; padding: 10px; border: 1px solid rgba(var(--cortex-line, 255, 255, 255), 0.11); border-radius: 18px; background: var(--cortex-surface-2, #161616); display: flex; flex-direction: column; gap: 9px; min-width: 0; } .ds-composer-input { width: 100%; background: transparent; border: 0; border-radius: 10px; color: var(--cortex-text, #e5e5e5); font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; font-size: 14px; line-height: 1.5; padding: 4px 6px; resize: none; min-height: 38px; max-height: 160px; outline: none; } .ds-composer-input::placeholder { color: var(--cortex-text-disabled, #555555); } .ds-composer-bar { display: flex; align-items: center; gap: 6px; } .ds-pill { height: 26px; padding: 0 9px; border-radius: 7px; border: 1px solid rgba(var(--cortex-line, 255, 255, 255), 0.08); background: rgba(var(--cortex-line, 255, 255, 255), 0.04); color: var(--cortex-text-muted, #999999); font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; font-size: 11px; font-weight: 650; cursor: pointer; transition: color 0.12s, background 0.12s; } .ds-pill:hover { color: var(--cortex-text-2, #cfcfcf); background: rgba(var(--cortex-line, 255, 255, 255), 0.08); } .ds-btn-send { display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; border: 0; border-radius: 50%; background: var(--cortex-accent, #19e08c); color: var(--cortex-accent-ink, #04150d); cursor: pointer; transition: background 0.15s ease; } .ds-btn-send:hover { background: var(--cortex-accent-2, #22e89a); } .ds-pill:focus-visible, .ds-btn-send:focus-visible { outline: 2px solid var(--cortex-accent, #19e08c); outline-offset: 2px; }"
+    },
+    {
+      "name": "Message Pair",
+      "kind": "custom",
+      "refersTo": "bubble-user",
+      "description": "The transcript's defining asymmetry: the user gets a right-aligned bubble with a pointed corner, the assistant gets no bubble at all \u2014 its output is the page.",
+      "html": "<div class=\"ds-thread\"><div class=\"ds-msg ds-msg-user\"><div class=\"ds-avatar ds-avatar-user\">V</div><div class=\"ds-bubble ds-bubble-user\">Document the current design system.</div></div><div class=\"ds-msg ds-msg-assistant\"><div class=\"ds-avatar ds-avatar-assistant\">C</div><div class=\"ds-bubble ds-bubble-assistant\">Scanned the token block and the component layer. Writing DESIGN.md now.</div></div></div>",
+      "css": ".ds-thread { display: flex; flex-direction: column; } .ds-msg { display: flex; gap: 14px; padding: 12px 0; } .ds-msg-user { flex-direction: row-reverse; align-self: flex-end; max-width: 82%; padding-left: 48px; } .ds-msg-assistant { align-self: flex-start; max-width: 100%; } .ds-avatar { width: 30px; height: 30px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; font-size: 13px; flex-shrink: 0; margin-top: 2px; } .ds-avatar-user { background: var(--cortex-info-bg, #1e3a6e); color: var(--cortex-info, #93c5fd); } .ds-avatar-assistant { background: var(--cortex-purple-bg, #2d1f4a); color: var(--cortex-purple, #c084fc); font-size: 11px; } .ds-bubble { padding: 11px 16px; border-radius: 16px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; font-size: 14px; line-height: 1.65; word-break: break-word; } .ds-bubble-user { background: var(--cortex-message-user-bg, #1e3a6e); color: var(--cortex-message-user-text, #bfdbfe); border-bottom-right-radius: 4px; } .ds-bubble-assistant { background: transparent; color: var(--cortex-text-2, #cfcfcf); padding: 0; }"
+    },
+    {
+      "name": "Status Badge",
+      "kind": "chip",
+      "refersTo": "chip-filter",
+      "description": "Semantic status pill. Proof that the accent is not the success color \u2014 status borrows the semantic families, never the brand green.",
+      "html": "<div style=\"display:flex;gap:6px\"><span class=\"ds-badge ds-badge-success\">Healthy</span><span class=\"ds-badge ds-badge-warning\">Degraded</span><span class=\"ds-badge ds-badge-danger\">Failed</span><span class=\"ds-badge ds-badge-info\">Queued</span></div>",
+      "css": ".ds-badge { display: inline-block; padding: 1px 6px; border-radius: 999px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; font-size: 11px; font-weight: 600; } .ds-badge-success { color: var(--cortex-success, #86efac); background: rgba(134, 239, 172, 0.12); } .ds-badge-warning { color: var(--cortex-warning, #fde68a); background: rgba(253, 230, 138, 0.12); } .ds-badge-danger { color: var(--cortex-danger, #fca5a5); background: rgba(252, 165, 165, 0.12); } .ds-badge-info { color: var(--cortex-info, #93c5fd); background: rgba(147, 197, 253, 0.12); }"
+    },
+    {
+      "name": "Settings Group",
+      "kind": "custom",
+      "refersTo": "card",
+      "description": "The organizing tier inside a long settings dialog: a scannable uppercase label over a tight run of section cards.",
+      "html": "<div class=\"ds-group\"><div class=\"ds-group-label\">Knowledge</div><section class=\"ds-section\"><div class=\"ds-section-title\">Knowledge graph</div><div class=\"ds-section-note\">Builds a graph from your conversations so search can follow relationships.</div></section><section class=\"ds-section\"><div class=\"ds-section-title\">Long-term memory</div><div class=\"ds-section-note\">Persists durable facts across sessions.</div></section></div>",
+      "css": ".ds-group { display: flex; flex-direction: column; gap: 8px; } .ds-group + .ds-group { margin-top: 10px; } .ds-group-label { padding: 0 2px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; font-size: 11px; font-weight: 600; color: var(--cortex-text-2, #cfcfcf); text-transform: uppercase; letter-spacing: 0.07em; } .ds-section { display: flex; flex-direction: column; gap: 12px; padding: 14px; background: rgba(var(--cortex-line, 255, 255, 255), 0.04); border: 1px solid rgba(var(--cortex-line, 255, 255, 255), 0.08); border-radius: 10px; } .ds-section-title { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; font-size: 13px; font-weight: 600; color: var(--cortex-text, #e5e5e5); } .ds-section-note { margin-top: 3px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; font-size: 11px; line-height: 1.45; color: var(--cortex-text-muted, #999999); max-width: 46ch; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Instrument Panel",
+    "overview": "Cortex is a near-black surface you read the way you read a piece of measuring equipment. The canvas (#080808) is darker than any panel that sits on it, so every element that carries information is, literally, raised out of the dark. Type is small and dense on purpose: this is an operator's surface where a sidebar of sessions, a live transcript, a terminal, a browser dock, and a provider row can all be true at once, and scanning beats admiring.\n\nDepth is drawn with hairlines, not shadows. The six-step surface ramp and a single translucent line channel do all the structural work; a drop shadow means \"this layer genuinely floats above the app\" and nothing else. The result is a system with almost no ambient decoration \u2014 which is what makes the one saturated color in it carry so much weight.\n\nThat color is a spring green. It marks the primary action, the selected tab, and the state that is currently alive, and it appears nowhere else. Seven semantic families (danger, warning, info, success, purple, teal, pink) handle every other meaning so the green never has to double as a status light. Both themes are first-class \u2014 dark is the default and light is a complete token override \u2014 and motion is fast, short, and always removable under prefers-reduced-motion.",
+    "keyCharacteristics": [
+      "Near-black canvas with a six-step surface ramp for structure",
+      "Hairline borders via a single RGB line channel, not drop shadows",
+      "One saturated accent (spring green), rarely used, always meaningful",
+      "Dense 11\u201314px type; information density over whitespace",
+      "Two complete themes (dark default, light override) driven entirely by tokens",
+      "App-wide accessibility scaling by Chromium zoom, not root font-size",
+      "Fast 0.12\u20130.16s transitions; all decorative motion removable"
+    ],
+    "statedDirection": "The maintainer wants this system to become more spacious over time. The density documented here is the current, verified truth of app/globals.css \u2014 build to it. Loosening the scale is a deliberate future pass, not a license to diverge screen by screen.",
+    "rules": [
+      {
+        "name": "The One Green Rule",
+        "body": "The accent is the product's voice, not a status light. An operation that succeeded uses the success family; only interaction, selection, and liveness use the accent. A green that means two things means neither.",
+        "section": "colors"
+      },
+      {
+        "name": "The Channel Rule",
+        "body": "--cortex-line and --cortex-shadow are RGB triplets, never colors. Consume them only as rgba(var(--cortex-line), \u03b1) so one opacity scale spans both themes. color: var(--cortex-line) is invalid.",
+        "section": "colors"
+      },
+      {
+        "name": "The Two-Theme Rule",
+        "body": "Every new color decision is made twice. A value tuned only against #080808 is half a decision; verify it against #ffffff before it ships.",
+        "section": "colors"
+      },
+      {
+        "name": "The Zoom Rule",
+        "body": "The UI is sized in pixels, so a root font-size will not cascade. App-wide accessibility scaling is Chromium zoom on body at 1.00 / 1.08 / 1.30, with width and height pre-divided by the scale. Never add a second zoom or transform over a full-screen overlay or native-view bounds without re-checking coordinates.",
+        "section": "typography"
+      },
+      {
+        "name": "The 11\u201314 Rule",
+        "body": "Chrome lives between 11px and 14px. Anything larger is a deliberate hero moment and needs a reason; anything smaller than 10px is unreadable at 1.00 scale and must not carry meaning alone.",
+        "section": "typography"
+      },
+      {
+        "name": "The Two-Measure Rule",
+        "body": "A reading measure and a container measure are not the same number. Prose caps near 80 characters (540px at 14px); the work a turn did takes more room \u2014 a completed turn's activity disclosure caps at 620px and a live turn's tool card at 760px. Giving prose and container the same max-width makes the prose unreadable to buy the container nothing.",
+        "section": "layout"
+      },
+      {
+        "name": "The Container-Query Rule",
+        "body": "A surface whose width is controlled by a dock, not the window, uses a container query on its own inline size. A viewport media query is a lie there.",
+        "section": "layout"
+      },
+      {
+        "name": "The Local-Breakpoint Rule",
+        "body": "Add a responsive rule beside the feature that owns it. Never extend an unrelated breakpoint block because its pixel value happened to be convenient.",
+        "section": "layout"
+      },
+      {
+        "name": "The Flat-At-Rest Rule",
+        "body": "A surface that does not float gets no shadow. If it needs separation, raise it one step on the surface ramp or give it a hairline.",
+        "section": "elevation"
+      },
+      {
+        "name": "The Proximity-Carries-It Rule",
+        "body": "In the sidebar list nothing but spacing says which sessions belong to which project \u2014 the indent is too shallow to carry it. Intervals are therefore load-bearing: tight inside a group, generous between groups, and zero between a label and the rows it owns. Never flatten them to one value.",
+        "section": "layout"
+      },
+      {
+        "name": "The Reachable-Exit Rule",
+        "body": "A modal card bounds itself to the overlay and owns its own scroll; the overlay never scrolls the card. The head and foot stay sticky to the card's edges so the title and the way out are reachable at any content height and any font scale. A header wearing a divider must behave like fixed chrome, not scroll away.",
+        "section": "components"
+      },
+      {
+        "name": "The Scanned-Label Rule",
+        "body": "A label a reader scans to navigate \u2014 a group heading, a section heading \u2014 must clear 4.5:1 against its surface in both themes. --cortex-text-disabled measures 2.01:1 on the light surface and --cortex-text-muted 4.35:1, so neither is a legal choice for one. Distinguish the tier with size, case and letter-spacing, not by dimming it.",
+        "section": "typography"
+      },
+      {
+        "name": "The Primary-Region Floor Rule",
+        "body": "When a scrolling primary region shares a flex column with secondary panels, the primary region is `flex: 1 1 0%` and therefore yields first \u2014 it gets only what the panels leave. Give it an explicit floor and cap the panels so they scroll instead. In the sidebar the list fell to 12px on a 640px window before this was enforced.",
+        "section": "layout"
+      },
+      {
+        "name": "The Collapse-Before-Wrap Rule",
+        "body": "A control strip that collapses its labels at narrow widths must do it before the strip wraps, not after. Measure what the labelled row needs and set the container-query threshold there. Note that @container adds no specificity: when a query rule and its base rule share a selector, source order decides, so the query block goes after.",
+        "section": "layout"
+      },
+      {
+        "name": "The Native-View Paint Rule",
+        "body": "The internal browser's page is a native WebContentsView that paints above the renderer's DOM, so no HTML popover can appear over it by z-index alone. Anything that overlays the page \u2014 a modal, a dropdown, a menu \u2014 must claim native-view occlusion (AppOverlay, or useNativeViewOcclusion) or it will be covered by the page.",
+        "section": "components"
+      }
+    ],
+    "dos": [
+      "Do consume tokens for every color, and consume --cortex-line / --cortex-shadow only through rgba(var(--token), \u03b1).",
+      "Do raise a surface one ramp step or add a hairline when you need separation, before you reach for a shadow.",
+      "Do give every new feature's CSS a feature prefix (browser-, mcp-, usage-) and keep the block beside that feature's existing section in app/globals.css.",
+      "Do put decorative motion behind @media (prefers-reduced-motion: reduce), and keep progress understandable without it \u2014 status must never be encoded in movement alone.",
+      "Do verify every visual change in both themes, at 1.00 / 1.08 / 1.30 font scale, and at the narrow-window breakpoint the feature owns.",
+      "Do review the non-CSS consumers when a base color changes: the xterm palettes in components/QuickTerminal.tsx, the canvas hex palette in lib/knowledge-graph/colors.ts, and the Electron window backgrounds."
+    ],
+    "donts": [
+      "Don't use the green accent to mean \"success\". It is the brand and the interaction color; the success family exists for status.",
+      "Don't copy an existing literal rgba(...) out of globals.css into a new feature. Those are migration debt. Check for a semantic token, the line channel, or a new documented token first.",
+      "Don't add an html.theme-light component override for an ordinary color difference. Mode selectors are for optical and compositing corrections; a color that differs by theme wants a token.",
+      "Don't add a new UI block to components/SessionsApp.tsx or components/ChatView.tsx. New components go in components/<feature>/ with a co-located <feature>.module.css, per AGENTS.md.",
+      "Don't introduce a webfont or a second sans stack. One system stack, sized and weighted.",
+      "Don't apply a second zoom or transform to a full-screen overlay or a native-view bound without re-checking coordinates against --font-scale.",
+      "Don't use a viewport media query for a surface the browser dock or terminal can resize independently \u2014 use a container query."
+    ]
+  }
+}

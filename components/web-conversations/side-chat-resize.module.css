@@ -1,0 +1,27 @@
+.handle {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  border-radius: 14px 0 8px 0;
+  background: transparent;
+  color: var(--cortex-text-muted);
+  cursor: nwse-resize;
+  touch-action: none;
+}
+
+.handle svg { opacity: 0; }
+.handle:hover svg, .handle:focus-visible svg,
+:global([data-side-chat-resizing]) .handle svg { opacity: 1; }
+.handle:hover, .handle:focus-visible { background: rgba(var(--cortex-line), 0.1); }
+.handle:focus-visible { outline: 2px solid var(--cortex-accent); outline-offset: -2px; }
+/* CSS Modules requires a local class in every selector; the popup always holds the handle. */
+:global(.web-chat-popup[data-side-chat-resizing]):has(.handle),
+:global(.web-chat-popup[data-side-chat-resizing]):has(.handle) * { cursor: nwse-resize; user-select: none; }
+:global(.web-chat-popup[data-side-chat-resizing]):has(.handle:active) iframe { pointer-events: none; }

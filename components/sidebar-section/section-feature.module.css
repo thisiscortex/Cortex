@@ -1,0 +1,113 @@
+/*
+ * Feature-card treatment for collapsible sidebar sections (Auto-reply, Cortex
+ * Reflex): the same lit card as the W3I product launchers in
+ * components/product-nav — a store-style icon, a border and corner glow in the
+ * feature's own hue (`--section-rgb`) — so they read as destinations rather
+ * than grey panels. Layered on top of `.control-section`, which still owns
+ * padding, container queries and the expand/collapse behaviour.
+ */
+.featured {
+  --section-rgb: var(--cortex-accent-rgb);
+  border-color: rgba(var(--section-rgb), 0.24);
+  background:
+    radial-gradient(120% 140% at 0% 0%, rgba(var(--section-rgb), 0.16), rgba(var(--section-rgb), 0.03) 55%, transparent 80%),
+    rgba(var(--cortex-line), 0.025);
+  transition: border-color 0.14s ease, box-shadow 0.14s ease;
+}
+
+.featured:hover,
+.featured:focus-within {
+  border-color: rgba(var(--section-rgb), 0.45);
+  box-shadow: 0 6px 20px -8px rgba(var(--section-rgb), 0.4);
+}
+
+.icon {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  object-fit: cover;
+  box-shadow: 0 0 0 1px rgba(var(--section-rgb), 0.35), 0 3px 8px -3px rgba(var(--section-rgb), 0.6);
+}
+
+/*
+ * Compact header: these sections are toggles, so all the header has to say is
+ * the name and whether it is on. Title and status share one line — the status
+ * as a dot plus a short label at the end — which halves the collapsed card
+ * (~66px → ~38px) and leaves the room to the session list.
+ */
+.featured {
+  padding: 7px 10px;
+}
+
+/* Open, the body below keeps the breathing room the old card gave it. */
+.featured:global(.expanded) {
+  padding-bottom: 11px;
+}
+
+.featured :global(.control-section-top) {
+  gap: 8px;
+}
+
+.featured :global(.control-copy) {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* The name wins the line: it keeps its width (up to 70%) and the status label
+   truncates first, since its dot still carries the on/off signal. */
+.featured :global(.control-title) {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 70%;
+}
+
+.featured :global(.control-state) {
+  flex: 1 1 0;
+  min-width: 0;
+  justify-content: flex-end;
+  margin-top: 0;
+  gap: 5px;
+  font-size: 10.5px;
+}
+
+/* The dot is the at-a-glance signal; the label beside it may truncate. */
+.featured :global(.control-state)::before {
+  content: "";
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: rgba(var(--cortex-line), 0.28);
+}
+
+.featured :global(.control-state[data-active="true"]) {
+  color: var(--cortex-success-strong);
+}
+
+.featured :global(.control-state[data-active="true"])::before {
+  background: currentColor;
+  box-shadow: 0 0 6px currentColor;
+}
+
+/* The spinner already says "checking"; the dot would only repeat it. */
+.featured :global(.control-state:has(.tiny-spinner))::before {
+  display: none;
+}
+
+/* The toggle button keeps its focus ring in the feature hue. */
+.featured :global(.control-section-toggle):focus-visible {
+  outline: 2px solid rgb(var(--section-rgb));
+  outline-offset: 4px;
+  border-radius: 8px;
+}
+
+/* Pulled toward the text colour so the hue keeps contrast on the light theme. */
+.featured :global(.control-section-arrow) {
+  color: color-mix(in srgb, rgb(var(--section-rgb)) 72%, var(--cortex-text));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .featured { transition: none; }
+}

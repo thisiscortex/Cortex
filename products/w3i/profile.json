@@ -1,0 +1,42 @@
+{
+  "id": "w3i",
+  "packageName": "w3i",
+  "productName": "W3I",
+  "marketingName": "Web3Intelligence",
+  "appId": "com.thisiscortex.w3i",
+  "electronUserDataName": "W3I",
+  "stateDirectoryName": ".cortex-ai-sessions-w3i",
+  "browserPartition": "persist:w3i-internal-browser-native",
+  "browserName": "W3I Browser",
+  "loopbackPorts": {
+    "desktop": {
+      "development": [33000, 33999],
+      "production": [34000, 34999]
+    },
+    "appStore": {
+      "development": [37000, 37999],
+      "production": [38000, 38999]
+    }
+  },
+  "release": {
+    "tagPrefix": "w3i-v",
+    "distributionRepository": "thisiscortex/w3i-dist",
+    "macArm64Artifact": "W3I-arm64.zip",
+    "macX64Artifact": "W3I-x64.zip",
+    "windowsX64Artifact": "W3I-win-x64.zip"
+  },
+  "branding": {
+    "appIcon": "/cortex-logo.png",
+    "appIconAlt": "Web3Intelligence",
+    "documentTitle": "Web3Intelligence"
+  },
+  "mac": {
+    "icon": "assets/icon.icns",
+    "microphoneUsage": "Web3Intelligence uses the microphone to transcribe your voice into chat messages.",
+    "appleEventsUsage": "Web3Intelligence controls the Phone app only for phone calls you explicitly request.",
+    "fileAccessUsage": "Web3Intelligence lists file names in this folder so you can @-mention them in chat."
+  },
+  "windows": {
+    "icon": "assets/icon.png"
+  }
+}

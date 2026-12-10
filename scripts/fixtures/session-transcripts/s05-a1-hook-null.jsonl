@@ -1,0 +1,4 @@
+{"type":"turn_context","timestamp":"2026-09-15T00:02:00.001Z","payload":{"session_id":"44444444-4444-4444-8444-444444444444","cwd":"/fixture/workspaces/s05-a1-hook-null","model":"fixture-model"}}
+{"type":"response_item","timestamp":"2026-09-15T00:02:00.002Z","payload":{"role":"user","content":"S05.A1 null-hook title"}}
+{"type":"response_item","timestamp":"2026-09-15T00:02:00.003Z","payload":{"role":"assistant","content":"S05.A1 null-hook usage"}}
+{"type":"event_msg","timestamp":"2026-09-15T00:02:00.004Z","payload":{"type":"token_count","info":{"last_token_usage":{"input_tokens":7,"cached_input_tokens":2,"output_tokens":5,"total_tokens":12},"total_token_usage":{"input_tokens":7,"cached_input_tokens":2,"output_tokens":5,"total_tokens":12}}}}

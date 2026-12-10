@@ -1,0 +1,153 @@
+/* The running native step (elapsed time, output tail, Cancel), the one-click
+   setup button, and a failure with its log. Shares the dialog's tokens. */
+
+.runAll {
+  display: grid;
+  justify-items: start;
+  gap: 4px;
+}
+
+.runAllButton,
+.stepCancel,
+.errorActions button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border-radius: 9px;
+  font: inherit;
+  cursor: pointer;
+  transition: background-color 0.12s ease;
+}
+
+.runAllButton {
+  min-height: 32px;
+  padding: 6px 12px;
+  border: 1px solid transparent;
+  background: var(--cortex-accent);
+  color: var(--cortex-accent-ink);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.runAllButton:hover:not(:disabled) { background: var(--cortex-accent-2); }
+
+.runAll small {
+  color: var(--cortex-text-muted);
+  font-size: 11px;
+  line-height: 1.45;
+}
+
+.stepCancel {
+  margin-top: 6px;
+  min-height: 28px;
+  padding: 4px 10px;
+  border: 1px solid color-mix(in srgb, var(--cortex-danger) 40%, transparent);
+  background: transparent;
+  color: var(--cortex-danger);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.stepCancel:hover { background: color-mix(in srgb, var(--cortex-danger) 10%, transparent); }
+
+.progress {
+  display: grid;
+  gap: 4px;
+  width: 100%;
+  margin-top: 4px;
+}
+
+.elapsed {
+  color: var(--cortex-text-2);
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+}
+
+.log {
+  max-height: 110px;
+  margin: 0;
+  padding: 7px 9px;
+  overflow: auto;
+  border-radius: 8px;
+  background: rgba(var(--cortex-line), 0.05);
+  color: var(--cortex-text-2);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 10.5px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.note {
+  color: var(--cortex-text-faint);
+  font-size: 11px;
+}
+
+.error {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 9px 11px;
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--cortex-danger) 12%, transparent);
+  color: var(--cortex-danger);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.error p { margin: 0; }
+
+.errorLog summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--cortex-text-2);
+  cursor: pointer;
+  list-style: none;
+}
+
+.errorLog summary::-webkit-details-marker { display: none; }
+
+.chevron { transition: transform 0.14s ease; }
+.errorLog[open] .chevron { transform: rotate(90deg); }
+
+.errorLog pre {
+  max-height: 180px;
+  margin: 6px 0 0;
+  padding: 7px 9px;
+  overflow: auto;
+  border-radius: 8px;
+  background: rgba(var(--cortex-line), 0.06);
+  color: var(--cortex-text-2);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 10.5px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.errorActions { display: flex; flex-wrap: wrap; gap: 6px; }
+
+.errorActions button {
+  min-height: 26px;
+  padding: 3px 9px;
+  border: 1px solid rgba(var(--cortex-line), 0.14);
+  background: var(--cortex-surface-2);
+  color: var(--cortex-text-2);
+  font-size: 11.5px;
+}
+
+.errorActions button:hover { background: rgba(var(--cortex-line), 0.08); }
+
+.runAllButton:disabled { opacity: 0.5; cursor: not-allowed; }
+
+.runAllButton:focus-visible,
+.stepCancel:focus-visible,
+.errorActions button:focus-visible,
+.errorLog summary:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--cortex-accent) 65%, transparent);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .runAllButton, .stepCancel, .errorActions button, .chevron { transition: none; }
+}

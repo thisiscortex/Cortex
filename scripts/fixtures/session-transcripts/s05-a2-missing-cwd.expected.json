@@ -1,0 +1,33 @@
+{
+  "schemaVersion": 1,
+  "fixture": "s05-a2-missing-cwd.jsonl",
+  "fixtureSha256": "b3ef0a3fe7d8f8693d451461fa76daaaba1fb28971dcd11b51bc53a20580c623",
+  "legacyProjection": {
+    "sessionId": "66666666-6666-4666-8666-666666666666",
+    "cwd": null,
+    "derivedTitle": "Missing cwd uses host project fallback",
+    "messages": [
+      {
+        "role": "user",
+        "text": "Missing cwd uses host project fallback",
+        "timestamp": "2026-09-15T00:04:00.002Z"
+      },
+      {
+        "role": "assistant",
+        "text": "Unknown usage stays absent",
+        "model": "gpt-5-codex",
+        "timestamp": "2026-09-15T00:04:00.003Z"
+      }
+    ],
+    "contextUsage": {
+      "usedTokens": 30,
+      "limitTokens": 128000
+    },
+    "activeTurn": false,
+    "openTurnIds": [],
+    "project": {
+      "slug": "-Users-example",
+      "label": "Users/example"
+    }
+  }
+}

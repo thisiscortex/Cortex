@@ -1,0 +1,7 @@
+{"type":"turn","turnId":"turn-multi-1"}
+{"type":"message"}
+{"type":"delta","text":"First answer."}
+{"type":"tool","name":"run_shell","input":{"command":"ls"}}
+{"type":"message"}
+{"type":"delta","text":"Second answer after tool use."}
+{"type":"done","reply":"Second answer after tool use.","sessionId":"session-3","slug":"claude","model":"claude-sonnet-5"}

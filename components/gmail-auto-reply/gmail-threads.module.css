@@ -1,0 +1,221 @@
+/* Gmail's thread group in the sidebar Auto-reply tab and its thread dialog.
+   Rows reuse the global sidebar classes (project-label, session-item) so the
+   group reads like the WhatsApp and Telegram conversations around it. */
+
+.group { margin-bottom: 4px; }
+
+.toggle {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.toggle:focus-visible { outline: 2px solid var(--cortex-accent); outline-offset: 2px; border-radius: 4px; }
+.icon { flex: none; color: var(--cortex-accent-soft); }
+
+.count[data-unread] {
+  background: color-mix(in srgb, var(--cortex-accent) 18%, transparent);
+  color: var(--cortex-accent-soft);
+}
+
+.count {
+  margin-left: auto;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: rgba(var(--cortex-line), 0.08);
+  color: var(--cortex-text-muted);
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 16px;
+}
+
+.row { cursor: pointer; }
+
+.meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+/* Unread: a thread update this viewer has not opened yet. */
+.unread {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--cortex-accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--cortex-accent) 18%, transparent);
+}
+
+.row[data-unread] .title { font-weight: 650; color: var(--cortex-text); }
+
+.reviewTag {
+  flex: none;
+  padding: 0 6px;
+  border: 1px solid color-mix(in srgb, var(--cortex-warning-strong) 40%, transparent);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--cortex-warning-strong) 12%, transparent);
+  color: var(--cortex-warning-strong);
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 16px;
+}
+
+.sender {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.time { flex: none; margin-left: auto; color: var(--cortex-text-faint); }
+
+/* Thread dialog. */
+.openGmail {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 10px;
+  border: 1px solid rgba(var(--cortex-line), 0.16);
+  border-radius: 6px;
+  color: var(--cortex-text);
+  font-size: 11px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.openGmail:hover { background: rgba(var(--cortex-line), 0.08); }
+
+.conversation {
+  display: grid;
+  gap: 14px;
+  margin: 14px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.turn { display: grid; gap: 8px; }
+
+.incoming,
+.outgoing {
+  display: grid;
+  gap: 6px;
+  max-width: 88%;
+  padding: 10px 12px;
+  border-radius: 12px;
+}
+
+.incoming {
+  justify-self: start;
+  border: 1px solid rgba(var(--cortex-line), 0.12);
+  border-top-left-radius: 4px;
+  background: var(--cortex-surface-3);
+}
+
+.outgoing {
+  justify-self: end;
+  border: 1px solid color-mix(in srgb, var(--cortex-accent) 30%, transparent);
+  border-top-right-radius: 4px;
+  background: color-mix(in srgb, var(--cortex-accent) 10%, var(--cortex-surface-2));
+}
+
+.bubbleHead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 11px;
+}
+
+.bubbleHead strong { color: var(--cortex-text); font-weight: 650; }
+.bubbleHead span { flex: none; color: var(--cortex-text-faint); }
+
+.bubbleText {
+  margin: 0;
+  color: var(--cortex-text-2);
+  font-size: 12px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.incoming .bubbleText { max-height: 14em; overflow-y: auto; }
+
+.rule {
+  display: flex;
+  align-items: flex-start;
+  gap: 5px;
+  margin: 2px 0 0;
+  padding-top: 6px;
+  border-top: 1px solid rgba(var(--cortex-line), 0.1);
+  color: var(--cortex-text-muted);
+  font-size: 10.5px;
+  line-height: 1.4;
+}
+
+.rule svg { flex: none; margin-top: 2px; }
+
+.note {
+  --tone: var(--cortex-warning-strong);
+  display: grid;
+  justify-self: end;
+  gap: 2px;
+  max-width: 88%;
+  padding: 8px 12px;
+  border: 1px dashed color-mix(in srgb, var(--tone) 45%, transparent);
+  border-radius: 10px;
+  font-size: 11px;
+}
+
+.note strong { display: inline-flex; align-items: center; gap: 5px; color: var(--tone); }
+.note span { color: var(--cortex-text-muted); }
+.note[data-status="resolved"] { --tone: var(--cortex-accent); border-style: solid; }
+
+.noteHelp { margin-top: 4px; color: var(--cortex-text-2) !important; line-height: 1.45; }
+.noteError { color: var(--cortex-danger-strong) !important; }
+
+.noteActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.resolve {
+  padding: 5px 10px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: var(--cortex-accent);
+  color: var(--cortex-accent-ink);
+  font: inherit;
+  font-size: 11px;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.resolve:disabled { opacity: 0.55; cursor: default; }
+.resolve:focus-visible, .openGmail:focus-visible { outline: 2px solid var(--cortex-accent); outline-offset: 2px; }
+
+.footnote {
+  margin: 14px 0 0;
+  color: var(--cortex-text-faint);
+  font-size: 10.5px;
+}

@@ -1,0 +1,444 @@
+/* Mini app studio in Cortex Builder. Loaded after builder.module.css and
+   studio.module.css; theme tokens only, so both themes apply. */
+
+.brandMark {
+  width: 44px;
+  height: 44px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--cortex-accent) 14%, var(--cortex-surface-2));
+  color: var(--cortex-accent-soft);
+}
+
+/* ── Notes ──────────────────────────────────────────── */
+
+.libraryEmpty {
+  color: var(--cortex-text-muted);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+/* ── Main ───────────────────────────────────────────── */
+
+.comingSoon,
+.paidCallout {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+
+.comingSoon {
+  max-width: 780px;
+  margin-bottom: 16px;
+  border: 1px solid color-mix(in srgb, var(--cortex-accent) 26%, transparent);
+  background: color-mix(in srgb, var(--cortex-accent) 7%, var(--cortex-surface));
+  color: var(--cortex-text-2);
+}
+
+.comingSoon svg,
+.paidCallout svg {
+  flex: none;
+}
+
+.comingSoon svg {
+  color: var(--cortex-accent-soft);
+}
+
+.paidCallout {
+  border: 1px solid color-mix(in srgb, var(--cortex-warning) 35%, transparent);
+  background: color-mix(in srgb, var(--cortex-warning) 7%, var(--cortex-surface));
+  color: var(--cortex-text-2);
+}
+
+.paidCallout svg {
+  color: var(--cortex-warning);
+}
+
+/* Builder Pass chip in the title bar and its popover. */
+.passPillWrap {
+  position: relative;
+}
+
+.passPill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--cortex-warning) 45%, transparent);
+  background: color-mix(in srgb, var(--cortex-warning) 8%, transparent);
+  color: var(--cortex-warning);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.passPillOn {
+  border-color: color-mix(in srgb, var(--cortex-success) 45%, transparent);
+  background: color-mix(in srgb, var(--cortex-success) 8%, transparent);
+  color: var(--cortex-success);
+}
+
+.passPopover {
+  position: absolute;
+  z-index: 30;
+  top: calc(100% + 10px);
+  right: 0;
+  width: min(460px, 80vw);
+  padding: 12px;
+  border-radius: 14px;
+  border: 1px solid rgba(var(--cortex-line), 0.14);
+  background: var(--cortex-surface);
+  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.45);
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+/* ── Build ──────────────────────────────────────────── */
+
+.templates {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.template {
+  padding: 14px 10px;
+  text-align: center;
+}
+
+.templateTitle {
+  font-weight: 620;
+}
+
+.templateHint {
+  color: var(--cortex-text-muted);
+  font-size: 11.5px;
+  line-height: 1.35;
+}
+
+.idea {
+  width: 100%;
+  min-height: 96px;
+  padding: 10px 12px;
+  border: 1px solid rgba(var(--cortex-line), 0.14);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--cortex-surface-2) 85%, transparent);
+  color: var(--cortex-text);
+  font: inherit;
+  font-size: 13px;
+  line-height: 1.5;
+  resize: vertical;
+}
+
+.idea::placeholder {
+  color: var(--cortex-text-faint);
+}
+
+.idea:focus {
+  outline: none;
+  border-color: color-mix(in srgb, var(--cortex-accent) 55%, transparent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--cortex-accent) 14%, transparent);
+}
+
+/* ── Package ────────────────────────────────────────── */
+
+.manifest {
+  margin: 0;
+  border: 1px solid rgba(var(--cortex-line), 0.1);
+  border-radius: 12px;
+}
+
+.manifestRow {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 9px 14px;
+  font-size: 12.5px;
+}
+
+.manifestRow:not(:last-child) {
+  border-bottom: 1px solid rgba(var(--cortex-line), 0.08);
+}
+
+.manifestRow dt {
+  color: var(--cortex-text-2);
+}
+
+.manifestRow dd {
+  margin: 0;
+  color: var(--cortex-text-faint);
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 11.5px;
+}
+
+/* ── Publish ────────────────────────────────────────── */
+
+.check {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border: 1px solid rgba(var(--cortex-line), 0.22);
+  border-radius: 5px;
+}
+
+.checkOn {
+  border-color: transparent;
+  background: var(--cortex-accent-grad);
+  color: var(--cortex-accent-ink);
+}
+
+@media (max-width: 860px) {
+  .templates {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* ── Sync ───────────────────────────────────────────── */
+
+.syncRow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.syncNode {
+  flex: 1 1 200px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  border: 1px solid rgba(var(--cortex-line), 0.12);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--cortex-surface-2) 70%, transparent);
+  color: var(--cortex-text-2);
+}
+
+.syncNodeTitle {
+  color: var(--cortex-text);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.syncNodeMeta {
+  color: var(--cortex-text-muted);
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 11.5px;
+}
+
+.syncArrow {
+  flex: none;
+  color: var(--cortex-text-muted);
+}
+
+.passLink {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 10px;
+  border: 1px solid color-mix(in srgb, var(--cortex-warning) 45%, transparent);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--cortex-warning);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 620;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.passLink:hover {
+  background: color-mix(in srgb, var(--cortex-warning) 10%, transparent);
+}
+
+.passLink:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--cortex-warning) 22%, transparent);
+}
+
+/* Builder Pass entry (BuilderPassCard). */
+.passPanel {
+  display: grid;
+  gap: 10px;
+}
+
+.passActive {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 8px 8px 8px 14px;
+  border-radius: 12px;
+  border: 1px solid color-mix(in srgb, var(--cortex-success) 35%, transparent);
+  background: color-mix(in srgb, var(--cortex-success) 7%, var(--cortex-surface));
+  color: var(--cortex-text-2);
+  font-size: 12.5px;
+}
+
+.passActive svg {
+  flex: none;
+  color: var(--cortex-success);
+}
+
+.passHint {
+  color: var(--cortex-text-muted);
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+
+.askFix {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.passError {
+  color: var(--cortex-danger);
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+
+/* ── Generate ───────────────────────────────────────── */
+.spin {
+  animation: miniAppSpin 0.9s linear infinite;
+}
+
+@keyframes miniAppSpin {
+  to { transform: rotate(360deg); }
+}
+
+.generatedWith {
+  color: var(--cortex-text-muted);
+  font-size: 12px;
+}
+
+.generateError {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 9px 12px;
+  border: 1px solid color-mix(in srgb, var(--cortex-danger) 40%, transparent);
+  border-radius: 10px;
+  color: var(--cortex-danger);
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+
+.previewTitle {
+  margin-left: 6px;
+  color: var(--cortex-text-2);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.previewApp {
+  display: block;
+  width: 100%;
+  height: 520px;
+  border: 0;
+  background: #fff;
+}
+
+/* ── Selected source ────────────────────────────────── */
+.sourceIdea {
+  padding: 10px 12px;
+  border: 1px solid rgba(var(--cortex-line), 0.1);
+  border-radius: 10px;
+  color: var(--cortex-text-2);
+  font-size: 12.5px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+}
+
+
+/* ── Release checks and publish progress ───────────── */
+
+.checks {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 12.5px;
+}
+
+.checks li {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.checks svg {
+  flex: none;
+  align-self: center;
+}
+
+.checkPass { color: var(--cortex-text-2); }
+.checkWarn { color: var(--cortex-warning); }
+.checkFail { color: var(--cortex-danger, #d9534f); }
+
+.checkDetail {
+  color: var(--cortex-text-muted);
+  font-size: 11.5px;
+  overflow-wrap: anywhere;
+}
+
+.progress {
+  display: grid;
+  gap: 8px;
+  padding: 12px 14px;
+  border: 1px solid rgba(var(--cortex-line), 0.12);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--cortex-surface-2) 70%, transparent);
+  font-size: 12.5px;
+}
+
+.progressPhase {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--cortex-text);
+  font-weight: 600;
+}
+
+.progressTail {
+  max-height: 140px;
+  margin: 0;
+  overflow: auto;
+  color: var(--cortex-text-muted);
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 11px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.assetLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--cortex-accent, var(--cortex-text));
+  font: inherit;
+  text-align: left;
+  text-decoration: underline;
+  cursor: pointer;
+}

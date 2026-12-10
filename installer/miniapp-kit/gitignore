@@ -1,0 +1,15 @@
+node_modules/
+dist/
+dist-electron/
+.DS_Store
+.env
+.env.*
+.npmrc
+*.pem
+*.p8
+*.p12
+*.key
+miniapp-release.json
+.config.cortex.json
+src-tauri/target/
+dist-tauri/

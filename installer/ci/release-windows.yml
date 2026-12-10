@@ -1,0 +1,192 @@
+name: Windows Release
+# Generated for Cortex Builder from the Cortex release workflows.
+# Release assets go to this repository; they are mirrored to your distribution repository
+# (CORTEX_BUILDER_DIST_REPO below, filled in by Builder) only when the DIST_REPO_TOKEN secret exists.
+# Cortex Builder dispatches this workflow itself after it publishes a macOS release and then
+# copies the Windows assets into that release, so the secret is not needed for Builder releases.
+# Signing and Sentry are optional: without their secrets the build is unsigned.
+
+# Windows counterpart of release.yml. Builds the Windows Electron app + the
+# support bundle and publishes them to the GitHub Release (and mirrors to the
+# public dist repo). A Windows app can only be built on Windows, so this runs
+# on a windows runner. x64 only.
+#
+# It also builds the branded double-clickable installer (.exe, x64), which
+# installs the newest release of your distribution repository.
+#
+# Manual only: pushing a cortex-v* tag does not run this. Dispatch it with the
+# tag once the macOS release for that tag exists.
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: >-
+          Existing dist release tag to attach the Windows assets to (e.g.
+          cortex-v1.0.156). Only the public dist release is touched.
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+env:
+  CORTEX_BUILDER_DIST_REPO: __CORTEX_BUILDER_DIST_REPO__
+  APP_PRODUCT_ID: ${{ startsWith(inputs.tag, 'w3i-') && 'w3i' || 'cortex' }}
+
+jobs:
+  build:
+    runs-on: windows-latest
+    env:
+      HAS_DIST_TOKEN: ${{ secrets.DIST_REPO_TOKEN != '' }}
+      SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22.20.0
+          cache: npm
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          architecture: x64
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.3.14
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Qualify native compiler libraries
+        shell: pwsh
+        run: .\scripts\ensure-windows-native-build-tools.ps1 -Install
+
+      # Bake the release tag into version.json so the in-app About screen shows
+      # the GitHub tag. Mirrors release.yml's step, in PowerShell.
+      - name: Write build version
+        shell: pwsh
+        env:
+          INPUT_TAG: ${{ inputs.tag }}
+        run: |
+          $profile = Get-Content "products/$($env:APP_PRODUCT_ID)/profile.json" -Raw | ConvertFrom-Json
+          $env:PUBLISH_REPO = $env:CORTEX_BUILDER_DIST_REPO
+          Add-Content -Path $env:GITHUB_ENV -Value "PUBLISH_REPO=$($env:CORTEX_BUILDER_DIST_REPO)"
+          Add-Content -Path $env:GITHUB_ENV -Value "WIN_ARTIFACT=$($profile.release.windowsX64Artifact)"
+          $tag = ''
+          if ($env:INPUT_TAG) { $tag = $env:INPUT_TAG -replace '^(cortex-|w3i-)', '' }
+          if ($env:GITHUB_REF -like 'refs/tags/*') { $tag = $env:GITHUB_REF_NAME -replace '^(cortex-|w3i-)', '' }
+          $v = @{ tag = $tag; commit = $env:GITHUB_SHA; builtAt = (Get-Date).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ'); publishRepo = $env:PUBLISH_REPO }
+          $v | ConvertTo-Json | Set-Content version.json -Encoding UTF8
+          Get-Content version.json
+
+      # Build the Next.js standalone server. `output: 'standalone'` makes Next
+      # run @vercel/nft file tracing, which statically evaluates the
+      # os.homedir()-based paths in the server code (e.g. lib/sessions.ts reads
+      # ~/.claude/projects). On the Windows runner that walks C:\Users\runneradmin
+      # and dies on the deny-ACL `Application Data` junction (EPERM, not ENOENT).
+      # Point HOME/USERPROFILE at a clean empty dir so those evaluated paths
+      # resolve under an empty tree — no reparse-point junction, no EPERM. Build
+      # outputs still go to the project dir; this only moves os.homedir().
+      - name: Build standalone server (Next.js)
+        shell: pwsh
+        env:
+          CORTEX_WINDOWS_BUILD_PROFILE: ${{ runner.temp }}\build-home
+        run: |
+          $env:USERPROFILE = $env:CORTEX_WINDOWS_BUILD_PROFILE
+          New-Item -ItemType Directory -Force -Path $env:CORTEX_WINDOWS_BUILD_PROFILE | Out-Null
+          bun run build:standalone
+
+      - name: Upload Sentry source maps (only when configured)
+        if: env.SENTRY_AUTH_TOKEN != ''
+        run: bun run sentry:upload-sourcemaps
+        env:
+          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+          SENTRY_LOG_LEVEL: error
+
+      - name: Package Electron app (unpacked)
+        run: |
+          node electron/write-app-manifest.mjs
+          bunx electron-builder --config electron-builder.config.cjs --win --dir --publish never
+
+      - name: Gate release on unpacked application smoke
+        shell: pwsh
+        run: |
+          bun run verify:windows-unpacked
+          if ($LASTEXITCODE -ne 0) { throw 'Windows unpacked smoke failed.' }
+          $unpacked = Get-ChildItem -Path dist-electron -Directory -Filter '*win-unpacked*' -Recurse | Select-Object -First 1
+          if (-not $unpacked) { throw 'no win-unpacked dir produced by electron-builder' }
+          node scripts/verify-trading-safety-packaged.mjs $unpacked.FullName
+          if ($LASTEXITCODE -ne 0) { throw 'Packaged TradingView safety failed.' }
+
+      - name: Package app zip
+        shell: pwsh
+        run: |
+          $unpacked = Get-ChildItem -Path dist-electron -Directory -Filter '*win-unpacked*' -Recurse | Select-Object -First 1
+          if (-not $unpacked) { throw 'no win-unpacked dir produced by electron-builder' }
+          Compress-Archive -Path (Join-Path $unpacked.FullName '*') -DestinationPath $env:WIN_ARTIFACT -Force
+
+      - name: Package support bundle
+        shell: pwsh
+        run: |
+          bun run verify:support-bundle
+          if ($LASTEXITCODE -ne 0) { throw 'support bundle verification failed' }
+          node scripts/build-support-bundle.mjs support.tar.gz
+          if ($LASTEXITCODE -ne 0) { throw 'support bundle build failed' }
+
+      # The double-clickable installer (.exe). It embeds install.ps1, setup.ps1 and
+      # the product profile; the profile is rewritten here so the installer
+      # installs the newest complete release of YOUR distribution repository (the
+      # checked-in profile names the official Cortex repository).
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Build Windows installer (.exe)
+        shell: pwsh
+        run: |
+          pwsh ./scripts/verify-windows-installer.ps1
+          if ($LASTEXITCODE -ne 0) { throw 'Installer selection/integrity verification failed.' }
+          $profilePath = "products/$($env:APP_PRODUCT_ID)/profile.json"
+          $profile = Get-Content $profilePath -Raw | ConvertFrom-Json
+          $profile.release.distributionRepository = $env:CORTEX_BUILDER_DIST_REPO
+          [IO.File]::WriteAllText((Resolve-Path $profilePath), ($profile | ConvertTo-Json -Depth 20), [Text.UTF8Encoding]::new($false))
+          pwsh ./build-installer.ps1 -Arch win-x64 -ProductId $env:APP_PRODUCT_ID
+          if ($LASTEXITCODE -ne 0) { throw 'Installer build failed.' }
+          git checkout -- $profilePath
+          $built = Get-ChildItem -Path dist-win -Filter '*.exe' | Select-Object -First 1
+          if (-not $built) { throw 'build-installer.ps1 produced no .exe' }
+          $name = if ($env:APP_PRODUCT_ID -eq 'w3i') { 'W3I-Installer.exe' } else { 'Cortex-Installer.exe' }
+          Copy-Item -LiteralPath $built.FullName -Destination $name -Force
+          Add-Content -Path $env:GITHUB_ENV -Value "WIN_INSTALLER=$name"
+
+      - name: Declare installer checksums for local/offline installation
+        shell: pwsh
+        run: pwsh ./scripts/write-installer-artifacts.ps1 -Directory . -ProductId $env:APP_PRODUCT_ID -Arch x64
+
+      - name: Publish to release (private source repo)
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ inputs.tag }}
+          files: |
+            ${{ env.WIN_ARTIFACT }}
+            ${{ env.WIN_INSTALLER }}
+            support.tar.gz
+            install.ps1
+            installer-artifacts.json
+
+      # Mirror to the PUBLIC dist repo so the app installs with no GitHub token.
+      - name: Publish to PUBLIC dist release (tokenless downloads)
+        if: env.HAS_DIST_TOKEN == 'true'
+        uses: softprops/action-gh-release@v2
+        with:
+          repository: ${{ env.PUBLISH_REPO }}
+          token: ${{ secrets.DIST_REPO_TOKEN }}
+          tag_name: ${{ inputs.tag }}
+          files: |
+            ${{ env.WIN_ARTIFACT }}
+            ${{ env.WIN_INSTALLER }}
+            support.tar.gz
+            install.ps1
+            installer-artifacts.json

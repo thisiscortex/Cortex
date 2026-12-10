@@ -1,0 +1,14 @@
+# Product variants
+
+Product profiles select Cortex/W3I identity, state/userData/partition isolation,
+ports, package artifacts, updater identity and extension seams before runtime
+composition. Shared code never implies shared mutable state.
+
+Owners: `products/`, `lib/product/`, Electron profile/extensions modules,
+builder config and product workflows.
+
+Session fork/merge lineage is the narrow shared-state exception. Default branch
+or cross-branch integration is never changed implicitly.
+
+Verify: `bun run verify:product-platform`, typecheck/build and packaged
+profile/artifact/state inspection for both products.

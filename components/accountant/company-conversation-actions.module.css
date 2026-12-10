@@ -1,0 +1,222 @@
+.root {
+  position: relative;
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.statusChip {
+  min-width: 148px;
+  min-height: 36px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 9px 5px 6px;
+  border: 1px solid rgba(var(--cortex-line), 0.12);
+  border-radius: 9px;
+  background: rgba(var(--cortex-line), 0.035);
+}
+
+.root .statusIcon {
+  width: 25px;
+  height: 25px;
+  display: grid;
+  flex: 0 0 auto;
+  place-items: center;
+  margin: 0;
+  color: var(--cortex-whatsapp);
+  border-radius: 7px;
+  background: rgba(37, 211, 102, 0.1);
+}
+
+.root[data-state='waiting'] .statusChip {
+  border-color: rgba(245, 158, 11, 0.25);
+  background: rgba(245, 158, 11, 0.065);
+}
+
+.root[data-state='waiting'] .statusIcon {
+  color: rgb(217, 137, 18);
+  background: rgba(245, 158, 11, 0.12);
+}
+
+.root .statusCopy {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  margin: 0;
+  line-height: 1.2;
+}
+
+.statusCopy strong,
+.statusCopy small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.statusCopy strong { color: var(--cortex-text-2); font-size: 10.5px; font-weight: 700; }
+.statusCopy small { color: var(--cortex-text-faint); font-size: 9.5px; }
+
+.actions { display: flex; align-items: center; gap: 6px; }
+.button, .iconButton, .closeConfirm { border: 0; font: inherit; cursor: pointer; }
+
+.button {
+  min-height: 34px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 0 11px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  font-size: 11px;
+  font-weight: 680;
+  transition: transform 140ms ease, border-color 140ms ease, background-color 140ms ease, box-shadow 140ms ease;
+}
+
+.root .button > span {
+  display: inline;
+  margin: 0;
+  color: inherit;
+  font: inherit;
+}
+
+.button:hover:not(:disabled) { transform: translateY(-1px); }
+.button:active:not(:disabled) { transform: translateY(0); }
+
+.primary {
+  color: var(--cortex-on-accent);
+  border-color: var(--cortex-whatsapp);
+  background: var(--cortex-whatsapp);
+  box-shadow: 0 6px 18px rgba(37, 211, 102, 0.16);
+}
+
+.primary:hover:not(:disabled) { filter: brightness(1.05); box-shadow: 0 8px 22px rgba(37, 211, 102, 0.22); }
+
+.secondary, .ghost {
+  color: var(--cortex-text-2);
+  border-color: rgba(var(--cortex-line), 0.15);
+  background: rgba(var(--cortex-line), 0.045);
+}
+
+.secondary:hover:not(:disabled), .ghost:hover:not(:disabled) {
+  border-color: rgba(var(--cortex-line), 0.28);
+  background: rgba(var(--cortex-line), 0.09);
+}
+
+.ghost { min-width: 72px; }
+
+.iconButton {
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  color: var(--cortex-text-muted);
+  border: 1px solid rgba(var(--cortex-line), 0.13);
+  border-radius: 8px;
+  background: transparent;
+  transition: color 140ms ease, border-color 140ms ease, background-color 140ms ease;
+}
+
+.iconButton:hover:not(:disabled) {
+  color: var(--cortex-text-2);
+  border-color: rgba(var(--cortex-line), 0.26);
+  background: rgba(var(--cortex-line), 0.065);
+}
+
+.button:focus-visible, .iconButton:focus-visible, .closeConfirm:focus-visible {
+  outline: 2px solid rgba(37, 211, 102, 0.7);
+  outline-offset: 2px;
+}
+
+.button:disabled, .iconButton:disabled { opacity: 0.5; cursor: default; transform: none; }
+
+.confirmPanel {
+  position: absolute;
+  z-index: 30;
+  top: calc(100% + 9px);
+  right: 0;
+  width: min(330px, calc(100vw - 40px));
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr);
+  gap: 10px;
+  padding: 14px;
+  color: var(--cortex-text);
+  border: 1px solid rgba(var(--cortex-line), 0.16);
+  border-radius: 12px;
+  background: var(--cortex-surface);
+  box-shadow: 0 18px 48px rgba(var(--cortex-shadow), 0.24);
+  animation: conversationPanelIn 150ms ease-out;
+}
+
+.root .confirmIcon {
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  margin: 0;
+  color: var(--cortex-whatsapp);
+  border-radius: 9px;
+  background: rgba(37, 211, 102, 0.1);
+}
+
+.confirmPanel strong { display: block; padding-right: 18px; color: var(--cortex-text-2); font-size: 12px; }
+.confirmPanel p { margin: 5px 0 0; color: var(--cortex-text-muted); font-size: 10.5px; line-height: 1.45; }
+
+.closeConfirm {
+  position: absolute;
+  top: 9px;
+  right: 9px;
+  width: 25px;
+  height: 25px;
+  display: grid;
+  place-items: center;
+  color: var(--cortex-text-faint);
+  border-radius: 7px;
+  background: transparent;
+}
+
+.closeConfirm:hover { color: var(--cortex-text); background: rgba(var(--cortex-line), 0.07); }
+.confirmActions { grid-column: 1 / -1; display: flex; justify-content: flex-end; gap: 7px; padding-top: 2px; }
+.feedback { flex: 0 0 100%; min-height: 0; display: flex; justify-content: flex-end; }
+
+.root .waiting, .root .error {
+  max-width: 420px;
+  display: inline-flex;
+  align-items: flex-start;
+  gap: 6px;
+  margin: 0;
+  font-size: 10px;
+  line-height: 1.4;
+}
+
+.root .waiting { color: rgb(182, 116, 16); }
+.root .error { color: var(--cortex-danger); }
+.waiting svg, .error svg { flex: 0 0 auto; margin-top: 1px; }
+
+@keyframes conversationPanelIn {
+  from { opacity: 0; transform: translateY(-4px) scale(0.985); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@media (max-width: 760px) {
+  .root { width: 100%; justify-content: flex-start; }
+  .statusChip { flex: 1 1 170px; }
+  .actions { flex: 1 1 auto; justify-content: flex-end; }
+  .confirmPanel { right: auto; left: 0; }
+  .feedback { justify-content: flex-start; }
+}
+
+@media (max-width: 520px) {
+  .statusChip { flex-basis: 100%; }
+  .actions { width: 100%; }
+  .button { flex: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .button, .iconButton, .confirmPanel { animation: none; transition: none; }
+}

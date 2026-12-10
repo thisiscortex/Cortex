@@ -1,0 +1,310 @@
+/* "Release a new version" panel of the release studio (NextReleasePanel).
+   Shared theme tokens only. */
+
+.panel {
+  width: 100%;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 18px 20px;
+  border-radius: 16px;
+  border: 1px solid rgba(var(--cortex-line), 0.12);
+  background: var(--cortex-surface);
+}
+
+.head {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.headText {
+  flex: 1 1 260px;
+  min-width: 0;
+}
+
+.eyebrow {
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--cortex-accent);
+}
+
+.title {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin: 4px 0 0;
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  color: var(--cortex-text);
+}
+
+.titleMuted {
+  font-size: 15px;
+  font-weight: 560;
+  color: var(--cortex-text-muted);
+}
+
+.kind {
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 620;
+  letter-spacing: 0;
+  text-transform: capitalize;
+  color: var(--cortex-text-muted);
+  border: 1px solid rgba(var(--cortex-line), 0.14);
+}
+
+.sub {
+  margin: 4px 0 0;
+  font-size: 12.5px;
+  color: var(--cortex-text-muted);
+  overflow-wrap: anywhere;
+}
+
+.sub code {
+  font-family: var(--font-mono, ui-monospace, SFMono-Regular, monospace);
+  font-size: 11.5px;
+}
+
+.change {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 580;
+  cursor: pointer;
+  color: var(--cortex-text-muted);
+  background: transparent;
+  border: 1px solid rgba(var(--cortex-line), 0.12);
+}
+
+.change:hover:not(:disabled) {
+  color: var(--cortex-text);
+  background: var(--cortex-surface-3);
+}
+
+.change:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.options li {
+  padding: 3px 9px;
+  border-radius: 7px;
+  font-size: 11.5px;
+  color: var(--cortex-text-2);
+  background: var(--cortex-surface-2);
+  border: 1px solid rgba(var(--cortex-line), 0.08);
+}
+
+/* ── Numbered steps ───────────────────────────────── */
+
+.steps {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-radius: 12px;
+  border: 1px solid rgba(var(--cortex-line), 0.08);
+  overflow: hidden;
+}
+
+.step {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 12px 14px;
+  background: var(--cortex-surface-2);
+}
+
+.step + .step {
+  border-top: 1px solid rgba(var(--cortex-line), 0.07);
+}
+
+.stepNumber {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--cortex-text-faint);
+  border: 1.5px solid rgba(var(--cortex-line), 0.18);
+}
+
+.step[data-state='current'] .stepNumber {
+  color: var(--cortex-accent);
+  border-color: var(--cortex-accent);
+}
+
+.step[data-state='done'] .stepNumber {
+  color: var(--cortex-accent-ink);
+  border-color: var(--cortex-accent);
+  background: var(--cortex-accent);
+}
+
+.step[data-state='failed'] .stepNumber {
+  color: var(--cortex-danger);
+  border-color: var(--cortex-danger-strong);
+}
+
+.stepBody {
+  flex: 1 1 220px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.stepTitle {
+  font-size: 13.5px;
+  font-weight: 620;
+  color: var(--cortex-text);
+}
+
+.step[data-state='todo'] .stepTitle {
+  color: var(--cortex-text-muted);
+}
+
+.stepHint {
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--cortex-text-faint);
+}
+
+.step[data-state='failed'] .stepHint {
+  color: var(--cortex-danger);
+}
+
+.secondary,
+.primary {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin-left: auto;
+  padding: 8px 14px;
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: 640;
+  cursor: pointer;
+}
+
+.secondary {
+  color: var(--cortex-text);
+  background: var(--cortex-surface-3);
+  border: 1px solid rgba(var(--cortex-line), 0.12);
+}
+
+.secondary:hover:not(:disabled) {
+  background: var(--cortex-surface-4);
+}
+
+.primary {
+  border: 0;
+  color: var(--cortex-accent-ink);
+  background: var(--cortex-accent-grad);
+}
+
+.primary:hover:not(:disabled) {
+  filter: brightness(1.06);
+}
+
+.secondary:disabled,
+.primary:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* ── Check results ────────────────────────────────── */
+
+.checks {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.check {
+  display: grid;
+  grid-template-columns: 14px minmax(120px, 0.45fr) 1fr;
+  align-items: baseline;
+  gap: 8px;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--cortex-accent);
+}
+
+.check[data-ok='false'] {
+  color: var(--cortex-danger);
+}
+
+.checkName {
+  font-weight: 600;
+  color: var(--cortex-text);
+}
+
+.checkDetail {
+  color: var(--cortex-text-muted);
+  overflow-wrap: anywhere;
+}
+
+.all summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  list-style: none;
+  cursor: pointer;
+  font-size: 12px;
+  color: var(--cortex-text-muted);
+}
+
+.all summary::-webkit-details-marker {
+  display: none;
+}
+
+.all summary svg {
+  transition: transform 160ms ease;
+}
+
+.all[open] summary svg {
+  transform: rotate(90deg);
+}
+
+.all[open] summary {
+  margin-bottom: 10px;
+}
+
+.spin {
+  animation: spin 0.9s linear infinite;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spin { animation: none; }
+}

@@ -1,0 +1,57 @@
+name: Verify Shared macOS Runtime
+
+on:
+  workflow_dispatch:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: macos-14
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22.20.0
+          cache: npm
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.3.14
+      - run: bun install --frozen-lockfile
+      - name: Shared lifecycle and process regressions
+        run: |
+          bun run verify:dependency-locks
+          bun run verify:docs-v2
+          bun run verify:electron-launcher
+          bun run verify:node-pty
+          node --test electron/computer-control-main.test.js
+          bun run verify:system-prompts
+          bun run verify:conversation-project
+          bun run verify:context-compaction
+          bun run verify:codex-app-automations
+          bun run verify:session-turn-gate
+          bun run verify:steering
+          bun run verify:realtime-voice
+          bun run verify:realtime-draft-adoption
+          bun run verify:realtime-continuity
+          bun run verify:realtime-chat-ui
+          bun run verify:voice-executor
+          bun run verify:realtime-browser-context
+          bun run verify:app-update
+          bun run verify:private-state
+          bun run verify:ai-trader
+          bun run verify:appstore-install-log
+          # verify:realtime-relay needs an authenticated Codex live turn and is
+          # deliberately retained as a manual release smoke.
+          bun run verify:electron-dev-smoke
+          bunx tsc --noEmit
+          git diff --check
+          bun run build

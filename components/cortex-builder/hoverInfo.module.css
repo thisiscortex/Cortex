@@ -1,0 +1,68 @@
+/* ⓘ with a tooltip on hover or keyboard focus; the tooltip floats, so the row never reflows. */
+
+.wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  vertical-align: middle;
+}
+
+.icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--cortex-text-faint);
+  cursor: help;
+}
+
+.icon:hover,
+.icon:focus-visible {
+  color: var(--cortex-text-2);
+}
+
+.icon:focus-visible {
+  outline: 2px solid var(--cortex-accent);
+  outline-offset: 1px;
+}
+
+.tip {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: -6px;
+  z-index: 30;
+  width: max-content;
+  max-width: min(320px, 70vw);
+  padding: 8px 10px;
+  border: 1px solid rgba(var(--cortex-line), 0.14);
+  border-radius: 8px;
+  background: var(--cortex-surface-3, var(--cortex-surface-2));
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
+  color: var(--cortex-text-2);
+  font-size: 11.5px;
+  font-weight: 400;
+  line-height: 1.5;
+  text-align: left;
+  white-space: normal;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 120ms ease, visibility 120ms ease;
+}
+
+.wrap:hover .tip,
+.icon:focus-visible + .tip {
+  opacity: 1;
+  visibility: visible;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tip {
+    transition: none;
+  }
+}

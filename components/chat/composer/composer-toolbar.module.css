@@ -1,0 +1,36 @@
+.toolbar:global(.composer-toolbar) {
+  gap: 12px;
+  align-items: center;
+  min-width: 0;
+}
+.toolbar:global(.composer-toolbar) .leading.leading { align-items: center; gap: 6px; min-width: 0; }
+.trailing { display: flex; flex: 0 0 auto; align-items: center; gap: 6px; position: relative; z-index: 3; }
+.toolbar:global(.composer-toolbar) .trailing :global(.composer-voice-btn):not(:disabled) { color: var(--cortex-text-2); background: transparent; border-color: rgba(var(--cortex-line), .12); }
+.toolbar:global(.composer-toolbar) .trailing :global(.composer-voice-btn):hover:not(:disabled) { color: var(--cortex-text); background: var(--cortex-surface-3); }
+.models { flex: 0 1 auto; min-width: 0; }
+.toolbar:global(.composer-toolbar) .leading .models :global(.agent-chat-controls) { min-width: 0; flex: 0 1 auto; gap: 4px; }
+.toolbar:global(.composer-toolbar) .leading .models :global(.agent-chat-model),
+.toolbar:global(.composer-toolbar) .leading .models :global(.agent-chat-local-tag) { width: clamp(68px, 20cqw, 176px); max-width: 176px; min-width: 0; }
+.toolbar:global(.composer-toolbar) .leading .models :global(.agent-chat-reasoning) { max-width: 94px; min-width: 0; }
+.toolbar:global(.composer-toolbar) .leading .models :global(.agent-chat-select),
+.toolbar:global(.composer-toolbar) .leading .models :global(.agent-chat-local-tag) { height: 34px; border-color: transparent; background: transparent; padding-inline: 8px; border-radius: 10px; }
+.toolbar:global(.composer-toolbar) .leading .models :global(.agent-chat-select):hover:not(:disabled),
+.toolbar:global(.composer-toolbar) .leading .models :global(.agent-chat-local-tag):hover:not(:disabled) { background: var(--cortex-surface-3); }
+.toolbar:global(.composer-toolbar) .leading :global(.composer-live-voice-btn) { border-color: transparent; background: transparent; border-radius: 10px; }
+.toolbar:global(.composer-toolbar) .leading :global(.composer-live-voice-btn):hover:not(:disabled) { background: var(--cortex-surface-3); }
+.toolbar:global(.composer-toolbar) .leading .models :global(.agent-chat-save-status) { max-width: 110px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@container (max-width: 520px) {
+  .toolbar:global(.composer-toolbar) { gap: 6px; }
+  .toolbar:global(.composer-toolbar) .leading.leading, .trailing { gap: 4px; }
+  .toolbar:global(.composer-toolbar) .leading .models :global(.agent-chat-model),
+  .toolbar:global(.composer-toolbar) .leading .models :global(.agent-chat-local-tag) { width: clamp(58px, 20cqw, 112px); }
+  .toolbar:global(.composer-toolbar) .leading .models :global(.agent-chat-reasoning) { width: 58px; padding-inline: 4px; }
+  /* A verified Fast control adds one fixed 34px target. Shrink only that
+     capability-bearing row at the narrowest width so it stays clear of the
+     pinned microphone and Send controls; ordinary model rows stay unchanged. */
+  .toolbar:global(.composer-toolbar) .leading .models :global(.agent-chat-controls[data-fast-mode='true'] .agent-chat-model) { width: 48px; }
+  .toolbar:global(.composer-toolbar) .leading .models :global(.agent-chat-controls[data-fast-mode='true'] .agent-chat-reasoning) { width: 42px; max-width: 42px; }
+  .toolbar:global(.composer-toolbar) .leading .models :global(.agent-chat-save-status:not(.error)) { display: none; }
+  .trailing :global(.composer-live-voice-stop) { width: 34px; min-width: 34px; padding: 0; justify-content: center; }
+  .trailing :global(.composer-live-voice-stop) > span { display: none; }
+}

@@ -1,0 +1,514 @@
+{
+  "w5-dev-before-idle-home": {
+    "raw": "docs/audits/ui-perf/2026-10-03-idle-home-w5-dev-before-idle-home.json",
+    "commits": 7,
+    "commitsPerSecond": 0.11666025035287408,
+    "renderUpperBounds": [
+      {
+        "component": "HoverScrollTitle",
+        "count": 602
+      },
+      {
+        "component": "Anonymous",
+        "count": 574
+      },
+      {
+        "component": "ChevronDown",
+        "count": 448
+      },
+      {
+        "component": "ProjectGroup",
+        "count": 427
+      },
+      {
+        "component": "SegmentViewNode",
+        "count": 35
+      },
+      {
+        "component": "SegmentTrieNode",
+        "count": 35
+      },
+      {
+        "component": "Plus",
+        "count": 21
+      },
+      {
+        "component": "CodexMark",
+        "count": 14
+      },
+      {
+        "component": "ExternalLink",
+        "count": 14
+      },
+      {
+        "component": "SideChatVoiceButton",
+        "count": 14
+      },
+      {
+        "component": "Mic",
+        "count": 14
+      },
+      {
+        "component": "Send",
+        "count": 14
+      },
+      {
+        "component": "WebConversationPopup",
+        "count": 14
+      },
+      {
+        "component": "SegmentBoundaryTriggerNode",
+        "count": 14
+      },
+      {
+        "component": "__next_viewport_boundary__",
+        "count": 7
+      },
+      {
+        "component": "IconMark",
+        "count": 7
+      },
+      {
+        "component": "LocalConciergeRealtimeSupervisor",
+        "count": 7
+      },
+      {
+        "component": "ProviderMcpManager",
+        "count": 7
+      },
+      {
+        "component": "McpManagerModal",
+        "count": 7
+      },
+      {
+        "component": "UsageView",
+        "count": 7
+      },
+      {
+        "component": "BuilderApp",
+        "count": 7
+      },
+      {
+        "component": "ScheduledTasksManager",
+        "count": 7
+      },
+      {
+        "component": "MuseCodeLoginFlow",
+        "count": 7
+      },
+      {
+        "component": "AutoUpdater",
+        "count": 7
+      },
+      {
+        "component": "AppStoreDrawer",
+        "count": 7
+      },
+      {
+        "component": "GlobalSearch",
+        "count": 7
+      },
+      {
+        "component": "Search",
+        "count": 7
+      },
+      {
+        "component": "PanelLeftClose",
+        "count": 7
+      },
+      {
+        "component": "Menu",
+        "count": 7
+      },
+      {
+        "component": "SvgClaudeColor",
+        "count": 7
+      }
+    ],
+    "boundaryRenders": 0
+  },
+  "w5-dev-after-idle-home": {
+    "raw": "docs/audits/ui-perf/2026-10-03-idle-home-w5-dev-after-idle-home.json",
+    "commits": 2,
+    "commitsPerSecond": 0.033332388915654015,
+    "renderUpperBounds": [
+      {
+        "component": "HoverScrollTitle",
+        "count": 172
+      },
+      {
+        "component": "Anonymous",
+        "count": 164
+      },
+      {
+        "component": "ChevronDown",
+        "count": 128
+      },
+      {
+        "component": "ProjectGroup",
+        "count": 122
+      },
+      {
+        "component": "SegmentViewNode",
+        "count": 10
+      },
+      {
+        "component": "SegmentTrieNode",
+        "count": 10
+      },
+      {
+        "component": "Plus",
+        "count": 6
+      },
+      {
+        "component": "CodexMark",
+        "count": 4
+      },
+      {
+        "component": "ExternalLink",
+        "count": 4
+      },
+      {
+        "component": "SideChatVoiceButton",
+        "count": 4
+      },
+      {
+        "component": "Mic",
+        "count": 4
+      },
+      {
+        "component": "Send",
+        "count": 4
+      },
+      {
+        "component": "WebConversationPopup",
+        "count": 4
+      },
+      {
+        "component": "SegmentBoundaryTriggerNode",
+        "count": 4
+      },
+      {
+        "component": "__next_viewport_boundary__",
+        "count": 2
+      },
+      {
+        "component": "__next_metadata_boundary__",
+        "count": 2
+      },
+      {
+        "component": "IconMark",
+        "count": 2
+      },
+      {
+        "component": "SessionsApp",
+        "count": 2
+      },
+      {
+        "component": "FilePreviewErrorBar",
+        "count": 2
+      },
+      {
+        "component": "NotificationToast",
+        "count": 2
+      },
+      {
+        "component": "ModalsContainer",
+        "count": 2
+      },
+      {
+        "component": "LocalConciergeRealtimeSupervisor",
+        "count": 2
+      },
+      {
+        "component": "ProviderMcpManager",
+        "count": 2
+      },
+      {
+        "component": "McpManagerModal",
+        "count": 2
+      },
+      {
+        "component": "UsageView",
+        "count": 2
+      },
+      {
+        "component": "BuilderApp",
+        "count": 2
+      },
+      {
+        "component": "ScheduledTasksManager",
+        "count": 2
+      },
+      {
+        "component": "MuseCodeLoginFlow",
+        "count": 2
+      },
+      {
+        "component": "AutoUpdater",
+        "count": 2
+      },
+      {
+        "component": "AppStoreDrawer",
+        "count": 2
+      }
+    ],
+    "boundaryRenders": 2
+  },
+  "w5-dev-warm-before-idle-session": {
+    "raw": "docs/audits/ui-perf/2026-10-03-idle-session-w5-dev-warm-before-idle-session.json",
+    "commits": 7,
+    "commitsPerSecond": 0.11666025035287408,
+    "renderUpperBounds": [
+      {
+        "component": "Anonymous",
+        "count": 749
+      },
+      {
+        "component": "HoverScrollTitle",
+        "count": 602
+      },
+      {
+        "component": "ChevronDown",
+        "count": 455
+      },
+      {
+        "component": "ProjectGroup",
+        "count": 427
+      },
+      {
+        "component": "Block",
+        "count": 168
+      },
+      {
+        "component": "jt",
+        "count": 84
+      },
+      {
+        "component": "SegmentViewNode",
+        "count": 35
+      },
+      {
+        "component": "SegmentTrieNode",
+        "count": 35
+      },
+      {
+        "component": "CodexMark",
+        "count": 28
+      },
+      {
+        "component": "Plus",
+        "count": 28
+      },
+      {
+        "component": "MessageMeta",
+        "count": 21
+      },
+      {
+        "component": "Mic",
+        "count": 21
+      },
+      {
+        "component": "Search",
+        "count": 14
+      },
+      {
+        "component": "Network",
+        "count": 14
+      },
+      {
+        "component": "AssistantTurnRow",
+        "count": 14
+      },
+      {
+        "component": "AssistantAvatar",
+        "count": 14
+      },
+      {
+        "component": "TurnActivityDisclosure",
+        "count": 14
+      },
+      {
+        "component": "ChevronRight",
+        "count": 14
+      },
+      {
+        "component": "ImageResultGallery",
+        "count": 14
+      },
+      {
+        "component": "ForkFromHereButton",
+        "count": 14
+      },
+      {
+        "component": "GitFork",
+        "count": 14
+      },
+      {
+        "component": "Streamdown",
+        "count": 14
+      },
+      {
+        "component": "CopyMessageButton",
+        "count": 14
+      },
+      {
+        "component": "Copy",
+        "count": 14
+      },
+      {
+        "component": "Download",
+        "count": 14
+      },
+      {
+        "component": "MarkdownCopyButton",
+        "count": 14
+      },
+      {
+        "component": "code",
+        "count": 14
+      },
+      {
+        "component": "MarkdownInlineCode",
+        "count": 14
+      },
+      {
+        "component": "ExternalLink",
+        "count": 14
+      },
+      {
+        "component": "SideChatVoiceButton",
+        "count": 14
+      }
+    ],
+    "boundaryRenders": 0
+  },
+  "w5-dev-warm-after-idle-session": {
+    "raw": "docs/audits/ui-perf/2026-10-03-idle-session-w5-dev-warm-after-idle-session.json",
+    "commits": 2,
+    "commitsPerSecond": 0.0333313890023082,
+    "renderUpperBounds": [
+      {
+        "component": "Anonymous",
+        "count": 214
+      },
+      {
+        "component": "HoverScrollTitle",
+        "count": 172
+      },
+      {
+        "component": "ChevronDown",
+        "count": 130
+      },
+      {
+        "component": "ProjectGroup",
+        "count": 122
+      },
+      {
+        "component": "Block",
+        "count": 52
+      },
+      {
+        "component": "MarkdownBlock",
+        "count": 26
+      },
+      {
+        "component": "jt",
+        "count": 26
+      },
+      {
+        "component": "SegmentViewNode",
+        "count": 10
+      },
+      {
+        "component": "SegmentTrieNode",
+        "count": 10
+      },
+      {
+        "component": "CodexMark",
+        "count": 8
+      },
+      {
+        "component": "Plus",
+        "count": 8
+      },
+      {
+        "component": "Streamdown",
+        "count": 8
+      },
+      {
+        "component": "MessageMeta",
+        "count": 6
+      },
+      {
+        "component": "Mic",
+        "count": 6
+      },
+      {
+        "component": "Search",
+        "count": 4
+      },
+      {
+        "component": "Network",
+        "count": 4
+      },
+      {
+        "component": "AssistantTurnRow",
+        "count": 4
+      },
+      {
+        "component": "AssistantAvatar",
+        "count": 4
+      },
+      {
+        "component": "TurnActivityDisclosure",
+        "count": 4
+      },
+      {
+        "component": "ChevronRight",
+        "count": 4
+      },
+      {
+        "component": "ImageResultGallery",
+        "count": 4
+      },
+      {
+        "component": "ForkFromHereButton",
+        "count": 4
+      },
+      {
+        "component": "GitFork",
+        "count": 4
+      },
+      {
+        "component": "Pt",
+        "count": 4
+      },
+      {
+        "component": "CopyMessageButton",
+        "count": 4
+      },
+      {
+        "component": "Copy",
+        "count": 4
+      },
+      {
+        "component": "Download",
+        "count": 4
+      },
+      {
+        "component": "MarkdownCopyButton",
+        "count": 4
+      },
+      {
+        "component": "code",
+        "count": 4
+      },
+      {
+        "component": "MarkdownInlineCode",
+        "count": 4
+      }
+    ],
+    "boundaryRenders": 0
+  }
+}

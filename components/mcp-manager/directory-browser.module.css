@@ -1,0 +1,54 @@
+/* Sectioned, flat-row browse layout for the MCP/Plugins directory. */
+.section { display: flex; flex-direction: column; gap: 6px; flex-shrink: 0; }
+.sectionHead { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.sectionTitle { margin: 0; font-size: 15px; font-weight: 650; letter-spacing: -0.01em; color: var(--cortex-text); }
+.showAll {
+  display: inline-flex; align-items: center; gap: 4px; padding: 4px 6px; border: none; background: transparent;
+  color: var(--cortex-text-muted); font: inherit; font-size: 12px; cursor: pointer; border-radius: 6px;
+}
+.showAll:hover { color: var(--cortex-text); background: var(--cortex-surface-2); }
+.rows { display: flex; flex-direction: column; }
+.rowsTwoCol { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 24px; }
+.row {
+  display: flex; align-items: flex-start; gap: 12px; width: 100%; padding: 12px 8px; text-align: left; cursor: pointer;
+  border: none; border-bottom: 1px solid rgba(var(--cortex-line), 0.1); border-radius: 0; background: transparent;
+  color: inherit; font: inherit; min-width: 0;
+}
+.row:hover { background: var(--cortex-surface-2); }
+.rowIcon { flex-shrink: 0; display: flex; }
+.rowBody { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.rowTop { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; min-width: 0; }
+.rowTitle { font-size: 14px; font-weight: 600; color: var(--cortex-text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rowDesc { font-size: 12.5px; line-height: 1.45; color: var(--cortex-text); opacity: 0.82; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rowMeta { font-size: 11.5px; color: var(--cortex-text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rowTrail { flex-shrink: 0; display: flex; align-items: center; gap: 6px; min-height: 24px; }
+.statusText { font-size: 11px; color: var(--cortex-text-muted); white-space: nowrap; }
+.add { color: var(--cortex-text-muted); }
+.badge {
+  flex-shrink: 0; padding: 1px 7px; border-radius: 999px; font-size: 10.5px; line-height: 16px;
+  color: var(--cortex-text-muted); background: rgba(var(--cortex-line), 0.1);
+}
+.badgeOk { color: var(--cortex-accent); background: rgba(var(--cortex-line), 0.06); }
+.badgeWarn { color: #d99a2b; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; flex-shrink: 0; }
+.chip {
+  display: inline-flex; align-items: center; gap: 6px; padding: 5px 11px; border-radius: 999px; cursor: pointer;
+  border: 1px solid rgba(var(--cortex-line), 0.14); background: transparent; color: var(--cortex-text-muted); font: inherit; font-size: 12px;
+}
+.chip:hover { color: var(--cortex-text); background: var(--cortex-surface-2); }
+.chipActive { color: var(--cortex-text); background: rgba(var(--cortex-line), 0.1); border-color: rgba(var(--cortex-line), 0.28); font-weight: 600; }
+.chipCount { font-size: 10.5px; opacity: 0.7; }
+.browse { display: flex; flex-direction: column; gap: 20px; }
+.empty { padding: 28px 0; text-align: center; color: var(--cortex-text-muted); font-size: 13px; }
+.row:focus-visible, .chip:focus-visible, .showAll:focus-visible { outline: 2px solid var(--cortex-accent); outline-offset: -2px; }
+@media (max-width: 900px) { .rowsTwoCol { grid-template-columns: minmax(0, 1fr); } }
+.pagination {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  padding-block: 0.5rem;
+  color: var(--cortex-text-muted);
+  font-size: 0.875rem;
+}

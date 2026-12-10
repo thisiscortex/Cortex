@@ -1,0 +1,39 @@
+{
+  "schemaVersion": 1,
+  "id": "serve",
+  "name": "Serve",
+  "kind": "addon",
+  "version": "1.0.0",
+  "cortexApiRange": ">=1.2 <2",
+  "install": {
+    "strategy": "npm-pin",
+    "preflight": ["node>=20", "npm"],
+    "npm": {
+      "package": "left-pad",
+      "version": "1.3.0",
+      "bin": "left-pad",
+      "env": { "SERVE_SKIP_OPTIONAL": "1" }
+    },
+    "secrets": [
+      { "name": "SERVE_TOKEN", "bytes": 32, "encoding": "hex" }
+    ]
+  },
+  "run": {
+    "managed": {
+      "services": [
+        {
+          "id": "serve",
+          "healthPath": "/health",
+          "portRange": [5500, 5510],
+          "portEnv": "SERVE_PORT",
+          "start": { "cmd": "node", "args": ["server.mjs", "--port", "${PORT}"] }
+        }
+      ]
+    }
+  },
+  "surfaces": {
+    "mcp": [{ "name": "serve", "transport": "stdio", "cmd": "node", "args": ["mcp/server.mjs"] }],
+    "settings": false
+  },
+  "permissions": ["settings:read"]
+}

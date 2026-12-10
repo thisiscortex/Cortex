@@ -1,0 +1,205 @@
+# Cortex-managed OpenBot stack.
+#
+# This template is bundled with Cortex and copied into OPENBOT_DIR by
+# lib/openbot-installer.ts, which also writes the sibling `openbot.env` and
+# clones CopilotKit/openbot at a pinned commit into ./repo. Run it from
+# OPENBOT_DIR with `docker compose --env-file openbot.env …`.
+#
+# Only TWO of OpenBot's services are here, and that is the whole design:
+#
+#   supervisor       creates one container per bot and nothing else. It holds
+#                    the Docker socket, so it is the only thing here whose
+#                    compromise costs the host, and it exposes four bot-level
+#                    verbs rather than a socket passthrough.
+#   agent-computer   the image every per-bot container is started FROM. It is
+#                    built and tagged here but never started by this file --
+#                    `up -d supervisor` starts the supervisor alone, and the
+#                    supervisor starts a copy of this image per bot.
+#
+# OpenBot's `server` and `app` are deliberately absent: `server` refuses to boot
+# without CopilotKit Intelligence (a hosted service, see server/src/config.ts),
+# and Cortex already owns conversations, threads and memory. Policy and audit
+# live in Cortex instead (lib/openbot-policy.ts, lib/openbot-audit.ts).
+#
+# A THIRD SERVICE APPEARS ONLY WHEN SOMEBODY SUPPLIES A COPILOTKIT KEY.
+# `openbot-app` is upstream's whole product in one container — its React app,
+# its API, and its own PostgreSQL — built from the repository root Dockerfile.
+# It is behind the `intelligence` profile, so `up -d supervisor` never starts
+# it and a deployment without a key never builds a 5 GB image it cannot run.
+#
+# SPIRE is absent too. Upstream ships it optional and its own start.sh does not
+# start it; without it the supervisor reports identity as unavailable and
+# carries on, which is the documented behaviour.
+services:
+  # Build-only. Never started by `up -d supervisor`; see the header.
+  agent-computer:
+    build:
+      context: ./repo
+      dockerfile: agent-computer/Dockerfile
+    # Tagged explicitly because the supervisor starts one computer per bot from
+    # this image BY NAME, and a Compose-derived name would change with the
+    # project directory.
+    image: ${COMPUTER_IMAGE:-cortex-openbot-computer:latest}
+
+  supervisor:
+    build:
+      context: ./repo
+      dockerfile: supervisor/Dockerfile
+    image: ${SUPERVISOR_IMAGE:-cortex-openbot-supervisor:latest}
+    container_name: cortex-openbot-supervisor
+    restart: unless-stopped
+    environment:
+      PORT: "4300"
+      # The bot-level verb set is the boundary; this token keeps anything else
+      # on this host from calling those verbs.
+      SUPERVISOR_TOKEN: ${SUPERVISOR_TOKEN:-}
+      # Handed to every computer this creates, so Cortex and the computers share
+      # one secret and nothing else can drive a bot's browser.
+      COMPUTER_TOKEN: ${COMPUTER_TOKEN:-}
+      COMPUTER_IMAGE: ${COMPUTER_IMAGE:-cortex-openbot-computer:latest}
+      # Namespaces every derived container and volume name, so this stack can
+      # never adopt or stop a container belonging to a hand-run OpenBot on the
+      # same Docker host.
+      COMPUTER_NAMESPACE: ${COMPUTER_NAMESPACE:-cortexopenbot}
+      # Left empty on purpose: Cortex runs on the host, so each computer must
+      # publish an ephemeral loopback port for Cortex to reach it. The
+      # supervisor reports that port back from `ensure`.
+      COMPUTER_NETWORK: ""
+      # Per-container memory ceiling. A Chromium computer is a few hundred MB
+      # idle and grows with the pages it holds; without a ceiling one runaway
+      # bot can take the laptop down with it.
+      COMPUTER_MEMORY_BYTES: ${COMPUTER_MEMORY_BYTES:-2147483648}
+      # gVisor, where the host has it. Unset here: macOS Docker Desktop does not.
+      COMPUTER_RUNTIME: ${COMPUTER_RUNTIME:-}
+    ports:
+      # Loopback only. This port reaches a service holding the Docker socket, so
+      # it must never be published on a routed interface.
+      - "127.0.0.1:${SUPERVISOR_PORT:-4500}:4300"
+    volumes:
+      # Read-only because the supervisor only ever asks. It is still
+      # root-equivalent, which is exactly why nothing else here is given it.
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    healthcheck:
+      test: ["CMD-SHELL", "bun -e \"const r = await fetch('http://localhost:4300/health'); process.exit(r.ok ? 0 : 1)\""]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  # A SECOND supervisor, for the containerised app.
+  #
+  # Not duplication for its own sake: one supervisor can only advertise one
+  # address for a computer, and the two things that ask are in different
+  # places. Cortex runs on the host and needs `127.0.0.1:<published port>`;
+  # the app runs in a container, where that is the container itself. Upstream
+  # supports both shapes — see the branch in supervisor/src/docker.ts — but
+  # only one at a time, so each consumer gets a supervisor wired for where it
+  # stands.
+  #
+  # The cost is two pools of bots rather than one shared pool. The alternative
+  # was a translating proxy in front of a single supervisor, which buys sharing
+  # at the price of a moving part outside upstream's design.
+  supervisor-app:
+    profiles: ["intelligence"]
+    build:
+      context: ./repo
+      dockerfile: supervisor/Dockerfile
+    image: ${SUPERVISOR_IMAGE:-cortex-openbot-supervisor:latest}
+    container_name: cortex-openbot-supervisor-app
+    restart: unless-stopped
+    environment:
+      PORT: "4300"
+      SUPERVISOR_TOKEN: ${SUPERVISOR_TOKEN:-}
+      COMPUTER_TOKEN: ${COMPUTER_TOKEN:-}
+      COMPUTER_IMAGE: ${COMPUTER_IMAGE:-cortex-openbot-computer:latest}
+      # SHORT, and that is load-bearing. The container name is
+      # `<namespace>-computer-<botId>`, a coworker's botId is `agent_<uuid>`
+      # (42 characters), and a DNS label stops at 63 — which is how the app
+      # finds these, by name. Measured: 65 characters never resolves, 59 does.
+      # Anything over 11 characters here breaks name resolution silently.
+      COMPUTER_NAMESPACE: ${COMPUTER_APP_NAMESPACE:-openbotcw}
+      # The other half of that: on a network the supervisor publishes no ports
+      # and reports `http://<container-name>:4100`, which is the address that
+      # works from inside a container.
+      COMPUTER_NETWORK: ${COMPUTER_NETWORK:-openbot_default}
+      COMPUTER_MEMORY_BYTES: ${COMPUTER_MEMORY_BYTES:-2147483648}
+      COMPUTER_RUNTIME: ${COMPUTER_RUNTIME:-}
+    # No published port: only the app talks to this, by service name.
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    healthcheck:
+      test: ["CMD-SHELL", "bun -e \"const r = await fetch('http://localhost:4300/health'); process.exit(r.ok ? 0 : 1)\""]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  # The full OpenBot: channels, the agent roster, the chat surface — the product
+  # as its own demo shows it. Started only by `--profile intelligence`.
+  #
+  # It needs CopilotKit Intelligence and will exit without it, which is the
+  # whole reason it is optional: server/src/config.ts refuses to boot on a
+  # partial contract rather than starting up half-working.
+  openbot-app:
+    profiles: ["intelligence"]
+    build:
+      context: ./repo
+      dockerfile: Dockerfile
+    image: ${OPENBOT_APP_IMAGE:-cortex-openbot-app:latest}
+    container_name: cortex-openbot-app
+    restart: unless-stopped
+    env_file:
+      - openbot.env
+    environment:
+      # Its own PostgreSQL, on loopback inside the container, so there is no
+      # second service to run and no password to manage. The volume below is
+      # what keeps the audit trail across a restart.
+      EMBEDDED_POSTGRES: "on"
+      # One fixed administrator and no sign-in. Cortex is one person's machine;
+      # upstream refuses this under NODE_ENV=production unless it is said out
+      # loud, and the image bakes production in.
+      OPENBOT_SINGLE_USER: "true"
+      # Reuse the per-bot containers Cortex already runs, rather than the single
+      # shared browser inside this image. Without this every coworker would
+      # share one profile — one set of logins for all of them.
+      COMPUTER_SUPERVISOR_URL: http://supervisor-app:4300
+      SUPERVISOR_TOKEN: ${SUPERVISOR_TOKEN:-}
+      COMPUTER_TOKEN: ${COMPUTER_TOKEN:-}
+      # Cortex's own tenant package, mounted below. Without this the app falls
+      # back to upstream's `examples/fintech` — its default — and hands every
+      # Cortex user a fintech demo roster whose "Risk Analyst" is really this
+      # machine's CLI coworker under a borrowed name. The package Cortex ships
+      # declares that coworker as itself, with the endpoint and the token
+      # already filled in from the environment.
+      TENANT_PACKAGE_DIR: /tenant
+    # A coworker's AG-UI endpoint may be a service on this machine rather than
+    # a public URL, and this container is what dials it. Docker Desktop
+    # publishes host.docker.internal by itself; Linux does not, so it is asked
+    # for explicitly — without it a bot on the host is unreachable there and
+    # nowhere says why.
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    ports:
+      # Loopback only. It holds the audit trail and drives browsers with real
+      # logins in them.
+      - "127.0.0.1:${OPENBOT_APP_PORT:-3001}:3001"
+    volumes:
+      - openbot-app-db:/var/lib/postgresql/data
+      - openbot-app-workspace:/workspace
+      # Read-only: the app loads this at boot and has no business editing what
+      # Cortex installed. Rewritten by a Repair, not by the container.
+      - ./tenant:/tenant:ro
+    depends_on:
+      supervisor-app:
+        condition: service_healthy
+
+# Named rather than derived from the directory this happens to sit in: the app
+# supervisor is told this name, and a compose project renamed by moving a
+# folder would leave it attaching computers to a network nothing else is on.
+networks:
+  default:
+    name: openbot_default
+
+volumes:
+  # The audit trail and the coworker records. Named, so a rebuild of the image
+  # does not take them with it.
+  openbot-app-db:
+  openbot-app-workspace:

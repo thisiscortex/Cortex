@@ -1,0 +1,308 @@
+/* Gmail Auto-Reply: the settings dialog body (laid out in the shared
+   messenger SettingsSection cards, like WhatsApp) and the sidebar row note.
+   Colours are --cortex-* tokens, so both themes follow. */
+
+.notice {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--cortex-text-muted);
+}
+
+.hint {
+  margin: 8px 0 0;
+  font-size: 11px;
+  line-height: 1.45;
+  color: var(--cortex-warning);
+}
+
+.errorLine {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 8px;
+  font-size: 11px;
+  color: var(--cortex-danger-strong);
+}
+
+/* Small neutral button, matching the dialog's other secondary actions. */
+.secondary {
+  flex: none;
+  padding: 5px 10px;
+  border: 1px solid rgba(var(--cortex-line), 0.18);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--cortex-text);
+  font: inherit;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.secondary:hover { background: rgba(var(--cortex-line), 0.08); }
+
+/* Connected Google account, under the WhatsApp-style account header. */
+.accountLine {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  padding: 8px 10px;
+  border: 1px solid rgba(var(--cortex-line), 0.1);
+  border-radius: 8px;
+  background: rgba(var(--cortex-line), 0.03);
+}
+
+.accountAvatar {
+  display: inline-grid;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--cortex-accent-grad);
+  color: var(--cortex-accent-ink);
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.accountText {
+  display: grid;
+  min-width: 0;
+  gap: 1px;
+}
+
+.accountText strong {
+  overflow: hidden;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--cortex-text);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.accountText span {
+  font-size: 11px;
+  color: var(--cortex-text-muted);
+}
+
+.accountCheck {
+  flex: none;
+  margin-left: auto;
+  color: var(--cortex-accent);
+}
+
+/* Rules. */
+.rules {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+
+.rule {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  min-width: 0;
+}
+
+.rule label {
+  display: grid;
+  flex: 1;
+  gap: 5px;
+  min-width: 0;
+}
+
+.ruleLabel {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--cortex-text-muted);
+}
+
+.rule textarea {
+  width: 100%;
+  min-height: 64px;
+  padding: 8px 10px;
+  resize: vertical;
+  border: 1px solid rgba(var(--cortex-line), 0.14);
+  border-radius: 8px;
+  background: var(--cortex-surface-3);
+  color: var(--cortex-text);
+  font: inherit;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.rule textarea::placeholder { color: var(--cortex-text-faint); }
+.rule textarea:focus { border-color: color-mix(in srgb, var(--cortex-accent) 60%, transparent); outline: none; }
+
+.add,
+.remove {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 0;
+  background: transparent;
+  color: var(--cortex-text-2);
+  font: inherit;
+  cursor: pointer;
+}
+
+.add {
+  width: fit-content;
+  padding: 4px 2px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--cortex-accent-soft);
+}
+
+.remove {
+  margin-top: 22px;
+  padding: 6px;
+  border-radius: 6px;
+}
+
+.remove:hover:not(:disabled) { background: rgba(var(--cortex-line), 0.08); color: var(--cortex-danger-strong); }
+.add:disabled, .remove:disabled { opacity: 0.45; cursor: default; }
+
+/* Recent replies. */
+.entries {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.entry {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  min-width: 0;
+  padding: 8px 0;
+}
+
+.entry + .entry { border-top: 1px solid rgba(var(--cortex-line), 0.08); }
+
+.pill {
+  --tone: var(--cortex-text-muted);
+  flex: none;
+  /* One width for every outcome, so the subjects line up down the list. */
+  box-sizing: border-box;
+  width: 98px;
+  padding: 2px 8px;
+  text-align: center;
+  border: 1px solid color-mix(in srgb, var(--tone) 35%, transparent);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--tone) 12%, transparent);
+  color: var(--tone);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: .02em;
+  white-space: nowrap;
+}
+
+.pill[data-tone="sent"] { --tone: var(--cortex-accent); }
+.pill[data-tone="review"] { --tone: var(--cortex-warning-strong); }
+.pill[data-tone="pending"] { --tone: var(--cortex-info); }
+
+.entryText {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  gap: 2px;
+}
+
+.entryText strong {
+  overflow: hidden;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--cortex-text);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.entryText span {
+  font-size: 11px;
+  line-height: 1.4;
+  color: var(--cortex-text-muted);
+  overflow-wrap: anywhere;
+}
+
+.entryAside {
+  display: grid;
+  flex: none;
+  justify-items: end;
+  gap: 3px;
+  min-width: 56px;
+}
+
+.entryTime {
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  color: var(--cortex-text-muted);
+  white-space: nowrap;
+}
+
+.open {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--cortex-accent-soft);
+  text-decoration: none;
+}
+
+.open:hover { text-decoration: underline; }
+
+.secondary:focus-visible,
+.add:focus-visible,
+.remove:focus-visible,
+.open:focus-visible,
+.rule textarea:focus-visible { outline: 2px solid var(--cortex-accent); outline-offset: 2px; }
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* The one-line error under the sidebar row; the dialog has the detail. */
+.rowError {
+  color: #F5A524;
+}
+
+.sourceOptions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.sourceOption {
+  display: grid; gap: 3px; text-align: left; padding: 10px 12px; cursor: pointer;
+  color: var(--cortex-text); background: transparent; font: inherit;
+  border: 1px solid rgba(var(--cortex-line), 0.16); border-radius: 10px;
+}
+.sourceOption span { color: var(--cortex-text-muted); font-size: 12px; line-height: 1.4; }
+.sourceOption[data-active='true'] { border-color: #3DDC97; background: rgba(61, 220, 151, 0.08); }
+.sourceOption:disabled { opacity: 0.5; cursor: default; }
+.sourceOption:focus-visible { outline: 2px solid #3DDC97; outline-offset: 2px; }
+@media (max-width: 520px) { .sourceOptions { grid-template-columns: 1fr; } }
+
+.sourceCard { max-width: 560px; width: min(560px, calc(100vw - 32px)); }
+.sourceCard .sourceOptions { margin: 6px 0 14px; width: 100%; }
+.sourceOption { align-content: start; justify-items: start; }
+.sourceOption strong { font-size: 14px; }
+.connectHero { display: flex; align-items: center; gap: 12px; padding: 12px; border: 1px solid rgba(var(--cortex-line), 0.1); border-radius: 10px; background: rgba(var(--cortex-line), 0.03); }
+.connectMark { display: inline-grid; place-items: center; flex: none; width: 34px; height: 34px; border-radius: 9px; background: rgba(61, 220, 151, 0.12); color: #3DDC97; }
+.connectText { flex: 1; margin: 0; font-size: 12px; line-height: 1.45; color: var(--cortex-text-muted); }
+
+.accountChoices { display: grid; gap: 8px; margin-top: 8px; }
+.accountChoice {
+  display: flex; align-items: center; gap: 10px; width: 100%; padding: 8px 10px; cursor: pointer; text-align: left;
+  color: var(--cortex-text); font: inherit; background: transparent;
+  border: 1px solid rgba(var(--cortex-line), 0.16); border-radius: 8px;
+}
+.accountChoice:hover:not(:disabled) { border-color: #3DDC97; background: rgba(61, 220, 151, 0.08); }
+.accountChoice:disabled { opacity: 0.5; cursor: default; }
+.accountChoice:focus-visible { outline: 2px solid #3DDC97; outline-offset: 2px; }

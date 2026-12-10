@@ -1,0 +1,48 @@
+diff --git a/apps/app/app/(app)/[slug]/settings/agent-model.tsx b/apps/app/app/(app)/[slug]/settings/agent-model.tsx
+index 6584a94..260f9d0 100644
+--- a/apps/app/app/(app)/[slug]/settings/agent-model.tsx
++++ b/apps/app/app/(app)/[slug]/settings/agent-model.tsx
+@@ -74,6 +74,7 @@ export function AgentModel() {
+ 
+ 	const settings = useQuery(trpc.settings.agentModel.queryOptions());
+ 	const catalog = useQuery(trpc.settings.modelCatalog.queryOptions());
++	const managedByCortex = process.env.NEXT_PUBLIC_CORTEX_MANAGED_MODEL === "1";
+ 
+ 	const save = useMutation(
+ 		trpc.settings.setAgentModel.mutationOptions({
+@@ -111,7 +112,9 @@ export function AgentModel() {
+ 			<CardHeader>
+ 				<CardTitle>Research agent</CardTitle>
+ 				<CardDescription>
+-					The model the agent thinks with, routed through the Vercel AI Gateway.
++					{managedByCortex
++						? "Managed by Cortex. Change provider, model, or reasoning from the Comp AI CRM card in Cortex."
++						: "The model the agent thinks with, routed through the Vercel AI Gateway."}
+ 				</CardDescription>
+ 			</CardHeader>
+ 
+@@ -123,7 +126,12 @@ export function AgentModel() {
+ 							role="combobox"
+ 							aria-expanded={open}
+ 							aria-label="Model"
+-							disabled={save.isPending || catalog.isPending || unavailable}
++							disabled={
++								managedByCortex ||
++								save.isPending ||
++								catalog.isPending ||
++								unavailable
++							}
+ 						>
+ 							{currentLabel}
+ 							<Icon icon={ChevronDown} data-icon="inline-end" />
+@@ -173,7 +181,9 @@ export function AgentModel() {
+ 				</Popover>
+ 
+ 				<p className="text-muted-foreground text-xs">
+-					{unavailable
++					{managedByCortex
++						? `Managed by Cortex · ${effectiveId}`
++						: unavailable
+ 						? `Could not reach the AI Gateway to list models. The agent is still running ${effectiveId}.`
+ 						: effective
+ 							? `${effectiveId} · ${contextHint(effective.contextWindowTokens)}${

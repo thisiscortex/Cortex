@@ -1,0 +1,45 @@
+.row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.icon {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 7px;
+  color: var(--cortex-text-muted);
+  background: rgba(var(--cortex-line), 0.06);
+}
+
+.text { display: flex; flex: 1; flex-direction: column; gap: 2px; min-width: 0; }
+
+.state {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 8px 0 0 36px;
+  color: var(--cortex-text-muted);
+  font-size: 11px;
+}
+
+.dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--cortex-text-faint);
+}
+
+.dotActive {
+  background: var(--cortex-accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--cortex-accent) 14%, transparent);
+}
+
+.error {
+  margin: 8px 0 0;
+  color: var(--cortex-danger);
+  font-size: 12px;
+}

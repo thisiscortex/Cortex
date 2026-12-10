@@ -1,0 +1,29 @@
+.lazy-panel-fallback {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--lazy-panel-min-height, 320px);
+  width: 100%;
+}
+
+.lazy-panel-fallback-spinner {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 3px solid var(--lazy-panel-spinner-track, rgba(127, 127, 127, 0.25));
+  border-top-color: var(--lazy-panel-spinner-dot, currentColor);
+  animation: lazy-panel-spin 0.9s linear infinite;
+}
+
+@keyframes lazy-panel-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lazy-panel-fallback-spinner {
+    animation: none;
+    border-top-color: var(--lazy-panel-spinner-track, rgba(127, 127, 127, 0.25));
+  }
+}

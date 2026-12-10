@@ -1,0 +1,62 @@
+/* The shared Auto-reply card. The outer card reuses .control-section (which is
+   also the container query root for the collapsing button labels), so only the
+   internal rhythm lives here. Colours come from the --cortex-* tokens. */
+
+.rows {
+  display: flex;
+  flex-direction: column;
+  margin-top: 11px;
+}
+
+/* Collapsed: hide the rows only, never the wrapper. A messenger's modals are
+   siblings of its row in this subtree, and AppOverlay renders in place instead
+   of through a portal, so display:none on the wrapper would take Telegram's QR
+   and password prompts down with it. display:none on the rows also removes
+   them from the accessibility tree, which is what collapsing should do. */
+.rowsCollapsed {
+  margin-top: 0;
+}
+
+.rowsCollapsed > .row {
+  display: none;
+}
+
+/* A hairline instead of a second card: it separates the messengers without
+   paying for another border, radius, and padding box. */
+.row + .row {
+  margin-top: 11px;
+  padding-top: 11px;
+  border-top: 1px solid rgba(var(--cortex-line), 0.08);
+}
+
+.selector {
+  margin-top: 7px;
+}
+
+.note {
+  margin-top: 7px;
+  font-size: 10px;
+  line-height: 1.45;
+  color: var(--cortex-text-faint);
+}
+
+.notice {
+  font-size: 11px;
+  line-height: 1.35;
+  color: var(--cortex-text-muted, var(--cortex-text-faint));
+  overflow-wrap: anywhere;
+}
+
+.error {
+  font-size: 11px;
+  line-height: 1.35;
+  color: var(--cortex-danger-strong);
+  overflow-wrap: anywhere;
+}
+
+/* .webhook-modal is a flex column with its own scroll. Its children (the logs
+   pane has overflow:auto, so min-height 0) shrink to fit instead of letting the
+   modal overflow, which clips the content and leaves nothing to scroll. */
+.settingsModal > * {
+  flex-shrink: 0;
+}

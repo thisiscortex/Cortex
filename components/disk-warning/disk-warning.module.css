@@ -1,0 +1,74 @@
+.banner {
+  --disk-tone: var(--cortex-warning);
+  display: grid;
+  grid-template-columns: 15px minmax(0, 1fr) auto 24px;
+  align-items: center;
+  gap: 8px;
+  width: min(100%, 1120px);
+  box-sizing: border-box;
+  margin: 0 auto 8px;
+  padding: 8px 10px;
+  border: 1px solid color-mix(in srgb, var(--disk-tone) 30%, transparent);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--disk-tone) 7%, var(--cortex-surface-2));
+  color: var(--cortex-text-2);
+  font-size: calc(12px * var(--font-scale, 1));
+  line-height: 1.45;
+}
+.critical {
+  --disk-tone: var(--cortex-danger, #e5484d);
+  border-color: color-mix(in srgb, var(--disk-tone) 55%, transparent);
+  background: color-mix(in srgb, var(--disk-tone) 12%, var(--cortex-surface-2));
+  color: var(--cortex-text);
+}
+.icon { flex-shrink: 0; color: var(--disk-tone); }
+.copy { min-width: 0; overflow-wrap: anywhere; }
+.title { display: block; font-weight: 600; color: var(--cortex-text); }
+/* One column, equal width: the in-app cleanup is the filled action, the OS storage panel a quiet ghost below it. */
+.actions { display: flex; flex-direction: column; align-items: stretch; gap: 4px; }
+.action.primary { border-color: transparent; background: var(--cortex-accent); color: var(--cortex-accent-ink); font-weight: 600; }
+.action.primary:hover { background: var(--cortex-accent-2); }
+.action.ghost { border-color: transparent; background: transparent; color: var(--cortex-text-muted); }
+.action.ghost:hover { background: var(--cortex-surface-3); color: var(--cortex-text); }
+.action, .dismiss { box-sizing: border-box; font: inherit; cursor: pointer; }
+.action {
+  min-height: 26px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 3px 10px;
+  white-space: nowrap;
+  font-size: calc(11.5px * var(--font-scale, 1));
+  border: 1px solid rgba(var(--cortex-line), .18);
+  border-radius: 6px;
+  background: var(--cortex-surface-3);
+  color: var(--cortex-text);
+}
+.action:hover { background: var(--cortex-surface-4); }
+.dismiss {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: none;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--cortex-text-muted);
+}
+.dismiss:hover { color: var(--cortex-text); background: var(--cortex-surface-3); }
+.action:focus-visible, .dismiss:focus-visible { outline: 2px solid var(--cortex-accent); outline-offset: 2px; }
+
+/* Nearest size container (#chat-input), same convention as composer-quota. */
+@container (max-width: 390px) {
+  .banner { grid-template-columns: 15px minmax(0, 1fr) 24px; }
+  .icon { grid-column: 1; grid-row: 1; align-self: start; margin-top: 3px; }
+  .copy { grid-column: 2; grid-row: 1; }
+  .actions { grid-column: 2 / 4; grid-row: 2; }
+  .dismiss { grid-column: 3; grid-row: 1; align-self: start; }
+}
+@media (pointer: coarse) {
+  .action, .dismiss { min-height: 44px; }
+  .dismiss { min-width: 44px; }
+}

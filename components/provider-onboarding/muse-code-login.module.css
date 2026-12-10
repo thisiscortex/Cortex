@@ -1,0 +1,33 @@
+.card {
+  position: fixed;
+  left: 20px;
+  bottom: 22px;
+  z-index: 120;
+  width: min(320px, calc(100vw - 40px));
+  max-height: calc(100vh - 80px);
+  overflow: auto;
+  padding: 18px;
+  border: 1px solid rgba(var(--cortex-line), .2);
+  border-radius: 14px;
+  color: var(--cortex-text);
+  background: var(--cortex-surface-3);
+  box-shadow: 0 12px 32px rgba(var(--cortex-shadow), .3);
+  font-size: 13px;
+}
+.card p { margin: 10px 0; color: var(--cortex-text-2); line-height: 1.5; }
+.card button {
+  font: inherit;
+  color: var(--cortex-text);
+  background: var(--cortex-surface-2);
+  border: 1px solid rgba(var(--cortex-line), .2);
+  border-radius: 8px;
+  padding: 8px 10px;
+  cursor: pointer;
+}
+.card button:focus-visible { outline: 2px solid var(--cortex-accent); outline-offset: 2px; }
+.code { display: flex; align-items: center; justify-content: space-between; width: 100%; font-variant-numeric: tabular-nums; letter-spacing: .08em; }
+.code small { letter-spacing: normal; color: var(--cortex-text-muted); }
+.actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+@media (pointer: coarse) { .card button { min-height: 44px; } }
+.install { color: var(--text); font-size: 13px; }
+.installOutput { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 160px; overflow: auto; font-size: 12px; }

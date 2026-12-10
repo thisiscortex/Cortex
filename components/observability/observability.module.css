@@ -1,0 +1,10 @@
+.section { gap: 12px; }
+.header { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
+.header > div { min-width: 0; }
+.note { margin: 4px 0 0; overflow-wrap: anywhere; }
+.toggle { flex: none; min-height: 36px; }
+.toggle:focus-visible { outline: 2px solid var(--cortex-accent); outline-offset: 3px; }
+@media (max-width: 480px) {
+  .header { flex-wrap: wrap; }
+  .toggle { min-height: 44px; }
+}

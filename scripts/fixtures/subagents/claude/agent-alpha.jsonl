@@ -1,0 +1,2 @@
+{"type":"user","timestamp":"2026-09-25T00:00:02Z","message":{"content":"Answer alpha"}}
+{"type":"assistant","timestamp":"2026-09-25T00:00:03Z","message":{"model":"claude-test","content":[{"type":"text","text":"alpha done"}]}}

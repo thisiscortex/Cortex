@@ -1,0 +1,182 @@
+/* GitHub Actions minutes strip under the Windows build checkbox (ActionsUsageMeter).
+   Indented to line up with the checkbox label text. */
+
+.meter {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: -4px 0 0 39px;
+  padding: 2px 0 4px;
+  min-width: 0;
+}
+
+.line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.text {
+  flex: 1;
+  min-width: 0;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--cortex-text-2);
+  overflow-wrap: anywhere;
+}
+
+.text strong {
+  font-weight: 680;
+  color: var(--cortex-text);
+  font-variant-numeric: tabular-nums;
+}
+
+.sub {
+  color: var(--cortex-text-faint);
+}
+
+.okIcon {
+  flex: none;
+  color: var(--cortex-accent);
+}
+
+.warnIcon {
+  flex: none;
+  color: var(--cortex-warning-strong);
+}
+
+.mutedIcon {
+  flex: none;
+  color: var(--cortex-text-faint);
+}
+
+.recheck {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 8px;
+  border: 0;
+  border-radius: 7px;
+  font-size: 11.5px;
+  cursor: pointer;
+  color: var(--cortex-text-muted);
+  background: transparent;
+}
+
+.recheck:hover:not(:disabled) {
+  color: var(--cortex-text);
+  background: var(--cortex-surface-3);
+}
+
+.recheck:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.bar {
+  position: relative;
+  height: 4px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: rgba(var(--cortex-line), 0.1);
+}
+
+.bar span {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: inherit;
+  background: var(--cortex-accent);
+  transition: width 420ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.meter[data-tone='warn'] .bar span {
+  background: var(--cortex-warning-strong);
+}
+
+/* Second lines start under the text, after the 13px icon and 8px gap. */
+.grant,
+.bar {
+  margin-left: 21px;
+}
+
+.grant {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-size: 11.5px;
+}
+
+.commandRow {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.command {
+  flex: 1;
+  min-width: 0;
+  font-family: var(--font-mono, ui-monospace, SFMono-Regular, monospace);
+  font-size: 11px;
+  padding: 6px 9px;
+  border-radius: 8px;
+  color: var(--cortex-text-2);
+  background: var(--cortex-surface-2);
+  border: 1px solid rgba(var(--cortex-line), 0.08);
+  overflow-wrap: anywhere;
+}
+
+.copy {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border: 0;
+  border-radius: 7px;
+  cursor: pointer;
+  color: var(--cortex-text-muted);
+  background: transparent;
+}
+
+.copy:hover {
+  color: var(--cortex-text);
+  background: var(--cortex-surface-3);
+}
+
+.grantText,
+.warnText {
+  margin: 0 0 0 21px;
+  font-size: 11.5px;
+  line-height: 1.5;
+  color: var(--cortex-text-faint);
+}
+
+.warnText {
+  color: var(--cortex-warning-strong);
+}
+
+.inlineCode {
+  font-family: var(--font-mono, ui-monospace, SFMono-Regular, monospace);
+  font-size: 10.5px;
+  padding: 1px 5px;
+  border-radius: 5px;
+  color: var(--cortex-text-2);
+  background: var(--cortex-surface-3);
+}
+
+.spin {
+  flex: none;
+  animation: spin 0.9s linear infinite;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spin { animation: none; }
+  .bar span { transition: none; }
+}

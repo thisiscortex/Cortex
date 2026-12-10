@@ -1,0 +1,18 @@
+--- a/lib/runtime.mjs
++++ b/lib/runtime.mjs
+@@ -86,6 +86,7 @@
+     PIP_DISABLE_PIP_VERSION_CHECK: '1',
+     PIP_NO_INPUT: '1',
+     PYTHONUNBUFFERED: '1',
++    ...(process.platform === 'win32' ? { PYTHONIOENCODING: 'utf-8' } : {}),
+     PYTHONDONTWRITEBYTECODE: '1',
+     PYTHONNOUSERSITE: '1',
+     ...extra,
+@@ -97,6 +98,7 @@
+     ...commonEnvironment(),
+     PATH: path.dirname(pythonPath()),
+     PYTHONUNBUFFERED: '1',
++    ...(process.platform === 'win32' ? { PYTHONIOENCODING: 'utf-8' } : {}),
+     PYTHONDONTWRITEBYTECODE: '1',
+     PYTHONNOUSERSITE: '1',
+     PYTHONPATH: upstreamSourceDir(),

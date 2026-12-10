@@ -1,0 +1,19 @@
+.action {
+  position: relative;
+  display: inline-flex;
+}
+
+.error {
+  position: absolute;
+  z-index: 40;
+  top: calc(100% + 6px);
+  left: 0;
+  width: min(520px, calc(100vw - 72px));
+  text-align: left;
+}
+
+@media (max-width: 520px) {
+  .error {
+    left: -38px;
+  }
+}

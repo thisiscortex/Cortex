@@ -1,0 +1,406 @@
+/* A release in progress (BuilderReleaseProgress). Builds on the platform-card
+   classes of releaseResult.module.css; shared theme tokens only. */
+
+.progress {
+  width: 100%;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+
+.head {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 16px 18px;
+  border-radius: 16px;
+  border: 1px solid color-mix(in srgb, var(--cortex-info-strong) 30%, transparent);
+  background:
+    radial-gradient(circle at 0% 0%, color-mix(in srgb, var(--cortex-info-strong) 12%, transparent), transparent 60%),
+    var(--cortex-surface-2);
+}
+
+.head[data-state='error'],
+.head[data-state='stopped'] {
+  border-color: color-mix(in srgb, var(--cortex-danger-strong) 30%, transparent);
+  background:
+    radial-gradient(circle at 0% 0%, color-mix(in srgb, var(--cortex-danger-strong) 10%, transparent), transparent 60%),
+    var(--cortex-surface-2);
+}
+
+.headMark {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  color: var(--cortex-info);
+  background: color-mix(in srgb, var(--cortex-info-strong) 14%, transparent);
+}
+
+.head[data-state='error'] .headMark,
+.head[data-state='stopped'] .headMark {
+  color: var(--cortex-danger);
+  background: color-mix(in srgb, var(--cortex-danger-strong) 14%, transparent);
+}
+
+.headText {
+  flex: 1;
+  min-width: 0;
+}
+
+/* While the release runs, a thin indeterminate bar sweeps the card's bottom
+   edge: the build is alive even when its log is quiet for a minute. */
+.head[data-state='running']::after {
+  content: '';
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 2px;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    color-mix(in srgb, var(--cortex-info-strong) 85%, transparent) 45%,
+    var(--cortex-info) 50%,
+    color-mix(in srgb, var(--cortex-info-strong) 85%, transparent) 55%,
+    transparent 100%
+  );
+  background-size: 45% 100%;
+  background-repeat: no-repeat;
+  animation: sweep 2.2s cubic-bezier(0.45, 0, 0.25, 1) infinite;
+}
+
+.headText h3 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 680;
+  letter-spacing: -0.01em;
+  color: var(--cortex-text);
+}
+
+.headText p {
+  margin: 4px 0 0;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--cortex-text-muted);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.headText code {
+  font-family: var(--font-mono, ui-monospace, SFMono-Regular, monospace);
+  font-size: 11.5px;
+}
+
+.stop {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 13px;
+  border-radius: 10px;
+  font-size: 12.5px;
+  font-weight: 620;
+  cursor: pointer;
+  color: var(--cortex-danger);
+  background: transparent;
+  border: 1px solid color-mix(in srgb, var(--cortex-danger-strong) 40%, transparent);
+}
+
+.stop:hover {
+  background: color-mix(in srgb, var(--cortex-danger-strong) 10%, transparent);
+}
+
+.error {
+  margin: 0;
+  padding: 10px 14px;
+  border-radius: 12px;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--cortex-danger);
+  background: color-mix(in srgb, var(--cortex-danger-strong) 8%, transparent);
+  overflow-wrap: anywhere;
+}
+
+.lane {
+  gap: 12px;
+}
+
+/* ── Stepper ──────────────────────────────────────── */
+
+.stepper {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  margin: 2px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.step {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+/* Connector to the previous step: a neutral track whose fill grows from the
+   left when the step behind it is reached, so advancing reads as travel. */
+.step + .step::before {
+  content: '';
+  position: absolute;
+  top: 7px;
+  right: calc(50% + 11px);
+  left: calc(-50% + 11px);
+  height: 2px;
+  border-radius: 2px;
+  background:
+    linear-gradient(color-mix(in srgb, var(--cortex-accent) 60%, transparent), color-mix(in srgb, var(--cortex-accent) 60%, transparent)) left / 0% 100% no-repeat,
+    rgba(var(--cortex-line), 0.12);
+  transition: background-size 520ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.step + .step[data-state='done']::before,
+.step + .step[data-state='active']::before,
+.step + .step[data-state='failed']::before {
+  background-size: 100% 100%, auto;
+}
+
+/* The connector into the running step carries a moving highlight: work is
+   flowing toward this stage right now. */
+.step + .step[data-state='active']::after {
+  content: '';
+  position: absolute;
+  top: 7px;
+  right: calc(50% + 11px);
+  left: calc(-50% + 11px);
+  height: 2px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--cortex-info) 90%, transparent), transparent) 0 0 / 40% 100% no-repeat;
+  animation: flow 1.5s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+}
+
+.stepDot {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  box-sizing: border-box;
+  border-radius: 999px;
+  color: var(--cortex-accent-ink);
+  border: 2px solid rgba(var(--cortex-line), 0.18);
+  background: var(--cortex-surface);
+  transition: border-color 200ms ease, background-color 200ms ease;
+}
+
+.step[data-state='done'] .stepDot {
+  border-color: var(--cortex-accent);
+  background: var(--cortex-accent);
+  animation: settle 320ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.step[data-state='done'] .stepDot svg {
+  animation: tick 260ms 80ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+}
+
+/* Running: a filled core and a ring that breathes outward from it. */
+.step[data-state='active'] .stepDot {
+  border-color: var(--cortex-info-strong);
+  background: radial-gradient(circle, var(--cortex-info) 0 3px, var(--cortex-surface) 3.5px);
+}
+
+.step[data-state='active'] .stepDot::after {
+  content: '';
+  position: absolute;
+  inset: -2px;
+  border-radius: inherit;
+  border: 2px solid var(--cortex-info-strong);
+  animation: ripple 1.8s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+}
+
+.step[data-state='failed'] .stepDot {
+  border-color: var(--cortex-danger-strong);
+  background: color-mix(in srgb, var(--cortex-danger-strong) 30%, transparent);
+}
+
+.stepName {
+  font-size: 11px;
+  color: var(--cortex-text-faint);
+  transition: color 200ms ease;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+
+.step[data-state='active'] .stepName,
+.step[data-state='done'] .stepName {
+  color: var(--cortex-text-2);
+}
+
+.step[data-state='active'] .stepName {
+  font-weight: 620;
+}
+
+/* ── Lane text ────────────────────────────────────── */
+
+.phase {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.55;
+  color: var(--cortex-text-2);
+  overflow-wrap: anywhere;
+  animation: enter 280ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* The newest log line, as a quiet console row under the phase. */
+.lastLine {
+  margin: -6px 0 0;
+  padding: 5px 9px;
+  border-radius: 7px;
+  background: rgba(var(--cortex-line), 0.035);
+  font-family: var(--font-mono, ui-monospace, SFMono-Regular, monospace);
+  font-size: 10.5px;
+  line-height: 1.5;
+  color: var(--cortex-text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  animation: fadeIn 180ms ease-out;
+}
+
+.laneFoot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.laneActions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+}
+
+.cancelArmed,
+.cancelArmed:hover:not(:disabled) {
+  color: var(--cortex-danger-strong);
+  border-color: var(--cortex-danger-strong);
+}
+
+.meta {
+  font-size: 11.5px;
+  color: var(--cortex-text-faint);
+  font-variant-numeric: tabular-nums;
+}
+
+@keyframes sweep {
+  from { background-position: -80% 0; }
+  to { background-position: 180% 0; }
+}
+
+@keyframes flow {
+  from { background-position: -70% 0; }
+  to { background-position: 170% 0; }
+}
+
+@keyframes ripple {
+  from { opacity: 0.55; transform: scale(1); }
+  to { opacity: 0; transform: scale(2.1); }
+}
+
+@keyframes settle {
+  from { transform: scale(0.6); }
+  to { transform: none; }
+}
+
+@keyframes tick {
+  from { opacity: 0; transform: scale(0.4) rotate(-20deg); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes enter {
+  from { opacity: 0; transform: translateY(3px); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes fadeIn {
+  from { opacity: 0.35; }
+  to { opacity: 1; }
+}
+
+/* Reduced motion: nothing travels or scales; state still changes color, the
+   running dot keeps its filled core, and the live bar stays as a static line. */
+@media (prefers-reduced-motion: reduce) {
+  .head[data-state='running']::after {
+    animation: none;
+    background: color-mix(in srgb, var(--cortex-info-strong) 45%, transparent);
+  }
+  .step + .step::before { transition: none; }
+  .step + .step[data-state='active']::after,
+  .step[data-state='active'] .stepDot::after { display: none; }
+  .step[data-state='done'] .stepDot,
+  .step[data-state='done'] .stepDot svg,
+  .phase { animation: none; }
+  .lastLine { animation: none; }
+}
+
+/* The log line that most likely says why a failed build stopped. */
+.cause {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 9px 14px;
+  border-radius: 12px;
+  background: rgba(var(--cortex-line), 0.04);
+}
+
+.causeLabel {
+  color: var(--cortex-text-muted);
+  font-size: 11.5px;
+  font-weight: 560;
+}
+
+.cause code {
+  color: var(--cortex-text-2);
+  font-family: var(--font-mono, ui-monospace, SFMono-Regular, monospace);
+  font-size: 11.5px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.hint {
+  margin: 0;
+  color: var(--cortex-text-muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.hintLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--cortex-accent-soft, var(--cortex-accent));
+  font: inherit;
+  cursor: pointer;
+}
+
+.hintLink:hover:not(:disabled) {
+  text-decoration: underline;
+}

@@ -1,0 +1,93 @@
+.notice {
+  --folder-tone: var(--cortex-warning);
+  display: grid;
+  grid-template-columns: 15px minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 8px 10px;
+  box-sizing: border-box;
+  padding: 10px 12px;
+  border: 1px solid color-mix(in srgb, var(--folder-tone) 35%, transparent);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--folder-tone) 8%, var(--cortex-surface-2));
+  color: var(--cortex-text-2);
+  font-size: calc(12px * var(--font-scale, 1));
+  line-height: 1.5;
+}
+.banner {
+  width: min(100%, 1120px);
+  margin: 0 auto 8px;
+}
+.notice:has(.dismiss) { grid-template-columns: 15px minmax(0, 1fr) auto 24px; }
+.card { width: 100%; }
+.cardHost {
+  width: min(100%, 720px);
+  margin: auto;
+}
+.fallback {
+  margin: 8px 2px 0;
+  color: var(--cortex-text-muted);
+  font-size: calc(12px * var(--font-scale, 1));
+  overflow-wrap: anywhere;
+}
+.granted { --folder-tone: var(--cortex-success); }
+.icon { margin-top: 2px; color: var(--folder-tone); }
+.copy {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.title { font-weight: 600; color: var(--cortex-text); }
+.steps { color: var(--cortex-text); }
+.hint { color: var(--cortex-text-muted); }
+.status { margin-top: 2px; color: var(--cortex-text); font-weight: 500; }
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 6px;
+}
+.primary, .secondary, .dismiss { box-sizing: border-box; font: inherit; cursor: pointer; }
+.primary, .secondary {
+  min-height: 30px;
+  padding: 4px 10px;
+  border-radius: 6px;
+  white-space: nowrap;
+}
+.primary {
+  border: 1px solid color-mix(in srgb, var(--folder-tone) 55%, transparent);
+  background: color-mix(in srgb, var(--folder-tone) 18%, var(--cortex-surface-3));
+  color: var(--cortex-text);
+  font-weight: 600;
+}
+.primary:hover { background: color-mix(in srgb, var(--folder-tone) 26%, var(--cortex-surface-3)); }
+.secondary {
+  border: 1px solid rgba(var(--cortex-line), .18);
+  background: var(--cortex-surface-3);
+  color: var(--cortex-text);
+}
+.secondary:hover:not(:disabled) { background: var(--cortex-surface-4); }
+.secondary:disabled { opacity: .6; cursor: default; }
+.dismiss {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: none;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--cortex-text-muted);
+}
+.dismiss:hover { color: var(--cortex-text); background: var(--cortex-surface-3); }
+.primary:focus-visible, .secondary:focus-visible, .dismiss:focus-visible {
+  outline: 2px solid var(--cortex-accent);
+  outline-offset: 2px;
+}
+
+/* Nearest size container (#chat-input), same convention as the disk warning. */
+@container (max-width: 520px) {
+  .notice, .notice:has(.dismiss) { grid-template-columns: 15px minmax(0, 1fr) 24px; }
+  .actions { grid-column: 2 / 4; justify-content: flex-start; }
+}

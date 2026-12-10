@@ -1,0 +1,86 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://cortex.local/schemas/call-audio-release-receipt-v1.json",
+  "title": "Cortex Call Audio release receipt",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "artifactId", "releaseVersion", "buildNumber", "package", "driver", "signing", "receipt", "canonicalDevices"],
+  "properties": {
+    "schemaVersion": {"const": 1},
+    "artifactId": {"const": "cortex-call-audio-macos"},
+    "releaseVersion": {"type": "string", "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+([.-][0-9A-Za-z][0-9A-Za-z.-]*)?$"},
+    "buildNumber": {"type": "string", "pattern": "^[1-9][0-9]*$"},
+    "package": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["file", "identifier", "version", "sha256", "teamId", "notarizationSubmissionId"],
+      "properties": {
+        "file": {"type": "string", "pattern": "^CortexCallAudio-[0-9A-Za-z.-]+\\.pkg$"},
+        "identifier": {"const": "com.local.cortex.call-audio.pkg"},
+        "version": {"type": "string"},
+        "sha256": {"$ref": "#/$defs/sha256"},
+        "teamId": {"$ref": "#/$defs/teamId"},
+        "notarizationSubmissionId": {"type": "string", "pattern": "^[0-9A-Fa-f-]{36}$"}
+      }
+    },
+    "driver": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["bundleIdentifier", "bundleVersion", "shortVersion", "teamId", "installPath", "executableSha256", "infoPlistSha256"],
+      "properties": {
+        "bundleIdentifier": {"const": "com.local.cortex.call-audio"},
+        "bundleVersion": {"type": "string", "pattern": "^[1-9][0-9]*$"},
+        "shortVersion": {"type": "string"},
+        "teamId": {"$ref": "#/$defs/teamId"},
+        "installPath": {"const": "/Library/Audio/Plug-Ins/HAL/CortexCallAudio.driver"},
+        "executableSha256": {"$ref": "#/$defs/sha256"},
+        "infoPlistSha256": {"$ref": "#/$defs/sha256"}
+      }
+    },
+    "signing": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["teamId", "applicationIdentity", "installerIdentity", "hardenedRuntime", "timestamped", "notarized", "stapled"],
+      "properties": {
+        "teamId": {"$ref": "#/$defs/teamId"},
+        "applicationIdentity": {"type": "string", "pattern": "^Developer ID Application: .+ \\([A-Z0-9]{10}\\)$"},
+        "installerIdentity": {"type": "string", "pattern": "^Developer ID Installer: .+ \\([A-Z0-9]{10}\\)$"},
+        "hardenedRuntime": {"const": true},
+        "timestamped": {"const": true},
+        "notarized": {"const": true},
+        "stapled": {"const": true}
+      }
+    },
+    "receipt": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["packageIdentifier", "packageVersion", "ownership", "installerScripts"],
+      "properties": {
+        "packageIdentifier": {"const": "com.local.cortex.call-audio.pkg"},
+        "packageVersion": {"type": "string"},
+        "ownership": {"const": "recommended"},
+        "installerScripts": {"const": false}
+      }
+    },
+    "canonicalDevices": {
+      "type": "array",
+      "minItems": 4,
+      "maxItems": 4,
+      "prefixItems": [
+        {"$ref": "#/$defs/aiVoice"},
+        {"$ref": "#/$defs/phoneMic"},
+        {"$ref": "#/$defs/callOutput"},
+        {"$ref": "#/$defs/callCapture"}
+      ],
+      "items": false
+    }
+  },
+  "$defs": {
+    "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "teamId": {"type": "string", "pattern": "^[A-Z0-9]{10}$"},
+    "aiVoice": {"const": {"name": "Cortex AI Voice", "uid": "com.local.cortex.call-audio.ai-voice", "direction": "output"}},
+    "phoneMic": {"const": {"name": "Cortex Phone Mic", "uid": "com.local.cortex.call-audio.phone-mic", "direction": "input"}},
+    "callOutput": {"const": {"name": "Cortex Call Output", "uid": "com.local.cortex.call-audio.call-output", "direction": "output"}},
+    "callCapture": {"const": {"name": "Cortex Call Capture", "uid": "com.local.cortex.call-audio.call-capture", "direction": "input"}}
+  }
+}

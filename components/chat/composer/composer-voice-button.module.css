@@ -1,0 +1,5 @@
+/* Centre the capital glyphs themselves, excluding the font's descender space. */
+.label {
+  text-box-trim: trim-both;
+  text-box-edge: cap alphabetic;
+}

@@ -1,0 +1,53 @@
+{
+  "schemaVersion": 1,
+  "artifactId": "cortex-call-audio-macos",
+  "status": "release-pipeline-available-artifact-not-built",
+  "releaseAllowed": false,
+  "driver": {
+    "bundleName": "CortexCallAudio.driver",
+    "bundleIdentifier": "com.local.cortex.call-audio",
+    "installPath": "/Library/Audio/Plug-Ins/HAL/CortexCallAudio.driver",
+    "canonicalDevices": [
+      {
+        "name": "Cortex AI Voice",
+        "uid": "com.local.cortex.call-audio.ai-voice",
+        "direction": "output"
+      },
+      {
+        "name": "Cortex Phone Mic",
+        "uid": "com.local.cortex.call-audio.phone-mic",
+        "direction": "input"
+      },
+      {
+        "name": "Cortex Call Output",
+        "uid": "com.local.cortex.call-audio.call-output",
+        "direction": "output"
+      },
+      {
+        "name": "Cortex Call Capture",
+        "uid": "com.local.cortex.call-audio.call-capture",
+        "direction": "input"
+      }
+    ]
+  },
+  "releasePipeline": {
+    "releaseReceiptSchemaVersion": 1,
+    "packageIdentifier": "com.local.cortex.call-audio.pkg",
+    "driverBundleIdentifier": "com.local.cortex.call-audio",
+    "fixedInstallPath": "/Library/Audio/Plug-Ins/HAL/CortexCallAudio.driver",
+    "installerScripts": false,
+    "requiresDeveloperIdApplication": true,
+    "requiresDeveloperIdInstaller": true,
+    "requiresHardenedRuntime": true,
+    "requiresSecureTimestamp": true,
+    "requiresNotarization": true,
+    "requiresStapling": true,
+    "emitsSha256AndReceipt": true
+  },
+  "releaseBlockers": [
+    "The release pipeline cannot publish without explicit matching Developer ID Application and Installer identities.",
+    "The release pipeline cannot publish without an authenticated notarytool keychain profile and Accepted notarization ticket.",
+    "No controlled physical-device production call proof has been recorded for a signed/notarized artifact.",
+    "This checked-in template is not an artifact receipt; hashes exist only in output from a successful release build."
+  ]
+}

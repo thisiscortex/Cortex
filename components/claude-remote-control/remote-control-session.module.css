@@ -1,0 +1,153 @@
+/* Session header → Remote Control switch. Shared --cortex-* tokens only, so
+   both themes and every font scale apply without overrides. */
+
+.wrap { position: relative; display: inline-flex; }
+
+.trigger { position: relative; }
+
+.dot {
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--tone-fg, var(--cortex-accent));
+}
+
+.toneOk { --tone-fg: var(--cortex-accent); }
+.toneWarn { --tone-fg: var(--cortex-warning-strong); }
+.toneDanger { --tone-fg: var(--cortex-danger-strong); }
+
+.popover {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: min(320px, calc(100vw - 32px));
+  padding: 12px;
+  border: 1px solid rgba(var(--cortex-line), 0.14);
+  border-radius: 10px;
+  background: var(--cortex-surface, var(--cortex-bg));
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.18);
+}
+
+.row { display: flex; align-items: center; gap: 10px; }
+
+.rowIcon {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  color: var(--cortex-text-2);
+  background: rgba(var(--cortex-line), 0.06);
+}
+
+.rowText { display: flex; flex: 1; flex-direction: column; min-width: 0; }
+
+.rowTitle { color: var(--cortex-text); font-size: 13px; font-weight: 600; }
+
+.rowStatus { color: var(--tone-fg, var(--cortex-text-faint)); font-size: 11px; }
+
+.hint { margin: 0; color: var(--cortex-text-muted); font-size: 11px; line-height: 1.45; }
+
+.primary,
+.secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 12px;
+  border-radius: 7px;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.primary {
+  border: 1px solid var(--cortex-accent);
+  color: var(--cortex-accent-ink);
+  background: var(--cortex-accent);
+}
+.primary:hover:not(:disabled) { background: var(--cortex-accent-2); }
+
+.secondary {
+  border: 1px solid rgba(var(--cortex-line), 0.16);
+  color: var(--cortex-text);
+  background: transparent;
+}
+.secondary:hover:not(:disabled) { background: rgba(var(--cortex-line), 0.06); }
+
+.primary:disabled,
+.secondary:disabled { cursor: default; opacity: 0.55; }
+
+.primary:focus-visible,
+.secondary:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--cortex-accent) 70%, transparent);
+  outline-offset: 2px;
+}
+
+.question {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px;
+  border: 1px solid color-mix(in srgb, var(--cortex-warning-strong) 30%, transparent);
+  border-radius: 8px;
+  color: var(--cortex-text-2);
+  background: color-mix(in srgb, var(--cortex-warning-strong) 10%, transparent);
+  font-size: 12px;
+}
+
+.question pre {
+  max-height: 160px;
+  margin: 0;
+  overflow: auto;
+  font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+  font-size: 11px;
+  line-height: 1.45;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.actions { display: flex; justify-content: flex-end; gap: 6px; }
+
+.error { margin: 0; color: var(--cortex-danger); font-size: 12px; line-height: 1.45; }
+
+.detail {
+  display: block;
+  margin-top: 4px;
+  color: var(--cortex-text-faint);
+  font-size: 11px;
+  overflow-wrap: anywhere;
+}
+
+.log summary {
+  color: var(--cortex-text-faint);
+  font-size: 11px;
+  cursor: pointer;
+  user-select: none;
+}
+
+.log pre {
+  max-height: 160px;
+  margin: 6px 0 0;
+  padding: 8px;
+  overflow: auto;
+  border-radius: 7px;
+  color: var(--cortex-text-2);
+  background: rgba(var(--cortex-line), 0.05);
+  font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+  font-size: 10.5px;
+  line-height: 1.45;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}

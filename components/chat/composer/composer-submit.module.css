@@ -1,0 +1,49 @@
+.actions {
+  /* Scroll-rail fades must never paint over Send/Stop, including at font zoom. */
+  position: relative;
+  z-index: 3;
+  isolation: isolate;
+  border-radius: 12px;
+  background: var(--cortex-surface-2);
+}
+
+.button {
+  flex: 0 0 auto;
+  width: 36px;
+  height: 36px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  background: var(--cortex-accent);
+  color: var(--cortex-accent-ink);
+  font: inherit;
+  line-height: 1;
+  cursor: pointer;
+  transition: filter 150ms ease;
+}
+
+.button:hover:not(:disabled) { filter: brightness(1.08); }
+.button:disabled {
+  opacity: 1;
+  background: var(--cortex-surface-3);
+  color: var(--cortex-text-muted);
+  border-color: rgba(var(--cortex-line), .12);
+  box-shadow: none;
+  cursor: default;
+}
+
+.stop {
+  background: var(--cortex-surface-3);
+  border-color: rgba(var(--cortex-line), .12);
+  color: var(--cortex-danger);
+}
+.steer { box-shadow: 0 0 0 1px color-mix(in srgb, var(--cortex-accent) 22%, transparent); }
+.spinner { animation: rotate 800ms linear infinite; }
+@keyframes rotate { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) {
+  .button { transition: none; }
+  .spinner { animation: none; }
+}

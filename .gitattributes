@@ -1,0 +1,14 @@
+# Everything ships LF on every OS. The support bundle built on the Windows
+# release runner is the same one macOS installs, so a CRLF checkout there
+# breaks setup.command and every shebang script (`\r: command not found`).
+# PowerShell and cmd.exe both accept LF. text=auto leaves binaries untouched.
+* text=auto eol=lf
+
+# Comp AI CRM overlays are also byte-hash pinned. Keep checkout bytes stable so
+# a Windows host verifies the same overlay that release builds consume.
+scripts/comp-crm/overlay/** text=auto eol=lf
+
+# The raw installer copies on the dist repo are byte-compared against these
+# files by release-windows.yml; keep LF on Windows checkouts so hashes match.
+install.sh text eol=lf
+install.ps1 text eol=lf

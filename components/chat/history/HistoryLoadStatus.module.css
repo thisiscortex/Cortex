@@ -1,0 +1,48 @@
+.status {
+  position: sticky;
+  top: 8px;
+  z-index: 4;
+  width: fit-content;
+  max-width: min(520px, calc(100% - 24px));
+  margin: 8px auto 12px;
+  padding: 7px 10px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--background) 92%, transparent);
+  color: var(--muted-foreground);
+  font-size: 12px;
+  line-height: 1.35;
+  box-shadow: 0 4px 18px color-mix(in srgb, #000 12%, transparent);
+  backdrop-filter: blur(10px);
+}
+
+.spinner {
+  width: 12px;
+  height: 12px;
+  flex: 0 0 auto;
+  border: 2px solid color-mix(in srgb, currentColor 25%, transparent);
+  border-top-color: currentColor;
+  border-radius: 50%;
+  animation: history-load-spin 700ms linear infinite;
+}
+
+.button {
+  border: 0;
+  border-radius: 999px;
+  padding: 3px 8px;
+  background: var(--primary);
+  color: var(--primary-foreground);
+  font: inherit;
+  cursor: pointer;
+}
+
+@keyframes history-load-spin {
+  to { transform: rotate(360deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spinner { animation: none; }
+}

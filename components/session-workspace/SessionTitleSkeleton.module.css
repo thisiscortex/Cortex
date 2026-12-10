@@ -1,0 +1,48 @@
+.root {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+
+/* The bar occupies the title's line height, so swapping in the real title does not shift the row. */
+.row {
+  height: 1.25em;
+}
+
+.header {
+  height: 1.4em;
+}
+
+.bar {
+  display: block;
+  width: min(70%, 180px);
+  height: 0.7em;
+  border-radius: 999px;
+  background: linear-gradient(
+    90deg,
+    var(--cortex-surface-4) 0%,
+    var(--cortex-surface-5) 50%,
+    var(--cortex-surface-4) 100%
+  );
+  background-size: 200% 100%;
+  animation: session-title-shimmer 1.4s ease-in-out infinite;
+}
+
+.header .bar {
+  width: min(40%, 240px);
+}
+
+@keyframes session-title-shimmer {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: -100% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bar {
+    animation: none;
+  }
+}

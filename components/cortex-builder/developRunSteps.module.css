@@ -1,0 +1,112 @@
+/* The development app's steps in one line (DevelopRunSteps), inside a
+   project status line in the chat header: ✓ done (pops in), ◌ current
+   (spins, its name lit), ○ next (greyed). */
+
+.steps {
+  display: inline-flex;
+  /* The steps keep their names; the bar after them gives way first. */
+  flex: none;
+  align-items: center;
+  gap: 9px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.step {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  color: var(--cortex-text-faint);
+  font-size: 11px;
+  white-space: nowrap;
+  transition: color 240ms ease;
+}
+
+.step[data-state='done'] { color: var(--cortex-text-muted); }
+.step[data-state='active'] { color: var(--cortex-text); }
+.step[data-state='failed'] { color: var(--cortex-danger); }
+
+.dot {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 11px;
+  height: 11px;
+  box-sizing: border-box;
+  border: 1.5px solid color-mix(in srgb, var(--cortex-text-faint) 70%, transparent);
+  border-radius: 50%;
+}
+
+.step[data-state='done'] .dot {
+  border-color: var(--cortex-success);
+  background: var(--cortex-success);
+  color: var(--cortex-surface);
+  animation: devRunStepPop 420ms cubic-bezier(.2, 1.6, .4, 1);
+}
+
+.step[data-state='active'] .dot {
+  border-color: transparent;
+  color: var(--cortex-accent);
+}
+
+.step[data-state='failed'] .dot {
+  border-color: var(--cortex-danger);
+  background: var(--cortex-danger);
+  color: var(--cortex-surface);
+  animation: devRunStepPop 420ms cubic-bezier(.2, 1.6, .4, 1);
+}
+
+/* The current step's name shimmers while it works. */
+.step[data-state='active'] .label {
+  background: linear-gradient(90deg, var(--cortex-text) 0 35%, var(--cortex-accent-soft) 50%, var(--cortex-text) 65% 100%) 0 0 / 250% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: devRunStepShimmer 1.6s linear infinite;
+}
+
+.track {
+  position: relative;
+  flex: 0 1 72px;
+  min-width: 28px;
+  height: 4px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--cortex-text-faint) 22%, transparent);
+}
+
+.fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--cortex-accent), var(--cortex-success));
+  transition: width 420ms cubic-bezier(.2, .9, .3, 1);
+}
+
+.track[data-live] .fill::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, white 55%, transparent), transparent);
+  animation: devRunTrackShimmer 1.2s linear infinite;
+}
+
+.spin { animation: devRunStepSpin .9s linear infinite; }
+
+@keyframes devRunStepSpin { to { transform: rotate(360deg); } }
+@keyframes devRunStepPop { 0% { transform: scale(.2); } 100% { transform: scale(1); } }
+@keyframes devRunStepShimmer { from { background-position: 100% 0; } to { background-position: -150% 0; } }
+@keyframes devRunTrackShimmer { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .spin, .step .dot, .step[data-state='active'] .label, .track[data-live] .fill::after { animation: none; }
+  .fill { transition: none; }
+}
+
+/* A narrow header keeps the marks and the current step's name. */
+@container project-status (max-width: 380px) {
+  .step:not([data-state='active']) .label { display: none; }
+  .steps { gap: 5px; }
+}

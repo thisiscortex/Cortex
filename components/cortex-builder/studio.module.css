@@ -1,0 +1,572 @@
+/* Icon-first contents of the release studio's steps: info tips, chips,
+   size tiles, build options and the sync flow. Loaded after builder.module.css by
+   the components that use it; theme tokens only, so both themes apply. */
+
+/* ── Layout helpers ─────────────────────────────────── */
+
+.spacer {
+  flex: 1;
+}
+
+/* ── Chips ──────────────────────────────────────────── */
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 26px;
+  padding: 3px 10px;
+  border: 1px solid rgba(var(--cortex-line), 0.14);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--cortex-text-2);
+  font: inherit;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.tile:focus-visible,
+.infoButton:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--cortex-accent) 18%, transparent);
+}
+
+.chipOk {
+  border-color: color-mix(in srgb, var(--cortex-success) 40%, transparent);
+  color: var(--cortex-success);
+}
+
+.chipWarn {
+  border-color: color-mix(in srgb, var(--cortex-warning) 42%, transparent);
+  background: color-mix(in srgb, var(--cortex-warning) 9%, transparent);
+  color: var(--cortex-warning);
+}
+
+.chips {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+/* ── Step head + info tip ───────────────────────────── */
+
+.stepHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.stepHeadTitle {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 650;
+  line-height: 1.25;
+}
+
+.infoButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--cortex-text-muted);
+  cursor: pointer;
+}
+
+.infoButton:hover,
+.infoButton[aria-expanded='true'] {
+  color: var(--cortex-accent-soft);
+}
+
+.infoText {
+  flex-basis: 100%;
+  margin: 6px 0 0;
+  padding: 9px 12px;
+  border: 1px solid rgba(var(--cortex-line), 0.1);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--cortex-surface-2) 70%, transparent);
+  color: var(--cortex-text-2);
+  font-size: 12.5px;
+  line-height: 1.55;
+}
+
+.label {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  color: var(--cortex-text-muted);
+  font-size: 12px;
+}
+
+/* ── Sync flow (local → GitHub) ─────────────────────── */
+
+.syncFlow {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.syncNodes {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: stretch;
+  gap: 12px;
+}
+
+.syncNode {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 16px 12px 14px;
+  border: 1px solid rgba(var(--cortex-line), 0.12);
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--cortex-surface-2) 70%, transparent);
+  text-align: center;
+}
+
+.syncNodeTitle {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--cortex-text);
+  font-size: 13.5px;
+  font-weight: 600;
+}
+
+.syncNodeMeta {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--cortex-text-muted);
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 11.5px;
+}
+
+.flowIcon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid rgba(var(--cortex-line), 0.12);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--cortex-surface-3) 70%, transparent);
+  color: var(--cortex-text);
+}
+
+.syncArrow {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-width: 96px;
+  color: var(--cortex-accent-soft);
+}
+
+.syncArrowIdle {
+  color: var(--cortex-text-muted);
+}
+
+.syncArrowLabel {
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 11px;
+}
+
+.syncArrowLine {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  width: 100%;
+  border-top: 1px dashed currentColor;
+  margin-top: 8px;
+}
+
+.syncArrowLine svg {
+  margin: -8.5px -4px 0 0;
+}
+
+.syncStatus {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 12px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  font-size: 13px;
+}
+
+.syncStatus > svg {
+  flex: none;
+  align-self: flex-start;
+  margin-top: 2px;
+}
+
+.syncStatusText {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.syncStatusText strong {
+  font-weight: 600;
+}
+
+.syncStatusDetail {
+  color: var(--cortex-text-2);
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+
+.syncStatusOk {
+  border-color: color-mix(in srgb, var(--cortex-success) 30%, transparent);
+  background: color-mix(in srgb, var(--cortex-success) 8%, transparent);
+  color: var(--cortex-success);
+}
+
+.syncStatusWarn {
+  border-color: color-mix(in srgb, var(--cortex-warning) 32%, transparent);
+  background: color-mix(in srgb, var(--cortex-warning) 8%, transparent);
+  color: var(--cortex-warning);
+}
+
+.syncStatusDanger {
+  border-color: color-mix(in srgb, var(--cortex-danger) 35%, transparent);
+  background: color-mix(in srgb, var(--cortex-danger) 9%, transparent);
+  color: var(--cortex-danger);
+}
+
+.syncArrowBlocked {
+  color: var(--cortex-danger);
+}
+
+.syncDiverged {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.syncDivergedHint {
+  margin: 0;
+  color: var(--cortex-text-2);
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+
+.dangerArmed,
+.dangerArmed:hover:not(:disabled) {
+  border-color: var(--cortex-danger);
+  background: color-mix(in srgb, var(--cortex-danger) 16%, transparent);
+}
+
+.resetRow {
+  display: flex;
+  justify-content: flex-start;
+}
+
+/* ── Release size tiles ─────────────────────────────── */
+
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 12px 8px;
+  border: 1px solid rgba(var(--cortex-line), 0.12);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--cortex-surface-2) 85%, transparent);
+  color: var(--cortex-text);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+  transition: border-color 160ms ease, background 160ms ease;
+}
+
+.tile svg {
+  color: var(--cortex-text-muted);
+}
+
+.tile:hover {
+  border-color: rgba(var(--cortex-line), 0.24);
+}
+
+.tileOn,
+.tileOn:hover {
+  border-color: color-mix(in srgb, var(--cortex-accent) 60%, transparent);
+  background: color-mix(in srgb, var(--cortex-accent) 9%, var(--cortex-surface-2));
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--cortex-accent) 40%, transparent) inset;
+}
+
+.tileOn svg {
+  color: var(--cortex-accent-soft);
+}
+
+.tileVersion {
+  color: var(--cortex-text-muted);
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 11px;
+}
+
+/* ── Build options (what this release builds) ───────── */
+
+.optList {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* Never shrink: a flex item that clips gets min-height 0 and loses its top
+   rows when the list runs short. Nothing is clipped either, so the signing
+   checklist's hover tooltips can extend past the card; the first and last
+   rows take the card's corners instead, which keeps their hover fill rounded. */
+.optCard {
+  flex: none;
+  border: 1px solid rgba(var(--cortex-line), 0.12);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--cortex-surface-2) 70%, transparent);
+  transition: border-color 160ms ease, background 160ms ease;
+}
+
+.optCard > :first-child {
+  border-top-left-radius: inherit;
+  border-top-right-radius: inherit;
+}
+
+.optCard > :last-child {
+  border-bottom-left-radius: inherit;
+  border-bottom-right-radius: inherit;
+}
+
+.optCardOn {
+  border-color: color-mix(in srgb, var(--cortex-accent) 40%, transparent);
+  background: color-mix(in srgb, var(--cortex-accent) 5%, var(--cortex-surface-2));
+}
+
+.optMain {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 10px 14px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+
+button.optMain {
+  cursor: pointer;
+}
+
+button.optMain:hover {
+  background: rgba(var(--cortex-line), 0.035);
+}
+
+button.optMain:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--cortex-accent) 18%, transparent) inset;
+}
+
+/* An add-on of the row above in the same card (the DMG of the macOS build):
+   a divider, a branch mark, and a smaller icon say "part of macOS". */
+.optSub {
+  gap: 10px;
+  padding: 8px 14px 9px 24px;
+  border-top: 1px solid rgba(var(--cortex-line), 0.09);
+}
+
+.optSub .optIcon {
+  width: 26px;
+  height: 26px;
+  border-radius: 7px;
+}
+
+.optSub .optTitle {
+  font-size: 13px;
+  font-weight: 560;
+}
+
+.optBranch {
+  flex: none;
+  color: var(--cortex-text-muted);
+}
+
+.optIcon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--cortex-surface-3) 80%, transparent);
+  color: var(--cortex-text-2);
+}
+
+.optCardOn .optIcon {
+  color: var(--cortex-accent-soft);
+}
+
+.optBody {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  flex: 1;
+  min-width: 0;
+}
+
+.optTitle {
+  color: var(--cortex-text);
+  font-size: 13.5px;
+  font-weight: 600;
+}
+
+.optHint {
+  overflow: hidden;
+  color: var(--cortex-text-muted);
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.optExtra {
+  padding: 0 14px 12px 58px;
+}
+
+.optLinkRow {
+  padding: 0 14px 10px 58px;
+}
+
+.chipButton {
+  cursor: pointer;
+  font-weight: 560;
+}
+
+.alwaysBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex: none;
+  color: var(--cortex-text-muted);
+  font-size: 11.5px;
+}
+
+.switch {
+  position: relative;
+  flex: none;
+  width: 34px;
+  height: 20px;
+  border-radius: 999px;
+  background: rgba(var(--cortex-line), 0.18);
+  transition: background 160ms ease;
+}
+
+.switch span {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--cortex-text);
+  transition: transform 160ms ease;
+}
+
+.switchOn {
+  background: var(--cortex-accent);
+}
+
+.switchOn span {
+  transform: translateX(14px);
+  background: var(--cortex-accent-ink, #fff);
+}
+
+/* ── Footer summary ─────────────────────────────────── */
+
+.footer {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.footerSummary {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: 1;
+  min-width: 0;
+  color: var(--cortex-text-muted);
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 11.5px;
+}
+
+.repoBadge {
+  display: inline-flex;
+  color: var(--cortex-warning);
+}
+
+.repoTrail {
+  display: inline-flex;
+  margin-left: auto;
+  color: var(--cortex-text-muted);
+}
+
+@media (max-width: 520px) {
+  .tiles { grid-template-columns: minmax(0, 1fr); }
+  .optExtra,
+  .optLinkRow { padding-left: 14px; }
+  .optHint { white-space: normal; }
+  .syncNodes { grid-template-columns: minmax(0, 1fr); }
+  .syncArrow { min-width: 0; }
+  .syncArrowLabel { display: none; }
+  .syncArrowLine { width: auto; margin-top: 0; border-top: 0; transform: rotate(90deg); }
+  .syncArrowLine svg { margin: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tile,
+  .optCard,
+  .switch,
+  .switch span {
+    transition: none;
+  }
+}
+
+/* A release step found GitHub without the source: explain, then send the user
+   back to the sync step rather than showing git's raw error. */
+.syncRequired {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.syncRequired > svg {
+  flex: none;
+}
+
+.syncRequiredBody {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  flex-direction: column;
+  gap: 2px;
+}

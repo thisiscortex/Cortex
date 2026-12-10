@@ -1,0 +1,20 @@
+{
+  "name": "dopamine-trading",
+  "interface": {
+    "displayName": "Dopamine Trading"
+  },
+  "plugins": [
+    {
+      "name": "dopamine-hyperliquid",
+      "source": {
+        "source": "local",
+        "path": "./plugins/dopamine-hyperliquid"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Finance"
+    }
+  ]
+}

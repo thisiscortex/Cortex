@@ -1,0 +1,68 @@
+/* Scoped Directory refinements; shared modal primitives remain in globals. */
+.dialog:global(.mcp-card-wide) {
+  width: min(1000px, calc(100% - 40px));
+  height: min(720px, calc(100dvh / var(--font-scale, 1) - 64px));
+  max-height: calc(100dvh / var(--font-scale, 1) - 64px);
+  padding: 0;
+  gap: 0;
+  background: var(--cortex-surface);
+  overflow: hidden;
+}
+.dialog :global(.mcp-head) {
+  padding: 22px 24px;
+  border-bottom: 1px solid rgba(var(--cortex-line), 0.1);
+  flex-shrink: 0;
+}
+.dialog :global(.mcp-title) { font-size: 22px; font-weight: 650; letter-spacing: -0.02em; }
+.dialog :global(.mcp-subtitle) { margin-top: 4px; color: var(--cortex-text-muted); }
+.dialog :global(.mcp-layout) { grid-template-columns: 172px minmax(0, 1fr); gap: 0; overflow: hidden; }
+.dialog :global(.mcp-sidebar) {
+  padding: 20px 12px;
+  border-right: 1px solid rgba(var(--cortex-line), 0.1);
+  background: var(--cortex-surface-2);
+}
+.dialog :global(.mcp-side-item) { gap: 10px; padding: 10px 12px; font-size: 13px; font-weight: 500; }
+.dialog :global(.mcp-side-item.active) { color: var(--cortex-text); background: rgba(var(--cortex-line), 0.08); font-weight: 650; }
+.dialog :global(.mcp-main) { padding: 20px 24px; gap: 18px; overflow-y: auto; }
+.dialog :global(.mcp-toolbar) { flex-shrink: 0; }
+.dialog :global(.mcp-searchbox) { min-width: 0; min-height: 38px; box-sizing: border-box; color: var(--cortex-text-muted); }
+.dialog :global(.mcp-searchbox input) { min-width: 0; width: 100%; }
+.dialog :global(.mcp-searchbox input)::placeholder { color: var(--cortex-text-muted); }
+.dialog :global(.mcp-searchbox):focus-within { border-color: var(--cortex-accent); }
+.dialog :global(.mcp-grid) { scrollbar-gutter: stable; }
+.dialog :global(.mcp-grid-installed) { display: flex; flex-direction: column; gap: 0; padding: 0 2px 2px; }
+.dialog :global(.mcp-installed-card) {
+  padding: 16px 12px;
+  flex-shrink: 0;
+  min-height: 76px;
+  box-sizing: border-box;
+  border: none;
+  border-bottom: 1px solid rgba(var(--cortex-line), 0.1);
+  border-radius: 0;
+  background: transparent;
+  overflow: visible;
+}
+.dialog :global(.mcp-installed-card):hover { background: var(--cortex-surface-2); }
+.dialog :global(.mcp-installed-iconline) { align-items: center; width: 100%; }
+.dialog :global(.mcp-installed-body) { gap: 8px; }
+.dialog :global(.mcp-installed-top) { flex-wrap: wrap; row-gap: 6px; }
+.dialog :global(.mcp-installed-top .mcp-dcard-title) { flex: 1 1 120px; }
+.dialog :global(.mcp-installed-card .mcp-dcard-desc) { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px; line-height: 1.5; }
+.dialog :global(.mcp-chip) { flex-shrink: 0; color: var(--cortex-text-muted); }
+.statusLabel { font-size: 11px; color: var(--cortex-text-muted); white-space: nowrap; }
+.dialog :global(button):focus-visible, .dialog :global(a):focus-visible { outline: 2px solid var(--cortex-accent); outline-offset: -2px; }
+.dialog :global(.mcp-confirm) { flex-shrink: 0; margin: 0 24px 20px; }
+@media (max-width: 720px) {
+  .dialog:global(.mcp-card-wide) { width: calc(100% - 24px); height: calc(100dvh / var(--font-scale, 1) - 32px); max-height: calc(100dvh / var(--font-scale, 1) - 32px); }
+  .dialog :global(.mcp-head) { padding: 16px; }
+  .dialog :global(.mcp-layout) { display: flex; flex-direction: column; }
+  .dialog :global(.mcp-sidebar) { flex-direction: row; padding: 8px 12px; border-right: none; border-bottom: 1px solid rgba(var(--cortex-line), 0.1); }
+  .dialog :global(.mcp-side-item) { width: auto; flex: 1; justify-content: center; }
+  .dialog :global(.mcp-main) { flex: 1; padding: 16px; }
+  .dialog :global(.mcp-grid) { grid-template-columns: minmax(0, 1fr); }
+  .dialog :global(.mcp-toolbar) { flex-wrap: wrap; }
+  .dialog :global(.mcp-searchbox) { flex-basis: 100%; }
+  .dialog :global(.mcp-installed-top .mcp-dcard-title) { flex-basis: 100%; }
+  .dialog :global(.mcp-installed-top .mcp-status) { margin-left: 0; }
+}
+.browsePane { display: block; padding-bottom: 8px; }

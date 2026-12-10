@@ -1,0 +1,4 @@
+{"type":"turn","turnId":"turn-disconnect-1"}
+{"type":"message"}
+{"type":"delta","text":"Still working"}
+{"type":"tool","name":"long_running_task","input":{}}

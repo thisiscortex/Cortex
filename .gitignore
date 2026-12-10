@@ -1,0 +1,210 @@
+# dependencies
+node_modules/
+.pnp
+.pnp.js
+
+# next.js
+/.next/
+/.next-dev/
+tsconfig.next-dev-*.json
+/out/
+next-env.d.ts
+
+# production
+/build
+
+# electron
+/native/notification-permission/build/
+/dist-electron/
+/dist-builder/
+.app.log
+native-automation-service.log
+native-automation-service.error.log
+
+# packaged release archive and the support bundle it ships with: build outputs,
+# and both are far past GitHub's 100 MB file limit
+/Cortex-*.zip
+/support.tar.gz
+/W3I-*.zip
+
+# windows installer build outputs (.NET publish + branded exe)
+/dist-win/
+/installer-artifacts.json
+installer-win/bin/
+installer-win/obj/
+installer-win/tests/bin/
+installer-win/tests/obj/
+# Empty NuGet first-run migration markers that release builds leave in the
+# working directory (release-windows-local.ps1 runs with a scratch USERPROFILE).
+/NuGet/
+installer-win/NuGet/
+*.bak
+
+# WhatsApp session credentials and cache
+.wwebjs_auth/
+.wwebjs_cache/
+sessions.json
+settings.json
+brain-preferences.json
+brain-preferences.json.*.tmp
+app-install-result.json
+app-install-result.json.*.tmp
+appstore-subscription.json
+goals.json
+approvals.json
+.ui-config.json
+.bot-state.json
+.bot.pid
+.bot-qr.txt
+.bot-reminders.json
+.bot-log.txt
+bot.log
+subscriber.log
+.subscriber-sidecar.json
+claude-cli-login.log
+claude-cli-login.log.1
+whatsapp-autoreply/
+!whatsapp-autoreply/
+whatsapp-autoreply/*
+!whatsapp-autoreply/config/
+whatsapp-autoreply/config/*
+!whatsapp-autoreply/config/companies.example.csv
+
+# Telegram auto-reply sidecar. .telegram-session and .telegram-credentials.json
+# are secrets: the session string alone can read every message and send as the
+# linked account.
+.telegram-session
+.telegram-credentials.json
+.telegram-bot-state.json
+.telegram-bot.pid
+.telegram-bot-qr.txt
+.telegram-bot-log.txt
+.outbound-notes.json
+# Claude Remote Control (claude remote-control sidecar): config and pid record.
+claude-remote-control.json
+.claude-remote-control.pid
+telegram-bot.log
+# Anchored: only the state root's run directory, never a source directory that
+# happens to share the name (e.g. scripts/telegram-autoreply/).
+/telegram-autoreply/
+
+# composer attachments
+.uploads/
+.turn-baselines/
+.local-llm/
+.meta-model-api/
+.antigravity-sdk/
+# rendered MCP-UI pages served to the transcript's sandboxed iframe (a
+# content-addressed cache, rebuilt from transcripts on demand)
+.mcp-ui/
+
+# Knowledge Graph: generated Obsidian notes (the vault is the runtime source of
+# truth, but the notes are machine-specific derived data rebuilt on demand)
+obsidian/Knowledge Graph/
+
+# Per-conversation standalone graph vaults (generated on demand by the
+# "Build graph" button; machine-specific derived data)
+conversation-graphs/
+
+# Long-term memory: this user's beliefs carried across sessions, plus the
+# conflict log. Personal and machine-specific — never commit.
+/memory/
+
+# ChatGPT stealth-browser send: the profile holds the logged-in session cookies
+# (never commit), plus daemon logs and spike artifacts
+.codex-browser-profile/
+.codex-daemon.log
+.codex-login.log
+.codex-spike.log
+.codex-spike-status.json
+.codex-turn-claims.json
+.codex-spike.png
+.codex-headless-debug.png
+
+# Internal browser profiles are machine-local Chromium state
+.internal-browser-profile/
+.internal-browser-profiles/
+
+# misc
+.DS_Store
+*.pem
+
+# debug
+.cortex-run/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# env
+.env
+.env*.local
+
+# typescript
+*.tsbuildinfo
+
+# Cortex-owned macOS Call Audio helper build products (the helper verifier uses
+# a scratch directory, but a direct Swift build creates this tree).
+/native/macos-call-audio-helper/.build/
+/native/claude-desktop-bridge/build/
+/native/pointer-context/build/
+
+# python
+__pycache__/
+*.pyc
+
+# The Pocket TTS weights are a release-only asset. The release workflow obtains
+# the checksummed model from an approved local cache or the CI Hugging Face
+# credential and publishes it as a separate GitHub Release asset.
+scripts/voice-assets/pocket-model/model.safetensors
+scripts/voice-assets/pocket-model/tokenizer.model
+
+# computer-mcp PyAutoGUI venv (local, recreate via README)
+scripts/computer-mcp/.venv/
+scripts/session-transcripts/generated/
+.support-runtime-stage-*/
+.support-runtime-backup/
+.support-runtime-install.lock
+
+# local computer-control runtime state
+computer-control.stop*
+.codegraph/
+# archmap output (facts, IR and the rendered map are all regenerable)
+.archmap/
+logs/
+# Route handlers named logs (a bare logs/ rule would keep them out of git).
+!app/api/*/logs/
+recordings/
+session-settings.json
+turn-endings.json
+display-names.json
+session-pins.json
+project-pins.json
+project-tags.json
+reflex-workspaces.json
+/session-forks/
+/chat-locks/
+/session-metadata/
+/session-merges/
+/perspectives/
+/brain-selection-history/
+/local-concierge/
+/inbound-calls/
+/skool-social/
+native-automations.json
+crucix-subscriptions.json
+crucix-dispatch-state.json
+usage-cache.json
+callbot-update-cache.json
+callbot-update-cache.json.*.tmp
+ai-trader-monitor-snapshot.json
+/signing/
+
+# local W3I wallet dashboard state: auth/MCP/renderer tokens and device id
+/sweet-wallet-dashboard/
+/.visualize/
+
+# Obsidian rewrites its workspace layout (open files, paths) on every launch
+obsidian/.obsidian/workspace.json
+
+# Design notes and evaluation reports stay local; only runtime fixtures under scripts/ are tracked
+/plans/

@@ -1,0 +1,19 @@
+{
+  "transport": "grok-rest",
+  "conversations": {
+    "conversations": [
+      {
+        "conversationId": "grok-older",
+        "title": "Older topic",
+        "createTime": "2026-07-13T08:00:00.000Z",
+        "modifyTime": "2026-07-13T09:00:00.000Z"
+      },
+      {
+        "conversationId": "grok-latest",
+        "title": "Latest topic",
+        "createTime": "2026-07-14T08:00:00.000Z",
+        "modifyTime": "2026-07-14T09:00:00.000Z"
+      }
+    ]
+  }
+}

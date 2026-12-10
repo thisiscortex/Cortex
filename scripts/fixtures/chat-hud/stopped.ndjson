@@ -1,0 +1,4 @@
+{"type":"turn","turnId":"turn-stop-1"}
+{"type":"message"}
+{"type":"delta","text":"Starting a long operation"}
+{"type":"stopped","reason":"user_requested"}

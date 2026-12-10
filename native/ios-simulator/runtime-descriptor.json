@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "mobileBuildMcpVersion": "2.7.1",
+  "axeVersion": "1.8.0",
+  "axeSha256": "a776cb6ebaa477bd04e8a829eb72ca179d869a1876111ca15a52dde1e91f9ab7",
+  "frameworksSha256": "ebb34f0f8c0c04f4791814329c9544b114be7d4260bdc8e8bdcd1b83e20e19d0",
+  "frameworkNames": ["FBControlCore.framework", "XCTestBootstrap.framework", "FBSimulatorControl.framework", "FBDeviceControl.framework"],
+  "upstreamRepository": "https://github.com/cameroncooke/AXe",
+  "upstreamTag": "v1.8.0",
+  "upstreamCommit": "30f4bfa9bc81817906a60fadedbc913d7314b7e1",
+  "architectures": ["x86_64", "arm64"]
+}

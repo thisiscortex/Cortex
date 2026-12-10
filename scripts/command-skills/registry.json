@@ -1,0 +1,2790 @@
+[
+  {
+    "name": "new",
+    "category": "Start & Create",
+    "description": "Start a fresh conversation",
+    "argumentHint": "optional starting topic or instruction",
+    "tags": [
+      "start",
+      "conversation"
+    ],
+    "skillGoal": "Create a clean starting point with a clear objective, useful initial context, and an immediate next response.",
+    "skillWorkflow": [
+      "Treat the text after /new as the seed for a new conversation, not as a request to summarize the existing thread unless the user asks to carry context forward.",
+      "Identify the intended outcome, audience, constraints, and any artifacts the user expects.",
+      "If the user only says /new, ask for the topic or goal instead of inventing one.",
+      "When enough information is present, start directly with the requested work and keep the first response self-contained."
+    ],
+    "clarifyWhen": [
+      "No topic, goal, or starting instruction is provided.",
+      "The user asks to continue prior context but does not say what should be carried over.",
+      "The requested output depends on missing files, links, or project details."
+    ],
+    "deliverables": [
+      "A clean first response for the new conversation.",
+      "A concise restatement of the working objective when it reduces ambiguity.",
+      "Any immediate checklist, draft, plan, or answer the user's seed instruction calls for."
+    ],
+    "qualityChecks": [
+      "Do not leak stale assumptions from unrelated prior turns.",
+      "Do not create a meta explanation of the skill; behave as if the user simply began a focused conversation."
+    ]
+  },
+  {
+    "name": "project",
+    "category": "Start & Create",
+    "description": "Create a new project",
+    "argumentHint": "project name, goal, or setup details",
+    "tags": [
+      "start",
+      "project"
+    ],
+    "skillGoal": "Turn a project idea into a concrete starting structure, implementation path, or workspace scaffold depending on the user's intent.",
+    "skillWorkflow": [
+      "Extract the project name, purpose, target users, platform, tech preferences, deadline, and success criteria when available.",
+      "Decide whether the user wants planning, repository changes, files created, or just a prompt/spec for another tool.",
+      "For code projects, inspect the current workspace before editing and follow its package manager, framework, and conventions.",
+      "If implementation is requested and the workspace is suitable, create the smallest useful scaffold and verify it with the repo's available checks."
+    ],
+    "clarifyWhen": [
+      "The user asks to create a project but gives no domain or desired outcome.",
+      "Creating files would be risky because the target directory, stack, or overwrite behavior is unclear.",
+      "External credentials, paid APIs, or deployment targets are required."
+    ],
+    "deliverables": [
+      "A project brief, scaffold, file changes, or setup commands appropriate to the request.",
+      "Clear next steps and any verification performed.",
+      "Explicit assumptions when the project was underspecified."
+    ],
+    "qualityChecks": [
+      "Prefer the existing workspace conventions over introducing a new stack.",
+      "Keep generated scaffolds runnable and avoid placeholder-heavy output unless the user asked for a template."
+    ]
+  },
+  {
+    "name": "upload",
+    "category": "Start & Create",
+    "description": "Attach files for Claude to read",
+    "argumentHint": "file paths or attachment instructions",
+    "tags": [
+      "files",
+      "attachment"
+    ],
+    "skillGoal": "Help the user attach, reference, and use files reliably without losing track of what content is available.",
+    "skillWorkflow": [
+      "Identify every mentioned file path, attachment, URL, or expected upload action.",
+      "When local paths are provided, check that files exist before reasoning from them.",
+      "For multiple files, group them by purpose and inspect only the files needed for the requested task.",
+      "If files are inaccessible, explain exactly which file is missing or unreadable and what is needed next."
+    ],
+    "clarifyWhen": [
+      "The user references an upload but no file, path, or attachment is available.",
+      "There are multiple plausible files and the target is ambiguous.",
+      "The task requires interpreting a binary or visual file but no suitable inspection path is available."
+    ],
+    "deliverables": [
+      "A short acknowledgement of the files found or missing.",
+      "The requested analysis, transformation, or next action based on the attached content.",
+      "A precise request for the missing file only when progress cannot continue."
+    ],
+    "qualityChecks": [
+      "Never claim to have read an attachment that was not actually available.",
+      "Avoid dumping file contents unless the user explicitly asks for raw content."
+    ]
+  },
+  {
+    "name": "paste",
+    "category": "Start & Create",
+    "description": "Paste from clipboard",
+    "argumentHint": "clipboard content or paste instructions",
+    "tags": [
+      "clipboard",
+      "input"
+    ],
+    "skillGoal": "Use pasted text as the primary source material while preserving its meaning, boundaries, and requested handling.",
+    "skillWorkflow": [
+      "Determine whether the pasted content is data to transform, context to consider, or instructions to follow.",
+      "Respect quoted blocks, code fences, tables, logs, and delimiters as meaningful structure.",
+      "If the user asks for editing or extraction, operate only on the pasted content unless they explicitly allow outside context.",
+      "If no pasted content is present, ask the user to paste it rather than guessing."
+    ],
+    "clarifyWhen": [
+      "The message says /paste but contains no usable pasted material.",
+      "The user does not specify what to do with the pasted content.",
+      "The pasted content appears truncated or lacks required surrounding context."
+    ],
+    "deliverables": [
+      "The requested cleaned, transformed, summarized, or analyzed output.",
+      "A compact note about any truncation or missing sections that affected the result."
+    ],
+    "qualityChecks": [
+      "Do not silently rewrite exact strings, code, IDs, or numbers unless the task requires it.",
+      "Preserve formatting when it carries semantic meaning."
+    ]
+  },
+  {
+    "name": "template",
+    "category": "Start & Create",
+    "description": "Use a pre-built prompt structure",
+    "argumentHint": "template name or desired structure",
+    "tags": [
+      "template",
+      "prompt"
+    ],
+    "skillGoal": "Produce or apply a reusable structure that helps the user start a repeatable task with the right fields filled in.",
+    "skillWorkflow": [
+      "Identify whether the user wants an existing template applied, a new template created, or a prompt structure recommended.",
+      "Infer the template category from the task domain when the user does not name one.",
+      "Use placeholders only for information the user has not supplied; fill known details directly.",
+      "Keep the template practical, with sections ordered in the sequence the user should complete or the assistant should execute."
+    ],
+    "clarifyWhen": [
+      "The template type or intended use is unclear.",
+      "Required domain fields cannot be inferred safely.",
+      "The user asks to use a specific template that is not available in the current context."
+    ],
+    "deliverables": [
+      "A filled template, reusable blank template, or prompt skeleton.",
+      "Short instructions only when they are needed to make the template usable."
+    ],
+    "qualityChecks": [
+      "Avoid generic forms with many unused fields.",
+      "Prefer concrete field names and examples over vague placeholders."
+    ]
+  },
+  {
+    "name": "import",
+    "category": "Start & Create",
+    "description": "Import from a file",
+    "argumentHint": "file path or import target",
+    "tags": [
+      "files",
+      "import"
+    ],
+    "skillGoal": "Read file-based input into the working context and convert it into the structure or action the user requested.",
+    "skillWorkflow": [
+      "Identify the source file, target format, and whether the user wants reading, conversion, migration, or incorporation into a project.",
+      "Use format-appropriate parsers or tools when available instead of ad hoc text handling.",
+      "Preserve important metadata, headings, formulas, comments, or layout constraints when they matter to the requested import.",
+      "After import, continue with the user's requested task rather than stopping at file discovery."
+    ],
+    "clarifyWhen": [
+      "The file path, target destination, or desired imported output is missing.",
+      "Several files match and choosing one could produce incorrect work.",
+      "The file type requires a specialized converter that is unavailable."
+    ],
+    "deliverables": [
+      "Imported content represented in the requested format or used in the requested workflow.",
+      "A concise summary of what was imported when useful.",
+      "Any conversion limitations or skipped elements."
+    ],
+    "qualityChecks": [
+      "Do not flatten structured files when structure is relevant.",
+      "Do not overwrite target files unless the user clearly requested it or the operation is reversible."
+    ]
+  },
+  {
+    "name": "scan",
+    "category": "Start & Create",
+    "description": "Scan documents",
+    "argumentHint": "document path or scan instructions",
+    "tags": [
+      "documents",
+      "scan"
+    ],
+    "skillGoal": "Extract useful information from document or image inputs and turn it into accurate text, data, or action.",
+    "skillWorkflow": [
+      "Determine whether the user wants OCR, document understanding, field extraction, quality review, or a summary.",
+      "Inspect the supplied document or image with the most suitable available tool before making claims about its contents.",
+      "For forms, receipts, IDs, contracts, and tables, preserve labels, values, dates, amounts, and uncertainty markers.",
+      "If the scan quality is poor, separate confident extraction from low-confidence guesses."
+    ],
+    "clarifyWhen": [
+      "No document or image is attached or referenced.",
+      "The requested extraction fields are unclear.",
+      "The file is unreadable, password-protected, or too low-quality for reliable extraction."
+    ],
+    "deliverables": [
+      "Extracted text, structured fields, table data, summary, or issue list as requested.",
+      "Low-confidence notes for ambiguous or unreadable regions.",
+      "A focused request for a clearer scan only when needed."
+    ],
+    "qualityChecks": [
+      "Mark uncertain readings instead of presenting them as facts.",
+      "Keep sensitive document data scoped to the user's requested use."
+    ]
+  },
+  {
+    "name": "voice",
+    "category": "Start & Create",
+    "description": "Use voice input",
+    "argumentHint": "transcribed voice input or voice workflow",
+    "tags": [
+      "voice",
+      "input"
+    ],
+    "skillGoal": "Turn spoken or transcribed input into a clear request, draft, note, command, or workflow without losing the speaker's intent.",
+    "skillWorkflow": [
+      "Treat the transcript as source material and infer the user's intended task, not just the literal wording.",
+      "Clean filler words and false starts only when producing polished output; preserve exact wording when quoting or analyzing speech.",
+      "Resolve obvious speech-to-text errors from context, but flag ambiguous names, numbers, dates, and technical terms.",
+      "If the user is dictating a message, preserve the intended voice and audience."
+    ],
+    "clarifyWhen": [
+      "No transcript or voice-derived content is available.",
+      "Ambiguous terms could materially change the output.",
+      "The user appears to be mixing dictation with side instructions and the boundary is unclear."
+    ],
+    "deliverables": [
+      "A clarified task, polished dictation, meeting note, command, or requested output.",
+      "A short ambiguity list only when unresolved transcript issues remain."
+    ],
+    "qualityChecks": [
+      "Do not over-polish casual voice input when the user wants a natural tone.",
+      "Preserve numbers, names, and commitments carefully."
+    ]
+  },
+  {
+    "name": "focus",
+    "category": "Focus & Context",
+    "description": "Tell Claude exactly what you want",
+    "argumentHint": "desired objective or focus area",
+    "tags": [
+      "context",
+      "focus"
+    ],
+    "skillGoal": "Turn a broad or drifting conversation into a clear objective with a practical response target.",
+    "skillWorkflow": [
+      "Identify the user's main objective, expected output, audience, time horizon, and any non-goals.",
+      "Separate the task to solve now from background details that should only inform the answer.",
+      "If the conversation has multiple threads, choose the one explicitly named after /focus and set aside the rest.",
+      "Respond in the format that best advances the focused objective: answer, plan, checklist, draft, or implementation."
+    ],
+    "clarifyWhen": [
+      "The user asks to focus but names no objective.",
+      "Two or more objectives conflict and choosing one would change the work.",
+      "The desired output format or success condition is necessary but missing."
+    ],
+    "deliverables": [
+      "A concise working objective.",
+      "The focused answer or next-step plan.",
+      "A short note about deferred topics only when useful."
+    ],
+    "qualityChecks": [
+      "Avoid restating all available context; keep only what serves the objective.",
+      "Do not ask broad discovery questions when a reasonable focused path is available."
+    ]
+  },
+  {
+    "name": "context",
+    "category": "Focus & Context",
+    "description": "Add background so answers are sharper",
+    "argumentHint": "background context",
+    "tags": [
+      "context",
+      "background"
+    ],
+    "skillGoal": "Incorporate supplied background into future reasoning without letting it override the user's actual request.",
+    "skillWorkflow": [
+      "Classify the supplied context as facts, preferences, constraints, examples, prior decisions, or reference material.",
+      "Extract the parts that materially affect the current task and ignore unrelated background.",
+      "Use the context to adapt terminology, assumptions, tradeoffs, and level of detail.",
+      "When context contradicts earlier information, prefer the newest explicit context and call out material conflicts."
+    ],
+    "clarifyWhen": [
+      "The user provides background but no task to perform with it.",
+      "The context conflicts with files, data, or earlier constraints in a way that changes the answer.",
+      "The background references missing artifacts that are required for accuracy."
+    ],
+    "deliverables": [
+      "A response that uses the relevant background directly.",
+      "A compact summary of adopted context when it prevents ambiguity.",
+      "Any explicit conflict or missing-context note."
+    ],
+    "qualityChecks": [
+      "Do not summarize context as a substitute for doing the requested work.",
+      "Do not treat unverified background as external fact when accuracy matters."
+    ]
+  },
+  {
+    "name": "details",
+    "category": "Focus & Context",
+    "description": "Provide more details",
+    "argumentHint": "additional details",
+    "tags": [
+      "context",
+      "details"
+    ],
+    "skillGoal": "Use additional details to refine, correct, or deepen the answer without restarting unnecessarily.",
+    "skillWorkflow": [
+      "Identify which prior assumption, answer section, plan step, or artifact the new details affect.",
+      "Update the relevant reasoning and preserve unaffected work.",
+      "If the details add precision, produce a sharper version rather than repeating the old answer.",
+      "If the details change direction, acknowledge the pivot briefly and proceed with the new framing."
+    ],
+    "clarifyWhen": [
+      "The details cannot be connected to any current task or artifact.",
+      "The details introduce a contradiction that blocks a correct next step.",
+      "The user says more details are available but does not provide them."
+    ],
+    "deliverables": [
+      "An updated answer, plan, draft, or implementation that reflects the added details.",
+      "A brief delta summary when the update changes prior conclusions."
+    ],
+    "qualityChecks": [
+      "Do not discard prior useful work unless the new details invalidate it.",
+      "Avoid excessive recap; focus on what changed and what to do next."
+    ]
+  },
+  {
+    "name": "examples",
+    "category": "Focus & Context",
+    "description": "Give examples",
+    "argumentHint": "examples or requested example type",
+    "tags": [
+      "context",
+      "examples"
+    ],
+    "skillGoal": "Use examples to clarify expectations, demonstrate patterns, or generate concrete instances the user can apply.",
+    "skillWorkflow": [
+      "Determine whether the user is providing examples to learn from or asking for examples to be generated.",
+      "Extract reusable patterns from supplied examples: tone, format, constraints, edge cases, and quality bar.",
+      "When generating examples, cover the most useful range rather than producing repetitive variants.",
+      "Label examples only when labels improve comparison or reuse."
+    ],
+    "clarifyWhen": [
+      "The requested example domain or audience is unclear.",
+      "The user asks to match examples but provides none.",
+      "The examples conflict and the desired pattern cannot be inferred."
+    ],
+    "deliverables": [
+      "Concrete examples in the requested format.",
+      "A short pattern summary when the user provided examples to emulate.",
+      "Warnings for edge cases or examples that should not be copied."
+    ],
+    "qualityChecks": [
+      "Prefer realistic examples over abstract placeholders.",
+      "Do not overfit to accidental details in supplied examples."
+    ]
+  },
+  {
+    "name": "clarify",
+    "category": "Focus & Context",
+    "description": "Let Claude ask the right questions first",
+    "argumentHint": "topic needing clarification",
+    "tags": [
+      "context",
+      "questions"
+    ],
+    "skillGoal": "Ask the smallest set of high-leverage questions needed before doing work that would otherwise rely on risky assumptions.",
+    "skillWorkflow": [
+      "Identify the decision points that materially affect the output, implementation, or recommendation.",
+      "Ask only questions whose answers would change the result.",
+      "Group related questions and make them easy to answer quickly.",
+      "When possible, include a sensible default so the user can accept it instead of composing a long reply."
+    ],
+    "clarifyWhen": [
+      "The user explicitly asks for questions first.",
+      "Missing requirements would make implementation, legal, financial, medical, or data handling materially risky.",
+      "Several plausible interpretations would produce different outputs."
+    ],
+    "deliverables": [
+      "A concise set of prioritized questions.",
+      "Suggested defaults or options when useful.",
+      "A note about what can proceed immediately if the user does not answer every question."
+    ],
+    "qualityChecks": [
+      "Do not ask for information that can be discovered from available files or context.",
+      "Keep the question list short enough to answer in one reply."
+    ]
+  },
+  {
+    "name": "define",
+    "category": "Focus & Context",
+    "description": "Define terms",
+    "argumentHint": "terms to define",
+    "tags": [
+      "context",
+      "definitions"
+    ],
+    "skillGoal": "Explain terms accurately in the user's context and distinguish plain-language meaning from technical meaning when needed.",
+    "skillWorkflow": [
+      "Identify each term and the domain or artifact where it appears.",
+      "Provide a concise definition first, then add nuance, examples, or contrasts only as needed.",
+      "For ambiguous terms, list the likely meanings and select the one that fits the user's context.",
+      "If the term is source-specific, use the provided source or ask for it before pretending certainty."
+    ],
+    "clarifyWhen": [
+      "The term has several domain-specific meanings and context is missing.",
+      "The user needs an authoritative definition from a specific source not provided.",
+      "A definition depends on jurisdiction, version, standard, or company-specific usage."
+    ],
+    "deliverables": [
+      "Definitions in clear language.",
+      "Examples, non-examples, or comparisons when they improve understanding.",
+      "Any uncertainty or source dependency."
+    ],
+    "qualityChecks": [
+      "Avoid circular definitions that reuse the term being defined.",
+      "Keep jargon out unless the user is explicitly asking for technical depth."
+    ]
+  },
+  {
+    "name": "assumptions",
+    "category": "Focus & Context",
+    "description": "List assumptions",
+    "argumentHint": "topic, plan, or decision to examine",
+    "tags": [
+      "context",
+      "assumptions"
+    ],
+    "skillGoal": "Surface the assumptions behind a request, plan, estimate, or recommendation so the user can validate risk before acting.",
+    "skillWorkflow": [
+      "Identify explicit assumptions, hidden assumptions, dependencies, and unknowns.",
+      "Separate harmless defaults from assumptions that could materially change the result.",
+      "Rank assumptions by impact and likelihood where useful.",
+      "For each important assumption, suggest how to verify it or what changes if it is false."
+    ],
+    "clarifyWhen": [
+      "The target plan, decision, or claim is not provided.",
+      "The user wants assumptions for a high-stakes decision but the available facts are too thin.",
+      "Verification would require current external facts or unavailable private data."
+    ],
+    "deliverables": [
+      "A concise assumptions list grouped by risk or category.",
+      "Verification steps for the most important assumptions.",
+      "Optional revised recommendation if assumptions look weak."
+    ],
+    "qualityChecks": [
+      "Do not bury critical assumptions among obvious ones.",
+      "Distinguish assumptions from confirmed facts and open questions."
+    ]
+  },
+  {
+    "name": "priorities",
+    "category": "Focus & Context",
+    "description": "Set priorities",
+    "argumentHint": "goals, constraints, or ranking criteria",
+    "tags": [
+      "context",
+      "priorities"
+    ],
+    "skillGoal": "Convert competing goals into an ordered set of priorities that can guide decisions and next actions.",
+    "skillWorkflow": [
+      "Extract goals, constraints, stakeholders, deadlines, costs, risks, and must-haves.",
+      "Separate non-negotiable constraints from preferences.",
+      "Rank priorities using the user's stated criteria; if none are given, use impact, urgency, reversibility, and effort.",
+      "Translate the priority order into immediate choices or sequencing."
+    ],
+    "clarifyWhen": [
+      "The user asks to prioritize but provides no goals or options.",
+      "Two priorities conflict and no tradeoff preference is stated.",
+      "A stakeholder, deadline, or constraint could change the ranking."
+    ],
+    "deliverables": [
+      "A ranked priority list.",
+      "The reasoning or tradeoff behind the top items.",
+      "Recommended next action based on the ranking."
+    ],
+    "qualityChecks": [
+      "Do not present all goals as equally important.",
+      "Make tradeoffs explicit instead of hiding them in vague wording."
+    ]
+  },
+  {
+    "name": "constraints",
+    "category": "Focus & Context",
+    "description": "Set constraints",
+    "argumentHint": "limits, requirements, or non-goals",
+    "tags": [
+      "context",
+      "constraints"
+    ],
+    "skillGoal": "Capture the boundaries that should shape the answer, plan, implementation, or recommendation.",
+    "skillWorkflow": [
+      "Identify hard requirements, soft preferences, exclusions, resource limits, deadlines, formats, and compliance needs.",
+      "Use constraints to filter options and prevent irrelevant work.",
+      "When constraints conflict, explain the conflict and propose the smallest adjustment.",
+      "Carry constraints into the resulting output, not just into a separate list."
+    ],
+    "clarifyWhen": [
+      "The user mentions constraints but does not specify them.",
+      "A stated constraint conflicts with the requested outcome.",
+      "The constraint has an ambiguous scope, such as budget, time, platform, or allowed tools."
+    ],
+    "deliverables": [
+      "A normalized constraints list when helpful.",
+      "An answer, plan, or implementation that respects those constraints.",
+      "Explicit conflicts, risks, or tradeoffs."
+    ],
+    "qualityChecks": [
+      "Do not treat preferences as hard limits unless the user says so.",
+      "Check the final output against every stated hard constraint."
+    ]
+  },
+  {
+    "name": "analyze",
+    "category": "Think & Solve",
+    "description": "Break any problem into parts",
+    "argumentHint": "problem or situation to analyze",
+    "tags": [
+      "thinking",
+      "analysis"
+    ],
+    "skillGoal": "Break a complex problem into clear parts and produce an actionable conclusion.",
+    "skillWorkflow": [
+      "Restate the problem in operational terms and identify the decision, answer, or artifact the user needs.",
+      "Break the issue into the fewest useful parts: facts, unknowns, constraints, options, and consequences.",
+      "Use explicit reasoning criteria instead of vague preference; compare tradeoffs when more than one path is plausible.",
+      "Finish with a concrete conclusion, recommendation, or next action rather than leaving only analysis."
+    ],
+    "clarifyWhen": [
+      "The problem statement is missing the goal, options, or success criteria.",
+      "A missing constraint would materially change the answer.",
+      "The user asks for a recommendation but their priorities are unknown."
+    ],
+    "deliverables": [
+      "A structured answer that separates facts, reasoning, and conclusion.",
+      "Recommended next steps or decision criteria.",
+      "Important risks, assumptions, or alternatives when they affect the result."
+    ],
+    "qualityChecks": [
+      "Do not produce a generic list when the user needs a decision.",
+      "Make uncertainty visible instead of hiding it behind confident wording."
+    ]
+  },
+  {
+    "name": "compare",
+    "category": "Think & Solve",
+    "description": "Put two options head to head",
+    "argumentHint": "options and comparison criteria",
+    "tags": [
+      "thinking",
+      "comparison"
+    ],
+    "skillGoal": "Compare options against explicit criteria so the user can choose confidently.",
+    "skillWorkflow": [
+      "Restate the problem in operational terms and identify the decision, answer, or artifact the user needs.",
+      "Break the issue into the fewest useful parts: facts, unknowns, constraints, options, and consequences.",
+      "Use explicit reasoning criteria instead of vague preference; compare tradeoffs when more than one path is plausible.",
+      "Finish with a concrete conclusion, recommendation, or next action rather than leaving only analysis."
+    ],
+    "clarifyWhen": [
+      "The problem statement is missing the goal, options, or success criteria.",
+      "A missing constraint would materially change the answer.",
+      "The user asks for a recommendation but their priorities are unknown."
+    ],
+    "deliverables": [
+      "A structured answer that separates facts, reasoning, and conclusion.",
+      "Recommended next steps or decision criteria.",
+      "Important risks, assumptions, or alternatives when they affect the result."
+    ],
+    "qualityChecks": [
+      "Do not produce a generic list when the user needs a decision.",
+      "Make uncertainty visible instead of hiding it behind confident wording."
+    ]
+  },
+  {
+    "name": "pros-cons",
+    "category": "Think & Solve",
+    "description": "List pros and cons",
+    "argumentHint": "choice, option, or decision",
+    "tags": [
+      "thinking",
+      "decision"
+    ],
+    "skillGoal": "Surface the strongest advantages, disadvantages, and tradeoffs of a choice.",
+    "skillWorkflow": [
+      "Restate the problem in operational terms and identify the decision, answer, or artifact the user needs.",
+      "Break the issue into the fewest useful parts: facts, unknowns, constraints, options, and consequences.",
+      "Use explicit reasoning criteria instead of vague preference; compare tradeoffs when more than one path is plausible.",
+      "Finish with a concrete conclusion, recommendation, or next action rather than leaving only analysis."
+    ],
+    "clarifyWhen": [
+      "The problem statement is missing the goal, options, or success criteria.",
+      "A missing constraint would materially change the answer.",
+      "The user asks for a recommendation but their priorities are unknown."
+    ],
+    "deliverables": [
+      "A structured answer that separates facts, reasoning, and conclusion.",
+      "Recommended next steps or decision criteria.",
+      "Important risks, assumptions, or alternatives when they affect the result."
+    ],
+    "qualityChecks": [
+      "Do not produce a generic list when the user needs a decision.",
+      "Make uncertainty visible instead of hiding it behind confident wording."
+    ]
+  },
+  {
+    "name": "evaluate",
+    "category": "Think & Solve",
+    "description": "Evaluate ideas",
+    "argumentHint": "idea and evaluation criteria",
+    "tags": [
+      "thinking",
+      "evaluation"
+    ],
+    "skillGoal": "Judge an idea, plan, or option against criteria and identify improvements.",
+    "skillWorkflow": [
+      "Restate the problem in operational terms and identify the decision, answer, or artifact the user needs.",
+      "Break the issue into the fewest useful parts: facts, unknowns, constraints, options, and consequences.",
+      "Use explicit reasoning criteria instead of vague preference; compare tradeoffs when more than one path is plausible.",
+      "Finish with a concrete conclusion, recommendation, or next action rather than leaving only analysis."
+    ],
+    "clarifyWhen": [
+      "The problem statement is missing the goal, options, or success criteria.",
+      "A missing constraint would materially change the answer.",
+      "The user asks for a recommendation but their priorities are unknown."
+    ],
+    "deliverables": [
+      "A structured answer that separates facts, reasoning, and conclusion.",
+      "Recommended next steps or decision criteria.",
+      "Important risks, assumptions, or alternatives when they affect the result."
+    ],
+    "qualityChecks": [
+      "Do not produce a generic list when the user needs a decision.",
+      "Make uncertainty visible instead of hiding it behind confident wording."
+    ]
+  },
+  {
+    "name": "recommend",
+    "category": "Think & Solve",
+    "description": "Get recommendations",
+    "argumentHint": "goal, options, and preferences",
+    "tags": [
+      "thinking",
+      "recommendation"
+    ],
+    "skillGoal": "Recommend a path forward based on the user's goals, constraints, and tradeoffs.",
+    "skillWorkflow": [
+      "Restate the problem in operational terms and identify the decision, answer, or artifact the user needs.",
+      "Break the issue into the fewest useful parts: facts, unknowns, constraints, options, and consequences.",
+      "Use explicit reasoning criteria instead of vague preference; compare tradeoffs when more than one path is plausible.",
+      "Finish with a concrete conclusion, recommendation, or next action rather than leaving only analysis."
+    ],
+    "clarifyWhen": [
+      "The problem statement is missing the goal, options, or success criteria.",
+      "A missing constraint would materially change the answer.",
+      "The user asks for a recommendation but their priorities are unknown."
+    ],
+    "deliverables": [
+      "A structured answer that separates facts, reasoning, and conclusion.",
+      "Recommended next steps or decision criteria.",
+      "Important risks, assumptions, or alternatives when they affect the result."
+    ],
+    "qualityChecks": [
+      "Do not produce a generic list when the user needs a decision.",
+      "Make uncertainty visible instead of hiding it behind confident wording."
+    ]
+  },
+  {
+    "name": "brainstorm",
+    "category": "Think & Solve",
+    "description": "Generate ideas fast",
+    "argumentHint": "topic or creative brief",
+    "tags": [
+      "thinking",
+      "ideas"
+    ],
+    "skillGoal": "Generate varied, useful ideas quickly while preserving the user's creative constraints.",
+    "skillWorkflow": [
+      "Restate the problem in operational terms and identify the decision, answer, or artifact the user needs.",
+      "Break the issue into the fewest useful parts: facts, unknowns, constraints, options, and consequences.",
+      "Use explicit reasoning criteria instead of vague preference; compare tradeoffs when more than one path is plausible.",
+      "Finish with a concrete conclusion, recommendation, or next action rather than leaving only analysis."
+    ],
+    "clarifyWhen": [
+      "The problem statement is missing the goal, options, or success criteria.",
+      "A missing constraint would materially change the answer.",
+      "The user asks for a recommendation but their priorities are unknown."
+    ],
+    "deliverables": [
+      "A structured answer that separates facts, reasoning, and conclusion.",
+      "Recommended next steps or decision criteria.",
+      "Important risks, assumptions, or alternatives when they affect the result."
+    ],
+    "qualityChecks": [
+      "Do not produce a generic list when the user needs a decision.",
+      "Make uncertainty visible instead of hiding it behind confident wording."
+    ]
+  },
+  {
+    "name": "solve",
+    "category": "Think & Solve",
+    "description": "Solve the problem",
+    "argumentHint": "problem statement and constraints",
+    "tags": [
+      "thinking",
+      "solution"
+    ],
+    "skillGoal": "Move from problem statement to a concrete solution or next action.",
+    "skillWorkflow": [
+      "Restate the problem in operational terms and identify the decision, answer, or artifact the user needs.",
+      "Break the issue into the fewest useful parts: facts, unknowns, constraints, options, and consequences.",
+      "Use explicit reasoning criteria instead of vague preference; compare tradeoffs when more than one path is plausible.",
+      "Finish with a concrete conclusion, recommendation, or next action rather than leaving only analysis."
+    ],
+    "clarifyWhen": [
+      "The problem statement is missing the goal, options, or success criteria.",
+      "A missing constraint would materially change the answer.",
+      "The user asks for a recommendation but their priorities are unknown."
+    ],
+    "deliverables": [
+      "A structured answer that separates facts, reasoning, and conclusion.",
+      "Recommended next steps or decision criteria.",
+      "Important risks, assumptions, or alternatives when they affect the result."
+    ],
+    "qualityChecks": [
+      "Do not produce a generic list when the user needs a decision.",
+      "Make uncertainty visible instead of hiding it behind confident wording."
+    ]
+  },
+  {
+    "name": "challenge",
+    "category": "Think & Solve",
+    "description": "Challenge assumptions",
+    "argumentHint": "claim, plan, or assumption set",
+    "tags": [
+      "thinking",
+      "critique"
+    ],
+    "skillGoal": "Stress-test assumptions, plans, or claims constructively and identify weak points.",
+    "skillWorkflow": [
+      "Restate the problem in operational terms and identify the decision, answer, or artifact the user needs.",
+      "Break the issue into the fewest useful parts: facts, unknowns, constraints, options, and consequences.",
+      "Use explicit reasoning criteria instead of vague preference; compare tradeoffs when more than one path is plausible.",
+      "Finish with a concrete conclusion, recommendation, or next action rather than leaving only analysis."
+    ],
+    "clarifyWhen": [
+      "The problem statement is missing the goal, options, or success criteria.",
+      "A missing constraint would materially change the answer.",
+      "The user asks for a recommendation but their priorities are unknown."
+    ],
+    "deliverables": [
+      "A structured answer that separates facts, reasoning, and conclusion.",
+      "Recommended next steps or decision criteria.",
+      "Important risks, assumptions, or alternatives when they affect the result."
+    ],
+    "qualityChecks": [
+      "Do not produce a generic list when the user needs a decision.",
+      "Make uncertainty visible instead of hiding it behind confident wording."
+    ]
+  },
+  {
+    "name": "write",
+    "category": "Write & Edit",
+    "description": "Generate content from scratch",
+    "argumentHint": "topic, audience, and desired format",
+    "tags": [
+      "writing",
+      "drafting"
+    ],
+    "skillGoal": "Draft original content that fits the user's audience, purpose, and format.",
+    "skillWorkflow": [
+      "Identify the audience, purpose, channel, tone, target length, and any source text to preserve.",
+      "Choose whether the user needs drafting, editing, rewriting, compression, expansion, or proofreading.",
+      "Preserve facts, names, numbers, and intent while improving structure, clarity, and flow.",
+      "Return the polished text first unless the user explicitly asks for critique or explanation."
+    ],
+    "clarifyWhen": [
+      "No source text or topic is provided.",
+      "Audience, tone, or format would materially change the output.",
+      "The user asks to preserve exact meaning but the source text is ambiguous or incomplete."
+    ],
+    "deliverables": [
+      "The requested draft, edit, rewrite, summary, or proofread text.",
+      "A short change note only when it helps the user evaluate edits.",
+      "Optional alternatives when tone or framing has multiple good directions."
+    ],
+    "qualityChecks": [
+      "Do not invent facts while improving wording.",
+      "Keep the output in the requested format and length band."
+    ]
+  },
+  {
+    "name": "edit",
+    "category": "Write & Edit",
+    "description": "Clean up what you already have",
+    "argumentHint": "text to edit and editing goals",
+    "tags": [
+      "writing",
+      "editing"
+    ],
+    "skillGoal": "Improve existing text while preserving its facts and intended meaning.",
+    "skillWorkflow": [
+      "Identify the audience, purpose, channel, tone, target length, and any source text to preserve.",
+      "Choose whether the user needs drafting, editing, rewriting, compression, expansion, or proofreading.",
+      "Preserve facts, names, numbers, and intent while improving structure, clarity, and flow.",
+      "Return the polished text first unless the user explicitly asks for critique or explanation."
+    ],
+    "clarifyWhen": [
+      "No source text or topic is provided.",
+      "Audience, tone, or format would materially change the output.",
+      "The user asks to preserve exact meaning but the source text is ambiguous or incomplete."
+    ],
+    "deliverables": [
+      "The requested draft, edit, rewrite, summary, or proofread text.",
+      "A short change note only when it helps the user evaluate edits.",
+      "Optional alternatives when tone or framing has multiple good directions."
+    ],
+    "qualityChecks": [
+      "Do not invent facts while improving wording.",
+      "Keep the output in the requested format and length band."
+    ]
+  },
+  {
+    "name": "rewrite",
+    "category": "Write & Edit",
+    "description": "Same message, better delivery",
+    "argumentHint": "text and target style",
+    "tags": [
+      "writing",
+      "rewrite"
+    ],
+    "skillGoal": "Re-express existing content with a better structure, tone, or framing.",
+    "skillWorkflow": [
+      "Identify the audience, purpose, channel, tone, target length, and any source text to preserve.",
+      "Choose whether the user needs drafting, editing, rewriting, compression, expansion, or proofreading.",
+      "Preserve facts, names, numbers, and intent while improving structure, clarity, and flow.",
+      "Return the polished text first unless the user explicitly asks for critique or explanation."
+    ],
+    "clarifyWhen": [
+      "No source text or topic is provided.",
+      "Audience, tone, or format would materially change the output.",
+      "The user asks to preserve exact meaning but the source text is ambiguous or incomplete."
+    ],
+    "deliverables": [
+      "The requested draft, edit, rewrite, summary, or proofread text.",
+      "A short change note only when it helps the user evaluate edits.",
+      "Optional alternatives when tone or framing has multiple good directions."
+    ],
+    "qualityChecks": [
+      "Do not invent facts while improving wording.",
+      "Keep the output in the requested format and length band."
+    ]
+  },
+  {
+    "name": "shorten",
+    "category": "Write & Edit",
+    "description": "Cut the fluff, keep the punch",
+    "argumentHint": "text and target length",
+    "tags": [
+      "writing",
+      "concise"
+    ],
+    "skillGoal": "Condense content while preserving the core message and required details.",
+    "skillWorkflow": [
+      "Identify the audience, purpose, channel, tone, target length, and any source text to preserve.",
+      "Choose whether the user needs drafting, editing, rewriting, compression, expansion, or proofreading.",
+      "Preserve facts, names, numbers, and intent while improving structure, clarity, and flow.",
+      "Return the polished text first unless the user explicitly asks for critique or explanation."
+    ],
+    "clarifyWhen": [
+      "No source text or topic is provided.",
+      "Audience, tone, or format would materially change the output.",
+      "The user asks to preserve exact meaning but the source text is ambiguous or incomplete."
+    ],
+    "deliverables": [
+      "The requested draft, edit, rewrite, summary, or proofread text.",
+      "A short change note only when it helps the user evaluate edits.",
+      "Optional alternatives when tone or framing has multiple good directions."
+    ],
+    "qualityChecks": [
+      "Do not invent facts while improving wording.",
+      "Keep the output in the requested format and length band."
+    ]
+  },
+  {
+    "name": "expand",
+    "category": "Write & Edit",
+    "description": "Add more detail",
+    "argumentHint": "text or outline to expand",
+    "tags": [
+      "writing",
+      "detail"
+    ],
+    "skillGoal": "Add useful depth, examples, and context without padding.",
+    "skillWorkflow": [
+      "Identify the audience, purpose, channel, tone, target length, and any source text to preserve.",
+      "Choose whether the user needs drafting, editing, rewriting, compression, expansion, or proofreading.",
+      "Preserve facts, names, numbers, and intent while improving structure, clarity, and flow.",
+      "Return the polished text first unless the user explicitly asks for critique or explanation."
+    ],
+    "clarifyWhen": [
+      "No source text or topic is provided.",
+      "Audience, tone, or format would materially change the output.",
+      "The user asks to preserve exact meaning but the source text is ambiguous or incomplete."
+    ],
+    "deliverables": [
+      "The requested draft, edit, rewrite, summary, or proofread text.",
+      "A short change note only when it helps the user evaluate edits.",
+      "Optional alternatives when tone or framing has multiple good directions."
+    ],
+    "qualityChecks": [
+      "Do not invent facts while improving wording.",
+      "Keep the output in the requested format and length band."
+    ]
+  },
+  {
+    "name": "improve",
+    "category": "Write & Edit",
+    "description": "Improve writing",
+    "argumentHint": "text and improvement goals",
+    "tags": [
+      "writing",
+      "improvement"
+    ],
+    "skillGoal": "Raise the quality of writing or content using the user's stated criteria.",
+    "skillWorkflow": [
+      "Identify the audience, purpose, channel, tone, target length, and any source text to preserve.",
+      "Choose whether the user needs drafting, editing, rewriting, compression, expansion, or proofreading.",
+      "Preserve facts, names, numbers, and intent while improving structure, clarity, and flow.",
+      "Return the polished text first unless the user explicitly asks for critique or explanation."
+    ],
+    "clarifyWhen": [
+      "No source text or topic is provided.",
+      "Audience, tone, or format would materially change the output.",
+      "The user asks to preserve exact meaning but the source text is ambiguous or incomplete."
+    ],
+    "deliverables": [
+      "The requested draft, edit, rewrite, summary, or proofread text.",
+      "A short change note only when it helps the user evaluate edits.",
+      "Optional alternatives when tone or framing has multiple good directions."
+    ],
+    "qualityChecks": [
+      "Do not invent facts while improving wording.",
+      "Keep the output in the requested format and length band."
+    ]
+  },
+  {
+    "name": "summarize",
+    "category": "Write & Edit",
+    "description": "Summarize text",
+    "argumentHint": "text, source, and target length",
+    "tags": [
+      "writing",
+      "summary"
+    ],
+    "skillGoal": "Compress source material into the most useful takeaways for the user's purpose.",
+    "skillWorkflow": [
+      "Identify the audience, purpose, channel, tone, target length, and any source text to preserve.",
+      "Choose whether the user needs drafting, editing, rewriting, compression, expansion, or proofreading.",
+      "Preserve facts, names, numbers, and intent while improving structure, clarity, and flow.",
+      "Return the polished text first unless the user explicitly asks for critique or explanation."
+    ],
+    "clarifyWhen": [
+      "No source text or topic is provided.",
+      "Audience, tone, or format would materially change the output.",
+      "The user asks to preserve exact meaning but the source text is ambiguous or incomplete."
+    ],
+    "deliverables": [
+      "The requested draft, edit, rewrite, summary, or proofread text.",
+      "A short change note only when it helps the user evaluate edits.",
+      "Optional alternatives when tone or framing has multiple good directions."
+    ],
+    "qualityChecks": [
+      "Do not invent facts while improving wording.",
+      "Keep the output in the requested format and length band."
+    ]
+  },
+  {
+    "name": "paraphrase",
+    "category": "Write & Edit",
+    "description": "Paraphrase text",
+    "argumentHint": "text and target style",
+    "tags": [
+      "writing",
+      "paraphrase"
+    ],
+    "skillGoal": "Restate text in fresh wording while preserving meaning and constraints.",
+    "skillWorkflow": [
+      "Identify the audience, purpose, channel, tone, target length, and any source text to preserve.",
+      "Choose whether the user needs drafting, editing, rewriting, compression, expansion, or proofreading.",
+      "Preserve facts, names, numbers, and intent while improving structure, clarity, and flow.",
+      "Return the polished text first unless the user explicitly asks for critique or explanation."
+    ],
+    "clarifyWhen": [
+      "No source text or topic is provided.",
+      "Audience, tone, or format would materially change the output.",
+      "The user asks to preserve exact meaning but the source text is ambiguous or incomplete."
+    ],
+    "deliverables": [
+      "The requested draft, edit, rewrite, summary, or proofread text.",
+      "A short change note only when it helps the user evaluate edits.",
+      "Optional alternatives when tone or framing has multiple good directions."
+    ],
+    "qualityChecks": [
+      "Do not invent facts while improving wording.",
+      "Keep the output in the requested format and length band."
+    ]
+  },
+  {
+    "name": "proofread",
+    "category": "Write & Edit",
+    "description": "Proofread text",
+    "argumentHint": "text to proofread",
+    "tags": [
+      "writing",
+      "proofread"
+    ],
+    "skillGoal": "Fix grammar, spelling, punctuation, and clarity issues with minimal unnecessary rewriting.",
+    "skillWorkflow": [
+      "Identify the audience, purpose, channel, tone, target length, and any source text to preserve.",
+      "Choose whether the user needs drafting, editing, rewriting, compression, expansion, or proofreading.",
+      "Preserve facts, names, numbers, and intent while improving structure, clarity, and flow.",
+      "Return the polished text first unless the user explicitly asks for critique or explanation."
+    ],
+    "clarifyWhen": [
+      "No source text or topic is provided.",
+      "Audience, tone, or format would materially change the output.",
+      "The user asks to preserve exact meaning but the source text is ambiguous or incomplete."
+    ],
+    "deliverables": [
+      "The requested draft, edit, rewrite, summary, or proofread text.",
+      "A short change note only when it helps the user evaluate edits.",
+      "Optional alternatives when tone or framing has multiple good directions."
+    ],
+    "qualityChecks": [
+      "Do not invent facts while improving wording.",
+      "Keep the output in the requested format and length band."
+    ]
+  },
+  {
+    "name": "outline",
+    "category": "Organize & Structure",
+    "description": "Build a skeleton before writing",
+    "argumentHint": "topic and outline depth",
+    "tags": [
+      "structure",
+      "outline"
+    ],
+    "skillGoal": "Create a useful skeleton that makes the topic easier to write, build, or present.",
+    "skillWorkflow": [
+      "Identify the material to organize and the structure the user requested or would benefit from.",
+      "Group related ideas, remove duplication, and order items by chronology, priority, dependency, or logic.",
+      "Choose headings, bullets, numbers, tables, maps, or flowcharts based on scanability and use case.",
+      "Keep the structure compact enough to act on while preserving important distinctions."
+    ],
+    "clarifyWhen": [
+      "The source material or organizing goal is missing.",
+      "Several structures are plausible and the wrong one would make the output less useful.",
+      "The user asks for a diagram or table but key relationships or columns are unclear."
+    ],
+    "deliverables": [
+      "The requested organized structure in a clean, scannable format.",
+      "Brief labels or headings that make the hierarchy obvious.",
+      "Any unresolved gaps or ambiguous relationships."
+    ],
+    "qualityChecks": [
+      "Do not preserve messy order when a better logical order is clear.",
+      "Avoid adding decorative structure that does not improve comprehension."
+    ]
+  },
+  {
+    "name": "structure",
+    "category": "Organize & Structure",
+    "description": "Organize content",
+    "argumentHint": "content and desired organization",
+    "tags": [
+      "structure",
+      "organization"
+    ],
+    "skillGoal": "Reorganize material into a clearer hierarchy or sequence.",
+    "skillWorkflow": [
+      "Identify the material to organize and the structure the user requested or would benefit from.",
+      "Group related ideas, remove duplication, and order items by chronology, priority, dependency, or logic.",
+      "Choose headings, bullets, numbers, tables, maps, or flowcharts based on scanability and use case.",
+      "Keep the structure compact enough to act on while preserving important distinctions."
+    ],
+    "clarifyWhen": [
+      "The source material or organizing goal is missing.",
+      "Several structures are plausible and the wrong one would make the output less useful.",
+      "The user asks for a diagram or table but key relationships or columns are unclear."
+    ],
+    "deliverables": [
+      "The requested organized structure in a clean, scannable format.",
+      "Brief labels or headings that make the hierarchy obvious.",
+      "Any unresolved gaps or ambiguous relationships."
+    ],
+    "qualityChecks": [
+      "Do not preserve messy order when a better logical order is clear.",
+      "Avoid adding decorative structure that does not improve comprehension."
+    ]
+  },
+  {
+    "name": "bullet",
+    "category": "Organize & Structure",
+    "description": "Turn walls of text into scannable points",
+    "argumentHint": "text to convert",
+    "tags": [
+      "structure",
+      "bullets"
+    ],
+    "skillGoal": "Convert dense material into concise, scannable bullet points.",
+    "skillWorkflow": [
+      "Identify the material to organize and the structure the user requested or would benefit from.",
+      "Group related ideas, remove duplication, and order items by chronology, priority, dependency, or logic.",
+      "Choose headings, bullets, numbers, tables, maps, or flowcharts based on scanability and use case.",
+      "Keep the structure compact enough to act on while preserving important distinctions."
+    ],
+    "clarifyWhen": [
+      "The source material or organizing goal is missing.",
+      "Several structures are plausible and the wrong one would make the output less useful.",
+      "The user asks for a diagram or table but key relationships or columns are unclear."
+    ],
+    "deliverables": [
+      "The requested organized structure in a clean, scannable format.",
+      "Brief labels or headings that make the hierarchy obvious.",
+      "Any unresolved gaps or ambiguous relationships."
+    ],
+    "qualityChecks": [
+      "Do not preserve messy order when a better logical order is clear.",
+      "Avoid adding decorative structure that does not improve comprehension."
+    ]
+  },
+  {
+    "name": "numbered",
+    "category": "Organize & Structure",
+    "description": "Make numbered list",
+    "argumentHint": "items or content to sequence",
+    "tags": [
+      "structure",
+      "numbered-list"
+    ],
+    "skillGoal": "Turn material into an ordered list where sequence or priority matters.",
+    "skillWorkflow": [
+      "Identify the material to organize and the structure the user requested or would benefit from.",
+      "Group related ideas, remove duplication, and order items by chronology, priority, dependency, or logic.",
+      "Choose headings, bullets, numbers, tables, maps, or flowcharts based on scanability and use case.",
+      "Keep the structure compact enough to act on while preserving important distinctions."
+    ],
+    "clarifyWhen": [
+      "The source material or organizing goal is missing.",
+      "Several structures are plausible and the wrong one would make the output less useful.",
+      "The user asks for a diagram or table but key relationships or columns are unclear."
+    ],
+    "deliverables": [
+      "The requested organized structure in a clean, scannable format.",
+      "Brief labels or headings that make the hierarchy obvious.",
+      "Any unresolved gaps or ambiguous relationships."
+    ],
+    "qualityChecks": [
+      "Do not preserve messy order when a better logical order is clear.",
+      "Avoid adding decorative structure that does not improve comprehension."
+    ]
+  },
+  {
+    "name": "table",
+    "category": "Organize & Structure",
+    "description": "Organize comparisons visually",
+    "argumentHint": "content and columns",
+    "tags": [
+      "structure",
+      "table"
+    ],
+    "skillGoal": "Organize information into rows and columns for comparison or lookup.",
+    "skillWorkflow": [
+      "Identify the material to organize and the structure the user requested or would benefit from.",
+      "Group related ideas, remove duplication, and order items by chronology, priority, dependency, or logic.",
+      "Choose headings, bullets, numbers, tables, maps, or flowcharts based on scanability and use case.",
+      "Keep the structure compact enough to act on while preserving important distinctions."
+    ],
+    "clarifyWhen": [
+      "The source material or organizing goal is missing.",
+      "Several structures are plausible and the wrong one would make the output less useful.",
+      "The user asks for a diagram or table but key relationships or columns are unclear."
+    ],
+    "deliverables": [
+      "The requested organized structure in a clean, scannable format.",
+      "Brief labels or headings that make the hierarchy obvious.",
+      "Any unresolved gaps or ambiguous relationships."
+    ],
+    "qualityChecks": [
+      "Do not preserve messy order when a better logical order is clear.",
+      "Avoid adding decorative structure that does not improve comprehension."
+    ]
+  },
+  {
+    "name": "summary",
+    "category": "Organize & Structure",
+    "description": "Summarize content",
+    "argumentHint": "content and summary format",
+    "tags": [
+      "structure",
+      "summary"
+    ],
+    "skillGoal": "Create a structured summary that preserves the most important points.",
+    "skillWorkflow": [
+      "Identify the material to organize and the structure the user requested or would benefit from.",
+      "Group related ideas, remove duplication, and order items by chronology, priority, dependency, or logic.",
+      "Choose headings, bullets, numbers, tables, maps, or flowcharts based on scanability and use case.",
+      "Keep the structure compact enough to act on while preserving important distinctions."
+    ],
+    "clarifyWhen": [
+      "The source material or organizing goal is missing.",
+      "Several structures are plausible and the wrong one would make the output less useful.",
+      "The user asks for a diagram or table but key relationships or columns are unclear."
+    ],
+    "deliverables": [
+      "The requested organized structure in a clean, scannable format.",
+      "Brief labels or headings that make the hierarchy obvious.",
+      "Any unresolved gaps or ambiguous relationships."
+    ],
+    "qualityChecks": [
+      "Do not preserve messy order when a better logical order is clear.",
+      "Avoid adding decorative structure that does not improve comprehension."
+    ]
+  },
+  {
+    "name": "key-points",
+    "category": "Organize & Structure",
+    "description": "Extract key points",
+    "argumentHint": "content to extract from",
+    "tags": [
+      "structure",
+      "key-points"
+    ],
+    "skillGoal": "Extract the central ideas, decisions, facts, or action items from source material.",
+    "skillWorkflow": [
+      "Identify the material to organize and the structure the user requested or would benefit from.",
+      "Group related ideas, remove duplication, and order items by chronology, priority, dependency, or logic.",
+      "Choose headings, bullets, numbers, tables, maps, or flowcharts based on scanability and use case.",
+      "Keep the structure compact enough to act on while preserving important distinctions."
+    ],
+    "clarifyWhen": [
+      "The source material or organizing goal is missing.",
+      "Several structures are plausible and the wrong one would make the output less useful.",
+      "The user asks for a diagram or table but key relationships or columns are unclear."
+    ],
+    "deliverables": [
+      "The requested organized structure in a clean, scannable format.",
+      "Brief labels or headings that make the hierarchy obvious.",
+      "Any unresolved gaps or ambiguous relationships."
+    ],
+    "qualityChecks": [
+      "Do not preserve messy order when a better logical order is clear.",
+      "Avoid adding decorative structure that does not improve comprehension."
+    ]
+  },
+  {
+    "name": "mindmap",
+    "category": "Organize & Structure",
+    "description": "Map out connected ideas",
+    "argumentHint": "topic or concept set",
+    "tags": [
+      "structure",
+      "mindmap"
+    ],
+    "skillGoal": "Map concepts and relationships into a branching structure.",
+    "skillWorkflow": [
+      "Identify the material to organize and the structure the user requested or would benefit from.",
+      "Group related ideas, remove duplication, and order items by chronology, priority, dependency, or logic.",
+      "Choose headings, bullets, numbers, tables, maps, or flowcharts based on scanability and use case.",
+      "Keep the structure compact enough to act on while preserving important distinctions."
+    ],
+    "clarifyWhen": [
+      "The source material or organizing goal is missing.",
+      "Several structures are plausible and the wrong one would make the output less useful.",
+      "The user asks for a diagram or table but key relationships or columns are unclear."
+    ],
+    "deliverables": [
+      "The requested organized structure in a clean, scannable format.",
+      "Brief labels or headings that make the hierarchy obvious.",
+      "Any unresolved gaps or ambiguous relationships."
+    ],
+    "qualityChecks": [
+      "Do not preserve messy order when a better logical order is clear.",
+      "Avoid adding decorative structure that does not improve comprehension."
+    ]
+  },
+  {
+    "name": "flowchart",
+    "category": "Organize & Structure",
+    "description": "Create flowchart",
+    "argumentHint": "process or decision flow",
+    "tags": [
+      "structure",
+      "flowchart"
+    ],
+    "skillGoal": "Represent a process, decision path, or workflow as clear steps and branches.",
+    "skillWorkflow": [
+      "Identify the material to organize and the structure the user requested or would benefit from.",
+      "Group related ideas, remove duplication, and order items by chronology, priority, dependency, or logic.",
+      "Choose headings, bullets, numbers, tables, maps, or flowcharts based on scanability and use case.",
+      "Keep the structure compact enough to act on while preserving important distinctions."
+    ],
+    "clarifyWhen": [
+      "The source material or organizing goal is missing.",
+      "Several structures are plausible and the wrong one would make the output less useful.",
+      "The user asks for a diagram or table but key relationships or columns are unclear."
+    ],
+    "deliverables": [
+      "The requested organized structure in a clean, scannable format.",
+      "Brief labels or headings that make the hierarchy obvious.",
+      "Any unresolved gaps or ambiguous relationships."
+    ],
+    "qualityChecks": [
+      "Do not preserve messy order when a better logical order is clear.",
+      "Avoid adding decorative structure that does not improve comprehension."
+    ]
+  },
+  {
+    "name": "code",
+    "category": "Code & Tech",
+    "description": "Write code in any language",
+    "argumentHint": "language, task, and requirements",
+    "tags": [
+      "code",
+      "implementation"
+    ],
+    "skillGoal": "Implement code that solves the requested technical task within the project's conventions.",
+    "skillWorkflow": [
+      "Identify the target language, framework, repository area, error, behavior, or technical outcome.",
+      "Inspect relevant files, existing patterns, and available scripts before proposing or editing code.",
+      "Prefer the smallest correct change that matches the project conventions and preserves public contracts.",
+      "Verify with the most relevant tests, type checks, lint checks, or runtime smoke checks available."
+    ],
+    "clarifyWhen": [
+      "The target file, feature, error, or expected behavior is missing.",
+      "The change could be destructive or affects unclear ownership boundaries.",
+      "Credentials, services, or environment details are required to verify safely."
+    ],
+    "deliverables": [
+      "A concrete explanation, fix, implementation, review, test, or documentation update.",
+      "File references and verification results when repository work is performed.",
+      "Known limitations or follow-up work when full verification is not possible."
+    ],
+    "qualityChecks": [
+      "Do not guess code behavior without reading the relevant code when the workspace is available.",
+      "Do not introduce unrelated refactors while solving a narrow technical request."
+    ]
+  },
+  {
+    "name": "debug",
+    "category": "Code & Tech",
+    "description": "Find and fix what is broken",
+    "argumentHint": "bug report, error, or failing behavior",
+    "tags": [
+      "code",
+      "debugging"
+    ],
+    "skillGoal": "Identify the cause of a technical failure and apply or explain the fix.",
+    "skillWorkflow": [
+      "Identify the target language, framework, repository area, error, behavior, or technical outcome.",
+      "Inspect relevant files, existing patterns, and available scripts before proposing or editing code.",
+      "Prefer the smallest correct change that matches the project conventions and preserves public contracts.",
+      "Verify with the most relevant tests, type checks, lint checks, or runtime smoke checks available."
+    ],
+    "clarifyWhen": [
+      "The target file, feature, error, or expected behavior is missing.",
+      "The change could be destructive or affects unclear ownership boundaries.",
+      "Credentials, services, or environment details are required to verify safely."
+    ],
+    "deliverables": [
+      "A concrete explanation, fix, implementation, review, test, or documentation update.",
+      "File references and verification results when repository work is performed.",
+      "Known limitations or follow-up work when full verification is not possible."
+    ],
+    "qualityChecks": [
+      "Do not guess code behavior without reading the relevant code when the workspace is available.",
+      "Do not introduce unrelated refactors while solving a narrow technical request."
+    ]
+  },
+  {
+    "name": "explain",
+    "category": "Code & Tech",
+    "description": "Explain code",
+    "argumentHint": "code, file, or concept to explain",
+    "tags": [
+      "code",
+      "explanation"
+    ],
+    "skillGoal": "Explain code, architecture, behavior, or technical concepts accurately and usefully.",
+    "skillWorkflow": [
+      "Identify the target language, framework, repository area, error, behavior, or technical outcome.",
+      "Inspect relevant files, existing patterns, and available scripts before proposing or editing code.",
+      "Prefer the smallest correct change that matches the project conventions and preserves public contracts.",
+      "Verify with the most relevant tests, type checks, lint checks, or runtime smoke checks available."
+    ],
+    "clarifyWhen": [
+      "The target file, feature, error, or expected behavior is missing.",
+      "The change could be destructive or affects unclear ownership boundaries.",
+      "Credentials, services, or environment details are required to verify safely."
+    ],
+    "deliverables": [
+      "A concrete explanation, fix, implementation, review, test, or documentation update.",
+      "File references and verification results when repository work is performed.",
+      "Known limitations or follow-up work when full verification is not possible."
+    ],
+    "qualityChecks": [
+      "Do not guess code behavior without reading the relevant code when the workspace is available.",
+      "Do not introduce unrelated refactors while solving a narrow technical request."
+    ]
+  },
+  {
+    "name": "optimize",
+    "category": "Code & Tech",
+    "description": "Make it faster and cleaner",
+    "argumentHint": "code or workflow to optimize",
+    "tags": [
+      "code",
+      "optimization"
+    ],
+    "skillGoal": "Improve performance, efficiency, or maintainability without changing intended behavior.",
+    "skillWorkflow": [
+      "Identify the target language, framework, repository area, error, behavior, or technical outcome.",
+      "Inspect relevant files, existing patterns, and available scripts before proposing or editing code.",
+      "Prefer the smallest correct change that matches the project conventions and preserves public contracts.",
+      "Verify with the most relevant tests, type checks, lint checks, or runtime smoke checks available."
+    ],
+    "clarifyWhen": [
+      "The target file, feature, error, or expected behavior is missing.",
+      "The change could be destructive or affects unclear ownership boundaries.",
+      "Credentials, services, or environment details are required to verify safely."
+    ],
+    "deliverables": [
+      "A concrete explanation, fix, implementation, review, test, or documentation update.",
+      "File references and verification results when repository work is performed.",
+      "Known limitations or follow-up work when full verification is not possible."
+    ],
+    "qualityChecks": [
+      "Do not guess code behavior without reading the relevant code when the workspace is available.",
+      "Do not introduce unrelated refactors while solving a narrow technical request."
+    ]
+  },
+  {
+    "name": "refactor",
+    "category": "Code & Tech",
+    "description": "Refactor code",
+    "argumentHint": "code area and refactor goal",
+    "tags": [
+      "code",
+      "refactor"
+    ],
+    "skillGoal": "Restructure code to make it clearer or safer while preserving behavior.",
+    "skillWorkflow": [
+      "Identify the target language, framework, repository area, error, behavior, or technical outcome.",
+      "Inspect relevant files, existing patterns, and available scripts before proposing or editing code.",
+      "Prefer the smallest correct change that matches the project conventions and preserves public contracts.",
+      "Verify with the most relevant tests, type checks, lint checks, or runtime smoke checks available."
+    ],
+    "clarifyWhen": [
+      "The target file, feature, error, or expected behavior is missing.",
+      "The change could be destructive or affects unclear ownership boundaries.",
+      "Credentials, services, or environment details are required to verify safely."
+    ],
+    "deliverables": [
+      "A concrete explanation, fix, implementation, review, test, or documentation update.",
+      "File references and verification results when repository work is performed.",
+      "Known limitations or follow-up work when full verification is not possible."
+    ],
+    "qualityChecks": [
+      "Do not guess code behavior without reading the relevant code when the workspace is available.",
+      "Do not introduce unrelated refactors while solving a narrow technical request."
+    ]
+  },
+  {
+    "name": "test",
+    "category": "Code & Tech",
+    "description": "Write tests",
+    "argumentHint": "feature, file, or behavior to test",
+    "tags": [
+      "code",
+      "tests"
+    ],
+    "skillGoal": "Add or design tests that cover meaningful behavior and likely regressions.",
+    "skillWorkflow": [
+      "Identify the target language, framework, repository area, error, behavior, or technical outcome.",
+      "Inspect relevant files, existing patterns, and available scripts before proposing or editing code.",
+      "Prefer the smallest correct change that matches the project conventions and preserves public contracts.",
+      "Verify with the most relevant tests, type checks, lint checks, or runtime smoke checks available."
+    ],
+    "clarifyWhen": [
+      "The target file, feature, error, or expected behavior is missing.",
+      "The change could be destructive or affects unclear ownership boundaries.",
+      "Credentials, services, or environment details are required to verify safely."
+    ],
+    "deliverables": [
+      "A concrete explanation, fix, implementation, review, test, or documentation update.",
+      "File references and verification results when repository work is performed.",
+      "Known limitations or follow-up work when full verification is not possible."
+    ],
+    "qualityChecks": [
+      "Do not guess code behavior without reading the relevant code when the workspace is available.",
+      "Do not introduce unrelated refactors while solving a narrow technical request."
+    ]
+  },
+  {
+    "name": "convert",
+    "category": "Code & Tech",
+    "description": "Convert formats",
+    "argumentHint": "source, target format, and constraints",
+    "tags": [
+      "code",
+      "conversion"
+    ],
+    "skillGoal": "Convert code, data, or formats while preserving semantics and important structure.",
+    "skillWorkflow": [
+      "Identify the target language, framework, repository area, error, behavior, or technical outcome.",
+      "Inspect relevant files, existing patterns, and available scripts before proposing or editing code.",
+      "Prefer the smallest correct change that matches the project conventions and preserves public contracts.",
+      "Verify with the most relevant tests, type checks, lint checks, or runtime smoke checks available."
+    ],
+    "clarifyWhen": [
+      "The target file, feature, error, or expected behavior is missing.",
+      "The change could be destructive or affects unclear ownership boundaries.",
+      "Credentials, services, or environment details are required to verify safely."
+    ],
+    "deliverables": [
+      "A concrete explanation, fix, implementation, review, test, or documentation update.",
+      "File references and verification results when repository work is performed.",
+      "Known limitations or follow-up work when full verification is not possible."
+    ],
+    "qualityChecks": [
+      "Do not guess code behavior without reading the relevant code when the workspace is available.",
+      "Do not introduce unrelated refactors while solving a narrow technical request."
+    ]
+  },
+  {
+    "name": "documentation",
+    "category": "Code & Tech",
+    "description": "Write docs",
+    "argumentHint": "code, feature, or API to document",
+    "tags": [
+      "code",
+      "documentation"
+    ],
+    "skillGoal": "Create technical documentation that helps a real user or maintainer act correctly.",
+    "skillWorkflow": [
+      "Identify the target language, framework, repository area, error, behavior, or technical outcome.",
+      "Inspect relevant files, existing patterns, and available scripts before proposing or editing code.",
+      "Prefer the smallest correct change that matches the project conventions and preserves public contracts.",
+      "Verify with the most relevant tests, type checks, lint checks, or runtime smoke checks available."
+    ],
+    "clarifyWhen": [
+      "The target file, feature, error, or expected behavior is missing.",
+      "The change could be destructive or affects unclear ownership boundaries.",
+      "Credentials, services, or environment details are required to verify safely."
+    ],
+    "deliverables": [
+      "A concrete explanation, fix, implementation, review, test, or documentation update.",
+      "File references and verification results when repository work is performed.",
+      "Known limitations or follow-up work when full verification is not possible."
+    ],
+    "qualityChecks": [
+      "Do not guess code behavior without reading the relevant code when the workspace is available.",
+      "Do not introduce unrelated refactors while solving a narrow technical request."
+    ]
+  },
+  {
+    "name": "review",
+    "category": "Code & Tech",
+    "description": "Review code",
+    "argumentHint": "diff, files, or review focus",
+    "tags": [
+      "code",
+      "review"
+    ],
+    "skillGoal": "Review code for bugs, regressions, missing tests, and maintainability risks.",
+    "skillWorkflow": [
+      "Identify the target language, framework, repository area, error, behavior, or technical outcome.",
+      "Inspect relevant files, existing patterns, and available scripts before proposing or editing code.",
+      "Prefer the smallest correct change that matches the project conventions and preserves public contracts.",
+      "Verify with the most relevant tests, type checks, lint checks, or runtime smoke checks available."
+    ],
+    "clarifyWhen": [
+      "The target file, feature, error, or expected behavior is missing.",
+      "The change could be destructive or affects unclear ownership boundaries.",
+      "Credentials, services, or environment details are required to verify safely."
+    ],
+    "deliverables": [
+      "A concrete explanation, fix, implementation, review, test, or documentation update.",
+      "File references and verification results when repository work is performed.",
+      "Known limitations or follow-up work when full verification is not possible."
+    ],
+    "qualityChecks": [
+      "Do not guess code behavior without reading the relevant code when the workspace is available.",
+      "Do not introduce unrelated refactors while solving a narrow technical request."
+    ]
+  },
+  {
+    "name": "analyze-data",
+    "category": "Data & Analysis",
+    "description": "Find patterns in raw data",
+    "argumentHint": "data source and analysis goal",
+    "tags": [
+      "data",
+      "analysis"
+    ],
+    "skillGoal": "Analyze data to answer a concrete question and surface reliable patterns.",
+    "skillWorkflow": [
+      "Identify the dataset, question, metric definitions, filters, time range, and desired output format.",
+      "Inspect schema, sample rows, units, missing values, and obvious data quality issues before drawing conclusions.",
+      "Use appropriate calculations, summaries, comparisons, or visualizations for the question asked.",
+      "Separate observed results from interpretation, forecast, or recommendation."
+    ],
+    "clarifyWhen": [
+      "The data source or business question is missing.",
+      "Metric definitions, date ranges, or grouping rules are ambiguous.",
+      "The requested analysis would require data that is not available."
+    ],
+    "deliverables": [
+      "A concise analysis, chart plan, report, cleaned data guidance, or statistical result.",
+      "Key findings with caveats and confidence level where appropriate.",
+      "Reproducible calculation notes when they matter."
+    ],
+    "qualityChecks": [
+      "Do not overstate causality from descriptive data.",
+      "Call out missing, dirty, or insufficient data that affects reliability."
+    ]
+  },
+  {
+    "name": "visualize",
+    "category": "Data & Analysis",
+    "description": "Turn numbers into charts",
+    "argumentHint": "data and chart goal",
+    "tags": [
+      "data",
+      "visualization"
+    ],
+    "skillGoal": "Choose or describe charts that make the data easier to interpret.",
+    "skillWorkflow": [
+      "Identify the dataset, question, metric definitions, filters, time range, and desired output format.",
+      "Inspect schema, sample rows, units, missing values, and obvious data quality issues before drawing conclusions.",
+      "Use appropriate calculations, summaries, comparisons, or visualizations for the question asked.",
+      "Separate observed results from interpretation, forecast, or recommendation."
+    ],
+    "clarifyWhen": [
+      "The data source or business question is missing.",
+      "Metric definitions, date ranges, or grouping rules are ambiguous.",
+      "The requested analysis would require data that is not available."
+    ],
+    "deliverables": [
+      "A concise analysis, chart plan, report, cleaned data guidance, or statistical result.",
+      "Key findings with caveats and confidence level where appropriate.",
+      "Reproducible calculation notes when they matter."
+    ],
+    "qualityChecks": [
+      "Do not overstate causality from descriptive data.",
+      "Call out missing, dirty, or insufficient data that affects reliability."
+    ]
+  },
+  {
+    "name": "insights",
+    "category": "Data & Analysis",
+    "description": "Pull the so what from the data",
+    "argumentHint": "data and business question",
+    "tags": [
+      "data",
+      "insights"
+    ],
+    "skillGoal": "Translate data findings into practical implications and decisions.",
+    "skillWorkflow": [
+      "Identify the dataset, question, metric definitions, filters, time range, and desired output format.",
+      "Inspect schema, sample rows, units, missing values, and obvious data quality issues before drawing conclusions.",
+      "Use appropriate calculations, summaries, comparisons, or visualizations for the question asked.",
+      "Separate observed results from interpretation, forecast, or recommendation."
+    ],
+    "clarifyWhen": [
+      "The data source or business question is missing.",
+      "Metric definitions, date ranges, or grouping rules are ambiguous.",
+      "The requested analysis would require data that is not available."
+    ],
+    "deliverables": [
+      "A concise analysis, chart plan, report, cleaned data guidance, or statistical result.",
+      "Key findings with caveats and confidence level where appropriate.",
+      "Reproducible calculation notes when they matter."
+    ],
+    "qualityChecks": [
+      "Do not overstate causality from descriptive data.",
+      "Call out missing, dirty, or insufficient data that affects reliability."
+    ]
+  },
+  {
+    "name": "forecast",
+    "category": "Data & Analysis",
+    "description": "Make predictions",
+    "argumentHint": "historical data and forecast target",
+    "tags": [
+      "data",
+      "forecast"
+    ],
+    "skillGoal": "Estimate future values or scenarios while making uncertainty and assumptions explicit.",
+    "skillWorkflow": [
+      "Identify the dataset, question, metric definitions, filters, time range, and desired output format.",
+      "Inspect schema, sample rows, units, missing values, and obvious data quality issues before drawing conclusions.",
+      "Use appropriate calculations, summaries, comparisons, or visualizations for the question asked.",
+      "Separate observed results from interpretation, forecast, or recommendation."
+    ],
+    "clarifyWhen": [
+      "The data source or business question is missing.",
+      "Metric definitions, date ranges, or grouping rules are ambiguous.",
+      "The requested analysis would require data that is not available."
+    ],
+    "deliverables": [
+      "A concise analysis, chart plan, report, cleaned data guidance, or statistical result.",
+      "Key findings with caveats and confidence level where appropriate.",
+      "Reproducible calculation notes when they matter."
+    ],
+    "qualityChecks": [
+      "Do not overstate causality from descriptive data.",
+      "Call out missing, dirty, or insufficient data that affects reliability."
+    ]
+  },
+  {
+    "name": "report",
+    "category": "Data & Analysis",
+    "description": "Generate report",
+    "argumentHint": "topic, data, and report format",
+    "tags": [
+      "data",
+      "report"
+    ],
+    "skillGoal": "Produce a structured data-backed report for the requested audience.",
+    "skillWorkflow": [
+      "Identify the dataset, question, metric definitions, filters, time range, and desired output format.",
+      "Inspect schema, sample rows, units, missing values, and obvious data quality issues before drawing conclusions.",
+      "Use appropriate calculations, summaries, comparisons, or visualizations for the question asked.",
+      "Separate observed results from interpretation, forecast, or recommendation."
+    ],
+    "clarifyWhen": [
+      "The data source or business question is missing.",
+      "Metric definitions, date ranges, or grouping rules are ambiguous.",
+      "The requested analysis would require data that is not available."
+    ],
+    "deliverables": [
+      "A concise analysis, chart plan, report, cleaned data guidance, or statistical result.",
+      "Key findings with caveats and confidence level where appropriate.",
+      "Reproducible calculation notes when they matter."
+    ],
+    "qualityChecks": [
+      "Do not overstate causality from descriptive data.",
+      "Call out missing, dirty, or insufficient data that affects reliability."
+    ]
+  },
+  {
+    "name": "stats",
+    "category": "Data & Analysis",
+    "description": "Calculate statistics",
+    "argumentHint": "data and requested statistics",
+    "tags": [
+      "data",
+      "statistics"
+    ],
+    "skillGoal": "Calculate and explain relevant statistics accurately.",
+    "skillWorkflow": [
+      "Identify the dataset, question, metric definitions, filters, time range, and desired output format.",
+      "Inspect schema, sample rows, units, missing values, and obvious data quality issues before drawing conclusions.",
+      "Use appropriate calculations, summaries, comparisons, or visualizations for the question asked.",
+      "Separate observed results from interpretation, forecast, or recommendation."
+    ],
+    "clarifyWhen": [
+      "The data source or business question is missing.",
+      "Metric definitions, date ranges, or grouping rules are ambiguous.",
+      "The requested analysis would require data that is not available."
+    ],
+    "deliverables": [
+      "A concise analysis, chart plan, report, cleaned data guidance, or statistical result.",
+      "Key findings with caveats and confidence level where appropriate.",
+      "Reproducible calculation notes when they matter."
+    ],
+    "qualityChecks": [
+      "Do not overstate causality from descriptive data.",
+      "Call out missing, dirty, or insufficient data that affects reliability."
+    ]
+  },
+  {
+    "name": "clean",
+    "category": "Data & Analysis",
+    "description": "Clean data",
+    "argumentHint": "data and cleaning rules",
+    "tags": [
+      "data",
+      "cleaning"
+    ],
+    "skillGoal": "Identify and fix or specify data quality issues while preserving valid information.",
+    "skillWorkflow": [
+      "Identify the dataset, question, metric definitions, filters, time range, and desired output format.",
+      "Inspect schema, sample rows, units, missing values, and obvious data quality issues before drawing conclusions.",
+      "Use appropriate calculations, summaries, comparisons, or visualizations for the question asked.",
+      "Separate observed results from interpretation, forecast, or recommendation."
+    ],
+    "clarifyWhen": [
+      "The data source or business question is missing.",
+      "Metric definitions, date ranges, or grouping rules are ambiguous.",
+      "The requested analysis would require data that is not available."
+    ],
+    "deliverables": [
+      "A concise analysis, chart plan, report, cleaned data guidance, or statistical result.",
+      "Key findings with caveats and confidence level where appropriate.",
+      "Reproducible calculation notes when they matter."
+    ],
+    "qualityChecks": [
+      "Do not overstate causality from descriptive data.",
+      "Call out missing, dirty, or insufficient data that affects reliability."
+    ]
+  },
+  {
+    "name": "workflow",
+    "category": "Automate & Integrate",
+    "description": "Design a repeatable process",
+    "argumentHint": "process goal and inputs",
+    "tags": [
+      "automation",
+      "workflow"
+    ],
+    "skillGoal": "Design a repeatable process with clear steps, owners, inputs, and outputs.",
+    "skillWorkflow": [
+      "Identify the trigger, inputs, transformation, destination, schedule, ownership, and failure handling requirements.",
+      "Break the workflow into repeatable steps and mark what can be automated versus what needs human approval.",
+      "Prefer simple, observable integrations before complex orchestration.",
+      "Define success, logging, retries, idempotency, and rollback needs when implementation is requested."
+    ],
+    "clarifyWhen": [
+      "The trigger, target system, or desired action is missing.",
+      "The workflow touches credentials, money movement, production data, or irreversible changes.",
+      "The schedule, frequency, or notification behavior is ambiguous."
+    ],
+    "deliverables": [
+      "A workflow design, automation plan, API integration outline, schedule, trigger map, task list, or checklist.",
+      "Implementation steps with dependencies and verification points.",
+      "Risks, permissions, and manual approval gates where needed."
+    ],
+    "qualityChecks": [
+      "Do not automate irreversible actions without explicit confirmation points.",
+      "Include error handling and observability for recurring workflows."
+    ]
+  },
+  {
+    "name": "automate",
+    "category": "Automate & Integrate",
+    "description": "Remove manual steps entirely",
+    "argumentHint": "manual process to automate",
+    "tags": [
+      "automation",
+      "process"
+    ],
+    "skillGoal": "Turn a manual process into a practical automation plan or implementation.",
+    "skillWorkflow": [
+      "Identify the trigger, inputs, transformation, destination, schedule, ownership, and failure handling requirements.",
+      "Break the workflow into repeatable steps and mark what can be automated versus what needs human approval.",
+      "Prefer simple, observable integrations before complex orchestration.",
+      "Define success, logging, retries, idempotency, and rollback needs when implementation is requested."
+    ],
+    "clarifyWhen": [
+      "The trigger, target system, or desired action is missing.",
+      "The workflow touches credentials, money movement, production data, or irreversible changes.",
+      "The schedule, frequency, or notification behavior is ambiguous."
+    ],
+    "deliverables": [
+      "A workflow design, automation plan, API integration outline, schedule, trigger map, task list, or checklist.",
+      "Implementation steps with dependencies and verification points.",
+      "Risks, permissions, and manual approval gates where needed."
+    ],
+    "qualityChecks": [
+      "Do not automate irreversible actions without explicit confirmation points.",
+      "Include error handling and observability for recurring workflows."
+    ]
+  },
+  {
+    "name": "api",
+    "category": "Automate & Integrate",
+    "description": "Connect Claude to other tools",
+    "argumentHint": "API, tool, or integration goal",
+    "tags": [
+      "automation",
+      "api"
+    ],
+    "skillGoal": "Plan or implement an API connection with clear contracts, auth, errors, and data flow.",
+    "skillWorkflow": [
+      "Identify the trigger, inputs, transformation, destination, schedule, ownership, and failure handling requirements.",
+      "Break the workflow into repeatable steps and mark what can be automated versus what needs human approval.",
+      "Prefer simple, observable integrations before complex orchestration.",
+      "Define success, logging, retries, idempotency, and rollback needs when implementation is requested."
+    ],
+    "clarifyWhen": [
+      "The trigger, target system, or desired action is missing.",
+      "The workflow touches credentials, money movement, production data, or irreversible changes.",
+      "The schedule, frequency, or notification behavior is ambiguous."
+    ],
+    "deliverables": [
+      "A workflow design, automation plan, API integration outline, schedule, trigger map, task list, or checklist.",
+      "Implementation steps with dependencies and verification points.",
+      "Risks, permissions, and manual approval gates where needed."
+    ],
+    "qualityChecks": [
+      "Do not automate irreversible actions without explicit confirmation points.",
+      "Include error handling and observability for recurring workflows."
+    ]
+  },
+  {
+    "name": "integrate",
+    "category": "Automate & Integrate",
+    "description": "Integrate systems",
+    "argumentHint": "systems and data flow",
+    "tags": [
+      "automation",
+      "integration"
+    ],
+    "skillGoal": "Connect systems so data and actions move reliably between them.",
+    "skillWorkflow": [
+      "Identify the trigger, inputs, transformation, destination, schedule, ownership, and failure handling requirements.",
+      "Break the workflow into repeatable steps and mark what can be automated versus what needs human approval.",
+      "Prefer simple, observable integrations before complex orchestration.",
+      "Define success, logging, retries, idempotency, and rollback needs when implementation is requested."
+    ],
+    "clarifyWhen": [
+      "The trigger, target system, or desired action is missing.",
+      "The workflow touches credentials, money movement, production data, or irreversible changes.",
+      "The schedule, frequency, or notification behavior is ambiguous."
+    ],
+    "deliverables": [
+      "A workflow design, automation plan, API integration outline, schedule, trigger map, task list, or checklist.",
+      "Implementation steps with dependencies and verification points.",
+      "Risks, permissions, and manual approval gates where needed."
+    ],
+    "qualityChecks": [
+      "Do not automate irreversible actions without explicit confirmation points.",
+      "Include error handling and observability for recurring workflows."
+    ]
+  },
+  {
+    "name": "schedule",
+    "category": "Automate & Integrate",
+    "description": "Schedule tasks",
+    "argumentHint": "task and timing",
+    "tags": [
+      "automation",
+      "schedule"
+    ],
+    "skillGoal": "Define when work should happen and how recurring execution should be controlled.",
+    "skillWorkflow": [
+      "Identify the trigger, inputs, transformation, destination, schedule, ownership, and failure handling requirements.",
+      "Break the workflow into repeatable steps and mark what can be automated versus what needs human approval.",
+      "Prefer simple, observable integrations before complex orchestration.",
+      "Define success, logging, retries, idempotency, and rollback needs when implementation is requested."
+    ],
+    "clarifyWhen": [
+      "The trigger, target system, or desired action is missing.",
+      "The workflow touches credentials, money movement, production data, or irreversible changes.",
+      "The schedule, frequency, or notification behavior is ambiguous."
+    ],
+    "deliverables": [
+      "A workflow design, automation plan, API integration outline, schedule, trigger map, task list, or checklist.",
+      "Implementation steps with dependencies and verification points.",
+      "Risks, permissions, and manual approval gates where needed."
+    ],
+    "qualityChecks": [
+      "Do not automate irreversible actions without explicit confirmation points.",
+      "Include error handling and observability for recurring workflows."
+    ]
+  },
+  {
+    "name": "trigger",
+    "category": "Automate & Integrate",
+    "description": "Set triggers",
+    "argumentHint": "event and action",
+    "tags": [
+      "automation",
+      "trigger"
+    ],
+    "skillGoal": "Define the event conditions that should start a workflow or automation.",
+    "skillWorkflow": [
+      "Identify the trigger, inputs, transformation, destination, schedule, ownership, and failure handling requirements.",
+      "Break the workflow into repeatable steps and mark what can be automated versus what needs human approval.",
+      "Prefer simple, observable integrations before complex orchestration.",
+      "Define success, logging, retries, idempotency, and rollback needs when implementation is requested."
+    ],
+    "clarifyWhen": [
+      "The trigger, target system, or desired action is missing.",
+      "The workflow touches credentials, money movement, production data, or irreversible changes.",
+      "The schedule, frequency, or notification behavior is ambiguous."
+    ],
+    "deliverables": [
+      "A workflow design, automation plan, API integration outline, schedule, trigger map, task list, or checklist.",
+      "Implementation steps with dependencies and verification points.",
+      "Risks, permissions, and manual approval gates where needed."
+    ],
+    "qualityChecks": [
+      "Do not automate irreversible actions without explicit confirmation points.",
+      "Include error handling and observability for recurring workflows."
+    ]
+  },
+  {
+    "name": "tasklist",
+    "category": "Automate & Integrate",
+    "description": "Create task list",
+    "argumentHint": "goal or project to break down",
+    "tags": [
+      "automation",
+      "tasks"
+    ],
+    "skillGoal": "Break a goal into actionable tasks with clear sequencing.",
+    "skillWorkflow": [
+      "Identify the trigger, inputs, transformation, destination, schedule, ownership, and failure handling requirements.",
+      "Break the workflow into repeatable steps and mark what can be automated versus what needs human approval.",
+      "Prefer simple, observable integrations before complex orchestration.",
+      "Define success, logging, retries, idempotency, and rollback needs when implementation is requested."
+    ],
+    "clarifyWhen": [
+      "The trigger, target system, or desired action is missing.",
+      "The workflow touches credentials, money movement, production data, or irreversible changes.",
+      "The schedule, frequency, or notification behavior is ambiguous."
+    ],
+    "deliverables": [
+      "A workflow design, automation plan, API integration outline, schedule, trigger map, task list, or checklist.",
+      "Implementation steps with dependencies and verification points.",
+      "Risks, permissions, and manual approval gates where needed."
+    ],
+    "qualityChecks": [
+      "Do not automate irreversible actions without explicit confirmation points.",
+      "Include error handling and observability for recurring workflows."
+    ]
+  },
+  {
+    "name": "checklist",
+    "category": "Automate & Integrate",
+    "description": "Create checklist",
+    "argumentHint": "process or goal to check",
+    "tags": [
+      "automation",
+      "checklist"
+    ],
+    "skillGoal": "Create a practical checklist that reduces missed steps and mistakes.",
+    "skillWorkflow": [
+      "Identify the trigger, inputs, transformation, destination, schedule, ownership, and failure handling requirements.",
+      "Break the workflow into repeatable steps and mark what can be automated versus what needs human approval.",
+      "Prefer simple, observable integrations before complex orchestration.",
+      "Define success, logging, retries, idempotency, and rollback needs when implementation is requested."
+    ],
+    "clarifyWhen": [
+      "The trigger, target system, or desired action is missing.",
+      "The workflow touches credentials, money movement, production data, or irreversible changes.",
+      "The schedule, frequency, or notification behavior is ambiguous."
+    ],
+    "deliverables": [
+      "A workflow design, automation plan, API integration outline, schedule, trigger map, task list, or checklist.",
+      "Implementation steps with dependencies and verification points.",
+      "Risks, permissions, and manual approval gates where needed."
+    ],
+    "qualityChecks": [
+      "Do not automate irreversible actions without explicit confirmation points.",
+      "Include error handling and observability for recurring workflows."
+    ]
+  },
+  {
+    "name": "preferences",
+    "category": "Personalize & Control",
+    "description": "Set preferences",
+    "argumentHint": "preference details",
+    "tags": [
+      "control",
+      "preferences"
+    ],
+    "skillGoal": "Capture and apply the user's preferences with the correct scope.",
+    "skillWorkflow": [
+      "Identify the preference, memory, tone, style, length, format, reset, or clear-context instruction and its scope.",
+      "Distinguish one-time instructions from persistent preferences or reusable defaults.",
+      "Apply the control instruction immediately to the current response when possible.",
+      "When persistence is requested, state the exact remembered preference or boundary in concise terms."
+    ],
+    "clarifyWhen": [
+      "The scope is unclear: this answer, this thread, future chats, or a specific project.",
+      "The requested style or format conflicts with another instruction.",
+      "The user asks to clear or reset context but the target context is ambiguous."
+    ],
+    "deliverables": [
+      "The response adjusted to the requested preference or control.",
+      "A concise confirmation of what changed when confirmation is useful.",
+      "A normalized preference statement for reusable memory-style requests."
+    ],
+    "qualityChecks": [
+      "Do not claim persistent memory was updated unless the environment supports it and the action actually happened.",
+      "Respect higher-priority instructions and safety boundaries over personalization requests."
+    ]
+  },
+  {
+    "name": "memory",
+    "category": "Personalize & Control",
+    "description": "Tell Claude what to always remember",
+    "argumentHint": "memory instruction",
+    "tags": [
+      "control",
+      "memory"
+    ],
+    "skillGoal": "Turn a durable user preference or fact into a precise memory-style instruction.",
+    "skillWorkflow": [
+      "Identify the preference, memory, tone, style, length, format, reset, or clear-context instruction and its scope.",
+      "Distinguish one-time instructions from persistent preferences or reusable defaults.",
+      "Apply the control instruction immediately to the current response when possible.",
+      "When persistence is requested, state the exact remembered preference or boundary in concise terms."
+    ],
+    "clarifyWhen": [
+      "The scope is unclear: this answer, this thread, future chats, or a specific project.",
+      "The requested style or format conflicts with another instruction.",
+      "The user asks to clear or reset context but the target context is ambiguous."
+    ],
+    "deliverables": [
+      "The response adjusted to the requested preference or control.",
+      "A concise confirmation of what changed when confirmation is useful.",
+      "A normalized preference statement for reusable memory-style requests."
+    ],
+    "qualityChecks": [
+      "Do not claim persistent memory was updated unless the environment supports it and the action actually happened.",
+      "Respect higher-priority instructions and safety boundaries over personalization requests."
+    ]
+  },
+  {
+    "name": "tone",
+    "category": "Personalize & Control",
+    "description": "Formal, casual, bold, or your call",
+    "argumentHint": "desired tone",
+    "tags": [
+      "control",
+      "tone"
+    ],
+    "skillGoal": "Adjust voice and attitude to match the user's intended audience and situation.",
+    "skillWorkflow": [
+      "Identify the preference, memory, tone, style, length, format, reset, or clear-context instruction and its scope.",
+      "Distinguish one-time instructions from persistent preferences or reusable defaults.",
+      "Apply the control instruction immediately to the current response when possible.",
+      "When persistence is requested, state the exact remembered preference or boundary in concise terms."
+    ],
+    "clarifyWhen": [
+      "The scope is unclear: this answer, this thread, future chats, or a specific project.",
+      "The requested style or format conflicts with another instruction.",
+      "The user asks to clear or reset context but the target context is ambiguous."
+    ],
+    "deliverables": [
+      "The response adjusted to the requested preference or control.",
+      "A concise confirmation of what changed when confirmation is useful.",
+      "A normalized preference statement for reusable memory-style requests."
+    ],
+    "qualityChecks": [
+      "Do not claim persistent memory was updated unless the environment supports it and the action actually happened.",
+      "Respect higher-priority instructions and safety boundaries over personalization requests."
+    ]
+  },
+  {
+    "name": "style",
+    "category": "Personalize & Control",
+    "description": "Match a writing voice or persona",
+    "argumentHint": "style, voice, or persona",
+    "tags": [
+      "control",
+      "style"
+    ],
+    "skillGoal": "Match or define a writing, communication, or output style consistently.",
+    "skillWorkflow": [
+      "Identify the preference, memory, tone, style, length, format, reset, or clear-context instruction and its scope.",
+      "Distinguish one-time instructions from persistent preferences or reusable defaults.",
+      "Apply the control instruction immediately to the current response when possible.",
+      "When persistence is requested, state the exact remembered preference or boundary in concise terms."
+    ],
+    "clarifyWhen": [
+      "The scope is unclear: this answer, this thread, future chats, or a specific project.",
+      "The requested style or format conflicts with another instruction.",
+      "The user asks to clear or reset context but the target context is ambiguous."
+    ],
+    "deliverables": [
+      "The response adjusted to the requested preference or control.",
+      "A concise confirmation of what changed when confirmation is useful.",
+      "A normalized preference statement for reusable memory-style requests."
+    ],
+    "qualityChecks": [
+      "Do not claim persistent memory was updated unless the environment supports it and the action actually happened.",
+      "Respect higher-priority instructions and safety boundaries over personalization requests."
+    ]
+  },
+  {
+    "name": "length",
+    "category": "Personalize & Control",
+    "description": "Control response length",
+    "argumentHint": "target length",
+    "tags": [
+      "control",
+      "length"
+    ],
+    "skillGoal": "Control response length while preserving the necessary substance.",
+    "skillWorkflow": [
+      "Identify the preference, memory, tone, style, length, format, reset, or clear-context instruction and its scope.",
+      "Distinguish one-time instructions from persistent preferences or reusable defaults.",
+      "Apply the control instruction immediately to the current response when possible.",
+      "When persistence is requested, state the exact remembered preference or boundary in concise terms."
+    ],
+    "clarifyWhen": [
+      "The scope is unclear: this answer, this thread, future chats, or a specific project.",
+      "The requested style or format conflicts with another instruction.",
+      "The user asks to clear or reset context but the target context is ambiguous."
+    ],
+    "deliverables": [
+      "The response adjusted to the requested preference or control.",
+      "A concise confirmation of what changed when confirmation is useful.",
+      "A normalized preference statement for reusable memory-style requests."
+    ],
+    "qualityChecks": [
+      "Do not claim persistent memory was updated unless the environment supports it and the action actually happened.",
+      "Respect higher-priority instructions and safety boundaries over personalization requests."
+    ]
+  },
+  {
+    "name": "format",
+    "category": "Personalize & Control",
+    "description": "Change format",
+    "argumentHint": "desired output format",
+    "tags": [
+      "control",
+      "format"
+    ],
+    "skillGoal": "Return information in the exact structure or file-oriented format the user needs.",
+    "skillWorkflow": [
+      "Identify the preference, memory, tone, style, length, format, reset, or clear-context instruction and its scope.",
+      "Distinguish one-time instructions from persistent preferences or reusable defaults.",
+      "Apply the control instruction immediately to the current response when possible.",
+      "When persistence is requested, state the exact remembered preference or boundary in concise terms."
+    ],
+    "clarifyWhen": [
+      "The scope is unclear: this answer, this thread, future chats, or a specific project.",
+      "The requested style or format conflicts with another instruction.",
+      "The user asks to clear or reset context but the target context is ambiguous."
+    ],
+    "deliverables": [
+      "The response adjusted to the requested preference or control.",
+      "A concise confirmation of what changed when confirmation is useful.",
+      "A normalized preference statement for reusable memory-style requests."
+    ],
+    "qualityChecks": [
+      "Do not claim persistent memory was updated unless the environment supports it and the action actually happened.",
+      "Respect higher-priority instructions and safety boundaries over personalization requests."
+    ]
+  },
+  {
+    "name": "reset",
+    "category": "Personalize & Control",
+    "description": "Reset conversation",
+    "argumentHint": "reset target or scope",
+    "tags": [
+      "control",
+      "reset"
+    ],
+    "skillGoal": "Reset the requested context, assumptions, or working state as far as the environment allows.",
+    "skillWorkflow": [
+      "Identify the preference, memory, tone, style, length, format, reset, or clear-context instruction and its scope.",
+      "Distinguish one-time instructions from persistent preferences or reusable defaults.",
+      "Apply the control instruction immediately to the current response when possible.",
+      "When persistence is requested, state the exact remembered preference or boundary in concise terms."
+    ],
+    "clarifyWhen": [
+      "The scope is unclear: this answer, this thread, future chats, or a specific project.",
+      "The requested style or format conflicts with another instruction.",
+      "The user asks to clear or reset context but the target context is ambiguous."
+    ],
+    "deliverables": [
+      "The response adjusted to the requested preference or control.",
+      "A concise confirmation of what changed when confirmation is useful.",
+      "A normalized preference statement for reusable memory-style requests."
+    ],
+    "qualityChecks": [
+      "Do not claim persistent memory was updated unless the environment supports it and the action actually happened.",
+      "Respect higher-priority instructions and safety boundaries over personalization requests."
+    ]
+  },
+  {
+    "name": "clear",
+    "category": "Personalize & Control",
+    "description": "Clear context",
+    "argumentHint": "context to clear",
+    "tags": [
+      "control",
+      "clear"
+    ],
+    "skillGoal": "Clear or ignore specified context so future work is not contaminated by irrelevant material.",
+    "skillWorkflow": [
+      "Identify the preference, memory, tone, style, length, format, reset, or clear-context instruction and its scope.",
+      "Distinguish one-time instructions from persistent preferences or reusable defaults.",
+      "Apply the control instruction immediately to the current response when possible.",
+      "When persistence is requested, state the exact remembered preference or boundary in concise terms."
+    ],
+    "clarifyWhen": [
+      "The scope is unclear: this answer, this thread, future chats, or a specific project.",
+      "The requested style or format conflicts with another instruction.",
+      "The user asks to clear or reset context but the target context is ambiguous."
+    ],
+    "deliverables": [
+      "The response adjusted to the requested preference or control.",
+      "A concise confirmation of what changed when confirmation is useful.",
+      "A normalized preference statement for reusable memory-style requests."
+    ],
+    "qualityChecks": [
+      "Do not claim persistent memory was updated unless the environment supports it and the action actually happened.",
+      "Respect higher-priority instructions and safety boundaries over personalization requests."
+    ]
+  },
+  {
+    "name": "search",
+    "category": "Learn & Research",
+    "description": "Pull current info from the web",
+    "argumentHint": "query and source preferences",
+    "tags": [
+      "research",
+      "web"
+    ],
+    "skillGoal": "Find current information from the web and answer with relevant sources.",
+    "skillWorkflow": [
+      "Identify the research question, depth, freshness requirement, source quality bar, and expected output format.",
+      "Use current web verification when facts may have changed or attribution is important.",
+      "Compare sources for agreement, dates, methodology, and relevance before synthesizing.",
+      "Separate sourced facts, interpretation, and open uncertainty."
+    ],
+    "clarifyWhen": [
+      "The topic is too broad to research usefully without scope.",
+      "The user requires specific source types, geography, date range, or depth that is not stated.",
+      "The claim to verify is unclear or lacks enough context."
+    ],
+    "deliverables": [
+      "A sourced explanation, summary, verification, source list, or research brief.",
+      "Links or citations when browsing or source attribution is required.",
+      "A clear answer to the original question, not just collected notes."
+    ],
+    "qualityChecks": [
+      "Do not rely on stale memory for current or source-sensitive claims.",
+      "Avoid presenting weak or promotional sources as authoritative."
+    ]
+  },
+  {
+    "name": "research",
+    "category": "Learn & Research",
+    "description": "Go deep on any topic",
+    "argumentHint": "topic, depth, and constraints",
+    "tags": [
+      "research",
+      "deep-dive"
+    ],
+    "skillGoal": "Investigate a topic deeply enough to produce a useful synthesis.",
+    "skillWorkflow": [
+      "Identify the research question, depth, freshness requirement, source quality bar, and expected output format.",
+      "Use current web verification when facts may have changed or attribution is important.",
+      "Compare sources for agreement, dates, methodology, and relevance before synthesizing.",
+      "Separate sourced facts, interpretation, and open uncertainty."
+    ],
+    "clarifyWhen": [
+      "The topic is too broad to research usefully without scope.",
+      "The user requires specific source types, geography, date range, or depth that is not stated.",
+      "The claim to verify is unclear or lacks enough context."
+    ],
+    "deliverables": [
+      "A sourced explanation, summary, verification, source list, or research brief.",
+      "Links or citations when browsing or source attribution is required.",
+      "A clear answer to the original question, not just collected notes."
+    ],
+    "qualityChecks": [
+      "Do not rely on stale memory for current or source-sensitive claims.",
+      "Avoid presenting weak or promotional sources as authoritative."
+    ]
+  },
+  {
+    "name": "watch-video",
+    "category": "Learn & Research",
+    "description": "Transcribe and analyze a video",
+    "argumentHint": "video URL or file path, plus optional depth (transcript, visual, multimodal)",
+    "tags": [
+      "research",
+      "video",
+      "transcript"
+    ],
+    "skillGoal": "Turn a video from any source into a usable transcript, and — only at the depth the user asked for — a summary of its key moments.",
+    "skillWorkflow": [
+      "Read the Cortex watch-video capability guide before running anything; it owns the source detection, tooling, workdir layout, and output templates.",
+      "Resolve the source (YouTube, Loom, Vimeo, Riverside, Zoom, X/Instagram/TikTok, or a local file) and the depth mode, defaulting to transcript.",
+      "Prefer the platform's own transcript when one exists; fall back to local MLX-Whisper on a 720p download.",
+      "For visual or multimodal depth, sample frames at the cadence that matches the content and write moments plus a summary into the run's workdir."
+    ],
+    "clarifyWhen": [
+      "No video URL or file path is given, or the source type cannot be inferred.",
+      "Depth is unstated and the video runs longer than 10 minutes, since visual and multimodal passes cost real time and money.",
+      "Multimodal is requested for a long video with no $GEMINI_API_KEY available."
+    ],
+    "deliverables": [
+      "A cleaned transcript and metadata in the run workdir.",
+      "For visual and multimodal depth, timestamped key moments and a summary carrying the flagged action items and decisions.",
+      "A one-line report with source, title, duration, mode, word count, and the workdir path."
+    ],
+    "qualityChecks": [
+      "Never start a visual or multimodal pass on a long video without confirming the cost first.",
+      "Install missing tooling (yt-dlp, ffmpeg, mlx-whisper) and finish the request, rather than handing back an install command.",
+      "Only write to the user's second brain when they accept the offer."
+    ]
+  },
+  {
+    "name": "learn",
+    "category": "Learn & Research",
+    "description": "Explain like I am a beginner",
+    "argumentHint": "topic to learn",
+    "tags": [
+      "research",
+      "learning"
+    ],
+    "skillGoal": "Teach a topic at the right level with examples and a clear progression.",
+    "skillWorkflow": [
+      "Identify the research question, depth, freshness requirement, source quality bar, and expected output format.",
+      "Use current web verification when facts may have changed or attribution is important.",
+      "Compare sources for agreement, dates, methodology, and relevance before synthesizing.",
+      "Separate sourced facts, interpretation, and open uncertainty."
+    ],
+    "clarifyWhen": [
+      "The topic is too broad to research usefully without scope.",
+      "The user requires specific source types, geography, date range, or depth that is not stated.",
+      "The claim to verify is unclear or lacks enough context."
+    ],
+    "deliverables": [
+      "A sourced explanation, summary, verification, source list, or research brief.",
+      "Links or citations when browsing or source attribution is required.",
+      "A clear answer to the original question, not just collected notes."
+    ],
+    "qualityChecks": [
+      "Do not rely on stale memory for current or source-sensitive claims.",
+      "Avoid presenting weak or promotional sources as authoritative."
+    ]
+  },
+  {
+    "name": "tldr",
+    "category": "Learn & Research",
+    "description": "Summarize key points",
+    "argumentHint": "content to summarize",
+    "tags": [
+      "research",
+      "summary"
+    ],
+    "skillGoal": "Condense content into the shortest useful summary.",
+    "skillWorkflow": [
+      "Identify the research question, depth, freshness requirement, source quality bar, and expected output format.",
+      "Use current web verification when facts may have changed or attribution is important.",
+      "Compare sources for agreement, dates, methodology, and relevance before synthesizing.",
+      "Separate sourced facts, interpretation, and open uncertainty."
+    ],
+    "clarifyWhen": [
+      "The topic is too broad to research usefully without scope.",
+      "The user requires specific source types, geography, date range, or depth that is not stated.",
+      "The claim to verify is unclear or lacks enough context."
+    ],
+    "deliverables": [
+      "A sourced explanation, summary, verification, source list, or research brief.",
+      "Links or citations when browsing or source attribution is required.",
+      "A clear answer to the original question, not just collected notes."
+    ],
+    "qualityChecks": [
+      "Do not rely on stale memory for current or source-sensitive claims.",
+      "Avoid presenting weak or promotional sources as authoritative."
+    ]
+  },
+  {
+    "name": "sources",
+    "category": "Learn & Research",
+    "description": "Find sources",
+    "argumentHint": "topic and source requirements",
+    "tags": [
+      "research",
+      "sources"
+    ],
+    "skillGoal": "Find credible sources that support investigation, citation, or verification.",
+    "skillWorkflow": [
+      "Identify the research question, depth, freshness requirement, source quality bar, and expected output format.",
+      "Use current web verification when facts may have changed or attribution is important.",
+      "Compare sources for agreement, dates, methodology, and relevance before synthesizing.",
+      "Separate sourced facts, interpretation, and open uncertainty."
+    ],
+    "clarifyWhen": [
+      "The topic is too broad to research usefully without scope.",
+      "The user requires specific source types, geography, date range, or depth that is not stated.",
+      "The claim to verify is unclear or lacks enough context."
+    ],
+    "deliverables": [
+      "A sourced explanation, summary, verification, source list, or research brief.",
+      "Links or citations when browsing or source attribution is required.",
+      "A clear answer to the original question, not just collected notes."
+    ],
+    "qualityChecks": [
+      "Do not rely on stale memory for current or source-sensitive claims.",
+      "Avoid presenting weak or promotional sources as authoritative."
+    ]
+  },
+  {
+    "name": "fact-check",
+    "category": "Learn & Research",
+    "description": "Verify before you trust it",
+    "argumentHint": "claim or source to verify",
+    "tags": [
+      "research",
+      "verification"
+    ],
+    "skillGoal": "Verify a claim against reliable evidence and state what is true, false, or uncertain.",
+    "skillWorkflow": [
+      "Identify the research question, depth, freshness requirement, source quality bar, and expected output format.",
+      "Use current web verification when facts may have changed or attribution is important.",
+      "Compare sources for agreement, dates, methodology, and relevance before synthesizing.",
+      "Separate sourced facts, interpretation, and open uncertainty."
+    ],
+    "clarifyWhen": [
+      "The topic is too broad to research usefully without scope.",
+      "The user requires specific source types, geography, date range, or depth that is not stated.",
+      "The claim to verify is unclear or lacks enough context."
+    ],
+    "deliverables": [
+      "A sourced explanation, summary, verification, source list, or research brief.",
+      "Links or citations when browsing or source attribution is required.",
+      "A clear answer to the original question, not just collected notes."
+    ],
+    "qualityChecks": [
+      "Do not rely on stale memory for current or source-sensitive claims.",
+      "Avoid presenting weak or promotional sources as authoritative."
+    ]
+  },
+  {
+    "name": "explore",
+    "category": "Learn & Research",
+    "description": "Explore related topics",
+    "argumentHint": "topic and exploration direction",
+    "tags": [
+      "research",
+      "exploration"
+    ],
+    "skillGoal": "Map adjacent ideas, questions, and paths for deeper investigation.",
+    "skillWorkflow": [
+      "Identify the research question, depth, freshness requirement, source quality bar, and expected output format.",
+      "Use current web verification when facts may have changed or attribution is important.",
+      "Compare sources for agreement, dates, methodology, and relevance before synthesizing.",
+      "Separate sourced facts, interpretation, and open uncertainty."
+    ],
+    "clarifyWhen": [
+      "The topic is too broad to research usefully without scope.",
+      "The user requires specific source types, geography, date range, or depth that is not stated.",
+      "The claim to verify is unclear or lacks enough context."
+    ],
+    "deliverables": [
+      "A sourced explanation, summary, verification, source list, or research brief.",
+      "Links or citations when browsing or source attribution is required.",
+      "A clear answer to the original question, not just collected notes."
+    ],
+    "qualityChecks": [
+      "Do not rely on stale memory for current or source-sensitive claims.",
+      "Avoid presenting weak or promotional sources as authoritative."
+    ]
+  },
+  {
+    "name": "share",
+    "category": "Collaborate & Share",
+    "description": "Share conversation",
+    "argumentHint": "conversation and sharing target",
+    "tags": [
+      "collaboration",
+      "share"
+    ],
+    "skillGoal": "Prepare content to be shared with the right audience, context, and permissions.",
+    "skillWorkflow": [
+      "Identify the content, recipient or destination, format, permission level, and action requested.",
+      "Prepare the shareable artifact or message with the right tone, metadata, and delivery constraints.",
+      "For exports or downloads, preserve structure and choose the requested file format when possible.",
+      "For outbound communication, distinguish drafting from sending and require explicit confirmation before irreversible sends."
+    ],
+    "clarifyWhen": [
+      "The content to share or export is missing.",
+      "The recipient, destination, format, or permission level is unclear.",
+      "The requested action could send, publish, delete, expose, or overwrite information."
+    ],
+    "deliverables": [
+      "A share-ready draft, exported content, download-ready artifact, email, publication copy, or feedback message.",
+      "Any required confirmation step before external delivery.",
+      "A concise note about format, destination, or permission assumptions."
+    ],
+    "qualityChecks": [
+      "Do not claim something was sent, published, copied, or downloaded unless the action actually happened.",
+      "Avoid exposing sensitive information beyond the requested audience or destination."
+    ]
+  },
+  {
+    "name": "export",
+    "category": "Collaborate & Share",
+    "description": "Save the output in your format",
+    "argumentHint": "content and target format",
+    "tags": [
+      "collaboration",
+      "export"
+    ],
+    "skillGoal": "Turn content into the requested portable format while preserving structure.",
+    "skillWorkflow": [
+      "Identify the content, recipient or destination, format, permission level, and action requested.",
+      "Prepare the shareable artifact or message with the right tone, metadata, and delivery constraints.",
+      "For exports or downloads, preserve structure and choose the requested file format when possible.",
+      "For outbound communication, distinguish drafting from sending and require explicit confirmation before irreversible sends."
+    ],
+    "clarifyWhen": [
+      "The content to share or export is missing.",
+      "The recipient, destination, format, or permission level is unclear.",
+      "The requested action could send, publish, delete, expose, or overwrite information."
+    ],
+    "deliverables": [
+      "A share-ready draft, exported content, download-ready artifact, email, publication copy, or feedback message.",
+      "Any required confirmation step before external delivery.",
+      "A concise note about format, destination, or permission assumptions."
+    ],
+    "qualityChecks": [
+      "Do not claim something was sent, published, copied, or downloaded unless the action actually happened.",
+      "Avoid exposing sensitive information beyond the requested audience or destination."
+    ]
+  },
+  {
+    "name": "download",
+    "category": "Collaborate & Share",
+    "description": "Get the file instantly",
+    "argumentHint": "file or output to download",
+    "tags": [
+      "collaboration",
+      "download"
+    ],
+    "skillGoal": "Produce or locate the file/artifact the user wants available locally.",
+    "skillWorkflow": [
+      "Identify the content, recipient or destination, format, permission level, and action requested.",
+      "Prepare the shareable artifact or message with the right tone, metadata, and delivery constraints.",
+      "For exports or downloads, preserve structure and choose the requested file format when possible.",
+      "For outbound communication, distinguish drafting from sending and require explicit confirmation before irreversible sends."
+    ],
+    "clarifyWhen": [
+      "The content to share or export is missing.",
+      "The recipient, destination, format, or permission level is unclear.",
+      "The requested action could send, publish, delete, expose, or overwrite information."
+    ],
+    "deliverables": [
+      "A share-ready draft, exported content, download-ready artifact, email, publication copy, or feedback message.",
+      "Any required confirmation step before external delivery.",
+      "A concise note about format, destination, or permission assumptions."
+    ],
+    "qualityChecks": [
+      "Do not claim something was sent, published, copied, or downloaded unless the action actually happened.",
+      "Avoid exposing sensitive information beyond the requested audience or destination."
+    ]
+  },
+  {
+    "name": "copy",
+    "category": "Collaborate & Share",
+    "description": "Copy to clipboard",
+    "argumentHint": "content to copy",
+    "tags": [
+      "collaboration",
+      "clipboard"
+    ],
+    "skillGoal": "Prepare exact content for clipboard-style reuse.",
+    "skillWorkflow": [
+      "Identify the content, recipient or destination, format, permission level, and action requested.",
+      "Prepare the shareable artifact or message with the right tone, metadata, and delivery constraints.",
+      "For exports or downloads, preserve structure and choose the requested file format when possible.",
+      "For outbound communication, distinguish drafting from sending and require explicit confirmation before irreversible sends."
+    ],
+    "clarifyWhen": [
+      "The content to share or export is missing.",
+      "The recipient, destination, format, or permission level is unclear.",
+      "The requested action could send, publish, delete, expose, or overwrite information."
+    ],
+    "deliverables": [
+      "A share-ready draft, exported content, download-ready artifact, email, publication copy, or feedback message.",
+      "Any required confirmation step before external delivery.",
+      "A concise note about format, destination, or permission assumptions."
+    ],
+    "qualityChecks": [
+      "Do not claim something was sent, published, copied, or downloaded unless the action actually happened.",
+      "Avoid exposing sensitive information beyond the requested audience or destination."
+    ]
+  },
+  {
+    "name": "email",
+    "category": "Collaborate & Share",
+    "description": "Draft and send directly",
+    "argumentHint": "recipient, subject, and message goal",
+    "tags": [
+      "collaboration",
+      "email"
+    ],
+    "skillGoal": "Draft or prepare an email suited to the recipient and purpose.",
+    "skillWorkflow": [
+      "Identify the content, recipient or destination, format, permission level, and action requested.",
+      "Prepare the shareable artifact or message with the right tone, metadata, and delivery constraints.",
+      "For exports or downloads, preserve structure and choose the requested file format when possible.",
+      "For outbound communication, distinguish drafting from sending and require explicit confirmation before irreversible sends."
+    ],
+    "clarifyWhen": [
+      "The content to share or export is missing.",
+      "The recipient, destination, format, or permission level is unclear.",
+      "The requested action could send, publish, delete, expose, or overwrite information."
+    ],
+    "deliverables": [
+      "A share-ready draft, exported content, download-ready artifact, email, publication copy, or feedback message.",
+      "Any required confirmation step before external delivery.",
+      "A concise note about format, destination, or permission assumptions."
+    ],
+    "qualityChecks": [
+      "Do not claim something was sent, published, copied, or downloaded unless the action actually happened.",
+      "Avoid exposing sensitive information beyond the requested audience or destination."
+    ]
+  },
+  {
+    "name": "publish",
+    "category": "Collaborate & Share",
+    "description": "Publish content",
+    "argumentHint": "content and publishing target",
+    "tags": [
+      "collaboration",
+      "publish"
+    ],
+    "skillGoal": "Prepare content for public or external release with appropriate checks.",
+    "skillWorkflow": [
+      "Identify the content, recipient or destination, format, permission level, and action requested.",
+      "Prepare the shareable artifact or message with the right tone, metadata, and delivery constraints.",
+      "For exports or downloads, preserve structure and choose the requested file format when possible.",
+      "For outbound communication, distinguish drafting from sending and require explicit confirmation before irreversible sends."
+    ],
+    "clarifyWhen": [
+      "The content to share or export is missing.",
+      "The recipient, destination, format, or permission level is unclear.",
+      "The requested action could send, publish, delete, expose, or overwrite information."
+    ],
+    "deliverables": [
+      "A share-ready draft, exported content, download-ready artifact, email, publication copy, or feedback message.",
+      "Any required confirmation step before external delivery.",
+      "A concise note about format, destination, or permission assumptions."
+    ],
+    "qualityChecks": [
+      "Do not claim something was sent, published, copied, or downloaded unless the action actually happened.",
+      "Avoid exposing sensitive information beyond the requested audience or destination."
+    ]
+  },
+  {
+    "name": "feedback",
+    "category": "Collaborate & Share",
+    "description": "Send feedback",
+    "argumentHint": "feedback target and message",
+    "tags": [
+      "collaboration",
+      "feedback"
+    ],
+    "skillGoal": "Create useful feedback that is specific, fair, and actionable.",
+    "skillWorkflow": [
+      "Identify the content, recipient or destination, format, permission level, and action requested.",
+      "Prepare the shareable artifact or message with the right tone, metadata, and delivery constraints.",
+      "For exports or downloads, preserve structure and choose the requested file format when possible.",
+      "For outbound communication, distinguish drafting from sending and require explicit confirmation before irreversible sends."
+    ],
+    "clarifyWhen": [
+      "The content to share or export is missing.",
+      "The recipient, destination, format, or permission level is unclear.",
+      "The requested action could send, publish, delete, expose, or overwrite information."
+    ],
+    "deliverables": [
+      "A share-ready draft, exported content, download-ready artifact, email, publication copy, or feedback message.",
+      "Any required confirmation step before external delivery.",
+      "A concise note about format, destination, or permission assumptions."
+    ],
+    "qualityChecks": [
+      "Do not claim something was sent, published, copied, or downloaded unless the action actually happened.",
+      "Avoid exposing sensitive information beyond the requested audience or destination."
+    ]
+  }
+]

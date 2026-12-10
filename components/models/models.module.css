@@ -1,0 +1,189 @@
+.panel {
+  display: grid;
+  gap: 8px;
+  padding: 9px;
+  border: 1px solid rgba(var(--cortex-line), 0.1);
+  border-radius: 8px;
+  background: var(--cortex-surface-2);
+}
+
+.head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.title {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--cortex-text);
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.subtitle {
+  margin-top: 2px;
+  color: var(--cortex-text-muted);
+  font-size: 11px;
+}
+
+.refresh {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border: 1px solid rgba(var(--cortex-line), 0.1);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--cortex-text-2);
+  cursor: pointer;
+}
+
+.refresh:disabled { cursor: default; opacity: 0.6; }
+
+.spin { animation: models-spin 0.9s linear infinite; }
+
+@keyframes models-spin { to { transform: rotate(360deg); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .spin { animation: none; }
+}
+
+.error,
+.notice,
+.success {
+  padding: 7px 9px;
+  border-radius: 6px;
+  font-size: 11px;
+  line-height: 1.45;
+}
+
+.error { color: var(--cortex-danger); background: color-mix(in srgb, var(--cortex-danger) 10%, transparent); }
+.success { color: var(--cortex-text-2); background: color-mix(in srgb, var(--cortex-success-strong) 12%, transparent); }
+.notice { color: var(--cortex-text-2); background: color-mix(in srgb, var(--cortex-warning-strong) 12%, transparent); }
+
+.stores {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.stores li {
+  display: inline-flex;
+  gap: 6px;
+  padding: 3px 8px;
+  border: 1px solid rgba(var(--cortex-line), 0.1);
+  border-radius: 999px;
+  color: var(--cortex-text-muted);
+  font-size: 11px;
+}
+
+.stores strong { color: var(--cortex-text); font-weight: 600; }
+
+.empty { color: var(--cortex-text-muted); font-size: 11px; }
+
+.list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 4px;
+  max-height: 320px;
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 4px 12px;
+  min-width: 0;
+  padding: 8px 10px;
+  border: 1px solid rgba(var(--cortex-line), 0.1);
+  border-radius: 8px;
+  background: var(--cortex-surface);
+}
+
+.rowName {
+  overflow: hidden;
+  color: var(--cortex-text);
+  font-size: 12px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rowSize {
+  color: var(--cortex-text);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.rowMeta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+}
+
+.badge {
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: var(--cortex-surface-3);
+  color: var(--cortex-text-2);
+  font-size: 10px;
+}
+
+.badgeWarn {
+  background: color-mix(in srgb, var(--cortex-warning-strong) 16%, transparent);
+  color: var(--cortex-text);
+}
+
+.consumers { color: var(--cortex-text-muted); font-size: 11px; }
+.unclaimed { color: var(--cortex-text-faint); font-style: italic; }
+
+.deleteActions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+.deleteButton,
+.ghostButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 24px;
+  padding: 0 9px;
+  border: 1px solid rgba(var(--cortex-line), 0.12);
+  border-radius: 5px;
+  background: transparent;
+  color: var(--cortex-text-2);
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.deleteButton:disabled { cursor: default; opacity: 0.6; }
+
+.deleteArmed {
+  border-color: var(--cortex-danger-strong);
+  background: color-mix(in srgb, var(--cortex-danger-strong) 14%, transparent);
+  color: var(--cortex-text);
+}
+
+.deleteMessage {
+  grid-column: 1 / -1;
+  font-size: 11px;
+  line-height: 1.4;
+  color: var(--cortex-text-muted);
+}
+
+.deleteWarn { color: var(--cortex-text-2); }
+.deleteError { color: var(--cortex-danger); }

@@ -1,0 +1,63 @@
+/* Pinned rows reuse the global .session-item look; these rules only add the
+   hover unpin control, the project hint, and the drag-to-reorder affordance. */
+.row {
+  position: relative;
+  padding-right: 30px;
+}
+
+.meta {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.project {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.unpin {
+  position: absolute;
+  top: 50%;
+  right: 6px;
+  transform: translateY(-50%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--cortex-text-disabled);
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 0.1s, background 0.1s;
+}
+
+.row:hover .unpin,
+.unpin:focus-visible {
+  opacity: 1;
+}
+
+.unpin:hover {
+  color: var(--cortex-text-2);
+  background: rgba(var(--cortex-line), 0.1);
+}
+
+.dropTarget {
+  box-shadow: inset 0 2px 0 var(--cortex-accent);
+}
+
+.endDrop {
+  height: 10px;
+  border-radius: 4px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .unpin {
+    transition: none;
+  }
+}

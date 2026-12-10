@@ -1,0 +1,61 @@
+.control {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  padding: 4px 6px 4px 12px;
+  color: var(--cortex-text-2);
+  font-size: 12px;
+  font-weight: 700;
+  background: rgba(var(--cortex-line), 0.06);
+  border: 1px solid rgba(var(--cortex-line), 0.12);
+  border-radius: 999px;
+}
+
+.control[data-failed] {
+  border-color: var(--cortex-danger);
+}
+
+.label {
+  color: var(--cortex-text-muted);
+  white-space: nowrap;
+}
+
+.select {
+  min-width: 0;
+  max-width: 190px;
+  padding: 4px 6px;
+  color: var(--cortex-text);
+  font: inherit;
+  background: transparent;
+  border: none;
+  border-radius: 999px;
+  cursor: pointer;
+  text-overflow: ellipsis;
+}
+
+.select:hover:not(:disabled) {
+  background: rgba(var(--cortex-line), 0.08);
+}
+
+.select:focus-visible {
+  outline: 2px solid var(--cortex-accent);
+  outline-offset: 1px;
+}
+
+.select:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+
+/* The Chat HUD band renders the voice actions at a smaller scale. */
+:global(html[data-cortex-window="chat-hud"]) .control {
+  gap: 4px;
+  padding: 2px 4px 2px 8px;
+  font-size: 9.5px;
+}
+
+:global(html[data-cortex-window="chat-hud"]) .select {
+  max-width: 130px;
+  padding: 2px 4px;
+}
