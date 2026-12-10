@@ -35,6 +35,15 @@ sed -i '' "s#\"@cortex/miniapp-cli-sdk\": \"[^\"]*\"#\"@cortex/miniapp-cli-sdk\"
 PYAUTOGUI_PYTHON=/nonexistent bun install
 restore
 trap - EXIT
+
+# bun links a file: dependency as symlinks, but the build copies the SDK's
+# publish files and insists on regular files. Replace the link with a real copy
+# of the pinned commit.
+DEST="node_modules/@cortex/miniapp-cli-sdk"
+rm -rf "$DEST"
+mkdir -p "$DEST"
+git -C "$SDK_DIR" archive "$PINNED" | tar -x -C "$DEST"
+[[ -f "$DEST/package.json" && ! -L "$DEST/package.json" ]] || { echo "SDK copy failed" >&2; exit 1; }
 git diff --quiet -- package.json bun.lock || { echo "package.json/bun.lock were not restored" >&2; exit 1; }
 echo "dependencies installed; @cortex/miniapp-cli-sdk comes from $SDK_DIR ($PINNED)."
 echo "Run the release with CORTEX_RELEASE_SKIP_INSTALL=1 to reuse node_modules."
