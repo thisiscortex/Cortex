@@ -1,0 +1,101 @@
+/* The signing checklist: optional setup, so missing items are neutral, not errors. */
+
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 14px;
+  font-size: 12px;
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.item {
+  display: flex;
+  align-items: center;
+  gap: 6px 8px;
+  min-height: 32px;
+  padding: 5px 10px;
+  border-radius: 8px;
+  font-size: 12.5px;
+}
+
+.item:nth-child(odd) {
+  background: rgba(var(--cortex-line), 0.025);
+}
+
+.mark {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 18px;
+  margin-right: 1px;
+  color: var(--cortex-text-faint);
+}
+
+.itemOk .mark {
+  color: var(--cortex-accent);
+}
+
+.name {
+  flex: none;
+  color: var(--cortex-text-2);
+}
+
+.detail {
+  min-width: 0;
+  margin-left: auto;
+  overflow: hidden;
+  color: var(--cortex-text-faint);
+  font-size: 11.5px;
+  text-align: right;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.clear {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  margin-right: -4px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--cortex-text-faint);
+  cursor: pointer;
+}
+
+.clear:hover,
+.clear:focus-visible {
+  background: rgba(var(--cortex-line), 0.08);
+  color: var(--cortex-text);
+}
+
+.link {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--cortex-accent-soft, var(--cortex-accent));
+  font: inherit;
+  cursor: pointer;
+}
+
+.link:hover {
+  text-decoration: underline;
+}

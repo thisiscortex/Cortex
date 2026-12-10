@@ -1,0 +1,5 @@
+{"type":"turn","turnId":"turn-basic-1"}
+{"type":"message"}
+{"type":"delta","text":"Hello"}
+{"type":"delta","text":", world"}
+{"type":"done","reply":"Hello, world","sessionId":"session-1","slug":"claude","model":"claude-sonnet-5"}

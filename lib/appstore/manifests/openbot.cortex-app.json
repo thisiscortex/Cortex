@@ -1,0 +1,123 @@
+{
+  "schemaVersion": 1,
+  "id": "openbot",
+  "name": "OpenBot",
+  "kind": "app",
+  "version": "0.1.0",
+  "cortexApiRange": ">=1.17 <2",
+  "install": {
+    "strategy": "docker-compose",
+    "preflight": [
+      "docker",
+      "git"
+    ],
+    "sources": [
+      {
+        "id": "upstream",
+        "kind": "git",
+        "repo": "https://github.com/CopilotKit/openbot.git",
+        "commit": "6826e11afd52f03c30af2d873203792acad95f63",
+        "into": "upstream"
+      }
+    ],
+    "compose": {
+      "file": "deploy/compose.yaml"
+    },
+    "materialize": [
+      {
+        "from": "cortex/tenant/brand.yaml",
+        "into": "tenant/brand.yaml"
+      },
+      {
+        "from": "cortex/tenant/agents.yaml",
+        "into": "tenant/agents.yaml"
+      },
+      {
+        "from": "cortex/tenant/channels.yaml",
+        "into": "tenant/channels.yaml"
+      },
+      {
+        "from": "cortex/tenant/model.yaml",
+        "into": "tenant/model.yaml"
+      },
+      {
+        "from": "cortex/tenant/knowledge.yaml",
+        "into": "tenant/knowledge.yaml"
+      }
+    ],
+    "secrets": [
+      {
+        "name": "SUPERVISOR_TOKEN",
+        "bytes": 32,
+        "encoding": "base64url"
+      },
+      {
+        "name": "COMPUTER_TOKEN",
+        "bytes": 32,
+        "encoding": "base64url"
+      },
+      {
+        "name": "MANAGED_AGENT_TOKEN",
+        "bytes": 32,
+        "encoding": "base64url"
+      },
+      {
+        "name": "KEY_ENCRYPTION_KEY",
+        "bytes": 32,
+        "encoding": "base64"
+      }
+    ]
+  },
+  "run": {
+    "managed": {
+      "services": [
+        {
+          "id": "supervisor",
+          "healthPath": "/health",
+          "portRange": [
+            4500,
+            4520
+          ],
+          "portAllocation": "host",
+          "portEnv": "SUPERVISOR_PORT"
+        },
+        {
+          "id": "app",
+          "healthPath": "/health",
+          "portRange": [
+            3001,
+            3021
+          ],
+          "portAllocation": "host",
+          "portEnv": "OPENBOT_APP_PORT"
+        }
+      ]
+    }
+  },
+  "surfaces": {
+    "mcp": [
+      {
+        "name": "openbot",
+        "transport": "stdio",
+        "cmd": "node",
+        "args": [
+          "mcp/server.mjs"
+        ]
+      }
+    ],
+    "window": {
+      "route": "/openbot",
+      "title": "OpenBot"
+    },
+    "settings": false,
+    "skills": []
+  },
+  "permissions": [
+    "settings:read",
+    "settings:write",
+    "llm:invoke",
+    "session:write",
+    "approvals:request",
+    "notify"
+  ]
+}

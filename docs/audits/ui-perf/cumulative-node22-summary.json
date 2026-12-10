@@ -1,0 +1,1157 @@
+{
+  "idle-home": {
+    "control": {
+      "files": [
+        "2026-10-03-idle-home-cumulative-node22-control-1.json",
+        "2026-10-03-idle-home-cumulative-node22-control-2.json",
+        "2026-10-03-idle-home-cumulative-node22-control-3.json"
+      ],
+      "runs": 3,
+      "commitsPerSecond": {
+        "median": 0.2499854175173115,
+        "min": 0.24998416766933126,
+        "max": 0.2999760019200848,
+        "n": 3
+      },
+      "coldFirstRowMs": null,
+      "warmSwitchMs": null,
+      "switchByPosition": {
+        "0": null,
+        "1": null,
+        "2": null,
+        "3": null,
+        "4": null
+      },
+      "appendMs": null,
+      "pageBytes": {
+        "median": 0,
+        "min": 0,
+        "max": 0,
+        "n": 3
+      },
+      "catalogBytes": {
+        "median": 510126,
+        "min": 510096,
+        "max": 510126,
+        "n": 3
+      },
+      "bridgeContainingCommitsPerSecond": {
+        "median": 0.0,
+        "min": 0.0,
+        "max": 0.0,
+        "n": 3
+      },
+      "pageResponseMs": null,
+      "pageStatuses": {
+        "200": 0,
+        "304": 0
+      },
+      "runtimeCount": {
+        "median": 0,
+        "min": 0,
+        "max": 0,
+        "n": 3
+      },
+      "runtimeDuplicates": 0,
+      "firstSecondRequests": null,
+      "coldPageSegments": {}
+    },
+    "after": {
+      "files": [
+        "2026-10-03-idle-home-cumulative-node22-after-1.json",
+        "2026-10-03-idle-home-cumulative-node22-after-2.json",
+        "2026-10-03-idle-home-cumulative-node22-after-3.json"
+      ],
+      "runs": 3,
+      "commitsPerSecond": {
+        "median": 0.033330889068115134,
+        "min": 0.033330833520819274,
+        "max": 0.0333319445023124,
+        "n": 3
+      },
+      "coldFirstRowMs": null,
+      "warmSwitchMs": null,
+      "switchByPosition": {
+        "0": null,
+        "1": null,
+        "2": null,
+        "3": null,
+        "4": null
+      },
+      "appendMs": null,
+      "pageBytes": {
+        "median": 0,
+        "min": 0,
+        "max": 0,
+        "n": 3
+      },
+      "catalogBytes": {
+        "median": 85243,
+        "min": 85238,
+        "max": 85243,
+        "n": 3
+      },
+      "bridgeContainingCommitsPerSecond": {
+        "median": 0.0,
+        "min": 0.0,
+        "max": 0.0,
+        "n": 3
+      },
+      "pageResponseMs": null,
+      "pageStatuses": {
+        "200": 0,
+        "304": 0
+      },
+      "runtimeCount": {
+        "median": 0,
+        "min": 0,
+        "max": 0,
+        "n": 3
+      },
+      "runtimeDuplicates": 0,
+      "firstSecondRequests": null,
+      "coldPageSegments": {}
+    },
+    "baselineFinal": {
+      "files": [
+        "2026-10-03-idle-home-baseline-final-1.json",
+        "2026-10-03-idle-home-baseline-final-2.json",
+        "2026-10-03-idle-home-baseline-final-3.json"
+      ],
+      "runs": 3,
+      "commitsPerSecond": {
+        "median": 0.24998875050627686,
+        "min": 0.24996583800218936,
+        "max": 0.2999885004407568,
+        "n": 3
+      },
+      "coldFirstRowMs": null,
+      "warmSwitchMs": null,
+      "switchByPosition": {
+        "0": null,
+        "1": null,
+        "2": null,
+        "3": null,
+        "4": null
+      },
+      "appendMs": null,
+      "pageBytes": {
+        "median": 0,
+        "min": 0,
+        "max": 0,
+        "n": 3
+      },
+      "catalogBytes": {
+        "median": 510126,
+        "min": 510126,
+        "max": 510126,
+        "n": 3
+      },
+      "bridgeContainingCommitsPerSecond": {
+        "median": 0.0,
+        "min": 0.0,
+        "max": 0.0,
+        "n": 3
+      },
+      "pageResponseMs": null,
+      "pageStatuses": {
+        "200": 0,
+        "304": 0
+      },
+      "runtimeCount": {
+        "median": 0,
+        "min": 0,
+        "max": 0,
+        "n": 3
+      },
+      "runtimeDuplicates": 0,
+      "firstSecondRequests": null,
+      "coldPageSegments": {}
+    }
+  },
+  "idle-session": {
+    "control": {
+      "files": [
+        "2026-10-03-idle-session-cumulative-node22-control-1.json",
+        "2026-10-03-idle-session-cumulative-node22-control-2.json",
+        "2026-10-03-idle-session-cumulative-node22-control-3.json"
+      ],
+      "runs": 3,
+      "commitsPerSecond": {
+        "median": 1.3832526435957901,
+        "min": 1.3832503383124848,
+        "max": 1.383287223759208,
+        "n": 3
+      },
+      "coldFirstRowMs": null,
+      "warmSwitchMs": null,
+      "switchByPosition": {
+        "0": null,
+        "1": null,
+        "2": null,
+        "3": null,
+        "4": null
+      },
+      "appendMs": null,
+      "pageBytes": {
+        "median": 12039247,
+        "min": 12039247,
+        "max": 12039255,
+        "n": 3
+      },
+      "catalogBytes": {
+        "median": 510126,
+        "min": 510096,
+        "max": 510126,
+        "n": 3
+      },
+      "bridgeContainingCommitsPerSecond": {
+        "median": 1.1999300040830951,
+        "min": 1.199928004319264,
+        "max": 1.199960001333289,
+        "n": 3
+      },
+      "pageResponseMs": {
+        "median": 18.3745000064373,
+        "min": 8.117000043392181,
+        "max": 637.8940000534058,
+        "n": 180
+      },
+      "pageStatuses": {
+        "200": 180,
+        "304": 0
+      },
+      "runtimeCount": {
+        "median": 89,
+        "min": 89,
+        "max": 89,
+        "n": 3
+      },
+      "runtimeDuplicates": 0,
+      "firstSecondRequests": null,
+      "coldPageSegments": {}
+    },
+    "after": {
+      "files": [
+        "2026-10-03-idle-session-cumulative-node22-after-1.json",
+        "2026-10-03-idle-session-cumulative-node22-after-2.json",
+        "2026-10-03-idle-session-cumulative-node22-after-3.json"
+      ],
+      "runs": 3,
+      "commitsPerSecond": {
+        "median": 0.06665922305343894,
+        "min": 0.03333033360328917,
+        "max": 0.06666244471182167,
+        "n": 3
+      },
+      "coldFirstRowMs": null,
+      "warmSwitchMs": null,
+      "switchByPosition": {
+        "0": null,
+        "1": null,
+        "2": null,
+        "3": null,
+        "4": null
+      },
+      "appendMs": null,
+      "pageBytes": {
+        "median": 20046,
+        "min": 20045,
+        "max": 20047,
+        "n": 3
+      },
+      "catalogBytes": {
+        "median": 85243,
+        "min": 0,
+        "max": 85243,
+        "n": 3
+      },
+      "bridgeContainingCommitsPerSecond": {
+        "median": 0.03332961152671947,
+        "min": 0.0,
+        "max": 0.033331222355910836,
+        "n": 3
+      },
+      "pageResponseMs": {
+        "median": 10.646500051021576,
+        "min": 4.4230000376701355,
+        "max": 38.440999925136566,
+        "n": 180
+      },
+      "pageStatuses": {
+        "200": 0,
+        "304": 180
+      },
+      "runtimeCount": {
+        "median": 60,
+        "min": 60,
+        "max": 60,
+        "n": 3
+      },
+      "runtimeDuplicates": 0,
+      "firstSecondRequests": null,
+      "coldPageSegments": {}
+    },
+    "baselineFinal": {
+      "files": [
+        "2026-10-03-idle-session-baseline-final-1.json",
+        "2026-10-03-idle-session-baseline-final-2.json",
+        "2026-10-03-idle-session-baseline-final-3.json"
+      ],
+      "runs": 3,
+      "commitsPerSecond": {
+        "median": 1.399932336604287,
+        "min": 1.3832733914871933,
+        "max": 1.433242561304166,
+        "n": 3
+      },
+      "coldFirstRowMs": null,
+      "warmSwitchMs": null,
+      "switchByPosition": {
+        "0": null,
+        "1": null,
+        "2": null,
+        "3": null,
+        "4": null
+      },
+      "appendMs": null,
+      "pageBytes": {
+        "median": 12039254,
+        "min": 12039248,
+        "max": 12039254,
+        "n": 3
+      },
+      "catalogBytes": {
+        "median": 510126,
+        "min": 510120,
+        "max": 510126,
+        "n": 3
+      },
+      "bridgeContainingCommitsPerSecond": {
+        "median": 1.1999480022539508,
+        "min": 1.1999240048127902,
+        "max": 1.2166078639537257,
+        "n": 3
+      },
+      "pageResponseMs": {
+        "median": 16.843999981880188,
+        "min": 8.504000008106232,
+        "max": 589.1039999723434,
+        "n": 180
+      },
+      "pageStatuses": {
+        "200": 180,
+        "304": 0
+      },
+      "runtimeCount": {
+        "median": 89,
+        "min": 89,
+        "max": 89,
+        "n": 3
+      },
+      "runtimeDuplicates": 3,
+      "firstSecondRequests": null,
+      "coldPageSegments": {}
+    }
+  },
+  "open-session": {
+    "control": {
+      "files": [
+        "2026-10-03-open-session-cumulative-node22-control-1.json",
+        "2026-10-03-open-session-cumulative-node22-control-2.json",
+        "2026-10-03-open-session-cumulative-node22-control-3.json",
+        "2026-10-03-open-session-cumulative-node22-control-4.json",
+        "2026-10-03-open-session-cumulative-node22-control-5.json"
+      ],
+      "runs": 5,
+      "commitsPerSecond": {
+        "median": 5.639719180918631,
+        "min": 5.638622620637681,
+        "max": 5.650047733109394,
+        "n": 5
+      },
+      "coldFirstRowMs": {
+        "median": 130.19999998807907,
+        "min": 120.80000001192093,
+        "max": 133.0999999642372,
+        "n": 5
+      },
+      "warmSwitchMs": null,
+      "switchByPosition": {
+        "0": null,
+        "1": null,
+        "2": null,
+        "3": null,
+        "4": null
+      },
+      "appendMs": null,
+      "pageBytes": {
+        "median": 1205832,
+        "min": 1205832,
+        "max": 1205832,
+        "n": 5
+      },
+      "catalogBytes": {
+        "median": 0,
+        "min": 0,
+        "max": 0,
+        "n": 5
+      },
+      "bridgeContainingCommitsPerSecond": {
+        "median": 3.6949884288777235,
+        "min": 3.694269992831584,
+        "max": 3.701755411347534,
+        "n": 5
+      },
+      "pageResponseMs": {
+        "median": 26.387000024318695,
+        "min": 13.05699998140335,
+        "max": 133.91400003433228,
+        "n": 35
+      },
+      "pageStatuses": {
+        "200": 35,
+        "304": 0
+      },
+      "runtimeCount": {
+        "median": 10,
+        "min": 10,
+        "max": 10,
+        "n": 5
+      },
+      "runtimeDuplicates": 5,
+      "firstSecondRequests": {
+        "median": 19,
+        "min": 19,
+        "max": 19,
+        "n": 5
+      },
+      "coldPageSegments": {}
+    },
+    "after": {
+      "files": [
+        "2026-10-03-open-session-cumulative-node22-after-1.json",
+        "2026-10-03-open-session-cumulative-node22-after-2.json",
+        "2026-10-03-open-session-cumulative-node22-after-3.json",
+        "2026-10-03-open-session-cumulative-node22-after-4.json",
+        "2026-10-03-open-session-cumulative-node22-after-5.json"
+      ],
+      "runs": 5,
+      "commitsPerSecond": {
+        "median": 4.471837147346391,
+        "min": 4.466800023284361,
+        "max": 4.497018281356927,
+        "n": 5
+      },
+      "coldFirstRowMs": {
+        "median": 126.39999997615814,
+        "min": 104,
+        "max": 131.5,
+        "n": 5
+      },
+      "warmSwitchMs": null,
+      "switchByPosition": {
+        "0": null,
+        "1": null,
+        "2": null,
+        "3": null,
+        "4": null
+      },
+      "appendMs": null,
+      "pageBytes": {
+        "median": 204642,
+        "min": 204641,
+        "max": 204643,
+        "n": 5
+      },
+      "catalogBytes": {
+        "median": 0,
+        "min": 0,
+        "max": 0,
+        "n": 5
+      },
+      "bridgeContainingCommitsPerSecond": {
+        "median": 2.7219878288195423,
+        "min": 2.718921753303524,
+        "max": 2.7373154756085643,
+        "n": 5
+      },
+      "pageResponseMs": {
+        "median": 15.009999990463257,
+        "min": 4.990000069141388,
+        "max": 199.2989999651909,
+        "n": 35
+      },
+      "pageStatuses": {
+        "200": 10,
+        "304": 25
+      },
+      "runtimeCount": {
+        "median": 6,
+        "min": 6,
+        "max": 6,
+        "n": 5
+      },
+      "runtimeDuplicates": 0,
+      "firstSecondRequests": {
+        "median": 16,
+        "min": 16,
+        "max": 16,
+        "n": 5
+      },
+      "coldPageSegments": {
+        "revision": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.001,
+          "n": 5
+        },
+        "parse": {
+          "median": 86.09,
+          "min": 81.903,
+          "max": 157.031,
+          "n": 5
+        },
+        "source": {
+          "median": 1.965,
+          "min": 1.375,
+          "max": 2.207,
+          "n": 5
+        },
+        "authority": {
+          "median": 0.06,
+          "min": 0.04,
+          "max": 0.075,
+          "n": 5
+        },
+        "worker_init": {
+          "median": 0.66,
+          "min": 0.446,
+          "max": 0.736,
+          "n": 5
+        },
+        "worker_read": {
+          "median": 80.734,
+          "min": 75.448,
+          "max": 150.286,
+          "n": 5
+        },
+        "page_validation": {
+          "median": 0.011,
+          "min": 0.01,
+          "max": 0.018,
+          "n": 5
+        },
+        "lifecycle": {
+          "median": 0.153,
+          "min": 0.121,
+          "max": 0.226,
+          "n": 5
+        },
+        "settings": {
+          "median": 0.573,
+          "min": 0.521,
+          "max": 0.897,
+          "n": 5
+        },
+        "fields": {
+          "median": 0.226,
+          "min": 0.2,
+          "max": 0.287,
+          "n": 5
+        },
+        "materialize": {
+          "median": 1.622,
+          "min": 1.558,
+          "max": 1.661,
+          "n": 5
+        },
+        "serialize": {
+          "median": 0.43,
+          "min": 0.416,
+          "max": 0.503,
+          "n": 5
+        },
+        "fingerprint": {
+          "median": 0.122,
+          "min": 0.115,
+          "max": 0.128,
+          "n": 5
+        },
+        "body_hash": {
+          "median": 0.2,
+          "min": 0.193,
+          "max": 0.221,
+          "n": 5
+        },
+        "validator_store": {
+          "median": 0.013,
+          "min": 0.012,
+          "max": 0.015,
+          "n": 5
+        }
+      }
+    },
+    "baselineFinal": {
+      "files": [
+        "2026-10-03-open-session-baseline-final-1.json",
+        "2026-10-03-open-session-baseline-final-2.json",
+        "2026-10-03-open-session-baseline-final-3.json"
+      ],
+      "runs": 3,
+      "commitsPerSecond": {
+        "median": 5.151812274598007,
+        "min": 4.983057604165638,
+        "max": 5.158584883651532,
+        "n": 3
+      },
+      "coldFirstRowMs": {
+        "median": 1005.8000000119209,
+        "min": 999.9000000357628,
+        "max": 1010.5999999642372,
+        "n": 3
+      },
+      "warmSwitchMs": null,
+      "switchByPosition": {
+        "0": null,
+        "1": null,
+        "2": null,
+        "3": null,
+        "4": null
+      },
+      "appendMs": null,
+      "pageBytes": {
+        "median": 1205832,
+        "min": 1005177,
+        "max": 1205832,
+        "n": 3
+      },
+      "catalogBytes": {
+        "median": 85021,
+        "min": 85016,
+        "max": 85021,
+        "n": 3
+      },
+      "bridgeContainingCommitsPerSecond": {
+        "median": 3.4899373473083273,
+        "min": 3.3220384027770917,
+        "max": 3.494525243763941,
+        "n": 3
+      },
+      "pageResponseMs": {
+        "median": 17.8850000500679,
+        "min": 10.080999970436096,
+        "max": 1015.3780000209808,
+        "n": 20
+      },
+      "pageStatuses": {
+        "200": 20,
+        "304": 0
+      },
+      "runtimeCount": {
+        "median": 10,
+        "min": 10,
+        "max": 10,
+        "n": 3
+      },
+      "runtimeDuplicates": 3,
+      "firstSecondRequests": {
+        "median": 11,
+        "min": 11,
+        "max": 11,
+        "n": 3
+      },
+      "coldPageSegments": {}
+    }
+  },
+  "switch-sessions": {
+    "control": {
+      "files": [
+        "2026-10-03-switch-sessions-cumulative-node22-control-1.json",
+        "2026-10-03-switch-sessions-cumulative-node22-control-2.json",
+        "2026-10-03-switch-sessions-cumulative-node22-control-3.json"
+      ],
+      "runs": 3,
+      "commitsPerSecond": {
+        "median": 7.198416348397632,
+        "min": 7.1323348064490935,
+        "max": 7.33103627530623,
+        "n": 3
+      },
+      "coldFirstRowMs": null,
+      "warmSwitchMs": {
+        "median": 22.799999982118607,
+        "min": 13.899999976158142,
+        "max": 89.5,
+        "n": 12
+      },
+      "switchByPosition": {
+        "0": {
+          "median": 130.69999998807907,
+          "min": 111,
+          "max": 132.0999999642372,
+          "n": 3
+        },
+        "1": {
+          "median": 78.79999995231628,
+          "min": 71.60000002384186,
+          "max": 89.5,
+          "n": 3
+        },
+        "2": {
+          "median": 21.299999952316284,
+          "min": 13.899999976158142,
+          "max": 22.19999998807907,
+          "n": 3
+        },
+        "3": {
+          "median": 25.900000035762787,
+          "min": 23.399999976158142,
+          "max": 36.69999998807907,
+          "n": 3
+        },
+        "4": {
+          "median": 16.80000001192093,
+          "min": 15.899999976158142,
+          "max": 21.5,
+          "n": 3
+        }
+      },
+      "appendMs": null,
+      "pageBytes": {
+        "median": 2203012,
+        "min": 2203012,
+        "max": 2203018,
+        "n": 3
+      },
+      "catalogBytes": {
+        "median": 85020,
+        "min": 85020,
+        "max": 85021,
+        "n": 3
+      },
+      "bridgeContainingCommitsPerSecond": {
+        "median": 5.198856251620512,
+        "min": 5.132614767257759,
+        "max": 5.2650169613562925,
+        "n": 3
+      },
+      "pageResponseMs": {
+        "median": 22.533999979496002,
+        "min": 8.142000019550323,
+        "max": 144.72699999809265,
+        "n": 51
+      },
+      "pageStatuses": {
+        "200": 51,
+        "304": 0
+      },
+      "runtimeCount": {
+        "median": 30,
+        "min": 30,
+        "max": 30,
+        "n": 3
+      },
+      "runtimeDuplicates": 15,
+      "firstSecondRequests": {
+        "median": 13,
+        "min": 13,
+        "max": 19,
+        "n": 15
+      },
+      "coldPageSegments": {}
+    },
+    "after": {
+      "files": [
+        "2026-10-03-switch-sessions-cumulative-node22-after-1.json",
+        "2026-10-03-switch-sessions-cumulative-node22-after-2.json",
+        "2026-10-03-switch-sessions-cumulative-node22-after-3.json"
+      ],
+      "runs": 3,
+      "commitsPerSecond": {
+        "median": 6.397824739603788,
+        "min": 6.26328449305535,
+        "max": 6.464770334019941,
+        "n": 3
+      },
+      "coldFirstRowMs": null,
+      "warmSwitchMs": {
+        "median": 22.399999976158142,
+        "min": 13.299999952316284,
+        "max": 85.60000002384186,
+        "n": 12
+      },
+      "switchByPosition": {
+        "0": {
+          "median": 116.59999996423721,
+          "min": 115.89999997615814,
+          "max": 121.80000001192093,
+          "n": 3
+        },
+        "1": {
+          "median": 67.89999997615814,
+          "min": 65.59999996423721,
+          "max": 85.60000002384186,
+          "n": 3
+        },
+        "2": {
+          "median": 14.300000011920929,
+          "min": 13.299999952316284,
+          "max": 17,
+          "n": 3
+        },
+        "3": {
+          "median": 21.5,
+          "min": 19.80000001192093,
+          "max": 26.900000035762787,
+          "n": 3
+        },
+        "4": {
+          "median": 23.299999952316284,
+          "min": 16.399999976158142,
+          "max": 26.5,
+          "n": 3
+        }
+      },
+      "appendMs": null,
+      "pageBytes": {
+        "median": 748607,
+        "min": 748606,
+        "max": 748608,
+        "n": 3
+      },
+      "catalogBytes": {
+        "median": 85238,
+        "min": 0,
+        "max": 85238,
+        "n": 3
+      },
+      "bridgeContainingCommitsPerSecond": {
+        "median": 4.598436531590223,
+        "min": 4.464255968454345,
+        "max": 4.598651062344082,
+        "n": 3
+      },
+      "pageResponseMs": {
+        "median": 14.134999990463257,
+        "min": 5.608000040054321,
+        "max": 129.21999996900558,
+        "n": 51
+      },
+      "pageStatuses": {
+        "200": 21,
+        "304": 30
+      },
+      "runtimeCount": {
+        "median": 15,
+        "min": 15,
+        "max": 15,
+        "n": 3
+      },
+      "runtimeDuplicates": 0,
+      "firstSecondRequests": {
+        "median": 11,
+        "min": 10,
+        "max": 16,
+        "n": 15
+      },
+      "coldPageSegments": {}
+    },
+    "baselineFinal": {
+      "files": [
+        "2026-10-03-switch-sessions-baseline-final-1.json",
+        "2026-10-03-switch-sessions-baseline-final-2.json",
+        "2026-10-03-switch-sessions-baseline-final-3.json"
+      ],
+      "runs": 3,
+      "commitsPerSecond": {
+        "median": 7.265504185979587,
+        "min": 7.12953091684435,
+        "max": 7.265746338779765,
+        "n": 3
+      },
+      "coldFirstRowMs": null,
+      "warmSwitchMs": {
+        "median": 21.599999994039536,
+        "min": 13.5,
+        "max": 88.30000001192093,
+        "n": 12
+      },
+      "switchByPosition": {
+        "0": {
+          "median": 989.7000000476837,
+          "min": 957.5,
+          "max": 1002.3999999761581,
+          "n": 3
+        },
+        "1": {
+          "median": 75.80000001192093,
+          "min": 57.5,
+          "max": 88.30000001192093,
+          "n": 3
+        },
+        "2": {
+          "median": 21.099999964237213,
+          "min": 13.5,
+          "max": 21.100000023841858,
+          "n": 3
+        },
+        "3": {
+          "median": 23.69999998807907,
+          "min": 18,
+          "max": 34.700000047683716,
+          "n": 3
+        },
+        "4": {
+          "median": 21.100000023841858,
+          "min": 20.100000023841858,
+          "max": 22.099999964237213,
+          "n": 3
+        }
+      },
+      "appendMs": null,
+      "pageBytes": {
+        "median": 2203013,
+        "min": 2203013,
+        "max": 2203018,
+        "n": 3
+      },
+      "catalogBytes": {
+        "median": 85021,
+        "min": 85021,
+        "max": 85021,
+        "n": 3
+      },
+      "bridgeContainingCommitsPerSecond": {
+        "median": 5.19916813308631,
+        "min": 5.130597014925374,
+        "max": 5.1993414167414835,
+        "n": 3
+      },
+      "pageResponseMs": {
+        "median": 23.4200000166893,
+        "min": 9.043000042438507,
+        "max": 1004.5500000119209,
+        "n": 51
+      },
+      "pageStatuses": {
+        "200": 51,
+        "304": 0
+      },
+      "runtimeCount": {
+        "median": 30,
+        "min": 30,
+        "max": 30,
+        "n": 3
+      },
+      "runtimeDuplicates": 16,
+      "firstSecondRequests": {
+        "median": 13,
+        "min": 11,
+        "max": 16,
+        "n": 15
+      },
+      "coldPageSegments": {}
+    }
+  },
+  "external-append": {
+    "control": {
+      "files": [
+        "2026-10-03-external-append-cumulative-node22-control-1.json",
+        "2026-10-03-external-append-cumulative-node22-control-2.json",
+        "2026-10-03-external-append-cumulative-node22-control-3.json"
+      ],
+      "runs": 3,
+      "commitsPerSecond": {
+        "median": 2.039047764706279,
+        "min": 2.038216560509554,
+        "max": 2.039775624681285,
+        "n": 3
+      },
+      "coldFirstRowMs": null,
+      "warmSwitchMs": null,
+      "switchByPosition": {
+        "0": null,
+        "1": null,
+        "2": null,
+        "3": null,
+        "4": null
+      },
+      "appendMs": {
+        "median": 953.2097920000006,
+        "min": 952.9014580000003,
+        "max": 954.83925,
+        "n": 3
+      },
+      "pageBytes": {
+        "median": 6294,
+        "min": 6294,
+        "max": 6294,
+        "n": 3
+      },
+      "catalogBytes": {
+        "median": 0,
+        "min": 0,
+        "max": 0,
+        "n": 3
+      },
+      "bridgeContainingCommitsPerSecond": {
+        "median": 2.039047764706279,
+        "min": 2.038216560509554,
+        "max": 2.039775624681285,
+        "n": 3
+      },
+      "pageResponseMs": {
+        "median": 11.37600001692772,
+        "min": 10.30100005865097,
+        "max": 14.407000005245209,
+        "n": 6
+      },
+      "pageStatuses": {
+        "200": 6,
+        "304": 0
+      },
+      "runtimeCount": {
+        "median": 2,
+        "min": 2,
+        "max": 2,
+        "n": 3
+      },
+      "runtimeDuplicates": 0,
+      "firstSecondRequests": null,
+      "coldPageSegments": {}
+    },
+    "after": {
+      "files": [
+        "2026-10-03-external-append-cumulative-node22-after-1.json",
+        "2026-10-03-external-append-cumulative-node22-after-2.json",
+        "2026-10-03-external-append-cumulative-node22-after-3.json"
+      ],
+      "runs": 3,
+      "commitsPerSecond": {
+        "median": 1.5223789708994442,
+        "min": 1.5187566445511542,
+        "max": 1.527028402756088,
+        "n": 3
+      },
+      "coldFirstRowMs": null,
+      "warmSwitchMs": null,
+      "switchByPosition": {
+        "0": null,
+        "1": null,
+        "2": null,
+        "3": null,
+        "4": null
+      },
+      "appendMs": {
+        "median": 963.5401659999998,
+        "min": 957.2344160000002,
+        "max": 965.7534169999999,
+        "n": 3
+      },
+      "pageBytes": {
+        "median": 3898,
+        "min": 3896,
+        "max": 3900,
+        "n": 3
+      },
+      "catalogBytes": {
+        "median": 0,
+        "min": 0,
+        "max": 0,
+        "n": 3
+      },
+      "bridgeContainingCommitsPerSecond": {
+        "median": 1.5223789708994442,
+        "min": 1.5187566445511542,
+        "max": 1.527028402756088,
+        "n": 3
+      },
+      "pageResponseMs": {
+        "median": 13.119500011205673,
+        "min": 5.337999999523163,
+        "max": 17.944999992847443,
+        "n": 6
+      },
+      "pageStatuses": {
+        "200": 3,
+        "304": 3
+      },
+      "runtimeCount": {
+        "median": 2,
+        "min": 2,
+        "max": 2,
+        "n": 3
+      },
+      "runtimeDuplicates": 0,
+      "firstSecondRequests": null,
+      "coldPageSegments": {}
+    },
+    "baselineFinal": {
+      "files": [
+        "2026-10-03-external-append-baseline-final-1.json",
+        "2026-10-03-external-append-baseline-final-2.json",
+        "2026-10-03-external-append-baseline-final-3.json"
+      ],
+      "runs": 3,
+      "commitsPerSecond": {
+        "median": 2.0405040045387435,
+        "min": 2.018061651759188,
+        "max": 2.0405040045387435,
+        "n": 3
+      },
+      "coldFirstRowMs": null,
+      "warmSwitchMs": null,
+      "switchByPosition": {
+        "0": null,
+        "1": null,
+        "2": null,
+        "3": null,
+        "4": null
+      },
+      "appendMs": {
+        "median": 953.1604580000003,
+        "min": 952.6077079999995,
+        "max": 974.005083,
+        "n": 3
+      },
+      "pageBytes": {
+        "median": 6290,
+        "min": 6286,
+        "max": 6294,
+        "n": 3
+      },
+      "catalogBytes": {
+        "median": 0,
+        "min": 0,
+        "max": 0,
+        "n": 3
+      },
+      "bridgeContainingCommitsPerSecond": {
+        "median": 2.0405040045387435,
+        "min": 2.018061651759188,
+        "max": 2.0405040045387435,
+        "n": 3
+      },
+      "pageResponseMs": {
+        "median": 13.728499948978424,
+        "min": 9.042999982833862,
+        "max": 28.605000019073486,
+        "n": 6
+      },
+      "pageStatuses": {
+        "200": 6,
+        "304": 0
+      },
+      "runtimeCount": {
+        "median": 2,
+        "min": 2,
+        "max": 2,
+        "n": 3
+      },
+      "runtimeDuplicates": 0,
+      "firstSecondRequests": null,
+      "coldPageSegments": {}
+    }
+  }
+}

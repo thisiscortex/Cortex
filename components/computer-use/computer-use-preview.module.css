@@ -1,0 +1,130 @@
+.root {
+  width: min(420px, 100%);
+  margin: 0 0 10px;
+  color: var(--cortex-text-2);
+}
+
+.frame {
+  position: relative;
+  width: 100%;
+  overflow: hidden;
+  aspect-ratio: 16 / 9;
+  border: 1px solid rgba(var(--cortex-line), 0.16);
+  border-radius: 10px;
+  background: var(--cortex-surface-2);
+}
+
+.image {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  background: rgb(var(--cortex-shadow));
+  user-select: none;
+}
+
+.badge,
+.mode {
+  position: absolute;
+  z-index: 1;
+  max-width: calc(100% - 16px);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  color: #fff;
+  background: rgba(13, 16, 22, 0.82);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+  backdrop-filter: blur(7px);
+}
+
+.badge {
+  left: 8px;
+  bottom: 8px;
+  padding: 4px 8px;
+  border-radius: 999px;
+  overflow: hidden;
+  font-size: 11px;
+  font-weight: 650;
+  line-height: 1.25;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mode {
+  top: 8px;
+  right: 8px;
+  padding: 3px 6px;
+  border-radius: 6px;
+  font-size: 9px;
+  font-weight: 750;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.statusOnly {
+  display: inline-flex;
+  min-height: 30px;
+  max-width: 100%;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 9px;
+  border: 1px solid rgba(var(--cortex-line), 0.12);
+  border-radius: 9px;
+  background: var(--cortex-surface-2);
+  color: var(--cortex-text-muted);
+  font-size: 12px;
+  line-height: 1.35;
+}
+
+.dot {
+  width: 7px;
+  height: 7px;
+  flex: 0 0 auto;
+  border-radius: 50%;
+  background: var(--cortex-accent);
+}
+
+.inlineMode {
+  flex: 0 0 auto;
+  padding-left: 7px;
+  border-left: 1px solid rgba(var(--cortex-line), 0.16);
+  color: var(--cortex-text-faint);
+  font-size: 9px;
+  font-weight: 750;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.diagnostic {
+  margin-top: 8px;
+}
+
+:global(html[data-cortex-window='chat-hud']) .root {
+  width: min(192px, 44vw);
+  margin-bottom: 4px;
+}
+
+:global(html[data-cortex-window='chat-hud']) .frame {
+  border-radius: 8px;
+}
+
+:global(html[data-cortex-window='chat-hud']) .badge {
+  left: 5px;
+  bottom: 5px;
+  max-width: calc(100% - 10px);
+  padding: 3px 6px;
+  font-size: 9.5px;
+}
+
+:global(html[data-cortex-window='chat-hud']) .mode {
+  top: 5px;
+  right: 5px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .root,
+  .frame,
+  .badge,
+  .statusOnly {
+    animation: none;
+    transition: none;
+  }
+}

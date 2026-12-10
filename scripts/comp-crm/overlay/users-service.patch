@@ -1,0 +1,53 @@
+diff --git a/apps/api/src/users/users.service.ts b/apps/api/src/users/users.service.ts
+index 68f6213..446a3ad 100644
+--- a/apps/api/src/users/users.service.ts
++++ b/apps/api/src/users/users.service.ts
+@@ -1,5 +1,5 @@
+ import type { Db } from "@crm/db";
+-import { Injectable } from "@nestjs/common";
++import { BadRequestException, Injectable } from "@nestjs/common";
+ import { InjectDatabase } from "../database/database.constants";
+ 
+ export interface UserOption {
+@@ -13,6 +13,41 @@ export interface UserOption {
+ export class UsersService {
+ 	constructor(@InjectDatabase() private readonly db: Db) {}
+ 
++	async ensureServicePrincipal(input: {
++		id: string;
++		name: string;
++		email: string;
++	}): Promise<string> {
++		const user = await this.db.user.upsert({
++			where: { email: input.email },
++			create: { ...input, emailVerified: true },
++			update: { name: input.name, emailVerified: true },
++			select: { id: true },
++		});
++		return user.id;
++	}
++
++	async resolveAgentDealOwner(
++		companyId: string,
++		servicePrincipalId: string,
++	): Promise<string> {
++		const company = await this.db.company.findUnique({
++			where: { id: companyId },
++			select: { ownerId: true },
++		});
++		if (!company) throw new BadRequestException(`No company with id ${companyId}.`);
++		if (company.ownerId && company.ownerId !== servicePrincipalId) return company.ownerId;
++		const human = await this.db.user.findFirst({
++			where: { id: { not: servicePrincipalId } },
++			orderBy: { id: "asc" },
++			select: { id: true },
++		});
++		if (!human) {
++			throw new BadRequestException("Sign in to CRM once before Cortex creates a deal so it has a human owner.");
++		}
++		return human.id;
++	}
++
+ 	async list(): Promise<UserOption[]> {
+ 		return this.db.user.findMany({
+ 			select: { id: true, name: true, email: true, image: true },

@@ -1,0 +1,23 @@
+.shell {
+  display: flex;
+  height: 100%;
+  width: 100%;
+  min-height: 0;
+  overflow: hidden;
+  color: var(--cortex-text);
+  background: var(--cortex-bg);
+}
+
+.shell :global(#main) {
+  height: 100%;
+  min-height: 0;
+}
+
+.error {
+  display: grid;
+  min-height: 100vh;
+  place-items: center;
+  padding: 24px;
+  color: var(--cortex-text-2);
+  background: var(--cortex-bg);
+}

@@ -1,0 +1,83 @@
+/* The Builder rail's target picker: Cortex, the user's mini apps, or a new
+   mini app (BuilderTargetPicker). */
+
+.targetSwitch {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  border: 1px solid rgba(var(--cortex-line), 0.09);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--cortex-surface-2) 82%, transparent);
+  box-shadow: 0 8px 24px rgba(var(--cortex-shadow), 0.1), 0 1px 0 rgba(var(--cortex-line), 0.04) inset;
+  padding: 9px 11px;
+}
+
+.targetSwitchLabel {
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--cortex-text-muted);
+  flex: 1 1 auto;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.targetSelectWrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+  flex: 0 1 auto;
+  min-width: 0;
+}
+
+.targetSelect {
+  appearance: none;
+  -webkit-appearance: none;
+  border: none;
+  background: transparent;
+  color: var(--cortex-text);
+  font-size: 13px;
+  font-weight: 620;
+  max-width: 190px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  padding: 2px 20px 2px 4px;
+  cursor: pointer;
+}
+
+.targetSelect:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.targetSelect:focus-visible {
+  outline: 2px solid var(--cortex-accent);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+.targetSelectIcon {
+  position: absolute;
+  right: 2px;
+  color: var(--cortex-text-muted);
+  pointer-events: none;
+}
+
+@media (max-width: 760px) {
+  .targetSwitch { display: none; }
+}
+
+.spinner {
+  flex: none;
+  animation: targetSpin 850ms linear infinite;
+}
+
+@keyframes targetSpin { to { transform: rotate(360deg); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .spinner { animation: none; }
+}

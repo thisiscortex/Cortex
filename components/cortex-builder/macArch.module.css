@@ -1,0 +1,52 @@
+/* The macOS architecture choice inside the macOS build card. */
+
+.picker {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.segments {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-self: flex-start;
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid rgba(var(--cortex-line), 0.12);
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--cortex-surface-3) 60%, transparent);
+}
+
+.segment {
+  padding: 5px 10px;
+  border: 0;
+  border-radius: 7px;
+  background: none;
+  color: var(--cortex-text-muted);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 560;
+  cursor: pointer;
+}
+
+.segment:hover {
+  color: var(--cortex-text);
+}
+
+.segment:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--cortex-accent) 35%, transparent);
+}
+
+.segmentOn {
+  background: var(--cortex-surface);
+  color: var(--cortex-text);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.18);
+}
+
+.warning {
+  margin: 0;
+  color: var(--cortex-warning);
+  font-size: 12px;
+  line-height: 1.45;
+}

@@ -1,0 +1,265 @@
+name: Release
+# Generated for Cortex Builder from the Cortex release workflows.
+# Release assets go to this repository; they are mirrored to your distribution repository
+# (CORTEX_BUILDER_DIST_REPO below, filled in by Builder) only when the DIST_REPO_TOKEN secret exists.
+# Signing and Sentry are optional: without their secrets the build is unsigned.
+# Cortex Builder on a Windows PC dispatches this workflow itself (on a builder-macos/<tag>
+# pin, with builder_source_release set to it) and copies the macOS apps into the release it
+# publishes, so that run publishes only to the pin's release here and never to your
+# distribution repository.
+
+on:
+  push:
+    tags:
+      - 'cortex-v*'
+      - 'w3i-v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag to build and publish, e.g. cortex-v0.0.1 (created at this commit when it does not exist)'
+        required: true
+        type: string
+      builder_source_release:
+        description: 'Cortex Builder only: publish the assets to this builder-macos/<tag> release of this repository and leave the distribution release to Builder. Leave empty.'
+        required: false
+        default: ''
+        type: string
+
+permissions:
+  contents: write
+
+env:
+  RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
+  APP_PRODUCT_ID: ${{ startsWith(inputs.tag || github.ref_name, 'w3i-') && 'w3i' || 'cortex' }}
+  NODE_OPTIONS: --max-old-space-size=8192
+  # Your own distribution repository. Builder writes it when it syncs the source;
+  # products/<id>/profile.json still names the official Cortex one.
+  CORTEX_BUILDER_DIST_REPO: __CORTEX_BUILDER_DIST_REPO__
+  BUILDER_SOURCE_RELEASE: ${{ inputs.builder_source_release }}
+
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Validate the tag and create it when missing
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          [[ "$RELEASE_TAG" =~ ^(cortex|w3i)-v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::Tag must look like cortex-v1.2.3 or w3i-v1.2.3"; exit 1; }
+          if [ -n "$BUILDER_SOURCE_RELEASE" ]; then
+            # A Builder run is pinned to its own tag; the release tag is never created here.
+            [ "$BUILDER_SOURCE_RELEASE" = "builder-macos/$RELEASE_TAG" ] && [ "${{ github.ref_type }}" = "tag" ] && [ "${{ github.ref_name }}" = "$BUILDER_SOURCE_RELEASE" ] \
+              || { echo "::error::builder_source_release must be builder-macos/$RELEASE_TAG and the run must start from that tag"; exit 1; }
+            exit 0
+          fi
+          if [ "${{ github.ref_type }}" != "tag" ]; then
+            if gh api "repos/${{ github.repository }}/git/ref/tags/$RELEASE_TAG" >/dev/null 2>&1; then
+              echo "::error::Tag $RELEASE_TAG already exists. Use a new version."; exit 1
+            fi
+            gh api "repos/${{ github.repository }}/git/refs" -f ref="refs/tags/$RELEASE_TAG" -f sha="${{ github.sha }}" >/dev/null
+          fi
+
+  build:
+    needs: prepare
+    env:
+      SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+    strategy:
+      fail-fast: true
+      matrix:
+        include:
+          - { arch: arm64, runner: macos-15, outdir: mac-arm64, machine: arm64 }
+          - { arch: x64, runner: macos-15-intel, outdir: mac, machine: x86_64 }
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.3.14
+      - run: test "$(uname -m)" = '${{ matrix.machine }}'
+      - run: bun install --frozen-lockfile
+      - name: Write build version and product names
+        run: |
+          node - <<'JS'
+          const fs = require('fs');
+          const profile = require(`./products/${process.env.APP_PRODUCT_ID}/profile.json`);
+          const tag = process.env.RELEASE_TAG.replace(/^(cortex-|w3i-)/, '');
+          fs.writeFileSync('version.json', JSON.stringify({ tag, commit: process.env.GITHUB_SHA, builtAt: new Date().toISOString(), publishRepo: process.env.CORTEX_BUILDER_DIST_REPO }));
+          fs.appendFileSync(process.env.GITHUB_ENV, `APP_NAME=${profile.productName}\n`);
+          JS
+      - name: Build .app
+        run: bun run dist:dir
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+      - name: Upload Sentry source maps (only when configured)
+        if: env.SENTRY_AUTH_TOKEN != ''
+        run: bun run sentry:upload-sourcemaps
+        env:
+          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+          SENTRY_LOG_LEVEL: error
+      - name: Verify architecture and bundle budget
+        run: |
+          node scripts/verify-macho-arch.mjs 'dist-electron/${{ matrix.outdir }}/${{ env.APP_NAME }}.app' '${{ matrix.arch }}'
+          node scripts/verify-bundle-budget.mjs 'dist-electron/${{ matrix.outdir }}/${{ env.APP_NAME }}.app' --arch '${{ matrix.arch }}'
+          node scripts/verify-trading-safety-packaged.mjs 'dist-electron/${{ matrix.outdir }}/${{ env.APP_NAME }}.app'
+          node scripts/verify-macos-app-smoke.mjs 'dist-electron/${{ matrix.outdir }}/${{ env.APP_NAME }}.app' '${{ matrix.arch }}'
+      - name: Package .app zip
+        run: ditto -c -k --keepParent 'dist-electron/${{ matrix.outdir }}/${{ env.APP_NAME }}.app' '${{ env.APP_NAME }}-${{ matrix.arch }}.zip'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mac-${{ matrix.arch }}
+          path: '*-${{ matrix.arch }}.zip'
+          if-no-files-found: error
+
+  support-bundle:
+    needs: prepare
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.3.14
+      - run: bun install --frozen-lockfile
+      - run: bun run build:session-transcript-parser && bun run build:session-transcript-worker-host
+      - run: bun run verify:support-bundle
+      - name: Package architecture-independent support bundle
+        run: |
+          node scripts/build-support-bundle.mjs support.tar.gz
+          mkdir support-check
+          tar -xzf support.tar.gz -C support-check
+          node scripts/verify-macho-arch.mjs support-check --no-macho
+      - uses: actions/upload-artifact@v4
+        with:
+          name: support
+          path: |
+            support.tar.gz
+            install.sh
+          if-no-files-found: error
+
+  smoke-intel:
+    needs: [build, support-bundle]
+    runs-on: macos-15-intel
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.3.14
+      - uses: actions/download-artifact@v4
+        with:
+          name: mac-x64
+          path: artifacts
+      - uses: actions/download-artifact@v4
+        with:
+          name: support
+          path: artifacts
+      - name: Install and launch on Intel
+        env:
+          CORTEX_INSTALL_LOCAL_VOICE: '1'
+        run: |
+          set -euo pipefail
+          test "$(uname -m)" = x86_64
+          CORTEX_LOCAL_DIR="$PWD/artifacts" bash artifacts/install.sh
+          APP_NAME="$(node -p "require('./products/${APP_PRODUCT_ID}/profile.json').productName")"
+          # The installer launched the installed app. Smoke a separately owned
+          # unpacked process/state so the verifier can safely stop its own tree.
+          mkdir smoke-app
+          ditto -x -k "artifacts/${APP_NAME}-x64.zip" smoke-app
+          node scripts/verify-macos-app-smoke.mjs "smoke-app/${APP_NAME}.app" x64
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: intel-install-log
+          path: '~/.cortex-ai-sessions*/install.log'
+
+  publish:
+    needs: [build, support-bundle, smoke-intel]
+    runs-on: ubuntu-latest
+    env:
+      # A Builder run leaves the distribution release to Builder.
+      HAS_DIST_TOKEN: ${{ secrets.DIST_REPO_TOKEN != '' && inputs.builder_source_release == '' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: mac-*
+          path: artifacts
+          merge-multiple: true
+      - uses: actions/download-artifact@v4
+        with:
+          name: support
+          path: artifacts
+      - name: Validate complete release set
+        run: |
+          APP_NAME="$(node -p "require('./products/${APP_PRODUCT_ID}/profile.json').productName")"
+          DIST_REPO="$CORTEX_BUILDER_DIST_REPO"
+          for file in "$APP_NAME-arm64.zip" "$APP_NAME-x64.zip" support.tar.gz install.sh; do test -s "artifacts/$file"; done
+          echo "DIST_REPO=$DIST_REPO" >> "$GITHUB_ENV"
+      - name: Refuse rewriting a published source tag
+        if: env.BUILDER_SOURCE_RELEASE == ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if draft="$(gh release view '${{ env.RELEASE_TAG }}' --repo '${{ github.repository }}' --json isDraft --jq .isDraft 2>release-check.err)"; then
+            test "$draft" = true || { echo "Use a new tag; this release is already published."; exit 1; }
+          elif ! grep -qi 'release not found\|HTTP 404' release-check.err; then
+            cat release-check.err >&2; exit 1
+          fi
+      - name: Stage private source release
+        if: env.BUILDER_SOURCE_RELEASE == ''
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ env.RELEASE_TAG }}
+          draft: true
+          prerelease: ${{ vars.INTEL_MAC_RELEASE_QUALIFIED != 'true' }}
+          fail_on_unmatched_files: true
+          files: artifacts/*
+      - name: Publish complete private release
+        if: env.BUILDER_SOURCE_RELEASE == ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release edit '${{ env.RELEASE_TAG }}' --repo '${{ github.repository }}' --draft=false
+      # Cortex Builder (Windows PC) copies these into the release it publishes.
+      - name: Hand the macOS apps to Cortex Builder
+        if: env.BUILDER_SOURCE_RELEASE != ''
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ env.BUILDER_SOURCE_RELEASE }}
+          name: macOS build of ${{ env.RELEASE_TAG }} for Cortex Builder
+          prerelease: true
+          fail_on_unmatched_files: true
+          files: artifacts/*
+      - name: Refuse rewriting a published distribution tag
+        if: env.HAS_DIST_TOKEN == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.DIST_REPO_TOKEN }}
+        run: |
+          if draft="$(gh release view '${{ env.RELEASE_TAG }}' --repo "$DIST_REPO" --json isDraft --jq .isDraft 2>release-check.err)"; then
+            test "$draft" = true || { echo "Use a new tag; this release is already published."; exit 1; }
+          elif ! grep -qi 'release not found\|HTTP 404' release-check.err; then
+            cat release-check.err >&2; exit 1
+          fi
+      - name: Stage public distribution release
+        if: env.HAS_DIST_TOKEN == 'true'
+        uses: softprops/action-gh-release@v2
+        with:
+          repository: ${{ env.DIST_REPO }}
+          token: ${{ secrets.DIST_REPO_TOKEN }}
+          tag_name: ${{ env.RELEASE_TAG }}
+          draft: true
+          prerelease: ${{ vars.INTEL_MAC_RELEASE_QUALIFIED != 'true' }}
+          fail_on_unmatched_files: true
+          files: artifacts/*
+      - name: Publish complete public release
+        if: env.HAS_DIST_TOKEN == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.DIST_REPO_TOKEN }}
+        run: gh release edit '${{ env.RELEASE_TAG }}' --repo "$DIST_REPO" --draft=false

@@ -1,0 +1,42 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+const scratch = fs.mkdtempSync(path.join(os.tmpdir(), 'cortex-runtime-etag-'));
+const original = process.env.CORTEX_PROJECT_DIR;
+process.env.CORTEX_PROJECT_DIR = scratch;
+const id = 'runtime-etag-fixture';
+const turnId = 'runtime-etag-turn';
+try {
+  const { GET } = await import('../app/api/session/[slug]/[sessionId]/route');
+  const { registerActiveTurn, unregisterActiveTurn } = await import('../lib/turn-control-registry');
+  const { registerApprovalTurn, requestApproval, resolveTurnApprovals, unregisterApprovalTurn } = await import('../lib/approval-registry');
+  const get = (tag?: string) => GET(new Request(`http://localhost/api/session/fixture/${id}?provider=codex&runtime=1`, { headers: tag ? { 'If-None-Match': tag } : {} }), { params: Promise.resolve({ slug: 'fixture', sessionId: id }) });
+  const first = await get(); assert.equal(first.status, 200);
+  assert.deepEqual(Object.keys(await first.json()).sort(), ['activeTurn', 'activeTurnId', 'pendingApproval', 'usageLimit']);
+  assert.equal(first.headers.get('cache-control'), 'no-store');
+  const tag = first.headers.get('etag')!; assert.match(tag, /^"[a-f0-9]{64}"$/);
+  const unchanged = await get(tag); assert.equal(unchanged.status, 304);
+  assert.equal(await unchanged.text(), '');
+  assert.equal(unchanged.headers.get('cache-control'), 'no-store');
+  const handle = registerActiveTurn({ turnId, provider: 'codex', sessionId: id, slug: 'fixture' });
+  handle.beginRun(new AbortController());
+  registerApprovalTurn({ turnId, sessionId: id, send: () => undefined });
+  const decision = requestApproval(turnId, { kind: 'command', title: 'Fixture', command: 'fixture', signature: 'runtime-etag-fixture' });
+  const approval = await get(tag); assert.equal(approval.status, 200);
+  const value = await approval.json(); assert(value.pendingApproval?.id); assert.equal(value.pendingApproval.title, 'Fixture');
+  assert.notEqual(approval.headers.get('etag'), tag);
+  const approvalTag = approval.headers.get('etag')!;
+  assert.equal((await get(approvalTag)).status, 304);
+  resolveTurnApprovals(turnId, 'deny'); await decision;
+  const cleared = await get(approvalTag); assert.equal(cleared.status, 200);
+  assert.equal((await cleared.json()).pendingApproval, null);
+  const clearedTag = cleared.headers.get('etag')!;
+  unregisterApprovalTurn(turnId); unregisterActiveTurn(turnId);
+  const finished = await get(clearedTag); assert.equal(finished.status, 200);
+  assert.equal((await finished.json()).activeTurn, false);
+  console.log('Runtime ETag: unchanged 304, live approval invalidation, approval resolution and unchanged body contract passed.');
+} finally {
+  if (original === undefined) delete process.env.CORTEX_PROJECT_DIR; else process.env.CORTEX_PROJECT_DIR = original;
+  fs.rmSync(scratch, { recursive: true, force: true });
+}

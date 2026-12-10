@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "runtimeId": "REQUIRED_REVIEWED_RUNTIME_ID",
+  "backend": { "kind": "rvc-v2", "adapterVersion": 1, "params": {} },
+  "upstreamRevision": "REQUIRED_PINNED_REVISION",
+  "protocolVersion": 1,
+  "policyRevision": "VOICE_CONVERSION_POLICY_V1",
+  "appCompatibility": { "minimumAppVersion": "REQUIRED", "maximumAppVersionExclusive": null, "helperAbiVersion": 1 },
+  "capabilities": { "hosted": false, "realtimeBenchEligible": false, "realtimeMode": "none" },
+  "platformAttestation": {}, "sourceVoices": [], "nativeSampleRate": 24000,
+  "supportedInputRates": [16000, 24000, 48000],
+  "streaming": { "blockSamples": 0, "hopSamples": 0, "leftContextSamples": 0, "rightContextSamples": 0, "crossfadeSamples": 0 },
+  "assets": []
+}

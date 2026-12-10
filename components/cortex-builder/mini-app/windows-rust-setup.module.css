@@ -1,0 +1,7 @@
+.panel { margin-bottom: 18px; padding: 16px; border: 1px solid rgba(var(--cortex-line), .16); border-radius: 12px; color: var(--cortex-text); background: var(--cortex-bg); }
+.panel p { font-size: 13px; line-height: 1.5; }
+.panel button { margin-top: 10px; padding: 8px 14px; border: 1px solid rgba(var(--cortex-line), .25); border-radius: 8px; background: var(--cortex-bg); color: var(--cortex-text); cursor: pointer; }
+.panel button:disabled { opacity: .5; cursor: default; }
+.panel progress { display: block; width: 100%; margin-top: 10px; }
+.panel details { margin-top: 10px; }
+.panel pre { max-height: 180px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 11px; }

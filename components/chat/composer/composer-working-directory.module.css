@@ -1,0 +1,11 @@
+.root { position: relative; min-width: 0; margin: 0; flex: 1 1 0; width: 100%; max-width: 100%; }
+.trigger { display: flex; align-items: center; gap: 6px; max-width: 100%; min-height: 30px; padding: 4px 8px; border: 0; border-radius: 6px; background: transparent; color: var(--cortex-text-muted); font: inherit; font-size: 12px; cursor: pointer; }
+.trigger span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.trigger svg { flex-shrink: 0; }
+.trigger:hover, .trigger[aria-expanded='true'] { background: var(--cortex-surface-3); color: var(--cortex-text); }
+.trigger:focus-visible, .menu button:focus-visible { outline: 2px solid var(--cortex-accent); outline-offset: 2px; }
+.menu { position: absolute; bottom: calc(100% + 6px); left: 0; z-index: 80; width: 296px; max-width: calc(100vw / var(--font-scale, 1) - 48px); padding: 6px; border-radius: 10px; background: var(--cortex-surface-2); box-shadow: 0 8px 24px rgba(var(--cortex-shadow), .45); max-height: 40vh; overflow-y: auto; }
+.path { padding: 6px 8px 10px; color: var(--cortex-text-muted); font-size: 11px; overflow-wrap: anywhere; }
+.menu button { display: flex; align-items: center; gap: 9px; width: 100%; min-height: 36px; padding: 8px; border: 0; border-radius: 6px; background: transparent; color: var(--cortex-text); text-align: left; font: inherit; font-size: 12px; cursor: pointer; }
+.menu button:hover, .menu button:focus-visible { background: var(--cortex-surface-3); }
+.menu button svg { flex-shrink: 0; }

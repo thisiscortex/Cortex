@@ -1,0 +1,25 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { loadSettings, saveSettings } from '../../lib/settings';
+import { SETTINGS_FILE } from '../../lib/paths';
+import { promptSuggestionsEnabled } from '../../lib/prompt-suggestions-settings';
+
+const root = process.env.CORTEX_DATA_DIR;
+assert.ok(root && path.dirname(SETTINGS_FILE) === root, 'settings tests must use owned disposable state');
+fs.mkdirSync(root, { recursive: true });
+assert.equal(fs.existsSync(SETTINGS_FILE), false);
+assert.equal(loadSettings().promptSuggestionsEnabled, true, 'on for a clean install');
+assert.equal(promptSuggestionsEnabled(), true);
+fs.writeFileSync(SETTINGS_FILE, JSON.stringify({ locale: 'vi' }));
+assert.equal(loadSettings().promptSuggestionsEnabled, true, 'on for older settings without the key');
+fs.writeFileSync(SETTINGS_FILE, JSON.stringify({ promptSuggestionsEnabled: false, locale: 'vi' }));
+const off = loadSettings();
+assert.equal(off.promptSuggestionsEnabled, false, 'an explicit Off is kept');
+assert.equal(promptSuggestionsEnabled(), false);
+saveSettings(off);
+assert.equal(loadSettings().promptSuggestionsEnabled, false, 'saving keeps Off');
+saveSettings({ ...off, promptSuggestionsEnabled: true });
+assert.equal(loadSettings().promptSuggestionsEnabled, true);
+assert.equal(loadSettings().locale, 'vi');
+console.log('prompt suggestion settings fixture: ok');

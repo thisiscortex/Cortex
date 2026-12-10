@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <Nullable>enable</Nullable>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <StartupObject>CortexInstaller.FixtureHarness</StartupObject>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="..\CortexInstaller.cs" />
+    <Compile Include="..\InstallerPayload.cs" />
+    <Compile Include="..\InstallerLog.cs" />
+    <Compile Include="FixtureHarness.cs" />
+    <EmbeddedResource Include="$(FixturePayloadDir)\install.ps1" LogicalName="CortexInstaller.Payload.install.ps1" />
+    <EmbeddedResource Include="$(FixturePayloadDir)\setup.ps1" LogicalName="CortexInstaller.Payload.setup.ps1" />
+    <EmbeddedResource Include="$(FixturePayloadDir)\product-profile.json" LogicalName="CortexInstaller.Payload.product-profile.json" />
+    <EmbeddedResource Include="$(FixturePayloadDir)\payload-sha256.json" LogicalName="CortexInstaller.Payload.payload-sha256.json" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,455 @@
+/* Settings > Storage. Shared --cortex-* tokens for text, lines and surfaces so
+   both themes follow; the five tones are fixed hues that keep their contrast on
+   light and dark surfaces. */
+.panel {
+  --storage-code: #e8743b;
+  --storage-runtime: #14a38b;
+  --storage-app: rgba(var(--cortex-line), 0.38);
+  /* Distinct from --storage-codex, which the stacked bar can show beside it. */
+  --storage-other: #c45d9a;
+  --storage-extra: #b98a2f;
+  --storage-models: #d99a1f;
+  --storage-cache: #2aa0c8;
+  --storage-codex: #4f7cdc;
+  --storage-providers: #8b6fd6;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-width: 760px;
+}
+
+.intro {
+  margin: 0 0 12px;
+  color: var(--cortex-text-muted);
+  font-size: 13px;
+}
+
+.row {
+  --row-tone: var(--cortex-text-muted);
+  margin-top: 10px;
+  padding: 14px 16px 10px;
+  border: 1px solid rgba(var(--cortex-line), 0.1);
+  border-left: 3px solid var(--row-tone);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--row-tone) 5%, var(--cortex-surface));
+}
+
+.rowMain { display: flex; align-items: flex-start; gap: 12px; }
+
+.rowIcon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--row-tone) 20%, transparent);
+  color: var(--row-tone);
+}
+
+.rowIcon img, .rowIcon svg { max-width: 18px; max-height: 18px; }
+
+.rowBody { flex: 1; min-width: 0; }
+
+.rowShare {
+  height: 4px;
+  margin-top: 10px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: rgba(var(--cortex-line), 0.1);
+}
+
+.rowShare > span { display: block; height: 100%; border-radius: inherit; background: var(--row-tone); }
+
+.rowHead {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.rowTitle {
+  margin: 0;
+  color: var(--cortex-text);
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.rowDescription {
+  margin: 2px 0 0;
+  color: var(--cortex-text-muted);
+  font-size: 13px;
+}
+
+.rowSize {
+  flex: none;
+  color: var(--cortex-text);
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+
+.breakdown {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 12px 0 10px;
+}
+
+.bar {
+  display: flex;
+  height: 8px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: rgba(var(--cortex-line), 0.1);
+  gap: 1px;
+}
+
+.barCompact { height: 6px; }
+
+.segment { flex-basis: 0; }
+
+.toneCode { background: var(--storage-code); }
+.toneRuntime { background: var(--storage-runtime); }
+.toneApp { background: var(--storage-app); }
+.toneOther { background: var(--storage-other); }
+.toneExtra { background: var(--storage-extra); }
+.toneModels { background: var(--storage-models); }
+.toneCache { background: var(--storage-cache); }
+.toneCodex { background: var(--storage-codex); }
+.toneProviders { background: var(--storage-providers); }
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 20px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.legendItem {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--cortex-text-2);
+  font-size: 13px;
+}
+
+.legendBytes {
+  color: var(--cortex-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.swatch {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+}
+
+.detailsToggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+  padding: 2px 0;
+  border: 0;
+  background: transparent;
+  color: var(--cortex-text-muted);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.detailsToggle:hover { color: var(--cortex-text); }
+
+.detailsToggle:focus-visible,
+.secondaryButton:focus-visible,
+.ghostButton:focus-visible,
+.dangerButton:focus-visible,
+.select:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--cortex-accent) 65%, transparent);
+  outline-offset: 2px;
+}
+
+.chevronOpen { transform: rotate(90deg); }
+
+@media (prefers-reduced-motion: no-preference) {
+  .chevronOpen, .detailsToggle svg { transition: transform 0.12s ease; }
+}
+
+.detailsPanel {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 4px 0 0;
+}
+
+.footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 8px;
+  padding-top: 14px;
+  border-top: 1px solid rgba(var(--cortex-line), 0.08);
+}
+
+.secondaryButton,
+.ghostButton,
+.dangerButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.secondaryButton {
+  background: rgba(var(--cortex-line), 0.08);
+  color: var(--cortex-text);
+}
+
+.ghostButton {
+  background: transparent;
+  color: var(--cortex-text);
+}
+
+.secondaryButton:hover:not(:disabled),
+.ghostButton:hover:not(:disabled) { background: rgba(var(--cortex-line), 0.14); }
+
+.dangerButton {
+  background: var(--cortex-danger-strong);
+  color: #fff;
+}
+
+.secondaryButton:disabled,
+.dangerButton:disabled { opacity: 0.55; cursor: default; }
+
+.cleanup {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-top: 10px;
+  border-top: 1px solid rgba(var(--cortex-line), 0.08);
+}
+
+.cleanupLead { margin: 0; color: var(--cortex-text-muted); font-size: 13px; }
+
+.cleanupControls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.cleanupLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--cortex-text-2);
+  font-size: 13px;
+}
+
+.select {
+  padding: 5px 8px;
+  border: 1px solid rgba(var(--cortex-line), 0.14);
+  border-radius: 8px;
+  background: var(--cortex-surface-3);
+  color: var(--cortex-text);
+  font: inherit;
+  font-size: 13px;
+}
+
+.cleanupCard {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid rgba(var(--cortex-line), 0.14);
+  border-radius: 10px;
+  color: var(--cortex-text-2);
+  font-size: 13px;
+}
+
+.cleanupCard p { margin: 0; }
+.cleanupSummary { color: var(--cortex-text); font-weight: 500; }
+
+.exampleList {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.exampleList li { display: flex; justify-content: space-between; gap: 16px; }
+
+.exampleTitle {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cleanupActions { display: flex; justify-content: flex-end; gap: 8px; }
+
+.warn { margin: 0; color: var(--cortex-warning); font-size: 13px; }
+.notice { margin: 0; color: var(--cortex-text-2); font-size: 13px; }
+
+@media (max-width: 520px) {
+  .rowHead { flex-direction: column; gap: 4px; }
+}
+
+.menuRoot { position: relative; }
+
+.menu {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 6px);
+  z-index: 2;
+  min-width: 200px;
+  margin: 0;
+  padding: 4px;
+  list-style: none;
+  border: 1px solid rgba(var(--cortex-line), 0.14);
+  border-radius: 10px;
+  background: var(--cortex-surface-3);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
+}
+
+.menuBelow { top: calc(100% + 6px); bottom: auto; }
+
+.menuItem {
+  display: block;
+  width: 100%;
+  padding: 7px 10px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--cortex-text);
+  font: inherit;
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.menuItem:hover { background: rgba(var(--cortex-line), 0.1); }
+.menuItem:focus-visible { outline: 2px solid color-mix(in srgb, var(--cortex-accent) 65%, transparent); outline-offset: -2px; }
+
+.appsToggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 6px 0;
+  border: 0;
+  background: transparent;
+  color: var(--cortex-text);
+  font: inherit;
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.appsToggle .legendBytes { margin-left: auto; }
+.appsToggle:focus-visible { outline: 2px solid color-mix(in srgb, var(--cortex-accent) 65%, transparent); outline-offset: 2px; }
+
+.appList {
+  display: flex;
+  flex-direction: column;
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.appItem {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 14px;
+  padding: 10px 0;
+  border-top: 1px solid rgba(var(--cortex-line), 0.08);
+}
+
+.appLogo {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  overflow: hidden;
+  border-radius: 10px;
+  background: rgba(var(--cortex-line), 0.1);
+  color: var(--cortex-text-muted);
+}
+
+.appLogo img { width: 100%; height: 100%; object-fit: cover; }
+
+.appText { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+.appName { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; font-weight: 600; }
+.appMeta { display: flex; align-items: center; gap: 10px; }
+
+.appBar {
+  flex: 1;
+  max-width: 220px;
+  height: 4px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: rgba(var(--cortex-line), 0.1);
+}
+
+.appBar > span { display: block; height: 100%; border-radius: inherit; background: var(--cortex-accent); }
+.appSize { color: var(--cortex-text-muted); font-size: 12px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.compactButton { padding: 4px 10px; font-size: 13px; }
+
+.rowFoot { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.rowFoot .detailsToggle { margin-top: 0; }
+.rowFoot .ghostButton { padding: 4px 8px; font-size: 13px; color: var(--cortex-text-muted); }
+
+/* Refresh feedback: a spinner beside the status text and a sweeping bar over the breakdown. */
+.refreshing {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.spinner { flex: none; }
+
+.refreshTrack {
+  position: relative;
+  height: 2px;
+  margin: 10px 0 -2px;
+  overflow: hidden;
+  border-radius: 2px;
+  background: transparent;
+}
+
+.refreshTrack[data-active]::after {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 30%;
+  border-radius: 2px;
+  background: var(--storage-runtime, currentColor);
+  opacity: 0.8;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .spinner { animation: storage-spin 0.9s linear infinite; }
+  .refreshTrack[data-active]::after { animation: storage-sweep 1.2s ease-in-out infinite; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .refreshTrack[data-active]::after { width: 100%; opacity: 0.4; }
+}
+
+@keyframes storage-spin { to { transform: rotate(360deg); } }
+@keyframes storage-sweep {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(340%); }
+}
+
+.appConfirm { grid-column: 1 / -1; }

@@ -1,0 +1,3 @@
+{"type":"turn","turnId":"turn-auth-1"}
+{"type":"message"}
+{"type":"auth_required","provider":"codex","code":"login_required","message":"Codex needs you to log in again"}

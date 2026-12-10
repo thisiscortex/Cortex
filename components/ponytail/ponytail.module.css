@@ -1,0 +1,150 @@
+.root {
+  position: relative;
+  flex: 0 0 auto;
+}
+
+.control {
+  height: 34px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 0 8px;
+  border: 1px solid rgba(var(--cortex-line), 0.08);
+  border-radius: 10px;
+  background: rgba(var(--cortex-line), 0.03);
+  color: var(--cortex-text-2);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 650;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s, color 0.15s, opacity 0.15s;
+}
+
+.control:hover:not(:disabled) {
+  border-color: color-mix(in srgb, var(--cortex-accent) 36%, transparent);
+  background: rgba(var(--cortex-line), 0.06);
+}
+
+.control:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--cortex-accent) 42%, transparent);
+  outline-offset: 2px;
+}
+
+.control:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.active {
+  color: var(--cortex-accent-soft);
+  border-color: color-mix(in srgb, var(--cortex-accent) 38%, transparent);
+  background: color-mix(in srgb, var(--cortex-accent) 9%, transparent);
+}
+
+.label {
+  white-space: nowrap;
+}
+
+.chevron {
+  flex: 0 0 auto;
+  opacity: 0.7;
+}
+
+.menu {
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: 0;
+  width: min(300px, calc(100vw - 32px));
+  padding: 8px;
+  border: 1px solid rgba(var(--cortex-line), 0.09);
+  border-radius: 16px;
+  background: var(--cortex-surface-2);
+  box-shadow: 0 18px 48px rgba(var(--cortex-shadow), 0.48);
+  z-index: 65;
+}
+
+.menu.floating {
+  position: fixed; right: auto; z-index: 120; overflow-y: auto;
+  width: 288px; padding: 6px; border-radius: 14px;
+  box-shadow: 0 12px 36px rgba(var(--cortex-shadow), .32);
+}
+
+.heading {
+  padding: 3px 8px 7px;
+  color: var(--cortex-text-muted);
+  font-size: 11px;
+  font-weight: 750;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.option {
+  width: 100%;
+  min-height: 38px;
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr) 16px;
+  align-items: center;
+  gap: 9px;
+  padding: 7px 9px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--cortex-text-2);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 650;
+  text-align: left;
+  cursor: pointer;
+}
+
+.option:hover,
+.option:focus-visible {
+  outline: 0;
+  background: rgba(var(--cortex-line), 0.06);
+  color: var(--cortex-text);
+}
+
+.selected {
+  color: var(--cortex-accent-soft);
+}
+
+.description {
+  min-height: 49px;
+  margin-top: 6px;
+  padding: 9px 10px;
+  border-top: 1px solid rgba(var(--cortex-line), 0.08);
+  color: var(--cortex-text-muted);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.35;
+}
+
+@container composer (max-width: 680px) {
+  .control {
+    width: 36px;
+    min-width: 36px;
+    justify-content: center;
+    gap: 0;
+    padding: 0;
+  }
+
+  .label,
+  .chevron {
+    display: none;
+  }
+}
+
+/* Icon-only whenever the composer toolbar's labelled tools do not fit
+   (set by useComposerToolbarRail), not only below the 680px container width. */
+:global(.composer-toolbar[data-compact='true']) .control {
+  width: 36px;
+  min-width: 36px;
+  justify-content: center;
+  gap: 0;
+  padding: 0;
+}
+
+:global(.composer-toolbar[data-compact='true']) .label,
+:global(.composer-toolbar[data-compact='true']) .chevron {
+  display: none;
+}

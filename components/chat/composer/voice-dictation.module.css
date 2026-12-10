@@ -1,0 +1,146 @@
+.bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 42px;
+  padding: 2px 0;
+  min-width: 0;
+  outline: none;
+  animation: barIn 180ms ease-out;
+}
+
+.iconButton {
+  flex: 0 0 auto;
+  width: 36px;
+  height: 36px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  font: inherit;
+  line-height: 1;
+  cursor: pointer;
+  transition: background 150ms ease, color 150ms ease, filter 150ms ease, opacity 150ms ease;
+}
+
+.iconButton:focus-visible {
+  outline: 2px solid var(--cortex-accent);
+  outline-offset: 2px;
+}
+
+.iconButton:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.cancel {
+  background: transparent;
+  color: var(--cortex-text-2);
+}
+
+.cancel:hover:not(:disabled) {
+  background: var(--cortex-surface-3);
+  color: var(--cortex-text);
+}
+
+.review {
+  background: var(--cortex-surface-3);
+  border-color: rgba(var(--cortex-line), 0.12);
+  color: var(--cortex-text);
+}
+
+.review:hover:not(:disabled) {
+  background: var(--cortex-surface-4);
+}
+
+.send {
+  background: var(--cortex-accent);
+  color: var(--cortex-accent-ink);
+}
+
+.send:hover:not(:disabled) {
+  filter: brightness(1.08);
+}
+
+.send:disabled {
+  background: var(--cortex-surface-3);
+  color: var(--cortex-text-muted);
+}
+
+.meter {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 36px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 12px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--cortex-surface-3) 70%, transparent);
+}
+
+.wave {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 24px;
+  color: var(--cortex-text);
+  --dictation-idle-color: rgba(var(--cortex-line), 0.28);
+}
+
+.bar[data-state='transcribing'] .wave,
+.bar[data-state='requesting'] .wave {
+  opacity: 0.5;
+}
+
+.liveDot {
+  flex: 0 0 auto;
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--cortex-danger);
+  animation: livePulse 1.2s ease-in-out infinite;
+}
+
+.status {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--cortex-text-2);
+  font-size: 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.spinner {
+  animation: spin 800ms linear infinite;
+}
+
+@keyframes barIn {
+  from { opacity: 0; transform: translateY(3px); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes livePulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.35; }
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bar,
+  .liveDot,
+  .spinner {
+    animation: none;
+  }
+
+  .iconButton {
+    transition: none;
+  }
+}

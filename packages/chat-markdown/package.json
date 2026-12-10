@@ -1,0 +1,42 @@
+{
+  "name": "@cortex/chat-markdown",
+  "version": "1.0.0",
+  "description": "Cortex chat Markdown pipeline: Streamdown rendering, plugins, streaming splitter, lowlight code highlight. Monorepo is the source of truth; released by subtree split.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/thisiscortex/cortex-chat-markdown.git"
+  },
+  "type": "module",
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "exports": {
+    ".": {
+      "types": "./src/index.ts",
+      "import": "./src/index.ts"
+    },
+    "./styles.css": "./src/styles.ts",
+    "./styles": "./src/styles.ts",
+    "./highlight": "./src/highlightCode.ts"
+  },
+  "files": [
+    "src",
+    "README.md"
+  ],
+  "peerDependencies": {
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
+  },
+  "dependencies": {
+    "@types/hast": "3.0.5",
+    "@types/mdast": "4.0.4",
+    "highlight.js": "^11.11.2",
+    "lowlight": "^3.3.0",
+    "lucide-react": "^1.21.0",
+    "remend": "1.3.1",
+    "remark-breaks": "^4.0.0",
+    "remark-gfm": "^4.0.1",
+    "streamdown": "2.6.0",
+    "unified": "^11.0.0"
+  }
+}

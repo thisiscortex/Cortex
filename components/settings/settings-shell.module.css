@@ -1,0 +1,255 @@
+/* Two-pane Settings dialog. Shared --cortex-* tokens only, so both themes and
+   every font scale apply without overrides. */
+
+/* Native macOS traffic lights and the drag toolbar sit over the window's top
+   edge and swallow clicks, so the dialog starts below them. */
+:global(html[data-cortex-titlebar="integrated-macos"]) .overlay {
+  padding-top: var(--window-toolbar-height);
+}
+
+.dialog {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 1040px;
+  /* A fixed height keeps the dialog still while categories of different
+     lengths swap in the right pane. */
+  height: min(760px, 100%);
+  margin: auto;
+  overflow: hidden;
+  border: 1px solid rgba(var(--cortex-line), 0.1);
+  border-radius: 16px;
+  background: var(--cortex-surface-3);
+}
+
+.header {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px 12px 20px;
+  border-bottom: 1px solid rgba(var(--cortex-line), 0.08);
+}
+
+.title {
+  margin: 0;
+  color: var(--cortex-text);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.close {
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--cortex-text-muted);
+  cursor: pointer;
+}
+
+.close:hover {
+  background: rgba(var(--cortex-line), 0.08);
+  color: var(--cortex-text);
+}
+
+.body {
+  display: grid;
+  flex: 1;
+  grid-template-columns: 232px minmax(0, 1fr);
+  min-height: 0;
+}
+
+/* ── Category nav ───────────────────────────────────── */
+.nav {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 0;
+  padding: 14px 12px;
+  overflow-y: auto;
+  border-right: 1px solid rgba(var(--cortex-line), 0.08);
+}
+
+.navGroups {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.navGroup {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.navGroup + .navGroup {
+  padding-top: 8px;
+  border-top: 1px solid rgba(var(--cortex-line), 0.08);
+}
+
+.navItem {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 32px;
+  padding: 4px 10px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--cortex-text-muted);
+  font-size: 13px;
+  text-align: left;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.navItem:hover {
+  background: rgba(var(--cortex-line), 0.05);
+  color: var(--cortex-text-2);
+}
+
+.navItemActive,
+.navItemActive:hover {
+  background: color-mix(in srgb, var(--cortex-accent) 14%, transparent);
+  color: var(--cortex-accent-soft);
+  font-weight: 500;
+}
+
+.close:focus-visible,
+.navItem:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--cortex-accent) 65%, transparent);
+  outline-offset: 1px;
+}
+
+/* ── Category content ───────────────────────────────── */
+.content {
+  min-width: 0;
+  min-height: 0;
+  padding: 20px 28px 28px;
+  overflow-y: auto;
+}
+
+.panelTitle {
+  margin: 0 0 4px;
+  color: var(--cortex-text);
+  font-size: 16px;
+  font-weight: 600;
+}
+
+/* The sections were built as stacked cards for a 520px column. Inside a panel
+   they read as flat, divider-separated blocks, and a field puts its label on
+   the left and its control on the right. Layout only: every section keeps its
+   own markup, state and colors. */
+.panel > section {
+  padding: 18px 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+.panel > section + section {
+  border-top: 1px solid rgba(var(--cortex-line), 0.08);
+}
+
+.panel :global(.about-voice-title) {
+  font-size: 14px;
+}
+
+.panel :global(.about-voice-note) {
+  max-width: 72ch;
+  font-size: 12px;
+}
+
+.panel :global(.about-voice-field) {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 4px;
+}
+
+.panel :global(.about-voice-field) label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.panel :global(.about-voice-field) label > span,
+.panel :global(.about-voice-field-label),
+.panel :global(.about-fontscale-label) {
+  margin-bottom: 0;
+  color: var(--cortex-text-2);
+  font-size: 13px;
+}
+
+.panel :global(.about-voice-field) label > select {
+  flex: none;
+  width: 260px;
+  max-width: 55%;
+}
+
+/* A section renders nothing until its status loads, and stays empty where its
+   backend is unavailable. The notice only matches when no section sits between
+   it and the title, and waits out a normal load so it does not flash. */
+.panelEmpty {
+  display: none;
+  margin: 12px 0 0;
+  color: var(--cortex-text-muted);
+  font-size: 12px;
+}
+
+.panelTitle + .panelEmpty {
+  display: block;
+  visibility: hidden;
+  animation: revealPanelEmpty 0s linear 1.5s forwards;
+}
+
+@keyframes revealPanelEmpty {
+  to {
+    visibility: visible;
+  }
+}
+
+/* Narrow windows stack the panes and turn the nav into a scrolling strip. */
+@media (max-width: 720px) {
+  .body {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+
+  .nav {
+    overflow: visible;
+    border-right: 0;
+    border-bottom: 1px solid rgba(var(--cortex-line), 0.08);
+  }
+
+  .navGroups,
+  .navGroup {
+    flex-direction: row;
+  }
+
+  .navGroups {
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .navItem {
+    width: auto;
+  }
+
+  .navGroup + .navGroup {
+    padding-top: 0;
+    padding-left: 8px;
+    border-top: 0;
+    border-left: 1px solid rgba(var(--cortex-line), 0.08);
+  }
+
+  .content {
+    padding: 16px;
+  }
+}

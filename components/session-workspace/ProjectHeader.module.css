@@ -1,0 +1,80 @@
+.toggle {
+  min-width: 0;
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  gap: 6px;
+  border-radius: 6px;
+}
+
+.toggle :global(.arrow) {
+  flex: none;
+}
+
+.toggle:focus-visible {
+  outline: 2px solid var(--cortex-accent);
+  outline-offset: 1px;
+}
+
+.actions {
+  margin-left: auto;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.actions :global(.cortex-builder-project-badge),
+.actions :global(.openbot-project-badge) {
+  margin-left: 0;
+}
+
+.newSession {
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  opacity: 0.72;
+}
+
+.newSession:hover {
+  background: rgba(var(--cortex-line), 0.08);
+  opacity: 1;
+}
+
+.newSession:focus-visible {
+  outline: 2px solid var(--cortex-accent);
+  outline-offset: 1px;
+  opacity: 1;
+}
+
+.working {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  color: var(--cortex-accent-soft);
+}
+
+.working svg {
+  animation: project-working-spin 900ms linear infinite;
+}
+
+@keyframes project-working-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .working svg {
+    animation: none;
+  }
+}

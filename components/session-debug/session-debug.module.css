@@ -1,0 +1,29 @@
+.panel {
+  position: fixed; top: 0; right: 0; bottom: 0; z-index: 2000;
+  width: min(560px, 100vw); display: flex; flex-direction: column;
+  background: var(--bg, #fff); color: var(--fg, #111);
+  border-left: 1px solid var(--border, rgba(127, 127, 127, 0.35));
+  box-shadow: -8px 0 24px rgba(0, 0, 0, 0.18);
+  font-size: 12px;
+}
+.header { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-bottom: 1px solid var(--border, rgba(127, 127, 127, 0.35)); }
+.header button, .traces button { font: inherit; padding: 3px 8px; border-radius: 6px; border: 1px solid var(--border, rgba(127, 127, 127, 0.35)); background: transparent; color: inherit; cursor: pointer; }
+.spacer { flex: 1; }
+.state { padding: 1px 8px; border-radius: 999px; border: 1px solid currentColor; }
+.running { color: #b7791f; }
+.completed { color: #2f855a; }
+.failed { color: #c53030; }
+.traces { display: flex; gap: 6px; padding: 6px 12px; overflow-x: auto; border-bottom: 1px solid var(--border, rgba(127, 127, 127, 0.35)); }
+.traces button { white-space: nowrap; }
+.activeTrace { background: rgba(127, 127, 127, 0.2) !important; }
+.body { flex: 1; overflow: auto; padding: 8px 12px; }
+.empty, .error { opacity: 0.7; margin: 8px 0; }
+.error { color: #c53030; opacity: 1; padding: 0 12px; }
+.entry { margin-bottom: 8px; border-left: 3px solid rgba(127, 127, 127, 0.5); padding-left: 8px; }
+.entry pre { margin: 2px 0 0; white-space: pre-wrap; word-break: break-all; font: 11px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; }
+.meta { display: flex; justify-content: space-between; opacity: 0.65; font-size: 10px; letter-spacing: 0.04em; }
+.spawn { border-color: #6b46c1; }
+.stdin, .rpcout { border-color: #2b6cb0; }
+.stdout, .rpcin { border-color: #2f855a; }
+.stderr, .error.entry, .exit { border-color: #c53030; }
+.pollingToggle { font: inherit; font-size: 11px; margin: 0 0 8px; padding: 2px 8px; border-radius: 6px; border: 1px dashed var(--border, rgba(127, 127, 127, 0.5)); background: transparent; color: inherit; opacity: 0.75; cursor: pointer; }

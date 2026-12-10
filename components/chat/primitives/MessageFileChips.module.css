@@ -1,0 +1,41 @@
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  padding: 4px 10px;
+  border: 1px solid rgba(var(--cortex-line), 0.16);
+  border-radius: 8px;
+  background: rgba(var(--cortex-line), 0.06);
+  color: inherit;
+  font: inherit;
+  font-size: 0.85em;
+  line-height: 1.4;
+  text-align: left;
+}
+
+button.chip {
+  cursor: pointer;
+}
+
+button.chip:hover {
+  background: rgba(var(--cortex-line), 0.12);
+}
+
+button.chip:focus-visible {
+  outline: 2px solid var(--cortex-accent);
+  outline-offset: 1px;
+}
+
+.name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

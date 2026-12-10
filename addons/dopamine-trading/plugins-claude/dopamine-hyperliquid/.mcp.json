@@ -1,0 +1,11 @@
+{
+  "tradingview": {
+    "command": "node",
+    "args": [
+      "${CLAUDE_PLUGIN_ROOT}/mcp/launcher.mjs"
+    ],
+    "env": {
+      "DOPAMINE_HYPERLIQUID_ROOT": "${DOPAMINE_HYPERLIQUID_ROOT:-}"
+    }
+  }
+}

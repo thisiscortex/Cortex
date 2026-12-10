@@ -1,0 +1,7 @@
+{"type":"turn","turnId":"turn-steer-ok-1"}
+{"type":"message"}
+{"type":"delta","text":"Working on it"}
+{"type":"steer_accepted","clientMessageId":"client-msg-1","disposition":"native"}
+{"type":"steer_applied","clientMessageId":"client-msg-1","disposition":"native"}
+{"type":"delta","text":", redirected as requested."}
+{"type":"done","reply":"Working on it, redirected as requested.","sessionId":"session-5","slug":"codex","model":"gpt-5.6"}

@@ -1,0 +1,311 @@
+{
+  "baseline": [
+    {
+      "name": "baseline-locks",
+      "command": [
+        "bun",
+        "run",
+        "verify:dependency-locks"
+      ],
+      "exitCode": 0,
+      "elapsedMs": 72.91904099999999
+    },
+    {
+      "name": "baseline-launcher",
+      "command": [
+        "bun",
+        "run",
+        "verify:electron-launcher"
+      ],
+      "exitCode": 0,
+      "elapsedMs": 2650.023333
+    },
+    {
+      "name": "baseline-support",
+      "command": [
+        "bun",
+        "run",
+        "verify:support-bundle"
+      ],
+      "exitCode": 1,
+      "elapsedMs": 1664.5000420000001
+    },
+    {
+      "name": "baseline-updater",
+      "command": [
+        "bun",
+        "run",
+        "verify:app-update"
+      ],
+      "exitCode": 0,
+      "elapsedMs": 117.88900000000002
+    }
+  ],
+  "baselineSupportRetest": {
+    "exitCode": 0,
+    "elapsedMs": 1813.653
+  },
+  "baselineTypecheck": {
+    "exitCode": 0,
+    "elapsedMs": 4322.4580000000005
+  },
+  "baselineBuild": {
+    "exitCode": 0,
+    "elapsedMs": 457931.46541699994
+  },
+  "dependencyCleanup": [
+    {
+      "name": "cleanup-locks",
+      "command": [
+        "bun",
+        "run",
+        "verify:dependency-locks"
+      ],
+      "exitCode": 0,
+      "elapsedMs": 66.930291
+    },
+    {
+      "name": "cleanup-launcher",
+      "command": [
+        "bun",
+        "run",
+        "verify:electron-launcher"
+      ],
+      "exitCode": 0,
+      "elapsedMs": 2658.855
+    },
+    {
+      "name": "cleanup-support",
+      "command": [
+        "bun",
+        "run",
+        "verify:support-bundle"
+      ],
+      "exitCode": 0,
+      "elapsedMs": 2018.787917
+    },
+    {
+      "name": "cleanup-updater",
+      "command": [
+        "bun",
+        "run",
+        "verify:app-update"
+      ],
+      "exitCode": 0,
+      "elapsedMs": 42.972292
+    },
+    {
+      "name": "cleanup-typecheck",
+      "command": [
+        "bunx",
+        "tsc",
+        "--noEmit"
+      ],
+      "exitCode": 0,
+      "elapsedMs": 5596.330375
+    },
+    {
+      "name": "cleanup-copy-policy",
+      "command": [
+        "node",
+        "--test",
+        "electron/copy-assets-policy.test.js"
+      ],
+      "exitCode": 0,
+      "elapsedMs": 109.24012499999999
+    }
+  ],
+  "openBotCss": {
+    "exitCode": 0,
+    "elapsedMs": 993.208958,
+    "bytes": 40765,
+    "sha256": "faedee99b40fdad044adf5a568f891deac8d6c607d67d8ae7456c2d1de26f62d"
+  },
+  "dependencyCleanupBuild": {
+    "exitCode": 0,
+    "elapsedMs": 461047.09304199996
+  },
+  "orphanSourceBefore": [
+    {
+      "name": "orphan-before-rendering",
+      "command": [
+        "bun",
+        "run",
+        "verify:session-rendering"
+      ],
+      "exitCode": 0,
+      "elapsedMs": 43.64425000000001
+    },
+    {
+      "name": "orphan-before-local-adapter",
+      "command": [
+        "bun",
+        "run",
+        "verify:local-llm-adapter"
+      ],
+      "exitCode": 1,
+      "elapsedMs": 80.121
+    },
+    {
+      "name": "orphan-before-local-agent",
+      "command": [
+        "bun",
+        "run",
+        "verify:local-llm-agent"
+      ],
+      "exitCode": 0,
+      "elapsedMs": 72.28999999999999
+    }
+  ],
+  "orphanSourceAfter": [
+    {
+      "name": "orphan-after-rendering",
+      "command": [
+        "bun",
+        "run",
+        "verify:session-rendering"
+      ],
+      "exitCode": 0,
+      "elapsedMs": 36.783917
+    },
+    {
+      "name": "orphan-after-local-adapter",
+      "command": [
+        "bun",
+        "run",
+        "verify:local-llm-adapter"
+      ],
+      "exitCode": 0,
+      "elapsedMs": 73.77283399999999
+    },
+    {
+      "name": "orphan-after-local-agent",
+      "command": [
+        "bun",
+        "run",
+        "verify:local-llm-agent"
+      ],
+      "exitCode": 0,
+      "elapsedMs": 62.942584
+    },
+    {
+      "name": "orphan-after-typecheck",
+      "command": [
+        "bunx",
+        "tsc",
+        "--noEmit"
+      ],
+      "exitCode": 0,
+      "elapsedMs": 4023.8848329999996
+    },
+    {
+      "name": "orphan-after-mounted-chat",
+      "command": [
+        "bun",
+        "scripts/verify-session-transcript-renderer.mjs",
+        "--work-ui-only"
+      ],
+      "exitCode": 0,
+      "elapsedMs": 35143.537041999996
+    },
+    {
+      "name": "orphan-after-support",
+      "command": [
+        "bun",
+        "run",
+        "verify:support-bundle"
+      ],
+      "exitCode": 0,
+      "elapsedMs": 2002.2579170000001
+    },
+    {
+      "name": "orphan-after-updater",
+      "command": [
+        "bun",
+        "run",
+        "verify:app-update"
+      ],
+      "exitCode": 0,
+      "elapsedMs": 52.300625000000004
+    }
+  ],
+  "orphanBuildTraceProof": {
+    "traces": 291,
+    "files": 253432,
+    "removedSourceDependencies": 0,
+    "removedSourcesCopied": false
+  },
+  "staticImportScanAfter": {
+    "files": 1998,
+    "edges": 5886,
+    "dynamic": 36,
+    "zeroInbound": [
+      {
+        "file": "components/format.test.js",
+        "bytes": 4374
+      },
+      {
+        "file": "components/markdown/markdown.test.tsx",
+        "bytes": 4944
+      },
+      {
+        "file": "lib/local-concierge/inbound/inbound.test.ts",
+        "bytes": 12920
+      }
+    ]
+  },
+  "standaloneSmoke": {
+    "passed": true,
+    "rows": [
+      {
+        "path": "/",
+        "status": 200,
+        "bytes": 105783,
+        "startupAndFirstResponseMs": 2234.272875
+      },
+      {
+        "path": "/api/voice/assets/silero_vad_v5.onnx",
+        "status": 200,
+        "bytes": 2327524,
+        "sha256": "2623a2953f6ff3d2c1e61740c6cdb7168133479b267dfef114a4a3cc5bdd788f",
+        "elapsedMs": 13.068582999999911
+      },
+      {
+        "path": "/api/voice/assets/vad.worklet.bundle.min.js",
+        "status": 200,
+        "bytes": 2480,
+        "sha256": "8a48fdc7429948a2fde3d29a84bb1a64c1f67b4ba578ccaa7548b7f989f06a74",
+        "elapsedMs": 3.5960409999997722
+      },
+      {
+        "path": "/api/voice/assets/ort-wasm-simd-threaded.wasm",
+        "status": 200,
+        "bytes": 13479978,
+        "sha256": "d1ab1b94b16a65b29d710d0b587b29e7bed336827577623913479b8afe8113e6",
+        "elapsedMs": 17.02812499999995
+      },
+      {
+        "path": "/api/voice/assets/ort-wasm-simd-threaded.mjs",
+        "status": 200,
+        "bytes": 24180,
+        "sha256": "0a1e718d99c41b22c21f2520ff4f9e883a6b5533856e398d21816ee8eb8185d3",
+        "elapsedMs": 4.0000000000000036
+      }
+    ],
+    "isolatedState": true,
+    "noMicrophoneOrProviderTurn": true
+  },
+  "finalAssetCopy": {
+    "exitCode": 0,
+    "capforgeManifestFiles": 313,
+    "cuaDriverFiles": 5,
+    "parserArtifactVerified": true
+  },
+  "git": {
+    "branch": "main",
+    "head": "9781dcd64a46b659612ee8e12b2492d6180a97e1",
+    "committed": false,
+    "pushed": false,
+    "indexChanged": false
+  }
+}

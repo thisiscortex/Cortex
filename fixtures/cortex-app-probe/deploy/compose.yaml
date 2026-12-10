@@ -1,0 +1,9 @@
+# Never executed: the engine's `run` binding is injected in tests, so this file
+# exists to be pointed at, not to be run. Its shape mirrors what a real app
+# ships — a token substituted from the compose process environment, which is how
+# generated secrets reach the stack without ever being written beside the code.
+services:
+  probe:
+    image: probe:local
+    environment:
+      PROBE_TOKEN: ${PROBE_TOKEN}

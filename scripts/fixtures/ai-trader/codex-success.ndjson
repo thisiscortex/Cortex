@@ -1,0 +1,3 @@
+{"type":"thread.started","thread_id":"fixture"}
+{"type":"item.completed","item":{"type":"agent_message","text":"{\"schemaVersion\":1,\"nonce\":\"fixture-nonce\",\"status\":\"ok\"}"}}
+{"type":"turn.completed","usage":{"input_tokens":1,"output_tokens":1}}

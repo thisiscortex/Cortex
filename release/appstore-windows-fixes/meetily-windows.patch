@@ -1,0 +1,17 @@
+--- a/lib/control/config.mjs
++++ b/lib/control/config.mjs
+@@ -38,8 +38,12 @@
+   }
+   await chmod(temporary, mode).catch(() => {});
+   await rename(temporary, path);
+-  const directory = await open(dirname(path), 'r');
+-  try { await directory.sync(); } finally { await directory.close(); }
++  // Node cannot fsync a directory handle on Windows. The file is already synced
++  // before its atomic rename; keep directory durability on platforms supporting it.
++  if (process.platform !== 'win32') {
++    const directory = await open(dirname(path), 'r');
++    try { await directory.sync(); } finally { await directory.close(); }
++  }
+ }
+
+ export async function rootIdentity(root) {

@@ -1,0 +1,53 @@
+{
+  "schemaVersion": 1,
+  "fixture": "s05-a1-tool-compat.jsonl",
+  "fixtureSha256": "0e9cb0855febde010dff3e6743dd584877c839a4d0ee1c3bbbbb771de7d9e549",
+  "legacyProjection": {
+    "sessionId": "33333333-3333-4333-8333-333333333333",
+    "cwd": "/fixture/workspaces/s05-a1-tool-compat",
+    "derivedTitle": null,
+    "messages": [
+      {
+        "role": "assistant",
+        "text": "",
+        "model": "fixture-model",
+        "toolUses": [
+          {
+            "name": "aliased_tool",
+            "input": {
+              "source": "item-equals-payload"
+            }
+          },
+          {
+            "name": "aliased_tool",
+            "input": {
+              "source": "item-equals-payload"
+            }
+          }
+        ],
+        "timestamp": "2026-09-15T00:01:00.002Z"
+      },
+      {
+        "role": "assistant",
+        "text": "",
+        "model": "fixture-model",
+        "toolUses": [
+          {
+            "name": "same_tool",
+            "input": {
+              "value": 1
+            }
+          }
+        ],
+        "timestamp": "2026-09-15T00:01:00.003Z"
+      }
+    ],
+    "contextUsage": null,
+    "activeTurn": false,
+    "openTurnIds": [],
+    "project": {
+      "slug": "-fixture-workspaces-s05-a1-tool-compat",
+      "label": "workspaces/s05-a1-tool-compat"
+    }
+  }
+}

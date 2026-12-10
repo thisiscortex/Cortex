@@ -1,0 +1,108 @@
+name: Build Windows Installer (manual)
+
+# Builds the branded, double-clickable Windows installer (.exe) on demand.
+#
+# This is decoupled from the app build (release-windows.yml): the .exe is a tiny
+# WPF front-end that embeds the reviewed install/setup scripts and product
+# profile. It downloads verified app assets and does not need a Next.js or
+# Electron build. Changes to scripts require rebuilding this installer.
+# Building it separately
+# keeps the per-tag release workflow fast (no .NET SDK, no WPF compile).
+#
+# Run it from the Actions tab → "Build Windows Installer (manual)" → Run workflow.
+# The .exe is always uploaded as a workflow artifact. If you pass a release tag,
+# it is also attached to that release on both the private and public dist repos
+# (this is what the public install instructions hand out).
+on:
+  workflow_dispatch:
+    inputs:
+      product:
+        description: Product profile to embed
+        required: true
+        default: w3i
+        type: choice
+        options: [w3i]
+      tag:
+        description: >-
+          Release tag to attach the .exe to (e.g. w3i-v1.0.0). Leave blank to
+          only produce a downloadable workflow artifact.
+        required: false
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Validate optional W3I release tag
+        if: ${{ inputs.tag != '' }}
+        shell: pwsh
+        env:
+          RELEASE_TAG: ${{ inputs.tag }}
+        run: |
+          if ($env:RELEASE_TAG -notmatch '^w3i-v\d+\.\d+\.\d+$') {
+            throw 'Release tag must match w3i-vX.Y.Z.'
+          }
+
+      - name: Build branded installer (.exe)
+        id: installer
+        shell: pwsh
+        env:
+          # Optional Authenticode signing. Set these repo secrets to sign the exe;
+          # build-installer.ps1 no-ops (unsigned) when they're absent.
+          SIGN_PFX_BASE64: ${{ secrets.WINDOWS_SIGN_PFX_BASE64 }}
+          SIGN_PFX_PASS: ${{ secrets.WINDOWS_SIGN_PFX_PASS }}
+          APP_PRODUCT_ID: ${{ inputs.product }}
+        run: |
+          if ($env:SIGN_PFX_BASE64) {
+            $pfx = Join-Path $env:RUNNER_TEMP 'w3i-sign.pfx'
+            [IO.File]::WriteAllBytes($pfx, [Convert]::FromBase64String($env:SIGN_PFX_BASE64))
+            $env:SIGN_PFX = $pfx
+          }
+          pwsh ./scripts/verify-windows-installer.ps1
+          if ($LASTEXITCODE -ne 0) { throw 'Installer selection/integrity verification failed.' }
+          pwsh ./scripts/verify-windows-installer-native.ps1
+          if ($LASTEXITCODE -ne 0) { throw 'Native installer environment/child verification failed.' }
+          pwsh ./build-installer.ps1 -Arch win-x64 -ProductId $env:APP_PRODUCT_ID
+          if ($LASTEXITCODE -ne 0) { throw 'Installer build failed.' }
+          $profile = Get-Content "products/$env:APP_PRODUCT_ID/profile.json" -Raw | ConvertFrom-Json
+          "repository=$($profile.release.distributionRepository)" >> $env:GITHUB_OUTPUT
+
+      # Always available for download straight from the run, even with no tag.
+      - name: Upload installer artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ inputs.product }}-Windows-Installer
+          path: |
+            dist-win/*.exe
+            dist-win/*.exe.build.json
+          if-no-files-found: error
+
+      - name: Attach to release (private source repo)
+        if: ${{ inputs.tag != '' }}
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ inputs.tag }}
+          files: |
+            dist-win/*.exe
+            dist-win/*.exe.build.json
+
+      # Mirror to the PUBLIC dist repo so the app installs with no GitHub token.
+      - name: Attach to PUBLIC dist release (tokenless downloads)
+        if: ${{ inputs.tag != '' }}
+        uses: softprops/action-gh-release@v2
+        with:
+          repository: ${{ steps.installer.outputs.repository }}
+          token: ${{ secrets.DIST_REPO_TOKEN }}
+          tag_name: ${{ inputs.tag }}
+          files: |
+            dist-win/*.exe
+            dist-win/*.exe.build.json

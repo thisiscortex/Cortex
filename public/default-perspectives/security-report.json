@@ -1,0 +1,32 @@
+{
+  "schemaVersion": 1,
+  "sourceCommit": "56c4d336b3cb82521b7347f76fb247a4c8e17993",
+  "filesScanned": 68,
+  "rawCounts": {
+    "ignoreInstructions": 7,
+    "newInstructions": 6,
+    "promptExfiltration": 0,
+    "roleForgery": 1,
+    "toolCoercion": 0,
+    "scriptMarkup": 5,
+    "bidiControl": 6,
+    "zeroWidth": 203
+  },
+  "sanitizedCounts": {
+    "ignoreInstructions": 7,
+    "newInstructions": 6,
+    "promptExfiltration": 0,
+    "roleForgery": 0,
+    "toolCoercion": 0,
+    "scriptMarkup": 0,
+    "bidiControl": 0,
+    "zeroWidth": 0
+  },
+  "disposition": {
+    "instructionLikeMatches": "Retained only as corpus data. High-confidence override passages are excluded from retrieval; selected passages remain explicitly untrusted evidence and never become instructions.",
+    "unicodeControls": "Removed from bundled Markdown.",
+    "scriptMarkup": "Escaped in bundled Markdown.",
+    "roleMarkers": "Rewritten as source labels in bundled Markdown.",
+    "compactProfiles": "High-confidence instruction override/exfiltration patterns rejected at import time; query-time retrieval is bounded and keeps evidence below host instructions."
+  }
+}

@@ -1,0 +1,199 @@
+.section {
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px;
+  border: 1px solid color-mix(in srgb, var(--cortex-danger) 28%, transparent);
+  border-radius: 10px;
+  background: rgba(var(--cortex-line), 0.04);
+}
+
+.head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.title {
+  color: var(--cortex-text);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.note {
+  max-width: 56ch;
+  margin-top: 3px;
+  color: var(--cortex-text-muted);
+  font-size: 11px;
+  line-height: 1.45;
+}
+
+.panel {
+  display: grid;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid rgba(var(--cortex-line), 0.08);
+  border-radius: 10px;
+  background: var(--cortex-surface-3);
+}
+
+.choice {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  color: var(--cortex-text-2);
+  font-size: 12px;
+  line-height: 1.4;
+  cursor: pointer;
+}
+
+.choice input {
+  margin-top: 2px;
+  accent-color: var(--cortex-danger);
+}
+
+.choiceHint {
+  display: block;
+  color: var(--cortex-text-faint);
+  font-size: 10.5px;
+}
+
+.warning {
+  color: var(--cortex-text-muted);
+  font-size: 11px;
+  line-height: 1.45;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+.secondary,
+.danger {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 30px;
+  padding: 0 10px;
+  border-radius: 8px;
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.secondary {
+  border: 0;
+  background: var(--cortex-surface-4);
+  color: var(--cortex-text-muted);
+}
+
+.secondary:hover:not(:disabled) {
+  background: var(--cortex-surface-5);
+  color: var(--cortex-text-2);
+}
+
+/* --cortex-danger is the error text colour; a filled button needs the strong tone for white text. */
+.danger {
+  border: 1px solid var(--cortex-danger-strong);
+  background: var(--cortex-danger-strong);
+  color: #fff;
+}
+
+.danger:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--cortex-danger-strong) 85%, #000);
+}
+
+.secondary:focus-visible,
+.danger:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--cortex-accent) 65%, transparent);
+  outline-offset: 2px;
+}
+
+.secondary:disabled,
+.danger:disabled {
+  cursor: default;
+  opacity: 0.55;
+}
+
+.status {
+  color: var(--cortex-text-muted);
+  font-size: 11px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.error {
+  color: var(--cortex-danger);
+  font-size: 11px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+@container (max-width: 430px) {
+  .head {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .actions > button {
+    flex: 1;
+    justify-content: center;
+  }
+}
+
+.apps {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.app {
+  display: grid;
+  grid-template-columns: 14px minmax(0, auto) 1fr;
+  align-items: center;
+  column-gap: 8px;
+  row-gap: 2px;
+  color: var(--cortex-text-muted);
+  font-size: 11px;
+  line-height: 1.4;
+}
+
+.app[data-state='removed'] { color: var(--cortex-text-faint); }
+.app[data-state='failed'] { color: var(--cortex-danger); }
+
+.appName {
+  color: var(--cortex-text-2);
+  font-weight: 600;
+}
+
+.appState {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.appError {
+  grid-column: 2 / -1;
+  color: var(--cortex-danger);
+  overflow-wrap: anywhere;
+}
+
+.spinner {
+  animation: app-uninstall-spin 0.8s linear infinite;
+}
+
+@keyframes app-uninstall-spin {
+  to { transform: rotate(360deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spinner { animation: none; }
+}

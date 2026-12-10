@@ -1,0 +1,194 @@
+{
+  "idle-session": {
+    "control": {
+      "files": [
+        "2026-10-03-idle-session-w1-final-control-1.json",
+        "2026-10-03-idle-session-w1-final-control-2.json",
+        "2026-10-03-idle-session-w1-final-control-3.json"
+      ],
+      "commitsPerSecond": {
+        "median": 1.4332234528680439,
+        "min": 1.4332186758389815,
+        "max": 1.4332640589043892,
+        "n": 3
+      },
+      "pageBytes": {
+        "median": 12039255,
+        "min": 12039255,
+        "max": 12039255,
+        "n": 3
+      },
+      "bridgeContainingCommitsPerSecond": {
+        "median": 1.1999080070523158,
+        "min": 1.1999040076791474,
+        "max": 1.1999420028036747,
+        "n": 3
+      },
+      "pageResponseMs": {
+        "median": 17.397999942302704,
+        "min": 8.527999997138977,
+        "max": 560.1719999313354,
+        "n": 180
+      },
+      "pageStatuses": {
+        "200": 180,
+        "304": 0
+      }
+    },
+    "after": {
+      "files": [
+        "2026-10-03-idle-session-w1-final-after-1.json",
+        "2026-10-03-idle-session-w1-final-after-2.json",
+        "2026-10-03-idle-session-w1-final-after-3.json"
+      ],
+      "commitsPerSecond": {
+        "median": 0.38331480645117383,
+        "min": 0.3833077794813679,
+        "max": 0.4333095013106752,
+        "n": 3
+      },
+      "pageBytes": {
+        "median": 20042,
+        "min": 20042,
+        "max": 20043,
+        "n": 3
+      },
+      "bridgeContainingCommitsPerSecond": {
+        "median": 0.199989000604927,
+        "min": 0.1999866675554963,
+        "max": 0.19999033380061243,
+        "n": 3
+      },
+      "pageResponseMs": {
+        "median": 9.736500024795532,
+        "min": 4.262000024318695,
+        "max": 552.4399999976158,
+        "n": 180
+      },
+      "pageStatuses": {
+        "200": 0,
+        "304": 180
+      }
+    }
+  },
+  "open-session": {
+    "control": {
+      "files": [
+        "2026-10-03-open-session-w1-final-control-1.json",
+        "2026-10-03-open-session-w1-final-control-2.json",
+        "2026-10-03-open-session-w1-final-control-3.json"
+      ],
+      "commitsPerSecond": {
+        "median": 4.914754431782491,
+        "min": 4.897325047314094,
+        "max": 4.947285816633291,
+        "n": 3
+      },
+      "firstRowMs": {
+        "median": 889.5999999642372,
+        "min": 852.4000000357628,
+        "max": 910.3999999761581,
+        "n": 3
+      }
+    },
+    "after": {
+      "files": [
+        "2026-10-03-open-session-w1-final-after-1.json",
+        "2026-10-03-open-session-w1-final-after-2.json",
+        "2026-10-03-open-session-w1-final-after-3.json"
+      ],
+      "commitsPerSecond": {
+        "median": 4.107518401698529,
+        "min": 4.026372741464593,
+        "max": 4.324755900813904,
+        "n": 3
+      },
+      "firstRowMs": {
+        "median": 1003.1999999880791,
+        "min": 951.5,
+        "max": 1067.199999988079,
+        "n": 3
+      }
+    }
+  },
+  "external-append": {
+    "control": {
+      "files": [
+        "2026-10-03-external-append-w1-final-control-1.json",
+        "2026-10-03-external-append-w1-final-control-2.json",
+        "2026-10-03-external-append-w1-final-control-3.json"
+      ],
+      "commitsPerSecond": {
+        "median": 2.029323727843142,
+        "min": 2.019590023261752,
+        "max": 2.0394636210552632,
+        "n": 3
+      },
+      "latencyMs": {
+        "median": 963.1573340000004,
+        "min": 953.2059999999992,
+        "max": 970.7254999999996,
+        "n": 3
+      }
+    },
+    "after": {
+      "files": [
+        "2026-10-03-external-append-w1-final-after-1.json",
+        "2026-10-03-external-append-w1-final-after-2.json",
+        "2026-10-03-external-append-w1-final-after-3.json"
+      ],
+      "commitsPerSecond": {
+        "median": 1.5217611849631132,
+        "min": 1.520758351507137,
+        "max": 1.5310028068384791,
+        "n": 3
+      },
+      "latencyMs": {
+        "median": 963.780667,
+        "min": 952.179959,
+        "max": 964.3994590000002,
+        "n": 3
+      }
+    }
+  },
+  "switch-sessions": {
+    "control": {
+      "files": [
+        "2026-10-03-switch-sessions-w1-final-control-1.json",
+        "2026-10-03-switch-sessions-w1-final-control-2.json",
+        "2026-10-03-switch-sessions-w1-final-control-3.json"
+      ],
+      "commitsPerSecond": {
+        "median": 7.128723425495518,
+        "min": 7.061582327385337,
+        "max": 7.194100837336253,
+        "n": 3
+      },
+      "warmFirstRowMs": {
+        "median": 23.05000001192093,
+        "min": 16.5,
+        "max": 64.30000001192093,
+        "n": 12
+      }
+    },
+    "after": {
+      "files": [
+        "2026-10-03-switch-sessions-w1-final-after-1.json",
+        "2026-10-03-switch-sessions-w1-final-after-2.json",
+        "2026-10-03-switch-sessions-w1-final-after-3.json"
+      ],
+      "commitsPerSecond": {
+        "median": 6.59859230031451,
+        "min": 6.531460981180204,
+        "max": 6.59859230031451,
+        "n": 3
+      },
+      "warmFirstRowMs": {
+        "median": 24.700000017881393,
+        "min": 13.199999988079071,
+        "max": 72.40000003576279,
+        "n": 12
+      }
+    }
+  }
+}

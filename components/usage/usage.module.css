@@ -1,0 +1,90 @@
+.bucket {
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px solid rgba(var(--cortex-line), 0.1);
+}
+
+.bucketTitle {
+  margin-bottom: 5px;
+  color: var(--cortex-text-muted);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+.row {
+  flex-wrap: wrap;
+}
+
+.row > span:first-child {
+  flex: 0 0 34px;
+}
+
+.row > div {
+  min-width: 35px;
+}
+
+.row > strong,
+.row > em {
+  flex-shrink: 0;
+}
+
+.row > em {
+  width: auto;
+  min-width: 62px;
+}
+
+.loading {
+  display: grid;
+  gap: 10px;
+  padding: 4px 0;
+}
+
+.loadingRow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.loadingLabel,
+.loadingTrack,
+.loadingValue {
+  display: block;
+  height: 8px;
+  border-radius: 999px;
+  background: linear-gradient(90deg,
+    rgba(var(--cortex-line), 0.08) 0%,
+    rgba(var(--cortex-line), 0.2) 50%,
+    rgba(var(--cortex-line), 0.08) 100%);
+  background-size: 200% 100%;
+  animation: quota-loading-shimmer 1.2s ease-in-out infinite;
+}
+
+.loadingLabel { flex: 0 0 34px; }
+.loadingTrack { flex: 1 1 auto; }
+.loadingValue { flex: 0 0 120px; }
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.resetPending {
+  color: var(--cortex-text-muted);
+}
+
+@keyframes quota-loading-shimmer {
+  from { background-position: 100% 0; }
+  to { background-position: -100% 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .loadingLabel,
+  .loadingTrack,
+  .loadingValue {
+    animation: none;
+  }
+}

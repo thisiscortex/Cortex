@@ -1,0 +1,26 @@
+.root {
+  display: inline-flex;
+  min-width: 0;
+  max-width: 100%;
+  align-items: center;
+  gap: 5px;
+  color: var(--cortex-text-muted);
+}
+
+.dot {
+  width: 6px;
+  height: 6px;
+  flex: 0 0 auto;
+  /* The row's .session-meta clips overflow, so keep the 2px ring inside it. */
+  margin-left: 2px;
+  border-radius: 50%;
+  background: var(--cortex-success-strong);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--cortex-success-strong) 18%, transparent);
+}
+
+.excerpt {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

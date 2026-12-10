@@ -1,0 +1,4 @@
+interface:
+  display_name: "WhatsApp Accountant"
+  short_description: "Process receipts and maintain company ledgers"
+  default_prompt: "Use $whatsapp-accountant to process this company accounting message."

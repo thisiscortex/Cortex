@@ -1,0 +1,45 @@
+/* The measured track sits on top of the resting ellipsis rather than replacing
+   it, so hover swaps visibility without a layout pass in the session row. */
+.viewport {
+  position: relative;
+}
+
+.staticText {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.scrollText {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: max-content;
+  opacity: 0;
+  pointer-events: none;
+  white-space: nowrap;
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  :global(.session-item:hover) .viewport[data-overflowing='true'] .staticText {
+    visibility: hidden;
+  }
+
+  :global(.session-item:hover) .viewport[data-overflowing='true'] .scrollText {
+    opacity: 1;
+    animation: hover-scroll-title-marquee var(--hover-scroll-duration) linear 120ms infinite
+      alternate both;
+    will-change: transform;
+  }
+}
+
+@keyframes hover-scroll-title-marquee {
+  from {
+    transform: translateX(0);
+  }
+
+  to {
+    transform: translateX(calc(-1 * var(--hover-scroll-distance)));
+  }
+}

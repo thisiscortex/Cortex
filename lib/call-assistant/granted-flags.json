@@ -1,0 +1,63 @@
+{
+  "comment": [
+    "Single source of truth for what installing the Call Assistant grants.",
+    "Read by lib/call-assistant/grant.ts (Next server) and",
+    "electron/call-assistant-grant.js (Electron main, which also propagates",
+    "process.env into the bundled Next server child). Both must agree, so keep",
+    "the list here and never duplicate it in either applier.",
+    "",
+    "This is the same gate set the macOS development launcher exports, minus",
+    "the two in neverGranted. The DEV_* entries are required by this Phone",
+    "build: FaceTime Audio owns the live call, Phone exposes no End Call",
+    "control, and the native connected transition rarely fires. See HANDOFF.md.",
+    "",
+    "NODE_ENV note: feature-flags.ts resolves developmentCallAudio and",
+    "speechImpliedConnection only when NODE_ENV is not production, so a",
+    "packaged release keeps them off no matter what is granted here. That",
+    "boundary is deliberate and this grant does not try to defeat it.",
+    "The win32 platformFlags select the reviewed VoiceMeeter development",
+    "profile only. Electron and the Next applier ignore them for production",
+    "Windows, where the signed physical audio route is not certified."
+  ],
+  "flags": {
+    "CORTEX_LOCAL_CONCIERGE_ENABLED": "1",
+    "CORTEX_LOCAL_CONCIERGE_UI": "1",
+    "CORTEX_LOCAL_CONCIERGE_MCP": "1",
+    "CORTEX_LOCAL_CONCIERGE_DIRECT_CALL": "1",
+    "CORTEX_LOCAL_CONCIERGE_ASSISTED_DIAL": "1",
+    "CORTEX_LOCAL_CONCIERGE_MACOS_CONTINUITY_HANDOFF": "1",
+    "CORTEX_LOCAL_CONCIERGE_DEV_ASSISTED_HANDOFF": "1",
+    "CORTEX_LOCAL_CONCIERGE_AUTOMATIC_DIAL": "1",
+    "CORTEX_LOCAL_CONCIERGE_PHONE_AUTOMATION": "1",
+    "CORTEX_LOCAL_CONCIERGE_DEV_PHONE_AUTOMATION": "1",
+    "CORTEX_LOCAL_CONCIERGE_DEV_PHONE_DIAL_STRATEGY": "keypad",
+    "CORTEX_LOCAL_CONCIERGE_BUSINESS_CALL_REALTIME": "1",
+    "CORTEX_LOCAL_CONCIERGE_DEV_SPEECH_IMPLIES_CONNECTION": "1",
+    "CORTEX_LOCAL_CONCIERGE_DEV_PRESS_ONLY_DIAL": "1",
+    "CORTEX_LOCAL_CONCIERGE_DEV_QUIT_FACETIME_TO_END": "1",
+    "CORTEX_LOCAL_CONCIERGE_DEV_CALL_AUDIO": "1",
+    "CORTEX_LOCAL_CONCIERGE_DEV_CALL_AUDIO_PROFILE": "blackhole-dual-development-v1"
+  },
+  "platformFlags": {
+    "win32": {
+      "CORTEX_LOCAL_CONCIERGE_ENABLED": "1",
+      "CORTEX_LOCAL_CONCIERGE_UI": "1",
+      "CORTEX_LOCAL_CONCIERGE_MCP": "1",
+      "CORTEX_LOCAL_CONCIERGE_DIRECT_CALL": "1",
+      "CORTEX_LOCAL_CONCIERGE_ASSISTED_DIAL": "1",
+      "CORTEX_LOCAL_CONCIERGE_DEV_ASSISTED_HANDOFF": "1",
+      "CORTEX_LOCAL_CONCIERGE_WINDOWS_PHONE_LINK_HANDOFF": "1",
+      "CORTEX_LOCAL_CONCIERGE_AUTOMATIC_DIAL": "1",
+      "CORTEX_LOCAL_CONCIERGE_WINDOWS_PHONE_AUTOMATION": "1",
+      "CORTEX_LOCAL_CONCIERGE_BUSINESS_CALL_REALTIME": "1",
+      "CORTEX_LOCAL_CONCIERGE_WINDOWS_CALL_AUDIO": "1",
+      "CORTEX_LOCAL_CONCIERGE_WINDOWS_VOICEMEETER": "1",
+      "CORTEX_LOCAL_CONCIERGE_DEV_CALL_AUDIO_PROFILE": "voicemeeter-banana-development-v1"
+    }
+  },
+  "neverGranted": [
+    "CORTEX_LOCAL_CONCIERGE_UNATTENDED",
+    "CORTEX_LOCAL_CONCIERGE_PLACES_SEARCH"
+  ],
+  "guardPathKey": "CORTEX_LOCAL_CONCIERGE_BLACKHOLE_USAGE_GUARD"
+}

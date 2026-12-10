@@ -1,0 +1,1592 @@
+{
+  "schema": 1,
+  "releases": [
+    {
+      "tag": "1.0.126",
+      "date": "2026-12-08",
+      "items": [
+        {
+          "kind": "new",
+          "text": {
+            "en": "ChatGPT chats now display rich replies instead of raw tags, in both the main view and the side chat: layout boxes, playable videos, pictures, places with map links, source chips and ready-to-copy drafts. Interactive widgets now work in the main view too.",
+            "fr": "Les conversations ChatGPT affichent désormais les réponses enrichies au lieu des balises brutes, dans la vue principale comme dans la conversation latérale : encadrés, vidéos lisibles, images, lieux avec liens vers la carte, sources et brouillons prêts à copier. Les widgets interactifs fonctionnent aussi dans la vue principale."
+          }
+        },
+        {
+          "kind": "new",
+          "text": {
+            "en": "Electron and Tauri Mini Apps can now let Codex or Claude control the desktop apps you choose, with your consent, a visible activity indicator and Stop. Computer control is also available in W3I's hosted HTML preview.",
+            "fr": "Les Mini Apps Electron et Tauri peuvent désormais laisser Codex ou Claude contrôler les applications de bureau que vous choisissez, avec votre consentement, un indicateur d’activité visible et un bouton Arrêter. Le contrôle de l’ordinateur est aussi disponible dans l’aperçu HTML hébergé par W3I."
+          }
+        },
+        {
+          "kind": "new",
+          "text": {
+            "en": "Preview complete HTML websites generated in ChatGPT, Claude.ai, Gemini and Grok web conversations. Show or hide the interactive preview, or open the same version in Internal Browser.",
+            "fr": "Prévisualisez les sites HTML complets générés dans les conversations web ChatGPT, Claude.ai, Gemini et Grok. Affichez ou masquez l’aperçu interactif, ou ouvrez la même version dans le navigateur interne."
+          }
+        },
+        {
+          "kind": "new",
+          "text": {
+            "en": "Resize the ChatGPT side chat by dragging its top-left corner or using the arrow keys. Double-click the corner to restore its default size; interactive previews keep their state.",
+            "fr": "Redimensionnez la conversation latérale ChatGPT en faisant glisser son coin supérieur gauche ou avec les flèches. Double-cliquez sur le coin pour rétablir la taille par défaut ; les aperçus interactifs conservent leur état."
+          }
+        },
+        {
+          "kind": "improved",
+          "text": {
+            "en": "Global search now shows each result’s date and the part that matched, lists every matching message with See more, and jumps straight to the message you pick.",
+            "fr": "La recherche globale affiche la date et l’extrait correspondant de chaque résultat, liste tous les messages trouvés avec Voir plus, et saute directement au message choisi."
+          }
+        },
+        {
+          "kind": "improved",
+          "text": {
+            "en": "ChatGPT side chats now show inline HTML mockups and multi-slide previews in the right place. Slide pickers and navigation keep working after resizing, and a selected slide opens at its beginning.",
+            "fr": "Les conversations latérales ChatGPT affichent désormais les maquettes HTML intégrées et les aperçus à plusieurs diapositives au bon endroit. La sélection et la navigation fonctionnent après redimensionnement, et chaque diapositive choisie s’ouvre à son début."
+          }
+        },
+        {
+          "kind": "improved",
+          "text": {
+            "en": "Internal Browser now supports native pinch-to-zoom from 100% to 300%. Detached pages keep their zoom, and browser actions still target the correct elements after zooming.",
+            "fr": "Le navigateur interne prend désormais en charge le zoom natif par pincement de 100 % à 300 %. Les pages détachées conservent leur zoom et les actions du navigateur ciblent toujours les bons éléments après un zoom."
+          }
+        },
+        {
+          "kind": "improved",
+          "text": {
+            "en": "GPT Dot now opens from the side-chat launcher. Hide its launcher item in Settings → Desktop or through the Hide GPT Dot context-menu action.",
+            "fr": "GPT Dot s’ouvre désormais depuis le lanceur de conversations latérales. Masquez son entrée dans Réglages → Desktop ou avec l’action Masquer GPT Dot du menu contextuel."
+          }
+        },
+        {
+          "kind": "improved",
+          "text": {
+            "en": "The access screen now shows W3I Access and Builder Pass side by side, each with its own Restore purchase link.",
+            "fr": "L’écran d’accès présente désormais W3I Access et Builder Pass côte à côte, chacun avec son lien Restaurer l’achat."
+          }
+        },
+        {
+          "kind": "fixed",
+          "text": {
+            "en": "ChatGPT side chats render box panels without exposing their tags, preserve the first streamed character, and keep internal preview references out of copied messages.",
+            "fr": "Les conversations latérales ChatGPT affichent les panneaux box sans montrer leurs balises, préservent le premier caractère reçu et retirent les références internes aux aperçus des messages copiés."
+          }
+        },
+        {
+          "kind": "fixed",
+          "text": {
+            "en": "Voice replies play in full, including after the agent runs a task, and what was said stays in the session after you switch away or reload.",
+            "fr": "Les réponses vocales sont lues en entier, même après l’exécution d’une tâche, et ce qui a été dit reste dans la session après un changement de vue ou un rechargement."
+          }
+        },
+        {
+          "kind": "fixed",
+          "text": {
+            "en": "In an existing Codex or Meta chat, a message about calling someone no longer runs in a separate thread without your history; the reply stays in the same chat.",
+            "fr": "Dans une conversation Codex ou Meta existante, un message parlant d’appeler quelqu’un ne part plus dans un fil séparé sans votre historique ; la réponse reste dans la même conversation."
+          }
+        }
+      ]
+    },
+    {
+      "tag": "1.0.125",
+      "date": "2026-12-07",
+      "items": [
+        {
+          "kind": "new",
+          "text": {
+            "en": "W3I now needs a pass: W3I Access or Builder Pass, which includes W3I. Current prices are shown in the app, you buy in a checkout window with no license key to type, and Restore purchase brings back a pass you already own.",
+            "fr": "W3I nécessite désormais un pass : W3I Access ou le Builder Pass, qui inclut W3I. Les prix en vigueur s’affichent dans l’app, l’achat se fait dans une fenêtre de paiement intégrée, sans clé de licence à saisir, et la restauration d’achat récupère un pass déjà acheté."
+          }
+        },
+        {
+          "kind": "new",
+          "text": {
+            "en": "Installing and opening App Store apps, and releasing Mini Apps, now need the Builder Pass; W3I Access opens W3I only. Building and syncing stay free. Buying a Builder Pass stops your W3I Access from renewing.",
+            "fr": "Installer et ouvrir les apps de l’App Store, ainsi que publier des Mini Apps, nécessite désormais le Builder Pass ; W3I Access ouvre seulement W3I. La compilation et la synchronisation restent gratuites. L’achat d’un Builder Pass arrête le renouvellement de votre W3I Access."
+          }
+        },
+        {
+          "kind": "new",
+          "text": {
+            "en": "Builder can now release Tauri Mini Apps the same way as Electron ones: it checks the project, builds a DMG for each Mac architecture or a Windows installer, signs and notarizes on Mac when you have a Developer ID, and confirms the app really opens before publishing.",
+            "fr": "Builder publie désormais les Mini Apps Tauri comme les apps Electron : il vérifie le projet, produit un DMG par architecture Mac ou un installateur Windows, signe et notarise sur Mac si vous avez un Developer ID, et vérifie que l’app s’ouvre réellement avant publication."
+          }
+        },
+        {
+          "kind": "new",
+          "text": {
+            "en": "A Mini App can now use AI while you are still previewing it, before Install as app. Pick the provider with the “AI” button on the preview; the preview runs read-only, in its own temporary folder.",
+            "fr": "Une Mini App peut désormais utiliser l’IA dès l’aperçu, avant Installer comme app. Choisissez le fournisseur avec le bouton « AI » de l’aperçu ; celui-ci s’exécute en lecture seule, dans son propre dossier temporaire."
+          }
+        },
+        {
+          "kind": "improved",
+          "text": {
+            "en": "Dots now show their browsing activity and shared links as cards, tell you when a browsing task finishes, and keep read status in step with chatgpt.com. The panel offers to open the ChatGPT desktop app when it is closed, and you can hide the Dots bubble in Settings → Desktop.",
+            "fr": "Les Dots affichent désormais leur navigation et les liens partagés sous forme de cartes, signalent la fin d’une tâche de navigation et synchronisent le statut de lecture avec chatgpt.com. Le panneau propose d’ouvrir l’app ChatGPT si elle est fermée, et la bulle Dots peut être masquée dans Réglages → Desktop."
+          }
+        },
+        {
+          "kind": "improved",
+          "text": {
+            "en": "On Windows, Install as app now builds a Windows app with a Start Menu shortcut, Builder uses Windows steps instead of Mac ones, and Builder can install the Rust toolchain that Tauri needs for you, with progress, Cancel and Retry.",
+            "fr": "Sous Windows, Installer comme app produit désormais une app Windows avec un raccourci dans le menu Démarrer, Builder suit les étapes Windows au lieu de celles du Mac, et il peut installer pour vous la chaîne d’outils Rust requise par Tauri, avec progression, Annuler et Réessayer."
+          }
+        },
+        {
+          "kind": "fixed",
+          "text": {
+            "en": "When a chat fills the model’s context window or the model is at capacity (Codex and Claude), you no longer get a full error screen. A short notice in the chat offers Compact and retry, New chat or Try again.",
+            "fr": "Quand une conversation remplit la fenêtre de contexte ou que le modèle est saturé (Codex et Claude), plus d’écran d’erreur complet : un court message dans la conversation propose Compresser et réessayer, Nouvelle conversation ou Réessayer."
+          }
+        },
+        {
+          "kind": "fixed",
+          "text": {
+            "en": "In-app notifications now have a close button and move out of the way of approval cards, a new chat’s own approval is no longer announced on top of it, and clicking a notification for the chat on screen no longer opens a second window.",
+            "fr": "Les notifications dans l’app ont désormais un bouton de fermeture et s’écartent des cartes d’approbation, la demande d’une nouvelle conversation ne s’affiche plus par-dessus elle-même, et cliquer sur la notification de la conversation affichée n’ouvre plus de seconde fenêtre."
+          }
+        },
+        {
+          "kind": "fixed",
+          "text": {
+            "en": "Updating a Mini App in a later chat no longer marks it as downloaded and blocks its Electron or Tauri build.",
+            "fr": "Modifier une Mini App dans une conversation ultérieure ne la classe plus comme téléchargée et ne bloque plus sa compilation Electron ou Tauri."
+          }
+        }
+      ]
+    },
+    {
+      "tag": "1.0.123",
+      "date": "2026-12-04",
+      "items": [
+        {
+          "kind": "new",
+          "text": {
+            "en": "ChatGPT Dots are now in W3I. Open a dot to read and reply, and get a notification whenever it writes to you while its panel is not in view; you can turn these off in Settings. Dots use the ChatGPT account you already signed in with for Codex, and their timers and reminders run while the ChatGPT desktop app is open.",
+            "fr": "Les ChatGPT Dots arrivent dans W3I. Ouvrez un dot pour lire et répondre, et recevez une notification dès qu’il vous écrit alors que son panneau n’est pas affiché ; vous pouvez la désactiver dans les Réglages. Les Dots utilisent le compte ChatGPT déjà connecté pour Codex, et leurs minuteurs et rappels s’exécutent tant que l’app ChatGPT pour ordinateur est ouverte."
+          }
+        },
+        {
+          "kind": "new",
+          "text": {
+            "en": "Any chat can now manage Mini Apps and Builder for you: list, create, check, release, install and open apps, or open Builder. Sync, publish, update and delete always ask first with a card that names the repository, tag or folder, and the workspace follows along as the agent works.",
+            "fr": "Toute conversation peut désormais gérer les Mini Apps et Builder pour vous : lister, créer, vérifier, publier, installer et ouvrir des apps, ou ouvrir Builder. Synchronisation, publication, mise à jour et suppression demandent toujours confirmation avec une carte qui nomme le dépôt, le tag ou le dossier, et l’espace de travail suit l’agent pendant qu’il travaille."
+          }
+        },
+        {
+          "kind": "new",
+          "text": {
+            "en": "Submit a Mini App to the App Store from Builder (macOS). W3I first checks the published release (structure, hashes, install and start, free app id), then sends the listing together with the verified release.",
+            "fr": "Soumettez une Mini App à l’App Store depuis Builder (macOS). W3I vérifie d’abord la version publiée (structure, empreintes, installation et lancement, identifiant libre), puis envoie la fiche avec la version vérifiée."
+          }
+        },
+        {
+          "kind": "improved",
+          "text": {
+            "en": "Electron Mini Apps released as a DMG now ship with the Mini App CLI SDK, so their AI keeps working without W3I. A native AI menu lets the user pick the provider, folder, write access and saved conversation, and CLIs are found even when the app is opened from Finder.",
+            "fr": "Les Mini Apps Electron publiées en DMG embarquent désormais le Mini App CLI SDK : leur IA fonctionne sans W3I. Un menu IA natif permet de choisir le fournisseur, le dossier, l’accès en écriture et la conversation enregistrée, et les CLI sont trouvés même quand l’app est ouverte depuis le Finder."
+          }
+        },
+        {
+          "kind": "improved",
+          "text": {
+            "en": "Installing a native Mini App is now one click: a single confirmation runs every remaining step with live progress and Cancel. If a step fails you see a short reason, the log, Copy log and Ask agent to fix. The new app dialog offers Web, Electron and Tauri.",
+            "fr": "Installer une Mini App native se fait désormais en un clic : une seule confirmation lance toutes les étapes restantes, avec la progression en direct et un bouton Annuler. Si une étape échoue, vous voyez une raison courte, le journal, Copier le journal et Demander à l’agent de corriger. La boîte de création propose Web, Electron et Tauri."
+          }
+        },
+        {
+          "kind": "improved",
+          "text": {
+            "en": "Uninstall a Mini App from the Apps list under the session. With Builder, W3I itself is listed first so you can start, restart or stop its development app, and an uninstalled app keeps its Builder records so reinstalling does not duplicate it.",
+            "fr": "Désinstallez une Mini App depuis la liste Apps sous la session. Avec Builder, W3I lui-même apparaît en premier pour démarrer, redémarrer ou arrêter son app de développement, et une app désinstallée garde ses données Builder : la réinstaller ne crée pas de doublon."
+          }
+        },
+        {
+          "kind": "fixed",
+          "text": {
+            "en": "Native Mini Apps now follow their name and icon (a rename or new icon rebuilds them), released DMGs no longer show Electron’s icon, a running app is brought forward instead of opening twice, and Builder Sync reports unpushed commits and uncommitted changes.",
+            "fr": "Les Mini Apps natives suivent désormais leur nom et leur icône (un renommage ou une nouvelle icône les reconstruit), les DMG publiés n’affichent plus l’icône d’Electron, une app déjà lancée passe au premier plan au lieu de s’ouvrir deux fois, et la synchronisation Builder signale les commits non poussés et les changements non validés."
+          }
+        },
+        {
+          "kind": "fixed",
+          "text": {
+            "en": "Mini Apps on Windows: Install as app now recognizes apps the agent wrote with PowerShell, and stopping a Builder development app ends its whole process tree without touching unrelated processes. On every platform, an approval in a Mini App chat's first turn appears right away, and asking for an app “without an API key” keeps using your signed-in CLI.",
+            "fr": "Mini Apps sous Windows : Installer comme app reconnaît désormais les apps écrites par l’agent avec PowerShell, et arrêter une app de développement Builder termine tout son arbre de processus sans toucher aux processus sans rapport. Sur toutes les plateformes, une demande d’approbation au premier tour d’une conversation Mini App s’affiche aussitôt, et demander une app « sans clé API » continue d’utiliser votre CLI connecté."
+          }
+        }
+      ]
+    },
+    {
+      "tag": "1.0.122",
+      "date": "2026-12-03",
+      "items": [
+        {
+          "kind": "new",
+          "text": {
+            "en": "A new Apps toolbar under every session lets you create a Mini App, see every app in the Project, open its source or installed version, run or stop development, and remove the app together with its owned project data. Quitting W3I now also stops development apps it started.",
+            "fr": "Une nouvelle barre Apps sous chaque session permet de créer une Mini App, d’afficher toutes les apps du projet, d’ouvrir leurs sources ou leur version installée, de démarrer ou arrêter le développement et de supprimer une app avec les données de projet qu’elle possède. Quitter W3I arrête aussi les apps de développement qu’il a lancées."
+          }
+        },
+        {
+          "kind": "improved",
+          "text": {
+            "en": "Electron and Tauri Mini Apps now follow one predictable Bun 1.3.14 project contract with cortex:build and cortex:run. The redesigned install dialog shows source checks and a clear Web → Prepare → Dependencies → Build → Native install sequence, while Builder releases from the selected app’s own folder and validates its real build output.",
+            "fr": "Les Mini Apps Electron et Tauri suivent désormais un contrat de projet Bun 1.3.14 prévisible avec cortex:build et cortex:run. La boîte de dialogue d’installation repensée affiche les contrôles du code source et une séquence claire Web → Préparation → Dépendances → Build → Installation native, tandis que Builder publie depuis le dossier de l’app sélectionnée et valide son véritable résultat de build."
+          }
+        },
+        {
+          "kind": "new",
+          "text": {
+            "en": "Standalone native Mini Apps can now use signed-in Muse Code, Antigravity, Grok and Kimi CLIs in addition to Codex and Claude. Every provider keeps a bounded sandbox and native session resume rules; Local LLM is intentionally excluded from this standalone SDK.",
+            "fr": "Les Mini Apps natives autonomes peuvent désormais utiliser les CLI Muse Code, Antigravity, Grok et Kimi déjà connectés, en plus de Codex et Claude. Chaque fournisseur conserve un bac à sable limité et ses règles natives de reprise de session ; le LLM local est volontairement exclu de ce SDK autonome."
+          }
+        },
+        {
+          "kind": "improved",
+          "text": {
+            "en": "Each installed Electron Mini App now gets a UUID-isolated browser profile and uses the same portable storage as its hosted version. Apps with identical names no longer share state, and local storage keeps working when W3I is closed.",
+            "fr": "Chaque Mini App Electron installée dispose désormais d’un profil de navigateur isolé par UUID et utilise le même stockage portable que sa version hébergée dans W3I. Les apps portant le même nom ne partagent plus leur état, et le stockage local continue de fonctionner lorsque W3I est fermé."
+          }
+        },
+        {
+          "kind": "fixed",
+          "text": {
+            "en": "Native installs now launch from their final Applications folder, keep the correct Dock icon and LaunchServices identity, and stay installed when Spotlight indexing is disabled or delayed. Packaged W3I also runs dependency installation through its bundled Node runtime.",
+            "fr": "Les installations natives se lancent désormais depuis leur dossier Applications final, conservent la bonne icône dans le Dock et la bonne identité LaunchServices, et restent installées lorsque l’indexation Spotlight est désactivée ou retardée. La version empaquetée de W3I exécute aussi l’installation des dépendances avec son runtime Node intégré."
+          }
+        }
+      ]
+    },
+    {
+      "tag": "1.0.120",
+      "date": "2026-12-02",
+      "items": [
+        {
+          "kind": "new",
+          "text": {
+            "en": "Native Electron and Tauri apps can now use the bundled Mini App CLI SDK to talk directly to the user's signed-in Codex or Claude CLI. Apps keep working without W3I running, can preserve provider sessions across launches and share that same conversation history with W3I without copying it.",
+            "fr": "Les applications natives Electron et Tauri peuvent désormais utiliser le Mini App CLI SDK intégré pour communiquer directement avec le CLI Codex ou Claude déjà connecté de l’utilisateur. Elles continuent de fonctionner sans W3I, peuvent conserver les sessions du fournisseur entre les lancements et partager le même historique avec W3I sans le dupliquer."
+          }
+        },
+        {
+          "kind": "improved",
+          "text": {
+            "en": "W3I now remembers a verified app at the Project level, so its toolbar follows every session in that folder. The bar identifies Web, Electron and Tauri apps correctly and exposes the next real native step—Install, Prepare, Dependencies, Build or Install native—instead of a passive pending label.",
+            "fr": "W3I mémorise désormais une application vérifiée au niveau du projet, afin que sa barre d’outils soit disponible dans chaque session du même dossier. La barre distingue correctement les applications Web, Electron et Tauri et affiche la prochaine étape native réelle — Installation, Préparation, Dépendances, Build ou installation native — au lieu d’un simple état d’attente."
+          }
+        },
+        {
+          "kind": "new",
+          "text": {
+            "en": "Builder can package Mini Apps into macOS DMG and Windows installers through the same guided release flow as W3I. Builder Pass now has license entry, live status and publish gates, while Mini App folders created in chat become Builder targets automatically.",
+            "fr": "Builder peut désormais empaqueter les Mini Apps en DMG macOS et en installateurs Windows grâce au même flux de publication guidé que W3I. Builder Pass dispose de la saisie de licence, d’un état en direct et de contrôles de publication, tandis que les dossiers Mini App créés dans une conversation deviennent automatiquement des cibles Builder."
+          }
+        },
+        {
+          "kind": "fixed",
+          "text": {
+            "en": "Builder now opens the exact Mini App selected from its project bar, keeps the repository created by first sync selected, refreshes GitHub visibility and blocks release until source sync is complete. Push is also refused when a target repository already contains unrelated history.",
+            "fr": "Builder ouvre désormais exactement la Mini App sélectionnée depuis sa barre de projet, conserve le dépôt créé lors de la première synchronisation comme dépôt actif, actualise sa visibilité GitHub et bloque la publication tant que la synchronisation du code n’est pas terminée. L’envoi est également refusé si le dépôt cible contient déjà un historique sans rapport."
+          }
+        }
+      ]
+    },
+    {
+      "tag": "1.0.119",
+      "date": "2026-12-01",
+      "items": [
+        {
+          "kind": "new",
+          "text": {
+            "en": "Mini Apps can now grow from a simple HTML artifact into a complete multi-file project while staying in the same chat. W3I captures CSS, modules, workers and assets, keeps portable data across updates, and supports additional windows and a bounded background page.",
+            "fr": "Les Mini Apps peuvent désormais évoluer d’un simple artefact HTML vers un projet multifichier complet tout en restant dans la même conversation. W3I capture les CSS, modules, workers et ressources, conserve les données portables entre les mises à jour et prend en charge plusieurs fenêtres ainsi qu’une page d’arrière-plan encadrée."
+          }
+        },
+        {
+          "kind": "new",
+          "text": {
+            "en": "W3I recognizes existing Electron and Tauri project structure without forcing simple apps to become native. Ready Electron projects can run locally with Start, Restart and Stop, plus exact process diagnostics with PID, lifecycle state and live redacted logs.",
+            "fr": "W3I reconnaît la structure existante des projets Electron et Tauri sans forcer les applications simples à devenir natives. Les projets Electron prêts peuvent s’exécuter localement avec Démarrer, Redémarrer et Arrêter, ainsi qu’un diagnostic exact du processus avec PID, état du cycle de vie et journaux expurgés en direct."
+          }
+        },
+        {
+          "kind": "improved",
+          "text": {
+            "en": "Builder and Mini Apps now share a smoother project flow. The active project bar stays compact in narrow chats, Builder can switch between W3I and Mini App targets, and development debugging opens the exact app process instead of a generic workspace view.",
+            "fr": "Builder et les Mini Apps partagent désormais un flux de projet plus fluide. La barre du projet actif reste compacte dans les conversations étroites, Builder peut basculer entre les cibles W3I et Mini App, et le débogage du développement ouvre le processus exact de l’application plutôt qu’une vue générique de l’espace de travail."
+          }
+        }
+      ]
+    },
+    {
+      "tag": "1.0.118",
+      "date": "2026-11-30",
+      "items": [
+        {
+          "kind": "new",
+          "text": {
+            "en": "Point at an app or webpage and tell the agent what to change. W3I records the pointer for that message, reads the accessible element under it and can capture the exact window for visual context.",
+            "fr": "Pointez un élément dans une application ou une page web et indiquez à l’agent ce qu’il doit modifier. W3I enregistre la position pour ce message, lit l’élément d’accessibilité ciblé et peut capturer exactement la fenêtre concernée."
+          }
+        },
+        {
+          "kind": "new",
+          "text": {
+            "en": "AI inside installed HTML apps now keeps its own read-only W3I conversation in the app project's llmInvoke folder. Open it from the app or Settings to review every prompt and answer without returning to the session that created the app.",
+            "fr": "L’IA des applications HTML installées conserve désormais sa propre conversation W3I en lecture seule dans le dossier llmInvoke du projet. Ouvrez-la depuis l’application ou les Réglages pour revoir chaque demande et réponse sans revenir à la session qui a créé l’application."
+          }
+        },
+        {
+          "kind": "improved",
+          "text": {
+            "en": "Agents now distinguish apps that need AI from those that do not. AI apps use the shared W3I provider first, avoid unnecessary key and model forms, and offer manual credentials only when you explicitly request that fallback.",
+            "fr": "Les agents distinguent désormais les applications qui ont besoin d’IA de celles qui n’en ont pas besoin. Les applications IA utilisent d’abord le fournisseur partagé de W3I, évitent les formulaires inutiles de clé ou de modèle et ne proposent des identifiants manuels que si vous demandez explicitement ce mode de secours."
+          }
+        },
+        {
+          "kind": "improved",
+          "text": {
+            "en": "Preview HTML files from outside your Home or current Project. Before installation, W3I clearly asks to save a managed copy into the Project while leaving the original file unchanged.",
+            "fr": "Prévisualisez des fichiers HTML situés hors de votre dossier personnel ou du projet actuel. Avant l’installation, W3I demande clairement d’enregistrer une copie gérée dans le projet sans modifier le fichier d’origine."
+          }
+        },
+        {
+          "kind": "new",
+          "text": {
+            "en": "Builder on Windows can now start a macOS build on GitHub Actions, follow both platform lanes, retry or cancel the cloud job, and collect the Mac artifacts into the same release.",
+            "fr": "Builder sous Windows peut désormais lancer une compilation macOS avec GitHub Actions, suivre les deux voies de plateforme, relancer ou annuler le travail cloud et réunir les artefacts Mac dans la même version."
+          }
+        },
+        {
+          "kind": "improved",
+          "text": {
+            "en": "Builder recognizes source already present on GitHub, requires the first push only for an empty repository, preserves Git history during reset and rolls back a failed reset. The development app also shows its configured name and icon on macOS.",
+            "fr": "Builder reconnaît le code source déjà présent sur GitHub, n’exige le premier envoi que pour un dépôt vide, conserve l’historique Git lors d’une réinitialisation et annule celle-ci en cas d’échec. L’application de développement affiche aussi son nom et son icône configurés sous macOS."
+          }
+        },
+        {
+          "kind": "fixed",
+          "text": {
+            "en": "Fresh Antigravity and Grok conversations can install apps as soon as their real session is identified, Muse no longer routes a newly enabled subscription through the previous provider, and standalone app processes exit cleanly after their last window closes.",
+            "fr": "Les nouvelles conversations Antigravity et Grok peuvent installer une application dès que leur véritable session est identifiée, Muse n’achemine plus un abonnement nouvellement activé vers l’ancien fournisseur et les processus d’applications autonomes se ferment proprement avec leur dernière fenêtre."
+          }
+        },
+        {
+          "kind": "fixed",
+          "text": {
+            "en": "Installed apps on Windows now launch with the correct profile and taskbar identity and clean up more safely. Streaming Markdown also reuses parsed blocks to reduce repeated work and visual instability.",
+            "fr": "Sous Windows, les applications installées se lancent désormais avec le bon profil et la bonne identité dans la barre des tâches, avec un nettoyage plus sûr. Le Markdown en streaming réutilise aussi les blocs déjà analysés afin de réduire le travail répété et l’instabilité visuelle."
+          }
+        }
+      ]
+    },
+    {
+      "tag": "1.0.116",
+      "date": "2026-11-27",
+      "items": [
+        {
+          "kind": "fixed",
+          "text": {
+            "en": "Builder keeps the existing source history until its replacement is ready when installing or resetting official source. Temporary status errors clear after a successful refresh.",
+            "fr": "Lors de l’installation ou de la réinitialisation du code officiel, Builder conserve l’historique existant jusqu’à ce que son remplacement soit prêt. Les erreurs d’état temporaires disparaissent après une actualisation réussie."
+          }
+        }
+      ]
+    },
+    {
+      "tag": "1.0.114",
+      "date": "2026-11-27",
+      "items": [
+        {
+          "kind": "new",
+          "text": {
+            "en": "Turn HTML created by an agent into an independent desktop app with its own icon, window, storage and permissions. Installed apps can launch from Spotlight or the Start menu while W3I is closed and use W3I-managed AI without asking for API keys.",
+            "fr": "Transformez le HTML créé par un agent en application de bureau indépendante avec sa propre icône, sa fenêtre, son stockage et ses autorisations. L’application installée peut se lancer depuis Spotlight ou le menu Démarrer même lorsque W3I est fermé, et utiliser l’IA gérée par W3I sans demander de clé API."
+          }
+        },
+        {
+          "kind": "new",
+          "text": {
+            "en": "Installed apps can generate a bounded icon with AI and update an existing app while keeping its launcher and saved data. Native desktop notifications now use the app permission bridge instead of browser popups.",
+            "fr": "Les applications installées peuvent générer une icône encadrée avec l’IA et mettre à jour une application existante tout en conservant son lanceur et ses données. Les notifications natives passent désormais par le pont d’autorisations de l’application plutôt que par des fenêtres du navigateur."
+          }
+        },
+        {
+          "kind": "fixed",
+          "text": {
+            "en": "Install as app now recognizes current provider output correctly, preserves Unicode app names, avoids false API-key or downloaded-source warnings, and selects models supported by the active Codex or Claude account.",
+            "fr": "Installer comme application reconnaît désormais correctement les sorties actuelles des fournisseurs, conserve les noms Unicode, évite les faux avertissements de clé API ou de source téléchargée et sélectionne un modèle pris en charge par le compte Codex ou Claude actif."
+          }
+        },
+        {
+          "kind": "improved",
+          "text": {
+            "en": "Builder preserves your source after a failed release and offers a more compact signing checklist, per-file removal and clearer animated progress for macOS and Windows.",
+            "fr": "Builder conserve votre code source après l’échec d’une publication et propose une liste de signature plus compacte, la suppression fichier par fichier et une progression animée plus claire pour macOS et Windows."
+          }
+        },
+        {
+          "kind": "new",
+          "text": {
+            "en": "Builder can fork an official public repository into your GitHub account before release, keeping upstream code and your product source flow separate.",
+            "fr": "Builder peut dupliquer un dépôt public officiel dans votre compte GitHub avant la publication, afin de séparer le code en amont du flux de sources de votre produit."
+          }
+        },
+        {
+          "kind": "improved",
+          "text": {
+            "en": "The iOS Simulator now guides Xcode setup and shows the real build or runtime failure instead of a generic error, making simulator setup and recovery easier.",
+            "fr": "Le simulateur iOS guide désormais la configuration de Xcode et affiche l’échec réel de compilation ou d’exécution au lieu d’une erreur générique, ce qui facilite l’installation et la récupération."
+          }
+        },
+        {
+          "kind": "fixed",
+          "text": {
+            "en": "Muse refreshes its model catalog after sign-in, so newly available models appear without requiring a manual restart.",
+            "fr": "Muse actualise son catalogue de modèles après la connexion, afin que les nouveaux modèles disponibles apparaissent sans redémarrage manuel."
+          }
+        },
+        {
+          "kind": "improved",
+          "text": {
+            "en": "Electron development starts faster, and local session pages avoid redundant transcript reads for quicker, steadier loading.",
+            "fr": "Le développement Electron démarre plus vite et les pages de sessions locales évitent les lectures répétées des transcriptions pour un chargement plus rapide et plus stable."
+          }
+        }
+      ]
+    },
+    {
+      "tag": "1.0.113",
+      "date": "2026-11-26",
+      "items": [
+        {
+          "kind": "new",
+          "text": {
+            "en": "Builder can now change your app's name and logo from the release studio or through the Builder agent, saving the branding into source for the next release.",
+            "fr": "Builder peut désormais modifier le nom et le logo de votre application depuis le studio de publication ou via l'agent Builder, puis enregistrer cette identité visuelle dans le code source pour la prochaine version."
+          }
+        },
+        {
+          "kind": "new",
+          "text": {
+            "en": "Start, reload and stop the development app directly from Builder. Live progress, the current URL and readable error excerpts stay visible while you work.",
+            "fr": "Lancez, rechargez et arrêtez l'application de développement directement depuis Builder. La progression en direct, l'URL actuelle et des extraits d'erreur lisibles restent visibles pendant votre travail."
+          }
+        },
+        {
+          "kind": "improved",
+          "text": {
+            "en": "Chats and workspace panels open faster and use less memory. Large and forked transcripts load additional history more reliably without repeating or skipping messages.",
+            "fr": "Les conversations et les panneaux de l'espace de travail s'ouvrent plus vite et utilisent moins de mémoire. Les transcriptions volumineuses ou dupliquées chargent l'historique supplémentaire plus sûrement, sans répéter ni omettre de messages."
+          }
+        },
+        {
+          "kind": "improved",
+          "text": {
+            "en": "CapForge now installs and updates independently as a signed App Store app. Reinstalling preserves its jobs and app data while W3I carries less bundled product code.",
+            "fr": "CapForge s'installe et se met désormais à jour indépendamment comme une application App Store signée. Une réinstallation conserve ses tâches et ses données, tandis que W3I n'embarque plus son code produit."
+          }
+        },
+        {
+          "kind": "fixed",
+          "text": {
+            "en": "Builder macOS releases keep the runtime permissions required by bundled Node and Bun on Apple Silicon and Intel. Retrying a Windows build also moves its pin to the intended source commit.",
+            "fr": "Les versions macOS produites par Builder conservent les autorisations d'exécution nécessaires à Node et Bun sur Apple Silicon comme sur Intel. Une nouvelle tentative de build Windows déplace aussi son repère vers le bon commit source."
+          }
+        },
+        {
+          "kind": "fixed",
+          "text": {
+            "en": "Tool calls without input no longer crash the chat, and transcript recovery can restart its worker after a failed load-more request.",
+            "fr": "Les appels d'outils sans entrée ne font plus planter la conversation, et la récupération des transcriptions peut redémarrer son worker après l'échec d'un chargement supplémentaire."
+          }
+        }
+      ]
+    },
+    {
+      "tag": "1.0.112",
+      "date": "2026-11-25",
+      "items": [
+        {
+          "kind": "new",
+          "text": {
+            "en": "Agents can now set up WhatsApp Auto Reply and the Accountant for you. They work per WhatsApp account, manage contacts' own personas and conversations, and can add several Accountant companies from one plan with a single approval card.",
+            "fr": "Les agents peuvent désormais configurer pour vous les réponses automatiques WhatsApp et Accountant. Ils travaillent compte par compte, gèrent les personas et conversations propres à chaque contact, et ajoutent plusieurs sociétés Accountant à partir d’un seul plan avec une seule carte d’approbation."
+          }
+        },
+        {
+          "kind": "new",
+          "text": {
+            "en": "Cortex Builder can submit your app to the Cortex App Store and build Windows installers on GitHub Actions, with a Cancel button and macOS and Windows shown as parallel lanes in the release studio.",
+            "fr": "Cortex Builder peut soumettre votre application au Cortex App Store et compiler les installateurs Windows sur GitHub Actions, avec un bouton Annuler et macOS et Windows affichés comme deux voies parallèles dans le studio de publication."
+          }
+        },
+        {
+          "kind": "improved",
+          "text": {
+            "en": "Agents get a clearer development loop in Builder: start the app once, restart only when code cannot hot-reload, and see live progress with a readable error if it fails. Computer Control now behaves the same in every local provider, including Muse.",
+            "fr": "Les agents disposent d’une boucle de développement plus claire dans Builder : lancer l’application une fois, ne redémarrer que si le code ne se recharge pas à chaud, et voir la progression en direct avec une erreur lisible en cas d’échec. Computer Control se comporte désormais de la même façon avec chaque fournisseur local, y compris Muse."
+          }
+        },
+        {
+          "kind": "fixed",
+          "text": {
+            "en": "Opening a forked session loads its inherited history page by page without repeating or skipping messages, even when a page is large.",
+            "fr": "L’ouverture d’une session dupliquée charge désormais l’historique hérité page par page sans répéter ni omettre de messages, même lorsqu’une page est volumineuse."
+          }
+        }
+      ]
+    },
+    {
+      "tag": "1.0.111",
+      "date": "2026-11-24",
+      "items": [
+        {
+          "kind": "new",
+          "text": {
+            "en": "WhatsApp Auto Reply and Accountant can now use Grok, Antigravity and Muse in addition to Claude and Codex. Each provider keeps the contact or company workspace isolated and resumes its own conversation.",
+            "fr": "Les réponses automatiques WhatsApp et Accountant peuvent désormais utiliser Grok, Antigravity et Muse en plus de Claude et Codex. Chaque fournisseur isole l’espace du contact ou de la société et reprend sa propre conversation."
+          }
+        },
+        {
+          "kind": "improved",
+          "text": {
+            "en": "Choose an existing Auto Reply or Accountant conversation without mixing projects. Contact rows stay compact with View chats and a single actions menu for conversations, providers, files and persona.",
+            "fr": "Choisissez une conversation existante d’Auto Reply ou d’Accountant sans mélanger les projets. Les lignes de contact restent compactes avec Voir les conversations et un menu unique pour les conversations, fournisseurs, fichiers et personas."
+          }
+        },
+        {
+          "kind": "fixed",
+          "text": {
+            "en": "Additional WhatsApp accounts connect more reliably: W3I handles the Use here takeover screen, survives QR navigation changes and prevents stale turns from replacing a newer conversation choice.",
+            "fr": "Les comptes WhatsApp supplémentaires se connectent plus sûrement : W3I gère l’écran de reprise Use here, survit aux changements de navigation du QR et empêche un ancien tour de remplacer un choix de conversation plus récent."
+          }
+        },
+        {
+          "kind": "improved",
+          "text": {
+            "en": "Agents can enable Computer Control when needed and open the correct macOS permission pane. The Builder now connects GitHub with a personal access token first or the gh CLI as a fallback, with clearer source-sync recovery.",
+            "fr": "Les agents peuvent activer Computer Control au besoin et ouvrir le bon panneau d’autorisations macOS. Le Builder se connecte désormais à GitHub d’abord avec un jeton d’accès personnel, ou avec la CLI gh en secours, avec une récupération plus claire de la synchronisation des sources."
+          }
+        }
+      ]
+    },
+    {
+      "tag": "1.0.110",
+      "date": "2026-11-23",
+      "items": [
+        {
+          "kind": "new",
+          "text": {
+            "en": "The Builder can connect GitHub with guided access checks, prepare signed W3I release files, configure release workflows, and safely sync or merge upstream source changes.",
+            "fr": "Le Builder peut connecter GitHub avec une vérification guidée des accès, préparer des fichiers de version W3I signés, configurer les workflows de publication et synchroniser ou fusionner les changements en amont en toute sécurité."
+          }
+        },
+        {
+          "kind": "improved",
+          "text": {
+            "en": "C.O.R.T.E.X Live Voice in W3I now keeps the right conversation context across Stop and Start, reads the current chat without taking over its active turn, uses saved Memory, and passes your exact spoken request to delegated work.",
+            "fr": "C.O.R.T.E.X Live Voice dans W3I conserve désormais le bon contexte après un arrêt et un redémarrage, lit le chat actuel sans prendre le contrôle d’un tour actif, utilise la mémoire enregistrée et transmet fidèlement votre demande vocale au travail délégué."
+          }
+        },
+        {
+          "kind": "new",
+          "text": {
+            "en": "Start new Antigravity, Meta/Muse and Grok conversations directly with Live Voice. Existing sessions also seed recent provider history so Jarvis knows what the conversation is working on.",
+            "fr": "Démarrez directement de nouvelles conversations Antigravity, Meta/Muse et Grok avec Live Voice. Les sessions existantes chargent aussi l’historique récent du fournisseur afin que Jarvis sache sur quoi porte la conversation."
+          }
+        },
+        {
+          "kind": "fixed",
+          "text": {
+            "en": "Jarvis no longer answers from a stale transcript, invents success when a provider session is busy, or falls silent while creating the first cross-provider voice session.",
+            "fr": "Jarvis ne répond plus à partir d’une ancienne transcription, n’annonce plus une réussite lorsque la session du fournisseur est occupée et ne reste plus silencieux lors de la création de la première session vocale inter-fournisseurs."
+          }
+        },
+        {
+          "kind": "improved",
+          "text": {
+            "en": "Storage refresh state is clearer, images can be copied from previews, the App Store header stays visible while browsing, and WhatsApp settings are easier to scan and manage.",
+            "fr": "L’état d’actualisation du stockage est plus clair, les images peuvent être copiées depuis l’aperçu, l’en-tête de l’App Store reste visible pendant la navigation et les réglages WhatsApp sont plus faciles à parcourir et à gérer."
+          }
+        }
+      ]
+    },
+    {
+      "tag": "1.0.109",
+      "date": "2026-11-20",
+      "items": [
+        {
+          "kind": "new",
+          "text": {
+            "en": "Run several WhatsApp accounts side by side. Each account has its own tab, login and sync progress, and every contact's conversation can be viewed and switched to Claude or Codex in one click.",
+            "fr": "Utilisez plusieurs comptes WhatsApp en parallèle. Chaque compte a son onglet, sa connexion et sa progression de synchronisation, et la conversation de chaque contact peut être consultée et basculée vers Claude ou Codex en un clic."
+          }
+        },
+        {
+          "kind": "improved",
+          "text": {
+            "en": "WhatsApp Accountant works per account: it shows whether Google is connected and connects in place, lets each company choose Claude or Codex, and opens a group's conversation in W3I with Open in W3I.",
+            "fr": "WhatsApp Accountant fonctionne par compte : il indique si Google est connecté et se connecte sur place, permet à chaque société de choisir Claude ou Codex, et ouvre la conversation d’un groupe dans W3I avec Open in W3I."
+          }
+        },
+        {
+          "kind": "improved",
+          "text": {
+            "en": "Gmail Auto-Reply is now an App Store add-on with its own settings and thread list. It can use the Gmail connector already on your Claude or Codex account, and Google setup can reuse an existing project when the project limit is reached.",
+            "fr": "La réponse automatique Gmail devient un module de l’App Store avec ses propres réglages et sa liste de fils. Elle peut utiliser le connecteur Gmail déjà présent sur votre compte Claude ou Codex, et la configuration Google peut réutiliser un projet existant lorsque la limite est atteinte."
+          }
+        },
+        {
+          "kind": "fixed",
+          "text": {
+            "en": "Receipt photos sent to Accountant groups download again on the latest WhatsApp Web, group conversations keep their memory after switching provider, and the Codex Gmail connector can send replies.",
+            "fr": "Les photos de reçus envoyées aux groupes Accountant se téléchargent à nouveau avec la dernière version de WhatsApp Web, les conversations de groupe conservent leur contexte après un changement de fournisseur, et le connecteur Gmail de Codex peut envoyer des réponses."
+          }
+        },
+        {
+          "kind": "fixed",
+          "text": {
+            "en": "Google setup can recover when an existing OAuth client has no free secret slot, and Accountant's Open in W3I button now names W3I correctly.",
+            "fr": "La configuration Google peut désormais récupérer lorsqu’un client OAuth existant n’a plus d’emplacement de secret libre, et le bouton Open in W3I d’Accountant affiche maintenant correctement le nom W3I."
+          }
+        }
+      ]
+    },
+    {
+      "tag": "1.0.108",
+      "date": "2026-11-19",
+      "items": [
+        {
+          "kind": "new",
+          "text": {
+            "en": "Connect a Google Account once inside W3I, then let local agents work with Gmail, Drive, Docs and Sheets. Credentials stay encrypted on this device, and sending mail, sharing files or moving data to trash always requires approval.",
+            "fr": "Connectez une fois un compte Google dans W3I, puis laissez les agents locaux utiliser Gmail, Drive, Docs et Sheets. Les identifiants restent chiffrés sur cet appareil, et l’envoi d’e-mails, le partage de fichiers ou la mise à la corbeille nécessitent toujours une autorisation."
+          }
+        },
+        {
+          "kind": "new",
+          "text": {
+            "en": "Gmail Auto-Reply can apply your rules while W3I is running, answer clear matches in the original thread and hold uncertain messages for review.",
+            "fr": "La réponse automatique Gmail peut appliquer vos règles pendant l’exécution de W3I, répondre aux correspondances claires dans le fil d’origine et conserver les messages incertains pour vérification."
+          }
+        },
+        {
+          "kind": "improved",
+          "text": {
+            "en": "WhatsApp and Telegram auto-reply can isolate contacts into named folders with their own instructions, add contacts before the first message, and enforce configurable reply limits and duplicate-send guards.",
+            "fr": "Les réponses automatiques WhatsApp et Telegram peuvent isoler les contacts dans des dossiers nommés avec leurs propres instructions, ajouter des contacts avant le premier message et appliquer des limites de réponse ainsi que des protections contre les doublons."
+          }
+        },
+        {
+          "kind": "fixed",
+          "text": {
+            "en": "The Plugins catalog now fails clearly instead of appearing empty, refreshes safely after sign-in and paginates large catalogs. Usage estimates also recognize GPT-6.2 Sol and Gemini 4 Argon.",
+            "fr": "Le catalogue Plugins signale désormais clairement les erreurs au lieu de paraître vide, se recharge en toute sécurité après la connexion et pagine les grands catalogues. Les estimations d’usage reconnaissent aussi GPT‑6.2 Sol et Gemini 4 Argon."
+          }
+        }
+      ]
+    },
+    {
+      "tag": "1.0.107",
+      "date": "2026-11-18",
+      "items": [
+        {
+          "kind": "improved",
+          "text": {
+            "en": "Live tool calls, reasoning and thinking indicators animate as they appear. Reduced Motion keeps them still.",
+            "fr": "Les appels d’outils, les blocs de raisonnement et l’indicateur de réflexion s’animent à leur apparition. Le réglage Réduire les animations les garde fixes."
+          }
+        },
+        {
+          "kind": "new",
+          "text": {
+            "en": "After a Claude or Codex turn, the composer can suggest a follow-up. Press Tab to insert it, or turn suggestions off in Settings → Permissions.",
+            "fr": "Après un échange avec Claude ou Codex, la zone de saisie peut suggérer une suite. Appuyez sur Tab pour l’insérer ou désactivez les suggestions dans Réglages → Autorisations."
+          }
+        },
+        {
+          "kind": "improved",
+          "text": {
+            "en": "Settings → Storage now shows local models, installed App Store apps, cache and session storage by provider. Open folders from each row, manage installed apps and models, and preview eligible inactive sessions before cleanup.",
+            "fr": "Réglages → Stockage affiche les modèles locaux, les applications installées depuis l’App Store, le cache et les sessions par fournisseur. Ouvrez les dossiers depuis chaque ligne, gérez les applications et les modèles, et prévisualisez les sessions éligibles avant le nettoyage."
+          }
+        },
+        {
+          "kind": "new",
+          "text": {
+            "en": "Agents can check storage usage, list local models and request approved model deletion or inactive-session cleanup.",
+            "fr": "Les agents peuvent consulter l’espace utilisé, lister les modèles locaux et demander une autorisation pour supprimer des modèles ou nettoyer les sessions inactives."
+          }
+        },
+        {
+          "kind": "new",
+          "text": {
+            "en": "Typed chats in Claude, Codex, Antigravity and Meta/Muse can manage native MCP servers with your approval. Compatible repository bundles can install skills for all four providers.",
+            "fr": "Les chats textuels dans Claude, Codex, Antigravity et Meta/Muse peuvent gérer les serveurs MCP natifs avec votre autorisation. Les bundles de dépôts compatibles peuvent installer des skills pour les quatre fournisseurs."
+          }
+        },
+        {
+          "kind": "improved",
+          "text": {
+            "en": "Click the title at the top of an editable chat to rename the session in place.",
+            "fr": "Cliquez sur le titre en haut d’un chat modifiable pour renommer la session sur place."
+          }
+        }
+      ]
+    },
+    {
+      "tag": "1.0.106",
+      "date": "2026-11-17",
+      "items": [
+        {
+          "kind": "fixed",
+          "text": {
+            "en": "Opening or quitting the app no longer stops legacy ChatGPT browser processes that another app may be using.",
+            "fr": "L’ouverture ou la fermeture de l’application n’arrête plus les anciens processus du navigateur ChatGPT qu’une autre application peut utiliser."
+          }
+        },
+        {
+          "kind": "improved",
+          "text": {
+            "en": "The MCP and Plugins Directory makes it easier to browse, search, and manage installed integrations. Claude now shows configured MCPs that aren’t in its connector catalog.",
+            "fr": "Le répertoire MCP et Plugins facilite la recherche et la gestion des intégrations installées. Claude affiche aussi les MCP configurés qui ne figurent pas dans son catalogue."
+          }
+        },
+        {
+          "kind": "fixed",
+          "text": {
+            "en": "CapForge, AI Trader, and Comp AI CRM now require a valid installation before their MCP tools can be enabled. Directory hides local MCPs when it can verify their executable or script is missing.",
+            "fr": "Les outils MCP de CapForge, AI Trader et Comp AI CRM nécessitent une installation valide. Le répertoire masque les MCP locaux lorsque leur exécutable ou script est introuvable."
+          }
+        },
+        {
+          "kind": "fixed",
+          "text": {
+            "en": "Uninstalling a plugin preserves independently registered MCPs with the same name.",
+            "fr": "La désinstallation d’un plugin conserve les MCP indépendants de même nom."
+          }
+        },
+        {
+          "kind": "fixed",
+          "text": {
+            "en": "An empty Antigravity MCP config now shows an empty list. Independently registered HTTP MCPs remain visible even if their URLs include plugin tracking parameters.",
+            "fr": "Une configuration MCP Antigravity vide affiche une liste vide. Les MCP HTTP inscrits séparément restent visibles même si leur URL contient des paramètres de suivi de plugin."
+          }
+        },
+        {
+          "kind": "new",
+          "text": {
+            "en": "Settings has a Storage panel to review disk usage and selectively clean up local Claude sessions.",
+            "fr": "Le panneau Stockage des réglages permet de consulter l’espace utilisé et de nettoyer certains chats Claude locaux."
+          }
+        },
+        {
+          "kind": "improved",
+          "text": {
+            "en": "Tool calls have clearer descriptions in chat, and connection problems show an offline state instead of raw provider errors.",
+            "fr": "Les appels d’outils ont des descriptions plus claires dans le chat. En cas de perte de connexion, l’application affiche un état hors ligne plutôt qu’une erreur brute du fournisseur."
+          }
+        },
+        {
+          "kind": "improved",
+          "text": {
+            "en": "Brain build progress is visible in the manager and global popup. Build controls now live in the Create panel.",
+            "fr": "La progression des créations de Brains est visible dans le gestionnaire et la fenêtre globale. Les commandes de création se trouvent dans le panneau Create."
+          }
+        },
+        {
+          "kind": "fixed",
+          "text": {
+            "en": "Interactive visualizations open in the session’s built-in browser.",
+            "fr": "Les visualisations interactives s’ouvrent dans le navigateur intégré à la session."
+          }
+        }
+      ]
+    },
+    {
+      "tag": "1.0.105",
+      "date": "2026-11-16",
+      "items": [
+        {
+          "kind": "new",
+          "text": {
+            "en": "Brains now open in a dedicated editor: inspect the compiled profile and saved transcripts, clone a default Brain into your own, edit and save files, then rebuild from selected sources.",
+            "fr": "Les Brains s’ouvrent désormais dans un éditeur dédié : consultez le profil compilé et les transcriptions enregistrées, clonez un Brain par défaut, modifiez et enregistrez les fichiers, puis reconstruisez à partir des sources choisies."
+          }
+        },
+        {
+          "kind": "new",
+          "text": {
+            "en": "Create a Brain from a single YouTube video link, then optionally add more videos from the same channel.",
+            "fr": "Créez un Brain à partir du lien d’une seule vidéo YouTube, puis ajoutez si besoin d’autres vidéos de la même chaîne."
+          }
+        },
+        {
+          "kind": "improved",
+          "text": {
+            "en": "The composer + menu is redesigned: tools are on/off switches, permissions and Ponytail options open beside the menu, and action macro records open in their own window.",
+            "fr": "Le menu + du compositeur est repensé : les outils sont des interrupteurs, les options d’autorisations et de Ponytail s’ouvrent à côté du menu, et les enregistrements de macros s’ouvrent dans leur propre fenêtre."
+          }
+        },
+        {
+          "kind": "improved",
+          "text": {
+            "en": "Project tag colors are easier to find and change, and tags can be managed directly from the folder popover.",
+            "fr": "Les couleurs des tags de projet sont plus faciles à trouver et à modifier, et les tags se gèrent directement depuis la fenêtre du dossier."
+          }
+        },
+        {
+          "kind": "improved",
+          "text": {
+            "en": "The sidebar's lower block is much shorter: Auto-reply and Cortex Reflex headers take a single line, and the W3I launchers are compact two-column tiles. The Brain manager also uses compact actions with a narrower name column.",
+            "fr": "Le bas de la barre latérale est bien plus compact : les en-têtes Réponse automatique et Cortex Reflex tiennent sur une ligne et les lanceurs W3I deviennent des tuiles sur deux colonnes. Le gestionnaire de Brains utilise aussi des actions compactes avec une colonne de nom plus étroite."
+          }
+        },
+        {
+          "kind": "fixed",
+          "text": {
+            "en": "Codex visualizations now render as interactive charts in chat instead of showing a raw reference line.",
+            "fr": "Les visualisations Codex s’affichent désormais comme des graphiques interactifs dans le chat au lieu d’une ligne de référence brute."
+          }
+        },
+        {
+          "kind": "fixed",
+          "text": {
+            "en": "When macOS blocks access to a session folder, W3I now explains it and links to Privacy settings instead of failing with “Operation not permitted”.",
+            "fr": "Lorsque macOS bloque l’accès au dossier d’une session, W3I l’explique et ouvre les réglages de confidentialité au lieu d’échouer avec « Operation not permitted »."
+          }
+        },
+        {
+          "kind": "fixed",
+          "text": {
+            "en": "Building a Brain keeps short but valid transcripts instead of skipping them.",
+            "fr": "La création d’un Brain conserve les transcriptions courtes mais valides au lieu de les ignorer."
+          }
+        }
+      ]
+    },
+    {
+      "tag": "1.0.104",
+      "date": "2026-11-16",
+      "items": [
+        {
+          "kind": "new",
+          "text": {
+            "en": "Agents can manage Brains with W3I tools and start shared Brain builds from transcripts, audio or video. Build progress stays available across views and sessions.",
+            "fr": "Les agents peuvent gérer les Brains avec les outils W3I et lancer des créations partagées depuis une transcription, un fichier audio ou une vidéo. La progression reste disponible entre les vues et les sessions."
+          }
+        },
+        {
+          "kind": "new",
+          "text": {
+            "en": "Interactive visualization artifacts now render directly inside chat and keep their state for follow-up exploration.",
+            "fr": "Les artefacts de visualisation interactifs s’affichent désormais directement dans le chat et conservent leur état pour les explorations suivantes."
+          }
+        },
+        {
+          "kind": "improved",
+          "text": {
+            "en": "WhatsApp and Telegram auto-reply can target an explicit reply allowlist, while preserving the existing do-not-reply controls.",
+            "fr": "La réponse automatique WhatsApp et Telegram peut désormais cibler une liste explicite de destinataires autorisés, tout en conservant les contrôles Ne pas répondre existants."
+          }
+        },
+        {
+          "kind": "improved",
+          "text": {
+            "en": "Auto-reply and Cortex Reflex have clearer illuminated feature-card headers in the sidebar.",
+            "fr": "La réponse automatique et Cortex Reflex disposent d’en-têtes de cartes plus visibles et lumineux dans la barre latérale."
+          }
+        },
+        {
+          "kind": "improved",
+          "text": {
+            "en": "W3I product launchers are separated from automation cards in the sidebar, so product apps and background automations are easier to distinguish.",
+            "fr": "Les lanceurs de produits W3I sont séparés des cartes d’automatisation dans la barre latérale, afin de mieux distinguer les apps produit des automatisations en arrière-plan."
+          }
+        },
+        {
+          "kind": "fixed",
+          "text": {
+            "en": "Every project folder can be deleted from its context menu, and the Brain avatar picker no longer shows a duplicate Create action.",
+            "fr": "Chaque dossier de projet peut désormais être supprimé depuis son menu contextuel, et le sélecteur d’avatar Brain n’affiche plus une action Créer en double."
+          }
+        },
+        {
+          "kind": "fixed",
+          "text": {
+            "en": "Brain avatar changes are preserved as dividers in chat history, so the transcript shows where each Brain became active.",
+            "fr": "Les changements d’avatar Brain sont conservés sous forme de séparateurs dans l’historique, afin d’indiquer où chaque Brain devient actif."
+          }
+        }
+      ]
+    },
+    {
+      "tag": "1.0.103",
+      "date": "2026-11-16",
+      "items": [
+        {
+          "kind": "fixed",
+          "text": {
+            "en": "Restore purchase now reaches the Whop recovery flow correctly, and W3I registry apps use their verified install receipt when checking whether they are installed.",
+            "fr": "La restauration d’un achat atteint désormais correctement le flux de récupération Whop, et les apps du registre utilisent leur reçu d’installation vérifié pour déterminer leur état d’installation."
+          }
+        },
+        {
+          "kind": "fixed",
+          "text": {
+            "en": "A new Browser tab starts with an empty address, and Browser History stays accurate when tabs navigate or are reused.",
+            "fr": "Un nouvel onglet du Browser démarre avec une adresse vide, et l’historique reste exact lorsque les onglets naviguent ou sont réutilisés."
+          }
+        },
+        {
+          "kind": "fixed",
+          "text": {
+            "en": "Codex conversations recover missing or blank titles from the provider’s session index, so existing chats no longer remain unnamed.",
+            "fr": "Les conversations Codex récupèrent les titres manquants ou vides depuis l’index de sessions du fournisseur, afin que les chats existants ne restent plus sans nom."
+          }
+        }
+      ]
+    },
+    {
+      "tag": "1.0.102",
+      "date": "2026-11-15",
+      "items": [
+        {
+          "kind": "improved",
+          "text": {
+            "en": "Workbench tabs have keyboard shortcuts: Cmd/Ctrl+1 to 9 jump to that tab, and Cmd/Ctrl+W closes the focused tab, including while a Browser page has focus. Outside Workbench, Cmd/Ctrl+W asks before closing the W3I window.",
+            "fr": "Les onglets du Workbench ont désormais des raccourcis clavier : Cmd/Ctrl+1 à 9 ouvrent l’onglet correspondant, et Cmd/Ctrl+W ferme l’onglet actif, y compris lorsqu’une page du Browser a le focus. En dehors du Workbench, Cmd/Ctrl+W demande une confirmation avant de fermer la fenêtre W3I."
+          }
+        },
+        {
+          "kind": "improved",
+          "text": {
+            "en": "The App Store can sort apps by installed size, largest or smallest first, including apps installed by earlier versions. Apps without a measured size stay at the end.",
+            "fr": "L’App Store peut trier les apps par taille installée, de la plus grande à la plus petite ou l’inverse, y compris les apps installées par des versions précédentes. Les apps sans taille mesurée restent en fin de liste."
+          }
+        },
+        {
+          "kind": "improved",
+          "text": {
+            "en": "Choosing a Brain now shows a short confirmation next to the avatar that it applies from the next turn.",
+            "fr": "Le choix d’un Brain affiche désormais une brève confirmation à côté de l’avatar, indiquant qu’il s’applique à partir du prochain tour."
+          }
+        },
+        {
+          "kind": "improved",
+          "text": {
+            "en": "Starting the Dopamine Hyperliquid monitor or trading service without a saved public address now opens the address form instead of showing an error.",
+            "fr": "Démarrer le moniteur ou le service de trading Dopamine Hyperliquid sans adresse publique enregistrée ouvre désormais le formulaire d’adresse au lieu d’afficher une erreur."
+          }
+        },
+        {
+          "kind": "fixed",
+          "text": {
+            "en": "CapForge in the App Store no longer gets stuck on “installation status could not be verified” before it is installed, so it can be installed normally.",
+            "fr": "CapForge dans l’App Store ne reste plus bloqué sur « installation status could not be verified » avant son installation ; il peut désormais être installé normalement."
+          }
+        },
+        {
+          "kind": "fixed",
+          "text": {
+            "en": "W3I agents can rename their own chat from voice turns, popups, the HUD and Cortex Builder, or after you switch views mid-turn. The new title appears right away, and a failed rename is reported and restores the previous title.",
+            "fr": "Les agents W3I peuvent renommer leur propre chat depuis les tours vocaux, les popups, le HUD et Cortex Builder, ou après un changement de vue en cours de tour. Le nouveau titre apparaît immédiatement, et un échec est signalé puis l’ancien titre est rétabli."
+          }
+        }
+      ]
+    },
+    {
+      "tag": "1.0.101",
+      "date": "2026-11-13",
+      "items": [
+        {
+          "kind": "new",
+          "text": {
+            "en": "Brains are now available in typed Claude and Codex chats. Choose from 68 source-backed defaults or build one from a YouTube channel, transcript, audio or video, then pin, reorder and browse them by category. The selected Brain uses that person’s reasoning and first-person identity with local avatars, while voice stays unchanged.",
+            "fr": "Les Brains sont désormais disponibles dans les chats Claude et Codex écrits. Choisissez parmi 68 profils par défaut fondés sur des sources, ou créez-en un depuis une chaîne YouTube, une transcription, un fichier audio ou une vidéo, puis épinglez-les, réordonnez-les et parcourez-les par catégorie. Le Brain sélectionné adopte le raisonnement et l’identité à la première personne de cette personne avec un avatar local, sans modifier la voix."
+          }
+        },
+        {
+          "kind": "new",
+          "text": {
+            "en": "With one approval, W3I agents can send WhatsApp messages to up to five recipients and manage each bot’s Do not auto-reply list. Telegram uses the same controls once the matching Telegram add-on update is installed.",
+            "fr": "Après une seule approbation, les agents W3I peuvent envoyer des messages WhatsApp à cinq destinataires au maximum et gérer la liste Ne pas répondre automatiquement de chaque bot. Telegram utilise les mêmes contrôles après l’installation de la mise à jour correspondante de son module complémentaire."
+          }
+        },
+        {
+          "kind": "new",
+          "text": {
+            "en": "Completed Mermaid code blocks render as interactive diagrams. Open them full screen, zoom from 50% to 300%, pinch on a trackpad and drag while zoomed; invalid or unfinished diagrams remain readable as code.",
+            "fr": "Les blocs de code Mermaid terminés s’affichent désormais comme des diagrammes interactifs. Ouvrez-les en plein écran, zoomez de 50 % à 300 %, pincez sur le pavé tactile et déplacez-les lorsqu’ils sont agrandis ; les diagrammes invalides ou inachevés restent lisibles sous forme de code."
+          }
+        },
+        {
+          "kind": "improved",
+          "text": {
+            "en": "Workbench New Tab now opens the Browser New page, with Search, History and the existing Workbench tools in one place.",
+            "fr": "Le nouvel onglet du Workbench ouvre désormais la page Browser New, qui réunit Recherche, Historique et les outils Workbench existants au même endroit."
+          }
+        },
+        {
+          "kind": "improved",
+          "text": {
+            "en": "Settings now uses a two-pane layout with grouped sections for accounts, appearance, notifications, knowledge, remote control and privacy, while keeping W3I’s Sweet Wallet controls. About groups system info, updates and tools, shows update status, and can copy system details.",
+            "fr": "Les Réglages utilisent désormais une disposition à deux volets avec des sections regroupées pour les comptes, l’apparence, les notifications, les connaissances, le contrôle à distance et la confidentialité, tout en conservant les contrôles Sweet Wallet de W3I. La page À propos sépare les informations système, les mises à jour et les outils, affiche l’état des mises à jour et permet de copier les détails du système."
+          }
+        },
+        {
+          "kind": "improved",
+          "text": {
+            "en": "Global Search removes duplicate copies of the same local conversation and shows each result’s folder, date and session ID.",
+            "fr": "La recherche globale supprime les copies en double d’une même conversation locale et affiche le dossier, la date et l’identifiant de session de chaque résultat."
+          }
+        },
+        {
+          "kind": "fixed",
+          "text": {
+            "en": "Brain management now scrolls correctly in short windows, keeps the current unpinned Brain visible in the picker, and explains the 200-character minimum for manual transcripts. The Background tasks panel also stays within the Session tools menu.",
+            "fr": "La gestion des Brains défile correctement dans les fenêtres basses, garde le Brain actif visible dans le sélecteur même s’il n’est pas épinglé et explique le minimum de 200 caractères pour les transcriptions manuelles. Le panneau des tâches en arrière-plan reste également contenu dans le menu des outils de session."
+          }
+        }
+      ]
+    },
+    {
+      "tag": "1.0.100",
+      "date": "2026-11-12",
+      "items": [
+        {
+          "kind": "new",
+          "text": {
+            "en": "Cortex Reflex now has a \"Set up workspace\" button that creates a folder with linked Settings, Stimulus and Action sessions. The Settings session interviews you step by step and agents can manage Reflex schedules. A new workspace needs a folder you choose.",
+            "fr": "Cortex Reflex dispose désormais d’un bouton « Set up workspace » qui crée un dossier avec trois sessions liées (Settings, Stimulus et Action). La session Settings vous interroge pas à pas et les agents peuvent gérer les planifications de Reflex. Un nouvel espace de travail nécessite un dossier que vous choisissez."
+          }
+        },
+        {
+          "kind": "new",
+          "text": {
+            "en": "WhatsApp can log out to link another account, from Settings or with the approval-gated whatsapp_logout tool. Settings also has a status card with Start, Stop and Show QR, and signing out from the phone now offers a fresh QR instead of \"stopped unexpectedly\".",
+            "fr": "WhatsApp peut se déconnecter pour lier un autre compte, depuis les Réglages ou avec l’outil whatsapp_logout soumis à approbation. Les Réglages comportent aussi une carte d’état avec Start, Stop et Show QR, et la déconnexion depuis le téléphone propose un nouveau QR au lieu de « stopped unexpectedly »."
+          }
+        },
+        {
+          "kind": "improved",
+          "text": {
+            "en": "The session header has one Session tools button for Workbench tools, contextual actions, background tasks and utilities, with context-window status in one place. Workbench tabs and change review are smoother.",
+            "fr": "L’en-tête de session regroupe les outils du Workbench, les actions contextuelles, les tâches en arrière-plan et les utilitaires dans un seul bouton Outils de la session, avec l’état de la fenêtre de contexte au même endroit. Les onglets du Workbench et la revue des modifications sont plus fluides."
+          }
+        },
+        {
+          "kind": "improved",
+          "text": {
+            "en": "The installer checks write access to /Applications before downloading anything or quitting W3I for an update, and says whether an admin account is needed.",
+            "fr": "Le programme d’installation vérifie l’accès en écriture à /Applications avant tout téléchargement ou avant de quitter W3I pour une mise à jour, et indique si un compte administrateur est nécessaire."
+          }
+        },
+        {
+          "kind": "improved",
+          "text": {
+            "en": "PDF previews are more stable and the media preview size limit is higher. When the quota runs out, the fallback banner can sign you in to the alternative provider right there.",
+            "fr": "Les aperçus PDF sont plus stables et la limite de taille des aperçus multimédias est relevée. Lorsque le quota est épuisé, la bannière de repli peut connecter directement le fournisseur alternatif."
+          }
+        },
+        {
+          "kind": "fixed",
+          "text": {
+            "en": "The update popup now appears in the main window when an update is started from About, stays visible at larger font scales, and the About window scrolls to its bottom.",
+            "fr": "La fenêtre de mise à jour s’affiche désormais dans la fenêtre principale lorsqu’une mise à jour est lancée depuis À propos, reste visible avec une police agrandie, et la fenêtre À propos défile jusqu’en bas."
+          }
+        },
+        {
+          "kind": "fixed",
+          "text": {
+            "en": "Antigravity sign-in: the Google sign-in link opens again and the button reads Retry. Runtime context text no longer appears in Antigravity transcripts.",
+            "fr": "Connexion Antigravity : le lien de connexion Google s’ouvre de nouveau et le bouton affiche Retry. Le contexte d’exécution n’apparaît plus dans les transcriptions Antigravity."
+          }
+        }
+      ]
+    },
+    {
+      "tag": "1.0.99",
+      "date": "2026-11-12",
+      "items": [
+        {
+          "kind": "new",
+          "text": {
+            "en": "The Earning Dashboard and Dopamine Mobile launchers are now colorful sidebar cards with clear store-style icons, descriptions and open actions.",
+            "fr": "Les lanceurs Earning Dashboard et Dopamine Mobile sont désormais des cartes colorées dans la barre latérale, avec des icônes claires de style App Store, une description et une action d’ouverture."
+          }
+        },
+        {
+          "kind": "new",
+          "text": {
+            "en": "W3I tools can configure messenger integrations and start a new local session with its first message in one action.",
+            "fr": "Les outils W3I peuvent désormais configurer les intégrations de messagerie et démarrer une nouvelle session locale avec son premier message en une seule action."
+          }
+        },
+        {
+          "kind": "improved",
+          "text": {
+            "en": "WhatsApp Auto Reply chooses a safe default provider, recovers from broken Chrome sessions and handles the WhatsApp Web login page more reliably. Remote Resume is now named Cortex Reflex, with stronger sidecar cleanup.",
+            "fr": "La réponse automatique WhatsApp choisit un fournisseur par défaut sûr, récupère les sessions Chrome défaillantes et gère plus fiablement la page de connexion WhatsApp Web. Remote Resume s’appelle désormais Cortex Reflex, avec un nettoyage renforcé des processus auxiliaires."
+          }
+        },
+        {
+          "kind": "fixed",
+          "text": {
+            "en": "The Windows installer now fails when setup is blocked or exits unsuccessfully, rolls back the previous installation and never reports a false success.",
+            "fr": "Le programme d’installation Windows échoue désormais lorsque la configuration est bloquée ou se termine en erreur, restaure l’installation précédente et n’annonce plus de faux succès."
+          }
+        },
+        {
+          "kind": "fixed",
+          "text": {
+            "en": "Image previews no longer get stuck while loading, and trackpad pinch zoom keeps the point under your fingers anchored on Windows and macOS.",
+            "fr": "Les aperçus d’images ne restent plus bloqués pendant le chargement, et le zoom par pincement conserve le point sous les doigts sur Windows comme sur macOS."
+          }
+        },
+        {
+          "kind": "fixed",
+          "text": {
+            "en": "Settings writes now survive first-run directory races and keep the last valid preferences instead of failing with a missing-path error.",
+            "fr": "L’écriture des réglages résiste désormais aux courses de création du dossier au premier lancement et conserve les dernières préférences valides au lieu d’échouer sur un chemin absent."
+          }
+        }
+      ]
+    },
+    {
+      "tag": "1.0.98",
+      "date": "2026-11-11",
+      "items": [
+        {
+          "kind": "new",
+          "text": {
+            "en": "Each local session now has its own tabbed workbench for Browser, Terminal, File Preview and Side Chat. New Tab makes these tools easy to open, while tabs, context and running resources stay isolated to their owning session.",
+            "fr": "Chaque session locale dispose désormais de son propre espace de travail à onglets pour le navigateur, le terminal, l’aperçu de fichiers et le chat latéral. Nouvel onglet facilite leur ouverture, tandis que les onglets, le contexte et les ressources actives restent isolés dans leur session propriétaire."
+          }
+        },
+        {
+          "kind": "new",
+          "text": {
+            "en": "W3I tools can now list and manage project folder colors and category tags, and read or change the W3I font size. Subagents keep read-only access.",
+            "fr": "Les outils W3I peuvent désormais lister et gérer les couleurs de dossiers de projet et les catégories, ainsi que lire ou modifier la taille de police de W3I. Les sous-agents restent en lecture seule."
+          }
+        },
+        {
+          "kind": "new",
+          "text": {
+            "en": "WhatsApp Auto Reply is now included in W3I Core without an App Store install. Accountant continues to use the same worker while remaining a Pro feature, with clearer startup and worker-exit errors.",
+            "fr": "La réponse automatique WhatsApp est désormais incluse dans W3I Core sans installation depuis l’App Store. Accountant continue d’utiliser le même worker tout en restant une fonctionnalité Pro, avec des erreurs de démarrage et d’arrêt inattendu plus claires."
+          }
+        },
+        {
+          "kind": "improved",
+          "text": {
+            "en": "Opening or reopening a chat starts at the latest transcript message. Collapsed projects also show a spinner when one of their sessions is still working, so active work remains visible.",
+            "fr": "L’ouverture ou la réouverture d’un chat commence au dernier message de la transcription. Les projets réduits affichent aussi un indicateur lorsqu’une de leurs sessions travaille encore, afin que l’activité reste visible."
+          }
+        },
+        {
+          "kind": "fixed",
+          "text": {
+            "en": "WhatsApp group messages are no longer dropped when a display-name lookup fails. Media downloads use the upstream message-ID fix, so Accountant can receive receipt photos, record them and reply in the group.",
+            "fr": "Les messages de groupe WhatsApp ne sont plus ignorés lorsqu’une recherche de nom d’affichage échoue. Le téléchargement des médias utilise la correction d’identifiant de message en amont, permettant à Accountant de recevoir les photos de reçus, de les enregistrer et de répondre dans le groupe."
+          }
+        },
+        {
+          "kind": "fixed",
+          "text": {
+            "en": "Accountant now detects the Google Drive plugin from the remote marketplace, sends valid schemas to Drive and Sheets connector turns, and hands receipt requests over correctly. Long group lists and company forms also scroll inside Settings.",
+            "fr": "Accountant détecte désormais le plugin Google Drive du catalogue distant, transmet des schémas valides aux appels Drive et Sheets et remet correctement les demandes de reçus. Les longues listes de groupes et les formulaires d’entreprise défilent aussi dans les Réglages."
+          }
+        },
+        {
+          "kind": "fixed",
+          "text": {
+            "en": "Codex Remote Resume now continues through the W3I session API instead of spawning a disconnected CLI turn, preserving the correct session and runtime behavior.",
+            "fr": "La reprise à distance de Codex passe désormais par l’API de session W3I au lieu de lancer un tour CLI déconnecté, ce qui préserve la bonne session et le comportement d’exécution."
+          }
+        },
+        {
+          "kind": "fixed",
+          "text": {
+            "en": "Messenger workers release idle Codex writers instead of holding them indefinitely, and plugin authentication opens in the external browser when required.",
+            "fr": "Les workers de messagerie libèrent désormais les writers Codex inactifs au lieu de les conserver indéfiniment, et l’authentification des plugins s’ouvre dans le navigateur externe lorsque nécessaire."
+          }
+        },
+        {
+          "kind": "fixed",
+          "text": {
+            "en": "Call Assistant now receives the business-call policy and brief before speaking, waits for the connected signal, and starts the opening promptly on macOS instead of losing its first reply while muted.",
+            "fr": "Call Assistant reçoit désormais la politique et le brief de l’appel professionnel avant de parler, attend le signal de connexion et lance rapidement l’ouverture sur macOS au lieu de perdre sa première réponse lorsqu’il est encore en sourdine."
+          }
+        },
+        {
+          "kind": "fixed",
+          "text": {
+            "en": "Local macOS builds are resealed correctly, and mounted renderer checks isolate themselves from a packaged production environment so local verification remains reliable.",
+            "fr": "Les builds macOS locaux sont correctement rescellés et les tests du renderer monté s’isolent de l’environnement de production de l’app empaquetée afin que la vérification locale reste fiable."
+          }
+        }
+      ]
+    },
+    {
+      "tag": "1.0.96",
+      "date": "2026-11-10",
+      "items": [
+        {
+          "kind": "new",
+          "text": {
+            "en": "Uninstall W3I from Settings or the command line, with an option to keep your data. The uninstaller cleans up the app, shortcuts, links and W3I-owned integrations without removing provider CLIs, sign-ins or transcripts.",
+            "fr": "Désinstallez W3I depuis les Réglages ou la ligne de commande, avec la possibilité de conserver vos données. Le programme de désinstallation nettoie l'app, les raccourcis, les liens et les intégrations appartenant à W3I sans supprimer les CLI, connexions ni transcriptions des fournisseurs."
+          }
+        },
+        {
+          "kind": "new",
+          "text": {
+            "en": "Sign Claude, Codex, Antigravity, Grok, Kimi or Muse Code out from Settings. W3I uses each provider's own logout and leaves W3I-managed API keys untouched.",
+            "fr": "Déconnectez Claude, Codex, Antigravity, Grok, Kimi ou Muse Code depuis les Réglages. W3I utilise la déconnexion propre à chaque fournisseur et ne modifie pas les clés API gérées par W3I."
+          }
+        },
+        {
+          "kind": "new",
+          "text": {
+            "en": "Start a new local session directly from any project header with the new + button. The draft opens in that project's folder without expanding or collapsing the group.",
+            "fr": "Démarrez une nouvelle session locale directement depuis l'en-tête de chaque projet avec le nouveau bouton +. Le brouillon s'ouvre dans le dossier du projet sans développer ni réduire le groupe."
+          }
+        },
+        {
+          "kind": "improved",
+          "text": {
+            "en": "File Preview adds visible 50–300% zoom controls for images and PDFs. Images support double-click, trackpad pinch and drag-to-pan; change cards open the current file directly, keep Review for the diff, and can be dismissed. Git view now has its own close button.",
+            "fr": "File Preview ajoute des contrôles de zoom visibles de 50 à 300 % pour les images et les PDF. Les images prennent en charge le double-clic, le pincement sur le trackpad et le déplacement par glisser ; les cartes de changements ouvrent directement le fichier actuel, réservent Réviser au diff et peuvent être masquées. La vue Git possède désormais son propre bouton de fermeture."
+          }
+        },
+        {
+          "kind": "improved",
+          "text": {
+            "en": "Claude Fable is selectable when a Pro account has Extra Usage enabled and a Fable entitlement. Accounts without access keep the existing Requires upgrade gate.",
+            "fr": "Claude Fable peut être sélectionné lorsqu'un compte Pro a activé Extra Usage et dispose d'un droit Fable. Les comptes sans accès conservent l'indication Mise à niveau requise."
+          }
+        },
+        {
+          "kind": "fixed",
+          "text": {
+            "en": "A temporary settings read failure no longer replaces settings.json with defaults. W3I keeps the last good settings, writes atomically and preserves installed products and other preferences.",
+            "fr": "Un échec temporaire de lecture des réglages ne remplace plus settings.json par les valeurs par défaut. W3I conserve les derniers réglages valides, écrit de façon atomique et préserve les produits installés ainsi que les autres préférences."
+          }
+        },
+        {
+          "kind": "fixed",
+          "text": {
+            "en": "Sending a message no longer makes the transcript jump up and down while the composer clears. W3I waits for the new user row before following the live tail, and attached images stay inside their message bubble at narrow widths.",
+            "fr": "L'envoi d'un message ne fait plus sauter la transcription vers le haut puis vers le bas pendant que la zone de saisie se vide. W3I attend la nouvelle ligne utilisateur avant de suivre la fin en direct, et les images jointes restent dans leur bulle sur les fenêtres étroites."
+          }
+        },
+        {
+          "kind": "fixed",
+          "text": {
+            "en": "Clicking outside File Viewer now closes it, while interaction inside stays open. Preview zoom, download and close buttons also remain clickable when they overlap the integrated macOS title bar.",
+            "fr": "Cliquer en dehors de File Viewer le ferme désormais, tandis que les interactions à l'intérieur le laissent ouvert. Les boutons de zoom, téléchargement et fermeture de l'aperçu restent aussi cliquables lorsqu'ils chevauchent la barre de titre macOS intégrée."
+          }
+        }
+      ]
+    },
+    {
+      "tag": "1.0.95",
+      "date": "2026-11-09",
+      "items": [
+        {
+          "kind": "new",
+          "text": {
+            "en": "Ask the AI Council from any chat. After you approve, one question goes to every connected provider, and the result opens as a page with each answer, the peer ranking and the flow. The chat's own provider chairs unless you name another.",
+            "fr": "Interrogez l'AI Council depuis n'importe quel chat. Après votre accord, une question est envoyée à chaque fournisseur connecté, et le résultat s'ouvre dans une page avec chaque réponse, le classement croisé et le déroulé. Le fournisseur du chat préside, sauf si vous en désignez un autre."
+          }
+        },
+        {
+          "kind": "new",
+          "text": {
+            "en": "A warning above the chat box when the disk has less than 5 GB free, with a button to open the system storage settings. A message that fails because the disk is full now says so, so you can free up space and send it again.",
+            "fr": "Un avertissement au-dessus de la zone de saisie lorsque le disque a moins de 5 Go libres, avec un bouton pour ouvrir les réglages de stockage du système. Un message qui échoue parce que le disque est plein l'indique désormais, pour que vous libériez de l'espace et le renvoyiez."
+          }
+        },
+        {
+          "kind": "new",
+          "text": {
+            "en": "Zoom into images in the preview: double-click to switch between 100% and 200% at the point you clicked, pinch on the trackpad to zoom smoothly, and drag to pan. The image always stays within reach.",
+            "fr": "Zoomez dans les images de l'aperçu : double-cliquez pour passer de 100 % à 200 % à l'endroit cliqué, pincez sur le trackpad pour zoomer en douceur, et faites glisser pour vous déplacer. L'image reste toujours à portée."
+          }
+        },
+        {
+          "kind": "improved",
+          "text": {
+            "en": "Agents check which W3I tools they can actually use before saying a capability is unavailable.",
+            "fr": "Les agents vérifient les outils W3I réellement disponibles avant de déclarer une fonctionnalité indisponible."
+          }
+        },
+        {
+          "kind": "improved",
+          "text": {
+            "en": "App sizes in the App Store appear instantly from a saved measurement and refresh in the background. Large apps are shown in GB or TB.",
+            "fr": "La taille des apps dans l'App Store s'affiche immédiatement à partir d'une mesure enregistrée et se met à jour en arrière-plan. Les grosses apps sont affichées en Go ou To."
+          }
+        },
+        {
+          "kind": "fixed",
+          "text": {
+            "en": "When a W3I tool process crashes mid-chat, it restarts on its own and the chat keeps working. The interrupted call reports an error instead of being silently retried, and the next message starts fresh if the tools could not be restored.",
+            "fr": "Lorsqu'un processus d'outils W3I plante en cours de chat, il redémarre seul et le chat continue de fonctionner. L'appel interrompu signale une erreur au lieu d'être relancé en silence, et le message suivant repart à neuf si les outils n'ont pas pu être restaurés."
+          }
+        },
+        {
+          "kind": "fixed",
+          "text": {
+            "en": "A fork made in Cortex no longer appears as a plain session in W3I, or the other way round. Forks keep their tree and history in both apps, and existing forks are carried over.",
+            "fr": "Un fork créé dans Cortex n'apparaît plus comme une session ordinaire dans W3I, et inversement. Les forks conservent leur arborescence et leur historique dans les deux apps, et les forks existants sont repris."
+          }
+        },
+        {
+          "kind": "fixed",
+          "text": {
+            "en": "A chat waiting for a usage limit to reset no longer shows Stop and Working for hours. It waits in the background, and a new message takes over.",
+            "fr": "Un chat qui attend la réinitialisation d'une limite d'utilisation n'affiche plus Stop et En cours pendant des heures. Il attend en arrière-plan, et un nouveau message prend le relais."
+          }
+        },
+        {
+          "kind": "fixed",
+          "text": {
+            "en": "Reopening Usage & Quota no longer shows countdowns or limits from the previous opening.",
+            "fr": "Rouvrir Utilisation et quota n'affiche plus les comptes à rebours ni les limites de l'ouverture précédente."
+          }
+        },
+        {
+          "kind": "fixed",
+          "text": {
+            "en": "With the Chrome DevTools tool installed, Claude chats reuse their running Claude process between turns instead of starting a new one each time.",
+            "fr": "Avec l'outil Chrome DevTools installé, les chats Claude réutilisent leur processus Claude entre les tours au lieu d'en lancer un nouveau à chaque fois."
+          }
+        }
+      ]
+    },
+    {
+      "tag": "1.0.217",
+      "date": "2026-11-06",
+      "items": [
+        {
+          "kind": "new",
+          "text": {
+            "en": "Sign in to Claude and Codex with an API key, managed in Settings. Missing or invalid keys show a prompt right in the chat.",
+            "fr": "Connectez-vous à Claude et Codex avec une clé API, gérée dans les Réglages. Une clé manquante ou invalide affiche une invite directement dans le chat."
+          }
+        },
+        {
+          "kind": "new",
+          "text": {
+            "en": "New Codex and Claude chats now get a generated title after the first turn. A name you set yourself always wins.",
+            "fr": "Les nouveaux chats Codex et Claude reçoivent un titre généré après le premier tour. Un nom que vous définissez vous-même est toujours prioritaire."
+          }
+        },
+        {
+          "kind": "new",
+          "text": {
+            "en": "Delegation runs up to ten tasks per batch, three at a time per level, and queued tasks can be cancelled. Delegated agents get their own Cortex tools, limited to two levels.",
+            "fr": "La délégation exécute jusqu'à dix tâches par lot, trois à la fois par niveau, et les tâches en file d'attente peuvent être annulées. Les agents délégués ont leurs propres outils Cortex, limités à deux niveaux."
+          }
+        },
+        {
+          "kind": "new",
+          "text": {
+            "en": "Copy the release notes as plain text from the What's new dialog.",
+            "fr": "Copiez les notes de version en texte brut depuis la boîte de dialogue Nouveautés."
+          }
+        },
+        {
+          "kind": "improved",
+          "text": {
+            "en": "Delegation and Council results survive a restart; work interrupted mid-run is reported as failed instead of success.",
+            "fr": "Les résultats de la délégation et du Council survivent à un redémarrage ; le travail interrompu est signalé comme échoué plutôt que réussi."
+          }
+        },
+        {
+          "kind": "improved",
+          "text": {
+            "en": "Council members share the delegation lifecycle: they appear in the running list, can be stopped, and a repeated request no longer starts a duplicate run.",
+            "fr": "Les membres du Council partagent le cycle de vie de la délégation : ils apparaissent dans la liste des exécutions, peuvent être arrêtés, et une requête répétée ne lance plus de doublon."
+          }
+        },
+        {
+          "kind": "improved",
+          "text": {
+            "en": "Codex questions with options now appear as an answerable card, even while the turn is still running.",
+            "fr": "Les questions de Codex avec options s'affichent désormais comme une carte à laquelle répondre, même pendant que le tour est en cours."
+          }
+        },
+        {
+          "kind": "fixed",
+          "text": {
+            "en": "Subscription quota no longer shows the previous window for minutes after a reset, and updates live from running turns.",
+            "fr": "Le quota d'abonnement n'affiche plus l'ancienne fenêtre pendant plusieurs minutes après une réinitialisation, et se met à jour en direct pendant les tours."
+          }
+        },
+        {
+          "kind": "fixed",
+          "text": {
+            "en": "Deleting a Codex session no longer freezes the app for tens of seconds when you have thousands of archived sessions.",
+            "fr": "Supprimer une session Codex ne fige plus l'application pendant des dizaines de secondes lorsque vous avez des milliers de sessions archivées."
+          }
+        },
+        {
+          "kind": "fixed",
+          "text": {
+            "en": "Concurrent Antigravity tasks no longer pick up each other's conversation, which could make one of them fail.",
+            "fr": "Les tâches Antigravity simultanées ne reprennent plus la conversation les unes des autres, ce qui pouvait en faire échouer une."
+          }
+        }
+      ]
+    },
+    {
+      "tag": "1.0.94",
+      "date": "2026-11-06",
+      "items": [
+        {
+          "kind": "new",
+          "text": {
+            "en": "Sign in to Claude and Codex with an API key, managed in Settings. Missing or invalid keys show a prompt right in the chat.",
+            "fr": "Connectez-vous à Claude et Codex avec une clé API, gérée dans les Réglages. Une clé manquante ou invalide affiche une invite directement dans le chat."
+          }
+        },
+        {
+          "kind": "new",
+          "text": {
+            "en": "New Codex and Claude chats now get a generated title after the first turn. A name you set yourself always wins.",
+            "fr": "Les nouveaux chats Codex et Claude reçoivent un titre généré après le premier tour. Un nom que vous définissez vous-même est toujours prioritaire."
+          }
+        },
+        {
+          "kind": "new",
+          "text": {
+            "en": "Delegation runs up to ten tasks per batch, three at a time per level, and queued tasks can be cancelled. Delegated agents get their own Cortex tools, limited to two levels.",
+            "fr": "La délégation exécute jusqu'à dix tâches par lot, trois à la fois par niveau, et les tâches en file d'attente peuvent être annulées. Les agents délégués ont leurs propres outils Cortex, limités à deux niveaux."
+          }
+        },
+        {
+          "kind": "new",
+          "text": {
+            "en": "Copy the release notes as plain text from the What's new dialog.",
+            "fr": "Copiez les notes de version en texte brut depuis la boîte de dialogue Nouveautés."
+          }
+        },
+        {
+          "kind": "improved",
+          "text": {
+            "en": "Delegation and Council results survive a restart; work interrupted mid-run is reported as failed instead of success.",
+            "fr": "Les résultats de la délégation et du Council survivent à un redémarrage ; le travail interrompu est signalé comme échoué plutôt que réussi."
+          }
+        },
+        {
+          "kind": "improved",
+          "text": {
+            "en": "Council members share the delegation lifecycle: they appear in the running list, can be stopped, and a repeated request no longer starts a duplicate run.",
+            "fr": "Les membres du Council partagent le cycle de vie de la délégation : ils apparaissent dans la liste des exécutions, peuvent être arrêtés, et une requête répétée ne lance plus de doublon."
+          }
+        },
+        {
+          "kind": "improved",
+          "text": {
+            "en": "Codex questions with options now appear as an answerable card, even while the turn is still running.",
+            "fr": "Les questions de Codex avec options s'affichent désormais comme une carte à laquelle répondre, même pendant que le tour est en cours."
+          }
+        },
+        {
+          "kind": "fixed",
+          "text": {
+            "en": "Subscription quota no longer shows the previous window for minutes after a reset, and updates live from running turns.",
+            "fr": "Le quota d'abonnement n'affiche plus l'ancienne fenêtre pendant plusieurs minutes après une réinitialisation, et se met à jour en direct pendant les tours."
+          }
+        },
+        {
+          "kind": "fixed",
+          "text": {
+            "en": "Deleting a Codex session no longer freezes the app for tens of seconds when you have thousands of archived sessions.",
+            "fr": "Supprimer une session Codex ne fige plus l'application pendant des dizaines de secondes lorsque vous avez des milliers de sessions archivées."
+          }
+        },
+        {
+          "kind": "fixed",
+          "text": {
+            "en": "Concurrent Antigravity tasks no longer pick up each other's conversation, which could make one of them fail.",
+            "fr": "Les tâches Antigravity simultanées ne reprennent plus la conversation les unes des autres, ce qui pouvait en faire échouer une."
+          }
+        }
+      ]
+    },
+    {
+      "tag": "1.0.216",
+      "date": "2026-11-05",
+      "items": [
+        {
+          "kind": "new",
+          "text": {
+            "en": "Sessions can now delegate work to another provider while keeping approvals and turn controls in Cortex.",
+            "fr": "Les sessions peuvent désormais déléguer du travail à un autre fournisseur tout en conservant les approbations et le contrôle des tours dans Cortex."
+          }
+        },
+        {
+          "kind": "new",
+          "text": {
+            "en": "Sidebar folders now support colors, tags, tag filters and pinning. Deleting a folder also removes its conversations.",
+            "fr": "Les dossiers de la barre latérale prennent désormais en charge les couleurs, les tags, les filtres et l'épinglage. Supprimer un dossier supprime aussi ses conversations."
+          }
+        },
+        {
+          "kind": "improved",
+          "text": {
+            "en": "Global Search shows each local result's folder and highlights the matching text.",
+            "fr": "La recherche globale affiche le dossier de chaque résultat local et surligne le texte correspondant."
+          }
+        },
+        {
+          "kind": "improved",
+          "text": {
+            "en": "Offline voice downloads Pocket once, only after consent. Updates remove retired Qwen files, and interrupted setup repairs itself.",
+            "fr": "La voix hors ligne ne télécharge Pocket qu'une fois, avec votre accord. Les mises à jour suppriment les anciens fichiers Qwen et réparent une installation interrompue."
+          }
+        },
+        {
+          "kind": "improved",
+          "text": {
+            "en": "App Store cards show installed size. Completed installs delete their download archives and share identical native libraries to reduce disk use.",
+            "fr": "L'App Store affiche la taille installée. Une installation terminée supprime ses archives téléchargées et partage les bibliothèques natives identiques pour réduire l'espace disque."
+          }
+        },
+        {
+          "kind": "improved",
+          "text": {
+            "en": "The composer keeps unsent text when you switch sessions or providers, has a simpler folder picker, and updates now show a compact What's new note.",
+            "fr": "Le composeur conserve le texte non envoyé quand vous changez de session ou de fournisseur, simplifie le choix du dossier et affiche une courte note Nouveautés après une mise à jour."
+          }
+        },
+        {
+          "kind": "fixed",
+          "text": {
+            "en": "Saved themes survive port changes, Reveal in Finder selects folders correctly, and sidebar drag-scrolling no longer stops at the list edge.",
+            "fr": "Le thème enregistré résiste aux changements de port, Afficher dans le Finder sélectionne correctement les dossiers et le défilement pendant un glisser dans la barre latérale ne s'arrête plus au bord de la liste."
+          }
+        },
+        {
+          "kind": "fixed",
+          "text": {
+            "en": "Copy and paste now use Cortex's native clipboard path, fixing clipboard actions across desktop and browser surfaces.",
+            "fr": "Copier-coller utilise désormais le presse-papiers natif de Cortex, ce qui corrige les actions du presse-papiers dans l'app desktop et le navigateur."
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,35 @@
+{
+  "schemaVersion": 1,
+  "id": "file-preview-probe",
+  "name": "File Preview Probe",
+  "kind": "app",
+  "version": "1.0.0",
+  "cortexApiRange": ">=1.8 <2",
+  "install": {
+    "strategy": "package-only"
+  },
+  "run": {
+    "managed": {
+      "services": [
+        {
+          "id": "control",
+          "healthPath": "/health",
+          "portRange": [26380, 26400],
+          "portEnv": "FILE_PREVIEW_PROBE_CONTROL_PORT",
+          "start": { "cmd": "node", "args": ["control/server.mjs"] }
+        }
+      ]
+    }
+  },
+  "surfaces": {
+    "window": { "title": "File Preview Probe", "service": "control", "openPath": "/api/open" },
+    "settings": false,
+    "filePreview": {
+      "title": "File Preview Probe",
+      "service": "control",
+      "openPath": "/cortex/file-preview",
+      "extensions": [".docx", ".xlsx"]
+    }
+  },
+  "permissions": ["files:preview"]
+}

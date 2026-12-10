@@ -1,0 +1,52 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <!-- WPF needs the Windows-flavoured TFM. -->
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <AssemblyName>W3I Installer</AssemblyName>
+    <RootNamespace>CortexInstaller</RootNamespace>
+    <Version>1.0.0</Version>
+    <Product>W3I Installer</Product>
+    <Company>App Factory</Company>
+
+    <!-- Self-contained single-file defaults; the RID is supplied at publish time
+         (build-installer.ps1 passes -r win-x64 / win-arm64). -->
+    <SelfContained>true</SelfContained>
+    <PublishSingleFile>true</PublishSingleFile>
+    <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+    <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
+    <!-- WPF cannot be trimmed; keep trimming off. -->
+    <PublishTrimmed>false</PublishTrimmed>
+    <!-- The UI is English-only. Skipping framework satellite resources also keeps
+         publish under MAX_PATH when NuGet's cache sits in a long scratch
+         profile (release-windows-local.ps1): zh-Hans\...Manipulations.resources.dll
+         crosses 260 chars and fails with MSB3030. -->
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+
+    <!-- Optional Authenticode icon; build-installer.ps1 drops one here if present. -->
+    <ApplicationIcon Condition="Exists('AppIcon.ico')">AppIcon.ico</ApplicationIcon>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Remove="tests\**\*.cs" />
+    <EmbeddedResource Include="$(InstallerPayloadDir)\install.ps1" LogicalName="CortexInstaller.Payload.install.ps1" />
+    <EmbeddedResource Include="$(InstallerPayloadDir)\setup.ps1" LogicalName="CortexInstaller.Payload.setup.ps1" />
+    <EmbeddedResource Include="$(InstallerPayloadDir)\product-profile.json" LogicalName="CortexInstaller.Payload.product-profile.json" />
+    <EmbeddedResource Include="$(InstallerPayloadDir)\payload-sha256.json" LogicalName="CortexInstaller.Payload.payload-sha256.json" />
+    <!-- Brand logo, embedded as a WPF resource at the assembly root so the
+         pack://application:,,,/w3i_logo.png URI resolves (also under
+         single-file publish). -->
+    <Resource Include="..\assets\icon.png">
+      <Link>w3i_logo.png</Link>
+    </Resource>
+  </ItemGroup>
+
+  <Target Name="RequireInstallerPayload" BeforeTargets="PrepareForBuild">
+    <Error Condition="'$(InstallerPayloadDir)' == ''" Text="Build with build-installer.ps1 to embed the reviewed installer payload." />
+  </Target>
+
+</Project>

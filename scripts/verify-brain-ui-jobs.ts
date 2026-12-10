@@ -1,0 +1,78 @@
+import assert from 'node:assert/strict';
+// @ts-expect-error bun:test is provided by the isolated verifier runtime.
+import { mock } from 'bun:test';
+let home = 'fixture-home';
+let canonical = true;
+mock.module('../lib/response-style/session', () => ({ assertCanonicalResponseStyleSession: (_provider: string, slug: string, sessionId: string) => {
+  if (!canonical || slug !== 'fixture' || !sessionId.startsWith('ui-job-session')) throw Object.assign(new Error('Session not found.'), { status: 404 });
+} }));
+const catalog = await import('../lib/session-catalog/service');
+mock.module('../lib/session-catalog/service', () => ({ ...catalog, sessionCatalogHomeIdentity: () => home }));
+const { createBrainBuildJobs } = await import('../lib/perspectives/jobs');
+const { GET, POST, PATCH } = await import('../app/api/session/[slug]/[sessionId]/perspective/builds/route');
+const { POST: legacyPost } = await import('../app/api/perspectives/route');
+const { controlBrains } = await import('../lib/cortex-tools/brains');
+const previous = globalThis.__cortexBrainBuildJobs;
+const calls: string[] = [];
+globalThis.__cortexBrainBuildJobs = createBrainBuildJobs(async (input, options) => {
+  calls.push(input.name);
+  options?.onPhase?.('compiling');
+  return await new Promise((_resolve, reject) => {
+    if (options?.signal?.aborted) reject(options.signal.reason);
+    else options?.signal?.addEventListener('abort', () => reject(options.signal!.reason), { once: true });
+  });
+});
+const origin = 'http://localhost:3100';
+const sessionId = 'ui-job-session-1';
+const context = (session = sessionId) => ({ params: Promise.resolve({ slug: 'fixture', sessionId: session }) });
+const url = (session = sessionId, provider = 'codex') => `${origin}/api/session/fixture/${session}/perspective/builds?provider=${provider}`;
+const request = (method: string, body: unknown, trusted = true) => new Request(url(), { method, headers: { host: 'localhost:3100', origin, 'content-type': 'application/json', ...(trusted ? { 'x-cortex-perspective': '1' } : {}) }, body: JSON.stringify(body) });
+const args = { requestId: 'ui-shared-1', name: 'UI fixture', kind: 'manual', categories: ['thinkers'], sources: [{ title: 'Fixture', transcript: 'Evidence and tradeoffs. '.repeat(30) }] };
+const authority = { sessionId, turnId: 'fixture-mcp', provider: 'codex' as const, isActive: () => true };
+try {
+  assert.equal((await POST(request('POST', args, false), context())).status, 403);
+  canonical = false;
+  assert.equal((await POST(request('POST', args), context())).status, 404);
+  canonical = true;
+  const queued = await POST(request('POST', args), context());
+  assert.equal(queued.status, 202);
+  const first = (await queued.json()).operation;
+  assert.equal(first.source, 'ui');
+  assert.equal(first.kind, 'build');
+  const reloaded = await GET(new Request(url()), context());
+  assert.equal(reloaded.status, 200);
+  const operations = (await reloaded.json()).operations;
+  assert.equal(operations[0].jobId, first.jobId, 'UI reload discovers the running job');
+  assert.equal(operations[0].phase, 'compiling');
+  const mcp = await controlBrains('brain_build_status', {}, authority) as any;
+  assert.equal(mcp.operations[0].jobId, first.jobId, 'MCP discovers UI-started job in same canonical scope');
+  assert.equal((await controlBrains('brain_build_status', { jobId: first.jobId }, authority) as any).operation.status, 'running');
+  await assert.rejects(controlBrains('brain_build_status', { jobId: first.jobId }, { ...authority, sessionId: 'ui-job-session-other' }), /not found/);
+  await assert.rejects(controlBrains('brain_build_status', { jobId: first.jobId }, { ...authority, provider: 'claude' }), /not found/);
+  home = 'other-home';
+  await assert.rejects(controlBrains('brain_build_status', { jobId: first.jobId }, authority), /not found/);
+  home = 'fixture-home';
+  const cancelled = await controlBrains('brain_build_cancel', { jobId: first.jobId }, authority) as any;
+  assert.equal(cancelled.operation.status, 'cancelled', 'MCP can cancel UI work');
+  const again = await POST(request('POST', args), context());
+  assert.equal((await again.json()).operation.jobId, first.jobId, 'UI retry returns same receipt');
+  const sourceMcp = await controlBrains('brain_build_start', { ...args, requestId: 'mcp-shared-1', name: 'MCP fixture' }, authority) as any;
+  assert.equal(sourceMcp.operation.source, 'mcp');
+  const list = await GET(new Request(url()), context());
+  assert.ok((await list.json()).operations.some((job: any) => job.jobId === sourceMcp.operation.jobId), 'UI discovers MCP work');
+  const uiCancel = await PATCH(request('PATCH', { jobId: sourceMcp.operation.jobId }), context());
+  assert.equal((await uiCancel.json()).operation.status, 'cancelled', 'UI can cancel MCP work');
+  const aborted = new AbortController();
+  const detached = new Request(url(), { method: 'POST', headers: { host: 'localhost:3100', origin, 'content-type': 'application/json', 'x-cortex-perspective': '1' }, body: JSON.stringify({ ...args, requestId: 'ui-detached-1' }), signal: aborted.signal });
+  const surviving = (await (await POST(detached, context())).json()).operation;
+  aborted.abort();
+  await new Promise(resolve => setTimeout(resolve, 550));
+  assert.equal((await controlBrains('brain_build_status', { jobId: surviving.jobId }, authority) as any).operation.status, 'running', 'UI request disconnect does not revoke process-owned job');
+  await PATCH(request('PATCH', { jobId: surviving.jobId }), context());
+  const legacy = await legacyPost(new Request(`${origin}/api/perspectives`, { method: 'POST', headers: { host: 'localhost:3100', origin, 'content-type': 'application/json', 'x-cortex-perspective': '1' }, body: JSON.stringify({ ...args, requestId: 'ui-legacy-1', provider: 'codex', slug: 'fixture', sessionId }) }));
+  assert.equal(legacy.status, 202, 'legacy POST is a thin async wrapper');
+  await PATCH(request('PATCH', { jobId: (await legacy.json()).operation.jobId }), context());
+  assert.equal((await POST(request('POST', { ...args, sources: [{ transcript: 'x'.repeat(2 * 1024 * 1024) }] }), context())).status, 413);
+  assert.equal(calls.length, 4, 'all starts use one shared registry executor');
+  console.log('Brain UI jobs passed: canonical shared ownership, cross-surface discover/cancel, reload/disconnect survival, deduplication and bounded input.');
+} finally { globalThis.__cortexBrainBuildJobs = previous; }

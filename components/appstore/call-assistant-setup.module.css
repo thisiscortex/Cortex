@@ -1,0 +1,16 @@
+.notice {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid var(--as-border);
+  border-radius: 8px;
+  overflow-wrap: anywhere;
+}
+
+.title { color: var(--as-text); font-weight: 600; }
+.actions { display: flex; flex-wrap: wrap; gap: 8px; }
+
+@media (pointer: coarse) {
+  .actions button { min-height: 44px; }
+}

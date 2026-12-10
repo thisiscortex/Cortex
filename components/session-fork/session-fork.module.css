@@ -1,0 +1,203 @@
+.backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 10050;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: rgba(0, 0, 0, 0.55);
+}
+
+.dialog {
+  width: min(440px, 100%);
+  padding: 18px;
+  border: 1px solid rgba(var(--cortex-line), 0.18);
+  border-radius: 14px;
+  color: var(--cortex-text);
+  background: var(--cortex-surface);
+  box-shadow: 0 24px 72px rgba(0, 0, 0, 0.35);
+}
+
+.dialog header,
+.dialog footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.dialog h2,
+.dialog p { margin: 0; }
+.dialog header p { margin-top: 4px; color: var(--cortex-text-muted); font-size: 12px; }
+.dialog header button { font-size: 22px; }
+.dialog label { display: grid; gap: 7px; margin-top: 18px; font-size: 12px; color: var(--cortex-text-muted); }
+.dialog select { width: 100%; padding: 9px 10px; border-radius: 8px; color: var(--cortex-text); background: var(--cortex-surface-2); }
+.note { margin-top: 14px !important; color: var(--cortex-text-muted); font-size: 12px; line-height: 1.45; }
+.error { margin-top: 12px !important; color: var(--cortex-danger); font-size: 12px; }
+.dialog footer { justify-content: flex-end; margin-top: 18px; }
+.dialog button { padding: 8px 12px; border-radius: 8px; }
+.primary { color: #07140e; background: var(--cortex-accent); }
+
+.checkboxRow {
+  display: flex !important;
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  margin-top: 14px;
+  font-size: 12px;
+  color: var(--cortex-text-muted);
+}
+.destinationRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+}
+.destinationPath {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding: 8px 10px;
+  border-radius: 8px;
+  font-size: 12px;
+  color: var(--cortex-text);
+  background: var(--cortex-surface-2);
+}
+
+.mergeBannerStack {
+  display: grid;
+  gap: 8px;
+  width: min(100%, 530px);
+}
+.mergeBanner {
+  padding: 8px 11px;
+  border: 1px solid rgba(var(--cortex-line), 0.18);
+  border-radius: 14px;
+  color: var(--cortex-text);
+  background: var(--cortex-surface);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.16);
+}
+.mergeBannerRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+}
+.mergeBannerRow svg { flex: none; color: var(--cortex-accent); }
+.mergeBannerText { flex: 1; min-width: 0; color: var(--cortex-text-muted); }
+.mergeBannerRow button {
+  flex: none;
+  padding: 4px 9px;
+  border-radius: 8px;
+  font-size: 12px;
+  color: var(--cortex-text);
+  background: var(--cortex-surface-2);
+}
+.mergePreview {
+  display: grid;
+  gap: 8px;
+  max-height: 260px;
+  margin: 10px 0 2px;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+  font-size: 12px;
+}
+.mergePreview strong { color: var(--cortex-text-muted); font-weight: 600; }
+.mergePreview p { margin: 2px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+/* Sits on the composer's top edge, right-aligned above the Send button. */
+.discardDraftRow {
+  display: flex;
+  justify-content: flex-end;
+  padding: 0 4px 6px;
+}
+.discardDraftButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border: 1px solid rgba(var(--cortex-line), 0.18);
+  border-radius: 999px;
+  color: var(--cortex-text);
+  background: var(--cortex-surface);
+  font: inherit;
+  font-size: 0.85em;
+  cursor: pointer;
+}
+.discardDraftButton:hover {
+  border-color: rgba(var(--cortex-line), 0.32);
+}
+.discardDraftButton:focus-visible {
+  outline: 2px solid var(--cortex-accent, currentColor);
+  outline-offset: 2px;
+}
+
+/* Sidebar fork tree: rows stay fixed-height, so the branch is drawn over the
+   row's own left gutter and reaches across the 2px gap above it. */
+.forkTitleRow {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+}
+
+.forkTitleRow > :first-child {
+  flex: 0 1 auto;
+  min-width: 0;
+}
+
+.forkRowToggle {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--cortex-text-disabled);
+  cursor: pointer;
+}
+
+.forkRowToggle:hover {
+  background: rgba(var(--cortex-line), 0.1);
+  color: var(--cortex-text-2);
+}
+
+.forkRowToggle:focus-visible {
+  outline: 2px solid rgba(var(--cortex-line), 0.4);
+  outline-offset: 1px;
+}
+
+.forkRowToggleHoldsActive,
+.forkRowToggleHoldsActive:hover {
+  color: var(--cortex-accent);
+}
+
+.forkHoldsActive {
+  box-shadow: inset 2px 0 0 var(--cortex-accent);
+}
+
+.forkBranch {
+  position: absolute;
+  top: -2px;
+  width: 9px;
+  height: calc(50% + 2px);
+  border-left: 1px solid rgba(var(--cortex-line), 0.28);
+  border-bottom: 1px solid rgba(var(--cortex-line), 0.28);
+  border-bottom-left-radius: 6px;
+  pointer-events: none;
+}
+
+.forkBranchContinues::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: -28px;
+  left: -1px;
+  border-left: 1px solid rgba(var(--cortex-line), 0.28);
+}

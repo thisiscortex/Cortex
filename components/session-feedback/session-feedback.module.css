@@ -1,0 +1,66 @@
+/* Send feedback dialog. Layout on top of the shared .mcp-card; colors come
+   from --cortex-* tokens only, so both themes and every font scale apply. */
+
+.card {
+  max-width: 560px;
+  gap: 14px;
+}
+
+.textarea {
+  width: 100%;
+  min-height: 140px;
+  resize: vertical;
+  padding: 10px 12px;
+  border: 1px solid rgba(var(--cortex-line), 0.16);
+  border-radius: 10px;
+  background: var(--cortex-surface-2);
+  color: var(--cortex-text);
+  font: inherit;
+  line-height: 1.45;
+}
+
+.textarea:focus-visible {
+  outline: 2px solid var(--cortex-accent);
+  outline-offset: 1px;
+  border-color: transparent;
+}
+
+.textarea::placeholder {
+  color: var(--cortex-text-faint);
+}
+
+.toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--cortex-text-2);
+  cursor: pointer;
+}
+
+.toggle input {
+  accent-color: var(--cortex-accent);
+}
+
+.disclosure {
+  margin: 0;
+  color: var(--cortex-text-muted);
+  font-size: 0.92em;
+  line-height: 1.45;
+}
+
+.error {
+  margin: 0;
+  color: var(--cortex-danger-strong);
+}
+
+.status {
+  margin: 0;
+  color: var(--cortex-text-2);
+  line-height: 1.45;
+}
+
+.actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}

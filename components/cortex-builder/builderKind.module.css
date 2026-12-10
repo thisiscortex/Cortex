@@ -1,0 +1,21 @@
+/* The Builder Pass badge on a step in BuilderStepNav. Theme tokens only. */
+
+.paidBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  margin-left: 7px;
+  padding: 1px 7px;
+  border: 1px solid color-mix(in srgb, var(--cortex-warning) 45%, transparent);
+  border-radius: 999px;
+  color: var(--cortex-warning);
+  font-size: 10px;
+  font-weight: 650;
+  white-space: nowrap;
+  vertical-align: 1px;
+}
+
+.paidBadgeActive {
+  border-color: color-mix(in srgb, var(--cortex-success) 45%, transparent);
+  color: var(--cortex-success);
+}

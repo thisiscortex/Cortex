@@ -1,0 +1,232 @@
+name: W3I Windows Release
+
+# Windows counterpart of release.yml. Builds the Windows Electron app + the
+# support bundle and publishes them to the GitHub Release (and mirrors to the
+# public dist repo). A Windows app can only be built on Windows, so this runs
+# on a windows runner. x64 only.
+#
+# The branded double-clickable installer (.exe) is NOT built here — mirroring
+# the macOS split, where CI builds the .app and the DMG is produced separately.
+# The .exe embeds reviewed installer scripts but downloads the app, so
+# it has its own manually-triggered workflow: build-windows-installer.yml.
+#
+# Manual only: pushing a w3i-v* tag does not run this. Dispatch it with the
+# tag once the macOS release for that tag exists.
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: >-
+          Existing dist release tag to attach the Windows assets to (e.g.
+          w3i-vX.Y.Z). Only the public dist release is touched.
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    env:
+      RELEASE_TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
+      APP_PRODUCT_ID: w3i
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.RELEASE_TAG }}
+
+      - name: Validate W3I release tag
+        shell: pwsh
+        run: |
+          if ($env:RELEASE_TAG -notmatch '^w3i-v\d+\.\d+\.\d+$') {
+            throw 'Release tag must match w3i-vX.Y.Z.'
+          }
+
+      # Release assets alone do not update the raw bootstrap URL used by the
+      # app updater and legacy script instructions. Gate on exact sync.
+      # Skipped on dispatch: that path back-fills Windows assets onto an existing
+      # release built from the tag's own code, whose installers may predate the
+      # ones the public raw URL now serves.
+      - name: Verify public raw installer sync
+        if: ${{ github.event_name != 'workflow_dispatch' }}
+        shell: pwsh
+        run: |
+          $repo = 'thisiscortex/w3i-dist'
+          $matched = $false
+          foreach ($attempt in 1..12) {
+            $matched = $true
+            foreach ($file in @('install.sh', 'install.ps1')) {
+              $remote = Join-Path $env:RUNNER_TEMP "$file.$attempt"
+              try {
+                Invoke-WebRequest -Uri "https://raw.githubusercontent.com/$repo/main/$file" -OutFile $remote
+                $localHash = (Get-FileHash -Algorithm SHA256 -LiteralPath $file).Hash
+                $remoteHash = (Get-FileHash -Algorithm SHA256 -LiteralPath $remote).Hash
+                if ($localHash -ne $remoteHash) {
+                  Write-Host "$file mismatch: local=$localHash remote=$remoteHash"
+                  $matched = $false
+                }
+              } catch {
+                Write-Host "$file check failed: $_"
+                $matched = $false
+              } finally {
+                Remove-Item -LiteralPath $remote -Force -ErrorAction SilentlyContinue
+              }
+            }
+            if ($matched) { break }
+            Write-Host "Waiting for installer sync ($attempt/12)..."
+            Start-Sleep -Seconds 5
+          }
+          if (-not $matched) { throw 'Public raw installer sync is stale. Run Sync installers to dist repo before releasing.' }
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22.20.0
+          cache: npm
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          architecture: x64
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.3.14
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Install W3I Hedge Fund dependencies
+        working-directory: addons/w3i-hedge-fund/upstream
+        run: bun install --frozen-lockfile
+
+      - name: Verify W3I release and packaged-runtime boundaries
+        run: |
+          bun scripts/verify-w3i-release.ts
+          bun run verify:w3i-hedge-fund-appstore
+
+      # Fail closed if a merge reintroduced Cortex identity. The script is
+      # intentionally idempotent for this branch's canonical W3I manifest.
+      - name: Assert W3I distribution identity
+        run: bun scripts/configure-w3i-release-identity.ts
+
+      - name: Qualify native compiler libraries
+        shell: pwsh
+        run: .\scripts\ensure-windows-native-build-tools.ps1 -Install
+
+      # Bake the release tag into version.json so the in-app About screen shows
+      # the GitHub tag. Mirrors release.yml's step, in PowerShell.
+      - name: Write build version
+        shell: pwsh
+        env:
+          INPUT_TAG: ${{ inputs.tag }}
+          PUBLISH_REPO: ${{ github.repository_owner }}/cortex-ai-sessions-dist
+        run: |
+          $tag = $env:RELEASE_TAG -replace '^w3i-', ''
+          $v = @{
+            tag = $tag
+            commit = (git rev-parse HEAD)
+            builtAt = (Get-Date).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ')
+            publishRepo = 'thisiscortex/w3i-dist'
+          }
+          $v | ConvertTo-Json | Set-Content version.json -Encoding UTF8
+          Get-Content version.json
+
+      # Build the Next.js standalone server. `output: 'standalone'` makes Next
+      # run @vercel/nft file tracing, which statically evaluates the
+      # os.homedir()-based paths in the server code (e.g. lib/sessions.ts reads
+      # ~/.claude/projects). On the Windows runner that walks C:\Users\runneradmin
+      # and dies on the deny-ACL `Application Data` junction (EPERM, not ENOENT).
+      # Point HOME/USERPROFILE at a clean empty dir so those evaluated paths
+      # resolve under an empty tree — no reparse-point junction, no EPERM. Build
+      # outputs still go to the project dir; this only moves os.homedir().
+      - name: Build standalone server (Next.js)
+        shell: pwsh
+        env:
+          CORTEX_WINDOWS_BUILD_PROFILE: ${{ runner.temp }}\build-home
+          NODE_OPTIONS: --max-old-space-size=6144
+        run: |
+          $env:USERPROFILE = $env:CORTEX_WINDOWS_BUILD_PROFILE
+          New-Item -ItemType Directory -Force -Path $env:CORTEX_WINDOWS_BUILD_PROFILE | Out-Null
+          bun run build:standalone
+
+      - name: Upload immutable Sentry source maps
+        run: bun run sentry:upload-sourcemaps --required
+        env:
+          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+          SENTRY_LOG_LEVEL: error
+
+      - name: Package Electron app (unpacked)
+        run: |
+          node electron/write-app-manifest.mjs
+          bunx electron-builder --config electron-builder.config.cjs --win --dir --publish never
+
+      # Back-filling an old tag builds that tag's code, whose smoke verifier may
+      # not know this product's executable name. Use the verifier from the
+      # workflow's own ref instead.
+      - name: Use current unpacked smoke verifier
+        if: ${{ github.event_name == 'workflow_dispatch' }}
+        run: |
+          git fetch --depth 1 origin ${{ github.sha }}
+          git checkout FETCH_HEAD -- scripts/verify-windows-unpacked.mjs
+
+      - name: Gate release on unpacked application smoke
+        shell: pwsh
+        run: |
+          bun run verify:windows-unpacked
+          if ($LASTEXITCODE -ne 0) { throw 'Windows unpacked smoke failed.' }
+          $unpacked = Get-ChildItem -Path dist-electron -Directory -Filter '*win-unpacked*' -Recurse | Select-Object -First 1
+          if (-not $unpacked) { throw 'no win-unpacked dir produced by electron-builder' }
+          node scripts/verify-trading-safety-packaged.mjs $unpacked.FullName
+          if ($LASTEXITCODE -ne 0) { throw 'Packaged TradingView safety failed.' }
+
+      - name: Package app zip
+        shell: pwsh
+        run: |
+          $unpacked = Get-ChildItem -Path dist-electron -Directory -Filter '*win-unpacked*' -Recurse | Select-Object -First 1
+          if (-not $unpacked) { throw 'no win-unpacked dir produced by electron-builder' }
+          if (-not (Test-Path (Join-Path $unpacked.FullName 'W3I.exe'))) { throw 'packaged W3I.exe is missing' }
+          Compress-Archive -Path (Join-Path $unpacked.FullName '*') -DestinationPath 'W3I-win-x64.zip' -Force
+
+      - name: Package support bundle
+        shell: pwsh
+        run: |
+          bun run verify:support-bundle
+          if ($LASTEXITCODE -ne 0) { throw 'support bundle verification failed' }
+          node scripts/build-support-bundle.mjs support.tar.gz
+          if ($LASTEXITCODE -ne 0) { throw 'support bundle build failed' }
+
+      - name: Declare installer checksums for local/offline installation
+        shell: pwsh
+        run: |
+          # Tags cut before this declaration existed have no generator script;
+          # a back-fill of such a tag publishes without it.
+          if (-not (Test-Path ./scripts/write-installer-artifacts.ps1)) {
+            Write-Host 'No installer checksum generator in this tag; skipping.'
+            exit 0
+          }
+          ./scripts/write-installer-artifacts.ps1 -Directory . -ProductId $env:APP_PRODUCT_ID -Arch x64
+
+      - name: Publish to release (private source repo)
+        if: ${{ github.ref_type == 'tag' }}
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ env.RELEASE_TAG }}
+          files: |
+            W3I-win-x64.zip
+            support.tar.gz
+            install.ps1
+            installer-artifacts.json
+
+      # Mirror to the PUBLIC dist repo so the app installs with no GitHub token.
+      - name: Publish to PUBLIC dist release (tokenless downloads)
+        uses: softprops/action-gh-release@v2
+        with:
+          repository: thisiscortex/w3i-dist
+          token: ${{ secrets.DIST_REPO_TOKEN }}
+          tag_name: ${{ env.RELEASE_TAG }}
+          files: |
+            W3I-win-x64.zip
+            support.tar.gz
+            install.ps1
+            installer-artifacts.json

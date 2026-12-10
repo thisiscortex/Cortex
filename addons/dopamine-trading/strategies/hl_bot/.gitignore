@@ -1,0 +1,24 @@
+# Secrets / local runtime
+.env
+*.env
+
+# Runtime state
+logs/
+run/
+state/
+daily_pnl.json
+mcp_snapshot.json
+reports/
+
+# Python / caches
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# OS/editor
+.DS_Store
+*.swp
+
+# Locks/temp
+*.lock

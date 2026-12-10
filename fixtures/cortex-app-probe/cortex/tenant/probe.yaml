@@ -1,0 +1,2 @@
+# Materialised into data/tenant/, so it survives current/ being replaced.
+name: probe

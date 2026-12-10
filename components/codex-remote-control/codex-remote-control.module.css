@@ -1,0 +1,131 @@
+/* Codex Remote Control parts. The section shell reuses
+   ../claude-remote-control/remote-control-settings.module.css so both
+   Remote Control sections look the same. */
+
+.pairCard {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--tone-line);
+  border-radius: 9px;
+  background: var(--tone-bg);
+}
+
+.pairHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.pairTitle {
+  color: var(--cortex-text);
+  font-size: 12px;
+}
+
+.pairSteps {
+  margin: 0;
+  color: var(--cortex-text-2);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.pairCodeRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+}
+
+.pairCode {
+  padding: 4px 10px;
+  border: 1px solid var(--cortex-line);
+  border-radius: 7px;
+  background: var(--cortex-surface-2);
+  color: var(--cortex-text);
+  font-family: var(--font-mono);
+  font-size: 18px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  user-select: all;
+}
+
+.pairExpiry {
+  color: var(--cortex-text-muted);
+  font-size: 11px;
+}
+
+.paired {
+  margin: 0;
+  color: var(--cortex-accent);
+  font-size: 12px;
+}
+
+.empty {
+  margin: 0;
+  color: var(--cortex-text-2);
+  font-size: 12px;
+}
+
+.deviceList {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.device {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border: 1px solid var(--cortex-line);
+  border-radius: 8px;
+  color: var(--cortex-text);
+}
+
+.deviceText {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.deviceName {
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.deviceMeta {
+  color: var(--cortex-text-2);
+  font-size: 11px;
+}
+
+.revokeButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 8px;
+  border: 1px solid var(--cortex-line);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--cortex-text-2);
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.revokeButton:hover:not(:disabled) {
+  border-color: var(--cortex-danger);
+  color: var(--cortex-danger-strong);
+}
+
+.revokeButton:disabled {
+  cursor: default;
+  opacity: 0.6;
+}

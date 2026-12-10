@@ -1,0 +1,10 @@
+.dot {
+  display: inline-block;
+  flex: 0 0 auto;
+  width: 8px;
+  height: 8px;
+  margin-right: 6px;
+  border-radius: 50%;
+  background: var(--cortex-accent-soft);
+  vertical-align: 0;
+}

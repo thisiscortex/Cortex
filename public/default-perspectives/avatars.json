@@ -1,0 +1,554 @@
+{
+  "schemaVersion": 1,
+  "source": {
+    "repository": "https://github.com/VicPitic/the-brains",
+    "commit": "56c4d336b3cb82521b7347f76fb247a4c8e17993",
+    "host": "brains.ceo"
+  },
+  "avatars": [
+    {
+      "id": "brain-adam-robinson",
+      "file": "avatars/adam-robinson.jpg",
+      "sourceUrl": "https://brains.ceo/media/adam-robinson/photo.jpg",
+      "mimeType": "image/jpeg",
+      "bytes": 36658,
+      "sha256": "d0ac901c07372bed01b4db999b7c78728a2b5f43a7f39ca285fc09eb23b9b189"
+    },
+    {
+      "id": "brain-alex-hormozi",
+      "file": "avatars/alex-hormozi.jpg",
+      "sourceUrl": "https://brains.ceo/media/alex-hormozi/photo.jpg",
+      "mimeType": "image/jpeg",
+      "bytes": 30189,
+      "sha256": "7b1e14c784c8dea83c993d14f340a5f62b2c79fd2820359249a90266feab2f91"
+    },
+    {
+      "id": "brain-alex-slater",
+      "file": "avatars/alex-slater.jpg",
+      "sourceUrl": "https://brains.ceo/media/alex-slater/photo.jpg",
+      "mimeType": "image/jpeg",
+      "bytes": 19189,
+      "sha256": "7c7bfe8c6c5594a476a187587cc2e47734a3ad5e33e606344685a2a876cbc4ca"
+    },
+    {
+      "id": "brain-alex-west",
+      "file": "avatars/alex-west.jpg",
+      "sourceUrl": "https://brains.ceo/media/alex-west/photo.jpg",
+      "mimeType": "image/jpeg",
+      "bytes": 23297,
+      "sha256": "a046b8e0353881a57b9f175944c7763f83f8139e978aa8f0345c60959ac595c7"
+    },
+    {
+      "id": "brain-alexandr-wang",
+      "file": "avatars/alexandr-wang.jpg",
+      "sourceUrl": "https://brains.ceo/media/alexandr-wang/photo.jpg",
+      "mimeType": "image/jpeg",
+      "bytes": 24446,
+      "sha256": "e7d2a1cc21e4bda350799e8ad728255a0a51ba6274de8fbbd5d5bc83ddb28fdd"
+    },
+    {
+      "id": "brain-alexxgrowth",
+      "file": "avatars/alexxgrowth.jpg",
+      "sourceUrl": "https://brains.ceo/media/alexxgrowth/photo.jpg",
+      "mimeType": "image/jpeg",
+      "bytes": 10984,
+      "sha256": "50310938cd798208685c0be6e25e67a87daf9b517c6fb4f53f02dc0ae3af8093"
+    },
+    {
+      "id": "brain-andrew-huberman",
+      "file": "avatars/andrew-huberman.jpg",
+      "sourceUrl": "https://brains.ceo/media/andrew-huberman/photo.jpg",
+      "mimeType": "image/jpeg",
+      "bytes": 28473,
+      "sha256": "15a7bfa2ca9f063b988fa25a37fc431feee27323e8606c3dcb685da23d4c429d"
+    },
+    {
+      "id": "brain-blake-anderson",
+      "file": "avatars/blake-anderson.jpg",
+      "sourceUrl": "https://brains.ceo/media/blake-anderson/photo.jpg",
+      "mimeType": "image/jpeg",
+      "bytes": 34313,
+      "sha256": "b56fbac086ccd31695927900d56b6dd103f9268c7d0b0eddfc887f12f91eea7f"
+    },
+    {
+      "id": "brain-bryan-johnson",
+      "file": "avatars/bryan-johnson.jpg",
+      "sourceUrl": "https://brains.ceo/media/bryan-johnson/photo.jpg",
+      "mimeType": "image/jpeg",
+      "bytes": 44567,
+      "sha256": "78f24c95c9db0bf42161ac86e1949231e50aee461973de4b5dbc4544212307d3"
+    },
+    {
+      "id": "brain-casey-adams",
+      "file": "avatars/casey-adams.jpg",
+      "sourceUrl": "https://brains.ceo/media/casey-adams/photo.jpg",
+      "mimeType": "image/jpeg",
+      "bytes": 20019,
+      "sha256": "d38c38dbc50ca62dcf35a0586c2d0d7d9768ae53d08d33ca3eb9e5026c66b6b6"
+    },
+    {
+      "id": "brain-cody-schneider",
+      "file": "avatars/cody-schneider.jpg",
+      "sourceUrl": "https://brains.ceo/media/cody-schneider/photo.jpg",
+      "mimeType": "image/jpeg",
+      "bytes": 25269,
+      "sha256": "56566feb1fca02f7dcf021747a5705746e0a5d8b143981fb89932109296780cd"
+    },
+    {
+      "id": "brain-corey-haines",
+      "file": "avatars/corey-haines.jpg",
+      "sourceUrl": "https://brains.ceo/media/corey-haines/photo.jpg",
+      "mimeType": "image/jpeg",
+      "bytes": 23077,
+      "sha256": "61ec12002aa32d4c35b207a47c52cdb990d83cb4581308721fd6e939b2065339"
+    },
+    {
+      "id": "brain-cris-pop",
+      "file": "avatars/cris-pop.jpg",
+      "sourceUrl": "https://brains.ceo/media/cris-pop/photo.jpg",
+      "mimeType": "image/jpeg",
+      "bytes": 21425,
+      "sha256": "fb61197e8e2f97bd93a366532731fe9cad25c29cf737a19616d6a67b00360e4a"
+    },
+    {
+      "id": "brain-dagobert-renouf",
+      "file": "avatars/dagobert-renouf.jpg",
+      "sourceUrl": "https://brains.ceo/media/dagobert-renouf/photo.jpg",
+      "mimeType": "image/jpeg",
+      "bytes": 23577,
+      "sha256": "a08b8dd2e24ed65c8f4d5f5e5729a856779d739aaf74a296dc1727640191d970"
+    },
+    {
+      "id": "brain-dalton-caldwell",
+      "file": "avatars/dalton-caldwell.jpg",
+      "sourceUrl": "https://brains.ceo/media/dalton-caldwell/photo.jpg",
+      "mimeType": "image/jpeg",
+      "bytes": 36998,
+      "sha256": "d0130ce2a9a27d3a53dd905b3ed6c3276a11f715d09bd40d0c738b3b68cde251"
+    },
+    {
+      "id": "brain-damon-chen",
+      "file": "avatars/damon-chen.jpg",
+      "sourceUrl": "https://brains.ceo/media/damon-chen/photo.jpg",
+      "mimeType": "image/jpeg",
+      "bytes": 29290,
+      "sha256": "55f88e78c63a5d4d90d13b88e05fa48ae9e0bea92472e342e41acd854b0c4f52"
+    },
+    {
+      "id": "brain-danny-postma",
+      "file": "avatars/danny-postma.jpg",
+      "sourceUrl": "https://brains.ceo/media/danny-postma/photo.jpg",
+      "mimeType": "image/jpeg",
+      "bytes": 45438,
+      "sha256": "0657dc0da320986da9331500adf780d8818b60d47a5d7c2fe662935a809f58dc"
+    },
+    {
+      "id": "brain-david-goggins",
+      "file": "avatars/david-goggins.jpg",
+      "sourceUrl": "https://brains.ceo/media/david-goggins/photo.jpg",
+      "mimeType": "image/jpeg",
+      "bytes": 26611,
+      "sha256": "7d429c6bbb33fbf26579a23bc096a254881bb886806d1ba8081e12affd7f9b0a"
+    },
+    {
+      "id": "brain-dhh",
+      "file": "avatars/dhh.jpg",
+      "sourceUrl": "https://brains.ceo/media/dhh/photo.jpg",
+      "mimeType": "image/jpeg",
+      "bytes": 30917,
+      "sha256": "20f762563be9a472983291adc17a1f4c5335f7e14c1678602e26ea039f85b1e8"
+    },
+    {
+      "id": "brain-dustin-howes",
+      "file": "avatars/dustin-howes.jpg",
+      "sourceUrl": "https://brains.ceo/media/dustin-howes/photo.jpg",
+      "mimeType": "image/jpeg",
+      "bytes": 10516,
+      "sha256": "cc7ee38b03e9d072be64234615434b17e51b9ea915c5948e49afefebbf9b2ea0"
+    },
+    {
+      "id": "brain-elon-musk",
+      "file": "avatars/elon-musk.jpg",
+      "sourceUrl": "https://brains.ceo/media/elon-musk/photo.jpg",
+      "mimeType": "image/jpeg",
+      "bytes": 28375,
+      "sha256": "0e311b533b00612c5349ebc2a9c077147737e77b8222de1bb26349022a132d36"
+    },
+    {
+      "id": "brain-farza",
+      "file": "avatars/farza.jpg",
+      "sourceUrl": "https://brains.ceo/media/farza/photo.jpg",
+      "mimeType": "image/jpeg",
+      "bytes": 32651,
+      "sha256": "a5b362f6f52381979841be48561744b10adbc60c18d19d898fc9268b1e9972a9"
+    },
+    {
+      "id": "brain-garry-tan",
+      "file": "avatars/garry-tan.jpg",
+      "sourceUrl": "https://brains.ceo/media/garry-tan/photo.jpg",
+      "mimeType": "image/jpeg",
+      "bytes": 38814,
+      "sha256": "d8cfe778a31c9b89d1826bab506966f0c4adf4e9ea269a869d3966c1bb85cbba"
+    },
+    {
+      "id": "brain-greg-isenberg",
+      "file": "avatars/greg-isenberg.jpg",
+      "sourceUrl": "https://brains.ceo/media/greg-isenberg/photo.jpg",
+      "mimeType": "image/jpeg",
+      "bytes": 25421,
+      "sha256": "51346b22e0bcfc96c5017e13c5d2e5a77f2babd5240ee5eb1294571b2a3e8317"
+    },
+    {
+      "id": "brain-guillermo-rauch",
+      "file": "avatars/guillermo-rauch.jpg",
+      "sourceUrl": "https://brains.ceo/media/guillermo-rauch/photo.jpg",
+      "mimeType": "image/jpeg",
+      "bytes": 33265,
+      "sha256": "bda00209d3375399bf57be3d3ac7aa59d1b293e08baf486a141fcd3a612184bf"
+    },
+    {
+      "id": "brain-hubert-thieblot",
+      "file": "avatars/hubert-thieblot.jpg",
+      "sourceUrl": "https://brains.ceo/media/hubert-thieblot/photo.jpg",
+      "mimeType": "image/jpeg",
+      "bytes": 24400,
+      "sha256": "5026bfc47aba68e8cd8dbab101c1eb4ddc692fb738ce1b95ba2d9420952c2f8b"
+    },
+    {
+      "id": "brain-hunter-isaacson",
+      "file": "avatars/hunter-isaacson.jpg",
+      "sourceUrl": "https://brains.ceo/media/hunter-isaacson/photo.jpg",
+      "mimeType": "image/jpeg",
+      "bytes": 24990,
+      "sha256": "40d2b1dbe698a52c73244311189e66939b623735d3094f86026e378027130231"
+    },
+    {
+      "id": "brain-ilias-ism",
+      "file": "avatars/ilias-ism.jpg",
+      "sourceUrl": "https://brains.ceo/media/ilias-ism/photo.jpg",
+      "mimeType": "image/jpeg",
+      "bytes": 23042,
+      "sha256": "d1f3425d6c4feab4ae6a689b736ca848a06542a1f32e8450af96f82dba006f54"
+    },
+    {
+      "id": "brain-iman-gadzhi",
+      "file": "avatars/iman-gadzhi.jpg",
+      "sourceUrl": "https://brains.ceo/media/iman-gadzhi/photo.jpg",
+      "mimeType": "image/jpeg",
+      "bytes": 26535,
+      "sha256": "8d9f0c0a36fd7dd5feac9166fc015ffe9a36b2cf8b45ef150f91e4a9d3edad91"
+    },
+    {
+      "id": "brain-jack-friks",
+      "file": "avatars/jack-friks.jpg",
+      "sourceUrl": "https://brains.ceo/media/jack-friks/photo.jpg",
+      "mimeType": "image/jpeg",
+      "bytes": 30788,
+      "sha256": "05a42fcd11e5b6c53a43bdaff3cdfdf90d79f98f3e2520faa653a6b439f4e038"
+    },
+    {
+      "id": "brain-jacky-chou",
+      "file": "avatars/jacky-chou.jpg",
+      "sourceUrl": "https://brains.ceo/media/jacky-chou/photo.jpg",
+      "mimeType": "image/jpeg",
+      "bytes": 28142,
+      "sha256": "6f159e64d8f3359958786971a91bfe4c1c75661140f3f43f9f98325c6301727a"
+    },
+    {
+      "id": "brain-jake-castillo",
+      "file": "avatars/jake-castillo.jpg",
+      "sourceUrl": "https://brains.ceo/media/jake-castillo/photo.jpg",
+      "mimeType": "image/jpeg",
+      "bytes": 51470,
+      "sha256": "e2880f8c294230a90771af11d3b7cfd5ece865f53b31e6379c5eb6ee5a661584"
+    },
+    {
+      "id": "brain-jason-calacanis",
+      "file": "avatars/jason-calacanis.jpg",
+      "sourceUrl": "https://brains.ceo/media/jason-calacanis/photo.jpg",
+      "mimeType": "image/jpeg",
+      "bytes": 14860,
+      "sha256": "1461eaed4cdf315e659655d86373f0065708a43ac420be4604584060edb8489a"
+    },
+    {
+      "id": "brain-jason-cohen",
+      "file": "avatars/jason-cohen.png",
+      "sourceUrl": "https://brains.ceo/media/jason-cohen/photo.jpg",
+      "mimeType": "image/png",
+      "bytes": 336287,
+      "sha256": "cc3e8211019fdc61fb661129636eb7fdc21af0216f873fbf6db66e179f52fa71"
+    },
+    {
+      "id": "brain-john-rush",
+      "file": "avatars/john-rush.jpg",
+      "sourceUrl": "https://brains.ceo/media/john-rush/photo.jpg",
+      "mimeType": "image/jpeg",
+      "bytes": 26364,
+      "sha256": "ef063bcb47dc6b2d009135c97fee4bf014e320b395ffe07023a256e80c4c08ae"
+    },
+    {
+      "id": "brain-justin-welsh",
+      "file": "avatars/justin-welsh.jpg",
+      "sourceUrl": "https://brains.ceo/media/justin-welsh/photo.jpg",
+      "mimeType": "image/jpeg",
+      "bytes": 49723,
+      "sha256": "147b66550711b5bf2973e2268c5191d9a47b3a22d05d70565fa92e03ce389b14"
+    },
+    {
+      "id": "brain-lenny-rachitsky",
+      "file": "avatars/lenny-rachitsky.jpg",
+      "sourceUrl": "https://brains.ceo/media/lenny-rachitsky/photo.jpg",
+      "mimeType": "image/jpeg",
+      "bytes": 45377,
+      "sha256": "e0bc21d1b05871426b275fd40ed4d05636bd1704bf75b66d293a3963f82d4cfe"
+    },
+    {
+      "id": "brain-marc-lou",
+      "file": "avatars/marc-lou.jpg",
+      "sourceUrl": "https://brains.ceo/media/marc-lou/photo.jpg",
+      "mimeType": "image/jpeg",
+      "bytes": 15946,
+      "sha256": "485ba1a85f8c70b3cec313f98ee58cc24779e45bf35f3578ab6e716583e7ce42"
+    },
+    {
+      "id": "brain-matt-pocock",
+      "file": "avatars/matt-pocock.jpg",
+      "sourceUrl": "https://brains.ceo/media/matt-pocock/photo.jpg",
+      "mimeType": "image/jpeg",
+      "bytes": 14367,
+      "sha256": "adf8a5ae3a74d487e547d3d7a7eddc511fd3cd5584506c56ebbd6b9494877ae4"
+    },
+    {
+      "id": "brain-naval-ravikant",
+      "file": "avatars/naval-ravikant.jpg",
+      "sourceUrl": "https://brains.ceo/media/naval-ravikant/photo.jpg",
+      "mimeType": "image/jpeg",
+      "bytes": 24794,
+      "sha256": "545d1d31696d6934fc7e3e13b281a1a559b60c48cb3af46c459ee33aeb5761e1"
+    },
+    {
+      "id": "brain-nevo-david",
+      "file": "avatars/nevo-david.jpg",
+      "sourceUrl": "https://brains.ceo/media/nevo-david/photo.jpg",
+      "mimeType": "image/jpeg",
+      "bytes": 29039,
+      "sha256": "deeb7dfb849470fbb992cc873c3e1342633e1aa16ef4a7bd75d18a5c20e0a857"
+    },
+    {
+      "id": "brain-oliver-brocato",
+      "file": "avatars/oliver-brocato.jpg",
+      "sourceUrl": "https://brains.ceo/media/oliver-brocato/photo.jpg",
+      "mimeType": "image/jpeg",
+      "bytes": 18600,
+      "sha256": "9bba6cd85f00d9edd1826cf50f616de18a71940745a9daa183ba0378d6492e06"
+    },
+    {
+      "id": "brain-paul-buchheit",
+      "file": "avatars/paul-buchheit.jpg",
+      "sourceUrl": "https://brains.ceo/media/paul-buchheit/photo.jpg",
+      "mimeType": "image/jpeg",
+      "bytes": 38543,
+      "sha256": "642dd640643c059cb8a9495fa621072689eae0bf90ad73b625f3844bb1f9cf1f"
+    },
+    {
+      "id": "brain-paul-graham",
+      "file": "avatars/paul-graham.jpg",
+      "sourceUrl": "https://brains.ceo/media/paul-graham/photo.jpg",
+      "mimeType": "image/jpeg",
+      "bytes": 19534,
+      "sha256": "9b9000e245ba332cf77cb22c4ebaaf640224ecfde23fe897144448054180ebb8"
+    },
+    {
+      "id": "brain-pavel-durov",
+      "file": "avatars/pavel-durov.jpg",
+      "sourceUrl": "https://brains.ceo/media/pavel-durov/photo.jpg",
+      "mimeType": "image/jpeg",
+      "bytes": 21531,
+      "sha256": "98c6dfe8cf0c6f5436f64e565fbad452f049ab5a95f09fe4a48a0941b0d97979"
+    },
+    {
+      "id": "brain-peter-thiel",
+      "file": "avatars/peter-thiel.jpg",
+      "sourceUrl": "https://brains.ceo/media/peter-thiel/photo.jpg",
+      "mimeType": "image/jpeg",
+      "bytes": 29645,
+      "sha256": "881b339043e15f5894a1bcf2ccfaf3aa39c7a590171e58427c91cbe9efb6d82f"
+    },
+    {
+      "id": "brain-pieter-levels",
+      "file": "avatars/pieter-levels.jpg",
+      "sourceUrl": "https://brains.ceo/media/pieter-levels/photo.jpg",
+      "mimeType": "image/jpeg",
+      "bytes": 52175,
+      "sha256": "2b0c7b0d9fc7f05faa61f6bcf36a269b3d267a5e0e14c12be9ab5c4a3f5a3f13"
+    },
+    {
+      "id": "brain-priyam-raj",
+      "file": "avatars/priyam-raj.jpg",
+      "sourceUrl": "https://brains.ceo/media/priyam-raj/photo.jpg",
+      "mimeType": "image/jpeg",
+      "bytes": 24429,
+      "sha256": "dc4e5a6d6a130500a0ead34640dc530cd70244134a9a44389c7f788332891802"
+    },
+    {
+      "id": "brain-rob-hallam",
+      "file": "avatars/rob-hallam.png",
+      "sourceUrl": "https://brains.ceo/media/rob-hallam/photo.jpg",
+      "mimeType": "image/png",
+      "bytes": 280386,
+      "sha256": "12fbb5970e710299a790d79561c6e1214284ed51436ebc3caa7474fec7a92f0b"
+    },
+    {
+      "id": "brain-rob-walling",
+      "file": "avatars/rob-walling.jpg",
+      "sourceUrl": "https://brains.ceo/media/rob-walling/photo.jpg",
+      "mimeType": "image/jpeg",
+      "bytes": 20746,
+      "sha256": "1b9efa2b6783893b90f17fb321c21a823154050717bb969b6ce8b35648db9920"
+    },
+    {
+      "id": "brain-roman-czerny",
+      "file": "avatars/roman-czerny.jpg",
+      "sourceUrl": "https://brains.ceo/media/roman-czerny/photo.jpg",
+      "mimeType": "image/jpeg",
+      "bytes": 35450,
+      "sha256": "b98ad93e2801d2c953fdf60e0e63ada96e4f7d29eaeb4d127a6f6cd7bc09ca8d"
+    },
+    {
+      "id": "brain-ross-jenkins",
+      "file": "avatars/ross-jenkins.jpg",
+      "sourceUrl": "https://brains.ceo/media/ross-jenkins/photo.jpg",
+      "mimeType": "image/jpeg",
+      "bytes": 25843,
+      "sha256": "98a0ece53aa19d6e9c946798e2c1f848b2ad645ea49cbb508e55e2ac91b42d0b"
+    },
+    {
+      "id": "brain-ruben-hassid",
+      "file": "avatars/ruben-hassid.jpg",
+      "sourceUrl": "https://brains.ceo/media/ruben-hassid/photo.jpg",
+      "mimeType": "image/jpeg",
+      "bytes": 48231,
+      "sha256": "55d6f7fc1dd27d9570560aacc45ea0eef341f2f655983782eef227845b839573"
+    },
+    {
+      "id": "brain-ryan-hoover",
+      "file": "avatars/ryan-hoover.jpg",
+      "sourceUrl": "https://brains.ceo/media/ryan-hoover/photo.jpg",
+      "mimeType": "image/jpeg",
+      "bytes": 35901,
+      "sha256": "7001c6869494486f9c4d88c2e3ea22815bebd78d4081525358c254edb14c77d0"
+    },
+    {
+      "id": "brain-sam-altman",
+      "file": "avatars/sam-altman.jpg",
+      "sourceUrl": "https://brains.ceo/media/sam-altman/photo.jpg",
+      "mimeType": "image/jpeg",
+      "bytes": 32648,
+      "sha256": "0bc416b53db7d0c6d572ac5ca8043e285420fae428f4cf644f9a7f9045e7c58b"
+    },
+    {
+      "id": "brain-sam-parr",
+      "file": "avatars/sam-parr.jpg",
+      "sourceUrl": "https://brains.ceo/media/sam-parr/photo.jpg",
+      "mimeType": "image/jpeg",
+      "bytes": 6145,
+      "sha256": "4489b2fa33f0a1ee12773bb86a3904ecdce548ce7e888e76070c2512741b7d59"
+    },
+    {
+      "id": "brain-scott-wu",
+      "file": "avatars/scott-wu.jpg",
+      "sourceUrl": "https://brains.ceo/media/scott-wu/photo.jpg",
+      "mimeType": "image/jpeg",
+      "bytes": 30715,
+      "sha256": "9cdec736365ced8f4be631b383517c40ce8af8f75efef47c8cc8bb6d0918be39"
+    },
+    {
+      "id": "brain-shaan-puri",
+      "file": "avatars/shaan-puri.jpg",
+      "sourceUrl": "https://brains.ceo/media/shaan-puri/photo.jpg",
+      "mimeType": "image/jpeg",
+      "bytes": 30834,
+      "sha256": "ab883cf999f96d09f4345696cde3fa0eb6e9affc3b9cb2d9f27c43ccf7052291"
+    },
+    {
+      "id": "brain-simon-hoiberg",
+      "file": "avatars/simon-hoiberg.jpg",
+      "sourceUrl": "https://brains.ceo/media/simon-hoiberg/photo.jpg",
+      "mimeType": "image/jpeg",
+      "bytes": 18513,
+      "sha256": "affa8d80b4680269a5a88e99f3940dd10d80bc1095aa9d0eaa354440725ac70f"
+    },
+    {
+      "id": "brain-socrates",
+      "file": "avatars/socrates.jpg",
+      "sourceUrl": "https://brains.ceo/media/socrates/photo.jpg",
+      "mimeType": "image/jpeg",
+      "bytes": 49773,
+      "sha256": "163c0235a05679ccf5a77baf2a7dd2b0b59bfc9baeb5b4c3f013669429f105c5"
+    },
+    {
+      "id": "brain-steve-jobs",
+      "file": "avatars/steve-jobs.jpg",
+      "sourceUrl": "https://brains.ceo/media/steve-jobs/photo.jpg",
+      "mimeType": "image/jpeg",
+      "bytes": 20277,
+      "sha256": "5852e32ac524d8d2048e9590c61a2ecac1df97f3377558c97e452819ff51c1c0"
+    },
+    {
+      "id": "brain-theo-browne",
+      "file": "avatars/theo-browne.jpg",
+      "sourceUrl": "https://brains.ceo/media/theo-browne/photo.jpg",
+      "mimeType": "image/jpeg",
+      "bytes": 20158,
+      "sha256": "678e176f79e2f5e7f363c2ba1ffe7585fa8df27a0510831af0f0a9b23001f025"
+    },
+    {
+      "id": "brain-theprimeagen",
+      "file": "avatars/theprimeagen.jpg",
+      "sourceUrl": "https://brains.ceo/media/theprimeagen/photo.jpg",
+      "mimeType": "image/jpeg",
+      "bytes": 35871,
+      "sha256": "c18984b994db2c9fc0e0b77a8e58dac8f75cff71ccc7cb93fa4a2e5e9532bddc"
+    },
+    {
+      "id": "brain-tibo-maker",
+      "file": "avatars/tibo-maker.jpg",
+      "sourceUrl": "https://brains.ceo/media/tibo-maker/photo.jpg",
+      "mimeType": "image/jpeg",
+      "bytes": 39041,
+      "sha256": "7bd60893dd89708b26f59cf101f0f99aa91e5cb3462010c81ac942a25de056d4"
+    },
+    {
+      "id": "brain-vic-giurgiu",
+      "file": "avatars/vic-giurgiu.jpg",
+      "sourceUrl": "https://brains.ceo/media/vic-giurgiu/photo.jpg",
+      "mimeType": "image/jpeg",
+      "bytes": 28068,
+      "sha256": "b8db45d0006cd1f399fe69fafc9fec856697aab0b5f1bb3fed8c82db7aa40682"
+    },
+    {
+      "id": "brain-warren-buffett",
+      "file": "avatars/warren-buffett.jpg",
+      "sourceUrl": "https://brains.ceo/media/warren-buffett/photo.jpg",
+      "mimeType": "image/jpeg",
+      "bytes": 29097,
+      "sha256": "217d71f3a64167076a9a1e8af8fa7a8a02e556fa2d4a1be04a91af64db3ffaf5"
+    },
+    {
+      "id": "brain-yahia-bakour",
+      "file": "avatars/yahia-bakour.jpg",
+      "sourceUrl": "https://brains.ceo/media/yahia-bakour/photo.jpg",
+      "mimeType": "image/jpeg",
+      "bytes": 22145,
+      "sha256": "2614d38c7d0786749c12333d25f9f2b1fedbd8024ce1135c9078a1145c8bd740"
+    },
+    {
+      "id": "brain-zach-yadegari",
+      "file": "avatars/zach-yadegari.jpg",
+      "sourceUrl": "https://brains.ceo/media/zach-yadegari/photo.jpg",
+      "mimeType": "image/jpeg",
+      "bytes": 35861,
+      "sha256": "418edac09e81962210e12996a662d05190c801f3ea8efee160932631a2eadff7"
+    }
+  ]
+}

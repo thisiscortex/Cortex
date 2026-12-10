@@ -1,0 +1,75 @@
+/* A transient failure notice for a document preview.
+
+   Fixed to the viewport rather than placed in the transcript: the click that
+   fails happens on a chip anywhere in the scrollback, and an inline notice
+   could easily appear off-screen — which is the silent failure it exists to
+   replace. */
+.bar {
+  position: fixed;
+  left: 50%;
+  bottom: 24px;
+  transform: translateX(-50%);
+  z-index: 60;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  max-width: min(560px, calc(100vw - 32px));
+  padding: 10px 12px;
+  border: 1px solid rgba(248, 113, 113, 0.32);
+  border-radius: 10px;
+  background: var(--cortex-surface-2, #171a1f);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.42);
+  color: var(--cortex-text, #e7eef8);
+  font-size: 13px;
+  line-height: 1.45;
+  animation: filePreviewErrorIn 0.16s ease-out;
+}
+
+@keyframes filePreviewErrorIn {
+  from { opacity: 0; transform: translateX(-50%) translateY(6px); }
+  to   { opacity: 1; transform: translateX(-50%) translateY(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bar { animation: none; }
+}
+
+.icon {
+  flex: none;
+  margin-top: 1px;
+  color: #f87171;
+}
+
+.text {
+  flex: 1 1 auto;
+  /* A path or a filename can be long and unbreakable. */
+  overflow-wrap: anywhere;
+}
+
+.title {
+  display: block;
+  font-weight: 600;
+  margin-bottom: 1px;
+}
+
+.detail {
+  color: var(--cortex-text-dim, #9fb0c4);
+}
+
+.dismiss {
+  flex: none;
+  border: 0;
+  background: none;
+  padding: 2px;
+  border-radius: 4px;
+  color: var(--cortex-text-dim, #9fb0c4);
+  cursor: pointer;
+  line-height: 0;
+  transition: color 0.12s, background 0.12s;
+}
+
+.dismiss:hover,
+.dismiss:focus-visible {
+  color: var(--cortex-text, #e7eef8);
+  background: rgba(255, 255, 255, 0.08);
+}

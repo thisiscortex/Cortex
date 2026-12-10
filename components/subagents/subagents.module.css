@@ -1,0 +1,101 @@
+.card {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.55rem;
+  margin: 0.55rem 0 0.55rem 2.4rem;
+  padding: 0.6rem 0.8rem;
+  border: 1px solid rgba(var(--cortex-line), 0.12);
+  border-radius: 0.6rem;
+  color: var(--cortex-text-muted);
+  font-size: 0.85em;
+  overflow-wrap: anywhere;
+}
+
+.icon { flex: none; }
+.cardContent { min-width: 0; flex: 1; }
+.cardContent details { margin-top: 0.35rem; }
+.cardContent p { margin: 0.35rem 0 0; }
+
+.link { margin-left: auto; border: 0; background: none; color: var(--cortex-accent-soft); cursor: pointer; white-space: nowrap; }
+.tree { position: relative; z-index: 130; flex: none; }
+.treeSummary { display: inline-flex; min-width: 0; height: 34px; box-sizing: border-box; align-items: center; gap: 7px; padding: 0 9px; border: 1px solid rgba(var(--cortex-line), 0.12); border-radius: 10px; color: var(--cortex-text-muted); background: color-mix(in srgb, var(--cortex-surface-2) 82%, transparent); cursor: pointer; list-style: none; transition: color 120ms ease, border-color 120ms ease, background 120ms ease; }
+.treeSummary::-webkit-details-marker { display: none; }
+.treeSummary:hover,.tree[open] .treeSummary { border-color: rgba(var(--cortex-line), 0.2); color: var(--cortex-text); background: rgba(var(--cortex-line), 0.085); }
+.treeSummary:focus-visible { outline: 2px solid var(--cortex-accent); outline-offset: 2px; }
+.treeLabel { overflow: hidden; max-width: 140px; font-size: 0.72rem; font-weight: 650; text-overflow: ellipsis; white-space: nowrap; }
+.treeCount,.treeRunningCount { display: inline-flex; min-width: 18px; height: 18px; box-sizing: border-box; align-items: center; justify-content: center; padding: 0 5px; border-radius: 999px; color: var(--cortex-text-muted); background: rgba(var(--cortex-line), 0.1); font-size: 0.68rem; font-weight: 700; }
+.treeRunningCount { color: var(--cortex-accent-soft); background: color-mix(in srgb, var(--cortex-accent) 12%, transparent); }
+.treeToggleChevron { transition: transform 140ms ease; }
+.tree[open] .treeToggleChevron { transform: rotate(180deg); }
+.treeRows { position: absolute; z-index: 120; top: calc(100% + 7px); right: 0; display: grid; width: min(340px, calc(100vw - 32px)); gap: 3px; padding: 7px; border: 1px solid rgba(var(--cortex-line), 0.14); border-radius: 13px; background: color-mix(in srgb, var(--cortex-surface) 97%, transparent); box-shadow: 0 18px 48px rgba(var(--cortex-shadow), 0.3); animation: treeMenuIn 120ms ease-out; max-height: min(60vh, calc(100vh - 120px)); overflow-y: auto; overscroll-behavior: contain; }
+.treeButton { display: flex; width: 100%; min-width: 0; align-items: center; gap: 0.6rem; min-height: 48px; padding: 0.45rem 0.55rem; border: 0; border-radius: 0.55rem; background: transparent; color: inherit; cursor: pointer; text-align: left; }
+.treeButton:hover { background: rgba(var(--cortex-line), 0.08); }
+.treeButton:focus-visible { outline: 2px solid var(--cortex-accent); outline-offset: 1px; }
+.treeIdentity { display: grid; min-width: 0; flex: 1; gap: 2px; }
+.treeName { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.82rem; font-weight: 650; color: var(--cortex-text); }
+.treeTask { overflow: hidden; color: var(--cortex-text-muted); font-size: 0.72rem; line-height: 1.3; text-overflow: ellipsis; white-space: nowrap; }
+.treeStatus,.status { flex: none; padding: 3px 7px; border-radius: 999px; color: var(--cortex-text-muted); background: rgba(var(--cortex-line), 0.08); font-size: 0.68rem; font-weight: 650; line-height: 1.2; }
+.treeStatus[data-status='running'],.treeStatus[data-status='waiting'],.status[data-status='running'],.status[data-status='waiting'] { color: var(--cortex-accent-soft); background: color-mix(in srgb, var(--cortex-accent) 12%, transparent); }
+.treeStatus[data-status='completed'],.status[data-status='completed'] { color: var(--cortex-success-strong); background: color-mix(in srgb, var(--cortex-success) 12%, transparent); }
+.treeStatus[data-status='failed'],.status[data-status='failed'] { color: var(--cortex-danger-strong); background: var(--cortex-danger-bg); }
+.treeStatus[data-status='interrupted'],.status[data-status='interrupted'] { color: var(--cortex-warning-strong); background: color-mix(in srgb, var(--cortex-warning) 12%, transparent); }
+.treeChevron { flex: none; color: var(--cortex-text-muted); }
+.parentInterrupted { display: flex; align-items: center; gap: 7px; margin: 10px 0 14px 48px; color: var(--cortex-text-muted); font-size: 0.78rem; }
+.parentInterrupted svg { flex: none; color: var(--cortex-text-muted); }
+.drawer {
+  position: fixed;
+  inset: 0 0 0 auto;
+  z-index: 1000;
+  display: flex;
+  flex-direction: column;
+  width: min(560px, 100vw);
+  background: var(--cortex-surface);
+  color: var(--cortex-text);
+  box-shadow: -12px 0 36px rgba(var(--cortex-shadow), 0.4);
+  border-left: 1px solid rgba(var(--cortex-line), 0.12);
+  /* The Chat HUD makes its scaffolding click-through. A dialog is a real HUD
+     surface, so restore hit testing for the drawer and its Close control. */
+  pointer-events: auto;
+  /* The integrated macOS titlebar makes #chat-header a native drag region, and
+     the drawer overlays it; without this the header and Close never get clicks. */
+  -webkit-app-region: no-drag;
+}
+.drawerHeader { display: flex; align-items: center; gap: 0.65rem; min-height: 64px; padding: 0.7rem 0.8rem; border-bottom: 1px solid rgba(var(--cortex-line), 0.12); background: color-mix(in srgb, var(--cortex-surface-2) 52%, transparent); }
+.drawerBack,.drawerClose { display: inline-flex; flex: none; width: 36px; height: 36px; align-items: center; justify-content: center; border: 1px solid transparent; border-radius: 10px; background: transparent; color: var(--cortex-text-muted); cursor: pointer; }
+.drawerBack:hover,.drawerClose:hover { border-color: rgba(var(--cortex-line), 0.12); background: rgba(var(--cortex-line), 0.07); color: var(--cortex-text); }
+.drawerBack:focus-visible,.drawerClose:focus-visible { outline: 2px solid var(--cortex-accent); outline-offset: 2px; }
+.drawerIdentity { display: grid; min-width: 0; flex: 1; gap: 3px; }
+.drawerTitleRow { display: flex; min-width: 0; align-items: center; gap: 0.55rem; }
+.drawerTitle { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.95rem; }
+.drawerTask { display: -webkit-box; margin: 0; overflow: hidden; color: var(--cortex-text-muted); font-size: 0.75rem; line-height: 1.35; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.drawerBody { flex: 1; min-height: 0; overflow: auto; padding: 0.75rem; }
+.contextOption { display: grid; gap: 3px; margin: 0.65rem 0.75rem 0; padding: 0.65rem 0.7rem; border: 1px solid rgba(var(--cortex-line), 0.1); border-radius: 10px; background: var(--cortex-surface-2); }
+.toggle { display: flex; gap: 0.5rem; align-items: center; color: var(--cortex-text); font-size: 0.8rem; font-weight: 600; }
+.toggle input { accent-color: var(--cortex-accent); }
+.contextHelp { padding-left: 1.4rem; color: var(--cortex-text-muted); font-size: 0.7rem; line-height: 1.35; }
+.searchShell { display: flex; align-items: center; gap: 0.45rem; margin: 0.55rem 0.75rem; padding: 0 0.65rem; border: 1px solid rgba(var(--cortex-line), 0.12); border-radius: 10px; background: var(--cortex-surface-3); color: var(--cortex-text-muted); }
+.searchShell:focus-within { border-color: var(--cortex-accent); box-shadow: 0 0 0 1px var(--cortex-accent); }
+.search { width: 100%; min-width: 0; padding: 0.55rem 0; border: 0; outline: 0; background: transparent; color: var(--cortex-text); }
+.readOnly { display: flex; flex: none; align-items: center; justify-content: center; gap: 0.4rem; min-height: 34px; border-top: 1px solid rgba(var(--cortex-line), 0.1); color: var(--cortex-text-muted); font-size: 0.7rem; }
+.older { display: block; margin: 0 auto 0.75rem; padding: 0.35rem 0.65rem; border: 1px solid rgba(var(--cortex-line), 0.12); border-radius: 0.4rem; background: var(--cortex-surface-2); color: var(--cortex-text); cursor: pointer; }
+.runningStrip { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem; margin: 0.4rem 0 0.8rem 2.4rem; padding: 0.55rem 0.7rem; border: 1px solid color-mix(in srgb, var(--cortex-accent) 18%, transparent); border-radius: 0.7rem; background: color-mix(in srgb, var(--cortex-accent) 5%, var(--cortex-surface)); color: var(--cortex-text-muted); font-size: 0.8rem; animation: runningIn 160ms ease-out; }
+.runningHeading { display: inline-flex; align-items: center; gap: 0.45rem; color: var(--cortex-accent-soft); font-weight: 600; }
+.runningChips { display: flex; flex-wrap: wrap; min-width: 0; gap: 0.35rem; }
+.runningChip { display: inline-flex; min-width: 0; max-width: 260px; align-items: center; gap: 0.45rem; min-height: 30px; padding: 0.3rem 0.6rem; border: 1px solid rgba(var(--cortex-line), 0.14); border-radius: 999px; background: rgba(var(--cortex-line), 0.05); color: var(--cortex-text); cursor: pointer; font-size: 0.75rem; }
+.runningChip:hover { border-color: rgba(var(--cortex-line), 0.24); background: rgba(var(--cortex-line), 0.1); }
+.runningChip:focus-visible { outline: 2px solid var(--cortex-accent); outline-offset: 1px; }
+.runningIdentity { display: grid; min-width: 0; gap: 1px; text-align: left; }
+.runningName,.runningTask { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.runningName { font-weight: 650; }
+.runningTask { color: var(--cortex-text-muted); font-size: 0.68rem; }
+.runningElapsed { flex: none; color: var(--cortex-text-muted); font-variant-numeric: tabular-nums; }
+.runningDot { flex: none; width: 6px; height: 6px; border-radius: 50%; background: var(--cortex-accent); animation: runningPulse 1.2s ease-in-out infinite; }
+.spin { flex: none; animation: runningSpin 0.9s linear infinite; }
+@keyframes runningSpin { to { transform: rotate(360deg); } }
+@keyframes runningPulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
+@keyframes runningIn { from { opacity: 0; transform: translateY(3px); } }
+@keyframes treeMenuIn { from { opacity: 0; transform: translateY(-4px) scale(.985); } }
+@media (max-width: 720px) { .treeLabel { display: none; } .runningStrip { margin-left: 0; } }
+@media (max-width: 420px) { .drawerTask { -webkit-line-clamp: 1; }.runningChip { max-width: 100%; }.runningChips { width: 100%; }.runningStrip { align-items: flex-start; } }
+@media (pointer: coarse) { .treeSummary,.treeButton,.drawerBack,.drawerClose,.runningChip,.older { min-height: 44px; }.drawerBack,.drawerClose { width: 44px; }.search { min-height: 44px; box-sizing: border-box; } }
+@media (prefers-reduced-motion: reduce) { .treeRows,.runningStrip,.runningDot,.spin { animation: none; }.treeSummary,.treeToggleChevron { transition: none; } }

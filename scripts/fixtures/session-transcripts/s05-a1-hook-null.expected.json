@@ -1,0 +1,47 @@
+{
+  "schemaVersion": 1,
+  "fixture": "s05-a1-hook-null.jsonl",
+  "fixtureSha256": "f97fea8bdd124a3c5d113701871dc1e5e75128026b67cdaea097b76680ff8a0e",
+  "legacyProjection": {
+    "sessionId": "44444444-4444-4444-8444-444444444444",
+    "cwd": "/fixture/workspaces/s05-a1-hook-null",
+    "derivedTitle": "S05.A1 null-hook title",
+    "messages": [
+      {
+        "role": "user",
+        "text": "S05.A1 null-hook title",
+        "timestamp": "2026-09-15T00:02:00.002Z"
+      },
+      {
+        "role": "assistant",
+        "text": "S05.A1 null-hook usage",
+        "model": "fixture-model",
+        "timestamp": "2026-09-15T00:02:00.003Z",
+        "usage": {
+          "model": "fixture-model",
+          "tokens": {
+            "input": 5,
+            "output": 5,
+            "cacheRead": 2,
+            "cacheWrite5m": 0,
+            "cacheWrite1h": 0,
+            "cacheWrite": 0,
+            "total": 12
+          },
+          "costUsd": null,
+          "unpricedTokens": 12
+        }
+      }
+    ],
+    "contextUsage": {
+      "usedTokens": 12,
+      "limitTokens": 0
+    },
+    "activeTurn": false,
+    "openTurnIds": [],
+    "project": {
+      "slug": "-fixture-workspaces-s05-a1-hook-null",
+      "label": "workspaces/s05-a1-hook-null"
+    }
+  }
+}

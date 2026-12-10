@@ -1,0 +1,4 @@
+{"type":"user","timestamp":"2026-09-25T00:01:01Z","message":{"content":"Run foreground Agent."}}
+{"type":"assistant","timestamp":"2026-09-25T00:01:02Z","message":{"model":"claude-test","content":[{"type":"tool_use","name":"Agent","id":"toolu_foreground","input":{"description":"Foreground probe","prompt":"Answer FOREGROUND","run_in_background":false}}]}}
+{"type":"user","timestamp":"2026-09-25T00:01:03Z","message":{"content":[{"type":"tool_result","tool_use_id":"toolu_foreground","content":[{"type":"text","text":"[Subagent hand-back] FOREGROUND"}]}]}}
+{"type":"assistant","timestamp":"2026-09-25T00:01:04Z","message":{"model":"claude-test","content":[{"type":"text","text":"FOREGROUND"}]}}

@@ -1,0 +1,346 @@
+.section {
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px;
+  border: 1px solid rgba(var(--cortex-line), 0.08);
+  border-radius: 10px;
+  background: rgba(var(--cortex-line), 0.04);
+}
+
+.sectionHead,
+.providerHead,
+.providerIdentity,
+.savedKeyRow,
+.keyActions {
+  display: flex;
+  align-items: center;
+}
+
+.sectionHead,
+.providerHead,
+.savedKeyRow {
+  justify-content: space-between;
+}
+
+.sectionHead,
+.providerHead {
+  gap: 12px;
+}
+
+.title {
+  color: var(--cortex-text);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.note,
+.nextTurnNote,
+.externalNote,
+.disclosure {
+  color: var(--cortex-text-muted);
+  font-size: 11px;
+  line-height: 1.45;
+}
+
+.note {
+  max-width: 52ch;
+  margin-top: 3px;
+}
+
+.providers {
+  overflow: hidden;
+  border: 1px solid rgba(var(--cortex-line), 0.08);
+  border-radius: 10px;
+  background: var(--cortex-surface-3);
+}
+
+.providerRow {
+  display: grid;
+  gap: 10px;
+  padding: 12px;
+}
+
+.providerRow + .providerRow {
+  border-top: 1px solid rgba(var(--cortex-line), 0.08);
+}
+
+.providerIdentity {
+  min-width: 0;
+  gap: 8px;
+}
+
+.providerIcon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 28px;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  background: rgba(var(--cortex-line), 0.06);
+  color: var(--cortex-text-muted);
+}
+
+.providerName {
+  color: var(--cortex-text-2);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.status {
+  overflow: hidden;
+  max-width: 42ch;
+  margin-top: 2px;
+  color: var(--cortex-text-faint);
+  font-size: 10.5px;
+  line-height: 1.35;
+  text-overflow: ellipsis;
+}
+
+.spinner {
+  flex: 0 0 auto;
+  color: var(--cortex-text-muted);
+  animation: provider-auth-spin 0.8s linear infinite;
+}
+
+@keyframes provider-auth-spin {
+  to { transform: rotate(360deg); }
+}
+
+.modeControl {
+  display: inline-flex;
+  justify-self: start;
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid rgba(var(--cortex-line), 0.08);
+  border-radius: 8px;
+  background: rgba(var(--cortex-shadow), 0.18);
+}
+
+.modeButton,
+.modeActive,
+.primaryAction,
+.removeAction,
+.retry {
+  min-height: 30px;
+  border-radius: 8px;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.modeButton,
+.modeActive {
+  min-width: 92px;
+  padding: 0 11px;
+  border: 0;
+}
+
+.modeButton {
+  background: transparent;
+  color: var(--cortex-text-faint);
+}
+
+.modeButton:hover:not(:disabled) {
+  color: var(--cortex-text-2);
+}
+
+.modeActive {
+  background: var(--cortex-accent);
+  color: var(--cortex-accent-ink);
+}
+
+.keyEditor {
+  display: grid;
+  gap: 6px;
+}
+
+.keyEditor label {
+  color: var(--cortex-text-faint);
+  font-size: 11px;
+}
+
+.keyActions {
+  gap: 6px;
+}
+
+.keyActions input {
+  min-width: 0;
+  min-height: 32px;
+  flex: 1;
+  padding: 0 10px;
+  border: 1px solid rgba(var(--cortex-line), 0.12);
+  border-radius: 8px;
+  outline: none;
+  background: var(--cortex-surface-2);
+  color: var(--cortex-text-2);
+  font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+  font-size: 12px;
+}
+
+.keyActions input::placeholder {
+  color: var(--cortex-text-faint);
+  opacity: 1;
+}
+
+.primaryAction,
+.retry {
+  padding: 0 11px;
+  border: 1px solid var(--cortex-accent);
+  background: var(--cortex-accent);
+  color: var(--cortex-accent-ink);
+  white-space: nowrap;
+}
+
+.primaryAction:hover:not(:disabled),
+.retry:hover:not(:disabled) {
+  background: var(--cortex-accent-2);
+}
+
+.savedKeyRow {
+  gap: 10px;
+  padding-top: 8px;
+  border-top: 1px solid rgba(var(--cortex-line), 0.07);
+  color: var(--cortex-text-faint);
+  font-size: 10.5px;
+}
+
+.removeAction {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 0 9px;
+  border: 0;
+  background: var(--cortex-surface-4);
+  color: var(--cortex-text-muted);
+}
+
+.removeAction:hover:not(:disabled) {
+  background: var(--cortex-surface-5);
+  color: var(--cortex-text-2);
+}
+
+.externalNote {
+  padding: 8px 9px;
+  border-radius: 8px;
+  background: rgba(var(--cortex-line), 0.04);
+}
+
+.nextTurnNote {
+  color: var(--cortex-text-faint);
+}
+
+.error {
+  color: var(--cortex-danger);
+  font-size: 11px;
+  line-height: 1.4;
+}
+
+.attentionCard {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  padding: 12px;
+  border: 1px solid color-mix(in srgb, var(--cortex-warning) 24%, transparent);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--cortex-warning) 6%, var(--cortex-surface-2));
+}
+
+.attentionIcon {
+  display: inline-flex;
+  flex: 0 0 auto;
+  margin-top: 1px;
+  color: var(--cortex-warning);
+}
+
+.attentionBody {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.attentionTitle {
+  color: var(--cortex-text-2);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.attentionNote {
+  color: var(--cortex-text-muted);
+  font-size: 11px;
+  line-height: 1.4;
+}
+
+.attentionAction {
+  justify-self: start;
+  min-height: 30px;
+  margin-top: 3px;
+  padding: 0 11px;
+  border: 1px solid rgba(var(--cortex-line), 0.1);
+  border-radius: 8px;
+  background: var(--cortex-surface-4);
+  color: var(--cortex-text-2);
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.attentionAction:hover {
+  background: var(--cortex-surface-5);
+}
+
+.modeButton:focus-visible,
+.modeActive:focus-visible,
+.keyActions input:focus-visible,
+.primaryAction:focus-visible,
+.removeAction:focus-visible,
+.retry:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--cortex-accent) 65%, transparent);
+  outline-offset: 2px;
+}
+
+.attentionAction:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--cortex-accent) 65%, transparent);
+  outline-offset: 2px;
+}
+
+.modeButton:disabled,
+.modeActive:disabled,
+.primaryAction:disabled,
+.removeAction:disabled,
+.retry:disabled,
+.keyActions input:disabled {
+  cursor: default;
+  opacity: 0.55;
+}
+
+@container (max-width: 430px) {
+  .keyActions,
+  .savedKeyRow {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .primaryAction,
+  .removeAction {
+    justify-content: center;
+    width: 100%;
+  }
+
+  .modeControl {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: 100%;
+  }
+
+  .modeButton,
+  .modeActive {
+    min-width: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spinner { animation: none; }
+}

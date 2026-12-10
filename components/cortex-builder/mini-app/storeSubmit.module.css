@@ -1,0 +1,48 @@
+/* Store preflight results (StoreSubmitSection); the panel and form reuse
+   submitToStore.module.css. */
+
+.checks {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.check {
+  display: grid;
+  grid-template-columns: 14px minmax(0, 1fr);
+  gap: 2px 8px;
+  align-items: center;
+  font-size: 12.5px;
+}
+
+.check > svg {
+  color: var(--cortex-accent);
+}
+
+.check[data-state='note'] > svg {
+  color: var(--cortex-warning-strong);
+}
+
+.check[data-state='failed'] > svg {
+  color: var(--cortex-danger-strong);
+}
+
+.name {
+  color: var(--cortex-text);
+  font-weight: 600;
+}
+
+.detail {
+  grid-column: 2;
+  font-size: 11.5px;
+  line-height: 1.45;
+  color: var(--cortex-text-faint);
+  overflow-wrap: anywhere;
+}
+
+.start {
+  align-self: flex-start;
+}

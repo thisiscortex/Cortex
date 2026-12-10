@@ -1,0 +1,86 @@
+{
+  "control": {
+    "files": [
+      "2026-10-03-switch-sessions-w2-control-1.json",
+      "2026-10-03-switch-sessions-w2-control-2.json",
+      "2026-10-03-switch-sessions-w2-control-3.json",
+      "2026-10-03-switch-sessions-w2-switch-confirm-control-1.json",
+      "2026-10-03-switch-sessions-w2-switch-confirm-control-2.json",
+      "2026-10-03-switch-sessions-w2-switch-confirm-control-3.json"
+    ],
+    "warmSwitchMs": {
+      "median": 23.400000005960464,
+      "min": 16.19999998807907,
+      "max": 75,
+      "n": 24
+    },
+    "byPosition": {
+      "1": {
+        "median": 70.90000000596046,
+        "min": 60.700000047683716,
+        "max": 75,
+        "n": 6
+      },
+      "2": {
+        "median": 19.399999976158142,
+        "min": 16.19999998807907,
+        "max": 22.400000035762787,
+        "n": 6
+      },
+      "3": {
+        "median": 22.099999994039536,
+        "min": 17.399999976158142,
+        "max": 29.099999964237213,
+        "n": 6
+      },
+      "4": {
+        "median": 24.150000005960464,
+        "min": 16.19999998807907,
+        "max": 26.80000001192093,
+        "n": 6
+      }
+    }
+  },
+  "after": {
+    "files": [
+      "2026-10-03-switch-sessions-w2-after-1.json",
+      "2026-10-03-switch-sessions-w2-after-2.json",
+      "2026-10-03-switch-sessions-w2-after-3.json",
+      "2026-10-03-switch-sessions-w2-switch-confirm-after-1.json",
+      "2026-10-03-switch-sessions-w2-switch-confirm-after-2.json",
+      "2026-10-03-switch-sessions-w2-switch-confirm-after-3.json"
+    ],
+    "warmSwitchMs": {
+      "median": 23.549999982118607,
+      "min": 16.30000001192093,
+      "max": 80.39999997615814,
+      "n": 24
+    },
+    "byPosition": {
+      "1": {
+        "median": 69.09999999403954,
+        "min": 50,
+        "max": 80.39999997615814,
+        "n": 6
+      },
+      "2": {
+        "median": 19.55000001192093,
+        "min": 16.30000001192093,
+        "max": 21.19999998807907,
+        "n": 6
+      },
+      "3": {
+        "median": 30.299999982118607,
+        "min": 23.19999998807907,
+        "max": 34.5,
+        "n": 6
+      },
+      "4": {
+        "median": 22.900000005960464,
+        "min": 19.100000023841858,
+        "max": 23.69999998807907,
+        "n": 6
+      }
+    }
+  }
+}

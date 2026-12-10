@@ -1,0 +1,95 @@
+'use strict';
+
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const test = require('node:test');
+const { createProductAnalyticsController, PRODUCT_ANALYTICS_LAUNCH_CHANNEL } = require('./product-analytics-main');
+
+// Files the tests create are always newer than the real test process, so a
+// fixture "from an earlier run" needs a process that starts after them.
+const FUTURE_PROCESS_START = () => Date.now() + 60_000;
+
+function setup({
+  storageDir = fs.mkdtempSync(path.join(os.tmpdir(), 'product-analytics-')),
+  isPackaged = false,
+  processStartMs,
+} = {}) {
+  const handlers = new Map();
+  const ipcMain = { handle: (name, handler) => handlers.set(name, handler), removeHandler: (name) => handlers.delete(name) };
+  const mainWindow = { isDestroyed: () => false, webContents: { id: 7 } };
+  const controller = createProductAnalyticsController({
+    ipcMain,
+    getMainWindow: () => mainWindow,
+    storageDir,
+    app: { isPackaged },
+    ...(processStartMs === undefined ? {} : { processStartMs }),
+  });
+  const launch = (senderId = 7) => handlers.get(PRODUCT_ANALYTICS_LAUNCH_CHANNEL)({ sender: { id: senderId } });
+  return { storageDir, handlers, controller, launch };
+}
+
+test('a fresh install reports first launch and session start exactly once per process', () => {
+  const { storageDir, controller, launch } = setup();
+  controller.start();
+  assert.deepEqual(launch(), { firstLaunch: true, sessionStart: true, buildChannel: 'dev' });
+  // A renderer reload or StrictMode re-run must not count another session.
+  assert.deepEqual(launch(), { firstLaunch: false, sessionStart: false, buildChannel: 'dev' });
+  const saved = JSON.parse(fs.readFileSync(path.join(storageDir, 'analytics-install.json'), 'utf8'));
+  assert.equal(saved.schemaVersion, 1);
+  assert.equal(saved.priorRun, false);
+  controller.dispose();
+
+  // The next app launch is a session, not a first launch.
+  const next = setup({ storageDir });
+  next.controller.start();
+  assert.deepEqual(next.launch(), { firstLaunch: false, sessionStart: true, buildChannel: 'dev' });
+});
+
+test('an install that ran before analytics shipped is not a first launch', () => {
+  const storageDir = fs.mkdtempSync(path.join(os.tmpdir(), 'product-analytics-'));
+  fs.mkdirSync(path.join(storageDir, 'Local Storage'));
+  const { controller, launch } = setup({ storageDir, processStartMs: FUTURE_PROCESS_START() });
+  controller.start();
+  assert.equal(launch().firstLaunch, false);
+  assert.equal(JSON.parse(fs.readFileSync(path.join(storageDir, 'analytics-install.json'), 'utf8')).priorRun, true);
+});
+
+test('Chromium state created during this launch does not hide a first launch', () => {
+  const storageDir = fs.mkdtempSync(path.join(os.tmpdir(), 'product-analytics-'));
+  // The process "started" a minute ago; Chromium wrote these just now.
+  const { controller, launch } = setup({ storageDir, processStartMs: Date.now() - 60_000 });
+  fs.mkdirSync(path.join(storageDir, 'Local Storage'));
+  fs.writeFileSync(path.join(storageDir, 'Preferences'), '{}');
+  controller.start();
+  assert.equal(launch().firstLaunch, true);
+  assert.equal(JSON.parse(fs.readFileSync(path.join(storageDir, 'analytics-install.json'), 'utf8')).priorRun, false);
+});
+
+test('build channel separates a packaged app from a source checkout', () => {
+  const packaged = setup({ isPackaged: true });
+  packaged.controller.start();
+  assert.equal(packaged.launch().buildChannel, 'packaged');
+
+  const dev = setup({ isPackaged: false });
+  dev.controller.start();
+  assert.equal(dev.launch().buildChannel, 'dev');
+});
+
+test('only the workspace window may claim launch state', () => {
+  const { controller, launch } = setup();
+  controller.start();
+  assert.throws(() => launch(99), { code: 'PRODUCT_ANALYTICS_FORBIDDEN' });
+});
+
+test('dispose removes the launch handler', () => {
+  const { controller, handlers } = setup();
+  assert.equal(handlers.has(PRODUCT_ANALYTICS_LAUNCH_CHANNEL), true);
+  controller.dispose();
+  assert.equal(handlers.has(PRODUCT_ANALYTICS_LAUNCH_CHANNEL), false);
+});
+
+test('a missing storage directory is rejected', () => {
+  assert.throws(() => createProductAnalyticsController({ ipcMain: {} }), /storage directory/);
+});

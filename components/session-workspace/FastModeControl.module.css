@@ -1,0 +1,76 @@
+.button {
+  height: 34px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 0 10px;
+  border: 1px solid rgba(var(--cortex-line), 0.08);
+  border-radius: 10px;
+  background: rgba(var(--cortex-line), 0.03);
+  color: var(--cortex-text-2);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 650;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s, color 0.15s, opacity 0.15s;
+}
+
+.button:hover:not(:disabled),
+.button:focus-visible {
+  border-color: color-mix(in srgb, var(--cortex-warning) 40%, transparent);
+  background: color-mix(in srgb, var(--cortex-warning) 8%, transparent);
+  color: var(--cortex-warning);
+  outline: none;
+}
+
+.button:focus-visible {
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--cortex-warning) 14%, transparent);
+}
+
+.button[data-enabled='true'] {
+  border-color: color-mix(in srgb, var(--cortex-warning) 42%, transparent);
+  background: color-mix(in srgb, var(--cortex-warning) 10%, transparent);
+  color: var(--cortex-warning);
+}
+
+.button:disabled {
+  cursor: default;
+  opacity: 0.55;
+}
+
+.icon {
+  flex: 0 0 auto;
+}
+
+@container composer (max-width: 680px) {
+  .button {
+    width: 34px;
+    min-width: 34px;
+    gap: 0;
+    padding: 0;
+  }
+
+  .label {
+    display: none;
+  }
+}
+
+:global(.composer-toolbar[data-compact='true']) .button {
+  width: 34px;
+  min-width: 34px;
+  gap: 0;
+  padding: 0;
+}
+
+:global(.composer-toolbar[data-compact='true']) .label {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .button {
+    transition: none;
+  }
+}

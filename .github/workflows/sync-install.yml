@@ -1,0 +1,98 @@
+name: Sync installers to dist repo
+
+# Public macOS instructions use the installer attached to the latest release.
+# Windows and legacy macOS instructions can still use the raw compatibility
+# copies from the dist repo's main branch:
+#   macOS:   curl -fsSL https://raw.githubusercontent.com/thisiscortex/w3i-dist/main/install.sh | bash
+#   Windows: irm https://raw.githubusercontent.com/thisiscortex/w3i-dist/main/install.ps1 | iex
+# The macOS release asset is canonical; the raw compatibility copies must still
+# track this (private source) repo's installers. This keeps those main-branch
+# copies in sync the moment they change on w3i-main.
+on:
+  push:
+    branches: [w3i-main]
+    paths:
+      - 'install.sh'
+      - 'install.ps1'
+  workflow_dispatch:   # allow a manual re-sync
+
+permissions:
+  contents: read
+
+# Don't let two pushes race to push the dist repo; run them in order.
+concurrency:
+  group: sync-install-w3i-dist
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Push installers to dist repo
+        env:
+          # PAT with Contents: write on the dist repo (same secret release.yml
+          # uses to mirror artifacts there). GITHUB_TOKEN can't reach other repos.
+          DIST_REPO_TOKEN: ${{ secrets.DIST_REPO_TOKEN }}
+        run: |
+          set -euo pipefail
+          DIST_REPO="thisiscortex/w3i-dist"
+          SOURCE_DIR="$GITHUB_WORKSPACE"
+
+          if [ -z "${DIST_REPO_TOKEN:-}" ]; then
+            echo "::error::DIST_REPO_TOKEN is not set — cannot push to ${DIST_REPO}."
+            exit 1
+          fi
+
+          git config --global user.name  "github-actions[bot]"
+          git config --global user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          # Clone into a name that can't collide with the source repo's own
+          # checked-out dist/ directory (the macOS DMG lives there).
+          CLONE_DIR="dist-repo-clone"
+          rm -rf "$CLONE_DIR"
+          git clone --depth 1 \
+            "https://x-access-token:${DIST_REPO_TOKEN}@github.com/${DIST_REPO}.git" "$CLONE_DIR"
+
+          cp install.sh  "$CLONE_DIR/install.sh"
+          cp install.ps1 "$CLONE_DIR/install.ps1"
+
+          cd "$CLONE_DIR"
+          # Stage first, then diff the index against HEAD: `git diff` alone
+          # ignores untracked files, so a brand-new install.ps1 would look like
+          # "no change" and the sync would silently skip it.
+          git add install.sh install.ps1
+          if git diff --cached --quiet; then
+            echo "installers already up to date in ${DIST_REPO}."
+          else
+            git commit -m "chore: sync installers from source@${GITHUB_SHA::7}"
+            git push
+            echo "Synced installers to ${DIST_REPO}."
+          fi
+
+          # The public bootstrap URL is the production artifact. A successful
+          # `git push` alone is insufficient: raw.githubusercontent can lag,
+          # and a release asset does not help the app updater/WPF bootstrapper.
+          # Retry a short time for CDN propagation, then compare exact bytes.
+          for attempt in 1 2 3 4 5 6; do
+            ok=true
+            for file in install.sh install.ps1; do
+              remote="$(mktemp)"
+              if ! curl --fail --silent --show-error --retry 2 \
+                "https://raw.githubusercontent.com/${DIST_REPO}/main/${file}" -o "$remote"; then
+                ok=false
+              elif ! cmp -s "$SOURCE_DIR/$file" "$remote"; then
+                ok=false
+              fi
+              rm -f "$remote"
+            done
+            if [ "$ok" = true ]; then
+              echo "Verified public raw installers match this source revision."
+              exit 0
+            fi
+            echo "Public raw installers have not propagated yet (attempt ${attempt}/6)."
+            sleep 5
+          done
+          echo "::error::Public raw installers do not match source after sync."
+          exit 1

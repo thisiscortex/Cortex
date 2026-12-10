@@ -1,0 +1,61 @@
+{
+  "schemaVersion": 1,
+  "scope": "Windows installation defects; macOS behavior preserved",
+  "packages": [
+    {
+      "id": "meetily",
+      "repository": "https://github.com/thisiscortex/cortex-app-meetily",
+      "baselineVersion": "0.1.4",
+      "baselineArchiveSha256": "42320755a59ad673c062e168c7656ce3c0e3344be51b3193a3ae09bd1627509c",
+      "patch": "meetily-windows.patch",
+      "patchSha256": "4f9d6b04ebd28d2f793291ceb62f2c2cd096bd9edd5835a8d73d49d5d4be8c50",
+      "files": [
+        {
+          "path": "lib/control/config.mjs",
+          "beforeSha256": "d229158525b175efbaa282a6ed539dec6ce89183cdc88687c652ed9335de76e3",
+          "afterSha256": "09122ee8baf5442271314d5c0a267db92d20173cb98806fd3b5958a573e6788e"
+        }
+      ]
+    },
+    {
+      "id": "markitdown",
+      "repository": "https://github.com/thisiscortex/cortex-markitdown",
+      "baselineVersion": "0.1.0",
+      "baselineArchiveSha256": "6c40a172e35e9a58eafcb43cee6ba5213f10da35e6432f09911740f07689e31a",
+      "patch": "markitdown-windows.patch",
+      "patchSha256": "815f9fc282033385244f9f29bf617975ad2b12d434c6adbb61a9aea79d2e5568",
+      "files": [
+        {
+          "path": "lib/runtime.mjs",
+          "beforeSha256": "f5235c8a3ed7528836560511363ef9df80731340053c1a35fdc1752b46961bb9",
+          "afterSha256": "3b489723e82ffe1334870e586449ee2cf1e3ac1f602913bc14a137b44145e20f"
+        }
+      ]
+    },
+    {
+      "id": "video-use",
+      "repository": "https://github.com/thisiscortex/cortex-app-video-use",
+      "baselineVersion": "0.2.1",
+      "baselineArchiveSha256": "115eac13ee6a060512ff4e2b1f5663fca8e7346bfe4847abd87a4fe11f0155fd",
+      "patch": "video-use-windows.patch",
+      "patchSha256": "cd7e6740eee580ca884e9718f2a8a5489dea55d3097bab6d06cff062464d487a",
+      "files": [
+        {
+          "path": "cortex/adapter.mjs",
+          "beforeSha256": "4335784be3d04325a1f2c53c90fed3e90d48009cf9a9b2210669390f1279ef55",
+          "afterSha256": "f35d54c37a1b18cf373d3051990f6ffc8d56879eefb18472c73113480f784e50"
+        },
+        {
+          "path": "cortex/native-command.mjs",
+          "beforeSha256": null,
+          "afterSha256": "075c4193bc076d5865773d0b8734484a1029415d5d97820af2eaec6c18f82637"
+        },
+        {
+          "path": "mcp/server.mjs",
+          "beforeSha256": "fffe8ef5ed2656f5a06344d7b250f29d18ee591b76e9659ae608658627a3cd4c",
+          "afterSha256": "614789e1f8787e413c7172eafadb75e4490c18b5d859e3fc821cdefa5ebd543b"
+        }
+      ]
+    }
+  ]
+}

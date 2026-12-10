@@ -1,0 +1,129 @@
+{
+  "dryRun": true,
+  "signalSource": {
+    "type": "websocket",
+    "wsUrl": "wss://api-v2.blockchain-infos.com/graphql",
+    "protocol": "graphql-transport-ws",
+    "authEnv": "AUTH_TOKEN",
+    "subscriptionQuery": "subscription { signalCreated { id coinPair signalType resolution indicatorType extra } }",
+    "jsonlPath": "./mcp-signals.jsonl",
+    "jsonlPollMs": 2000,
+    "jsonlReadFromStart": false,
+    "tradingViewWebhook": {
+      "enabled": false,
+      "host": "127.0.0.1",
+      "port": 8790,
+      "secretEnv": "TRADINGVIEW_WEBHOOK_SECRET"
+    },
+    "filters": {
+      "direction": "long",
+      "allowedResolutions": [],
+      "allowedPairs": [],
+      "allowedIndicatorTypes": []
+    }
+  },
+  "hyperliquid": {
+    "restInfoUrl": "https://api.hyperliquid.xyz/info",
+    "restExchangeUrl": "https://api.hyperliquid.xyz/exchange",
+    "wsUrl": "wss://api.hyperliquid.xyz/ws",
+    "walletAddressEnv": "HYPERLIQUID_ADDRESS",
+    "privateKeyEnv": "HYPERLIQUID_PRIVATE_KEY"
+  },
+  "risk": {
+    "maxLeverage": 10,
+    "allocationPctOfAvailable": 15,
+    "minOrderUsd": 35,
+    "minOrderUsdBuffer": 0.25,
+    "dustNotionalUsd": 2,
+    "dustCleanerEnabled": true,
+    "dustCleanerCooldownMs": 300000,
+    "closeRetryCooldownMs": 120000,
+    "feeModel": {
+      "useNetPnlForRules": true,
+      "entryFeePct": 0.02,
+      "entryFeePctMaker": 0.02,
+      "entryFeePctMarket": 0.045,
+      "exitFeePct": 0.02,
+      "slippagePct": 0.03
+    },
+    "rulesPnlMetric": "ROE",
+    "defaultAmountUsd": 25,
+    "defaultInitialSlPnl": -2,
+    "onePositionPerCoinGlobal": true,
+    "leverageMode": "isolated"
+  },
+  "execution": {
+    "allowLive": false,
+    "entryMode": "market",
+    "closeMode": "maker",
+    "tif": "Alo",
+    "makerOffsetBps": 5,
+    "closeFallbackIoc": true
+  },
+  "runtime": {
+    "stateFile": "./positions-state.json",
+    "signalDedupTtlMs": 900000,
+    "positionPollMs": 5000,
+    "monitorNotifyEveryMs": 60000,
+    "diagnosticEveryMs": 300000,
+    "stalePendingMs": 180000,
+    "pendingTtlMultiplier": 1.5,
+    "pendingMinTtlMs": 90000,
+    "pendingMaxTtlMs": 86400000,
+    "flipCooldownMs": 600000,
+    "cancelRetryCooldownMs": 120000,
+    "orphanOrderCleanerEnabled": true,
+    "orphanOrderMinAgeMs": 90000,
+    "trendMismatchGraceMs": 0,
+    "signalSilenceReconnectMs": 600000,
+    "wsWatchdogPollMs": 30000,
+    "wsRestartCooldownMs": 30000,
+    "openRetryMaxAttempts": 20,
+    "openRetryDelayMs": 400,
+    "logFile": "../service.log"
+  },
+  "telegram": {
+    "enabled": false,
+    "tokenEnv": "TELEGRAM_BOT_TOKEN",
+    "chatIdEnv": "TELEGRAM_CHAT_ID"
+  },
+  "hlBot": {
+    "enabled": false,
+    "root": "./strategies/hl_bot",
+    "requireTradingViewMcp": true,
+    "tradingViewMcpRoot": "./tradingview-mcp",
+    "mcpCli": "src/cli/index.js",
+    "mcpHealthTimeoutMs": 8000,
+    "allowLive": false,
+    "runFibScanner": true,
+    "loopSecondsWithState": 300,
+    "loopSecondsIdle": 900
+  },
+  "notifications": {
+    "level": 1
+  },
+  "trendFilter": {
+    "enabled": true,
+    "scope": "btc-global",
+    "trendCoinPair": "BTCUSD",
+    "skipForSources": [
+      "tradingview_mcp"
+    ],
+    "sameTfRequired": true,
+    "higherTfMajority": false,
+    "directionPolicy": "normal",
+    "maxTrendAgeMs": 180000,
+    "onMissingTrend": "block"
+  },
+  "trendFreedom": {
+    "enabled": true,
+    "slPnl": -50,
+    "minAlignedRatio": 0.5,
+    "requireSameTf": true,
+    "maxTrendAgeMs": 180000
+  },
+  "referral": {
+    "enabled": false,
+    "code": "HLFEE1"
+  }
+}

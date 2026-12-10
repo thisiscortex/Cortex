@@ -1,0 +1,233 @@
+/* "App name & logo" card in the release studio's Sync step (AppBrandingCard).
+   Shared theme tokens only; matches submitToStore.module.css. */
+
+.card {
+  width: 100%;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 18px 20px;
+  margin-bottom: 14px;
+  border-radius: 16px;
+  border: 1px solid rgba(var(--cortex-line), 0.12);
+  background: var(--cortex-surface);
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.logo {
+  position: relative;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  padding: 0;
+  overflow: hidden;
+  border-radius: 14px;
+  border: 1px solid rgba(var(--cortex-line), 0.14);
+  color: var(--cortex-text-faint);
+  background: var(--cortex-surface-3);
+  cursor: pointer;
+}
+
+.logo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.logoOverlay {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: #fff;
+  background: rgba(0, 0, 0, 0.45);
+  opacity: 0;
+  transition: opacity 120ms ease;
+}
+
+.logo:hover:not(:disabled) .logoOverlay,
+.logo:focus-visible .logoOverlay {
+  opacity: 1;
+}
+
+.logo:focus-visible {
+  outline: 2px solid var(--cortex-accent);
+  outline-offset: 2px;
+}
+
+.logo:disabled {
+  cursor: not-allowed;
+}
+
+.headText {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.eyebrow {
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--cortex-accent);
+}
+
+.title {
+  margin: 3px 0 0;
+  font-size: 16px;
+  font-weight: 680;
+  letter-spacing: -0.01em;
+  color: var(--cortex-text);
+}
+
+.sub {
+  margin: 4px 0 0;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--cortex-text-muted);
+}
+
+.row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 14px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  min-width: 0;
+}
+
+.label {
+  font-size: 12px;
+  font-weight: 640;
+  color: var(--cortex-text-2);
+}
+
+.field input {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  padding: 8px 10px;
+  border-radius: 9px;
+  font: inherit;
+  font-size: 13px;
+  color: var(--cortex-text);
+  background: var(--cortex-surface-2);
+  border: 1px solid rgba(var(--cortex-line), 0.14);
+}
+
+.field input:focus-visible {
+  outline: 2px solid var(--cortex-accent);
+  outline-offset: -1px;
+}
+
+.hint {
+  font-size: 11.5px;
+  line-height: 1.45;
+  color: var(--cortex-text-faint);
+}
+
+.primary,
+.secondary,
+.ghost {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 14px;
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: 640;
+  cursor: pointer;
+}
+
+.primary {
+  border: 0;
+  color: var(--cortex-accent-ink);
+  background: var(--cortex-accent-grad);
+}
+
+.primary:hover:not(:disabled) {
+  filter: brightness(1.06);
+}
+
+.secondary {
+  color: var(--cortex-text);
+  background: var(--cortex-surface-3);
+  border: 1px solid rgba(var(--cortex-line), 0.12);
+}
+
+.secondary:hover:not(:disabled) {
+  background: var(--cortex-surface-4);
+}
+
+.ghost {
+  border: 0;
+  color: var(--cortex-text-muted);
+  background: transparent;
+}
+
+.ghost:hover:not(:disabled) {
+  color: var(--cortex-text);
+  background: var(--cortex-surface-3);
+}
+
+.primary:disabled,
+.secondary:disabled,
+.ghost:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.error,
+.saved {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+
+.error {
+  color: var(--cortex-danger-strong);
+}
+
+.saved {
+  color: var(--cortex-accent);
+}
+
+.actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.spin {
+  animation: spin 0.9s linear infinite;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spin { animation: none; }
+  .logoOverlay { transition: none; }
+}
+
+@media (max-width: 520px) {
+  .row { grid-template-columns: minmax(0, 1fr); }
+}

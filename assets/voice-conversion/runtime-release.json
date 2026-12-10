@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "runtimeId": "uninstalled",
+  "protocolVersion": 1,
+  "policyRevision": "VOICE_CONVERSION_POLICY_V1",
+  "backend": null,
+  "capabilities": { "hosted": false, "realtimeBenchEligible": false, "realtimeMode": "none" },
+  "releaseStatus": "no-reviewed-backend"
+}

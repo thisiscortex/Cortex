@@ -1,0 +1,32 @@
+{
+  "name": "dopamine-trading-service-skill",
+  "version": "0.1.4",
+  "private": true,
+  "description": "Signal listener + position monitor + TP/SL rules engine + backtester",
+  "main": "scripts/service.js",
+  "scripts": {
+    "start": "node scripts/service.js --config ./config/service.json --rules ./config/rules.json",
+    "service": "node scripts/service-manager.js",
+    "backtest": "node scripts/backtest.js --input ./references/sample-pnl-stream.json --rules ./config/rules.json",
+    "hl": "node scripts/hl.js",
+    "hl-bot": "node scripts/hl-bot.js",
+    "monitor": "node scripts/monitor.js",
+    "doctor": "node scripts/doctor.js",
+    "tradingview:ensure": "node scripts/tradingview-ensure.js",
+    "mcp": "node mcp/server.mjs",
+    "mcp:test": "node mcp/selftest.mjs",
+    "monitor:test": "node --test test/monitor.test.js && node scripts/monitor.js test",
+    "tradingview": "node scripts/tradingview.js",
+    "tradingview:test": "node --test test/tradingview.test.js",
+    "test": "node --test test/*.test.js",
+    "hl:telegram-worker": "node scripts/hl-telegram-worker.js",
+    "check": "node --check scripts/service.js && node --check scripts/service-manager.js && node --check scripts/service-supervisor.js && node --check scripts/tradingview-ensure.js && node --check scripts/backtest.js && node --check scripts/hl.js && node --check scripts/hl-bot.js && node --check scripts/monitor.js && node --check scripts/tradingview.js && node --check scripts/hl-telegram-worker.js && node --check scripts/patch-openclaw-hl-buttons.js && node --check scripts/check-monitor-python.js && node --check lib/live-safety.js && node --check lib/hl-core/client.js && node --check lib/hl-core/account.js && node --check lib/hl-core/asset-resolver.js && node --check lib/hl-core/market-data.js && node --check lib/hl-core/ws-info.js && node --check lib/hl-core/outcome-display.js && node --check lib/state-operation-queue.js && node --check lib/tradingview/signal-adapter.js && node --check lib/tradingview/webhook-server.js && node scripts/check-monitor-python.js"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.29.0",
+    "dotenv": "^16.6.1",
+    "hyperliquid": "^1.7.7",
+    "node-fetch": "^2.7.0",
+    "ws": "^8.19.0"
+  }
+}

@@ -1,0 +1,20 @@
+# One coworker, and it thinks with the CLI this machine is already signed in to.
+#
+# `${MANAGED_AGENT_AG_UI_URL}` is expanded from the environment when the app
+# loads this package; Cortex writes it into openbot.env at install, pointing at
+# its own /api/openbot/ag-ui. The shared secret that endpoint demands travels
+# with every call as `x-openbot-agent-token`, from MANAGED_AGENT_TOKEN — so
+# neither value is ever a person's errand.
+#
+# NO `:-` DEFAULT, unlike upstream's example. An agent whose endpoint expands to
+# empty is dropped from the package silently (tenant-package.ts), which would
+# present as a deployment that starts fine and simply has no coworkers in it.
+# An unset variable should stop the container and say so.
+agents:
+  - id: cortex
+    name: Cortex
+    title: Your machine
+    role_description: Thinks with the Cortex CLI you are already signed in to, and drives a bot's browser through its own tools.
+    avatar_seed: cortex
+    type: remote-ag-ui
+    endpoint: ${MANAGED_AGENT_AG_UI_URL}

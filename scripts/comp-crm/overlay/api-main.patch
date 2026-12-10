@@ -1,0 +1,13 @@
+diff --git a/apps/api/src/main.ts b/apps/api/src/main.ts
+index c55b4af..12554d9 100644
+--- a/apps/api/src/main.ts
++++ b/apps/api/src/main.ts
+@@ -6,7 +6,7 @@ async function bootstrap() {
+ 	app.enableShutdownHooks();
+ 
+ 	const port = process.env.PORT ?? 3001;
+-	await app.listen(port);
++	await app.listen(port, "127.0.0.1");
+ 
+ 	new Logger("Bootstrap").log({
+ 		message: `API listening on http://localhost:${port}`,

@@ -1,0 +1,29 @@
+.over > :global(.project-group) > :global(.project-label) { background: var(--cortex-surface-3); outline: 1px solid var(--cortex-accent); outline-offset: -1px; color: var(--cortex-text); }
+
+.pinnedDivider { height: 1px; margin: 0 8px 10px; background: rgba(var(--cortex-line), 0.1); }
+
+/* Holds the group's bottom margin, so the gap between folders still accepts a drop. */
+.dropTarget { display: flow-root; }
+.pinDrop { position: relative; }
+.pinDrop::after { content: ''; position: absolute; left: 0; right: 0; height: 2px; background: var(--cortex-accent); pointer-events: none; }
+.pinDropBefore::after { top: 0; }
+.pinDropAfter::after { bottom: 0; }
+
+.heading { display: flex; align-items: center; justify-content: space-between; min-height: 37px; }
+.headingAction { display: inline-flex; align-items: center; gap: 2px; }
+.collapseAll {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  color: var(--cortex-text-disabled);
+  background: transparent;
+  border: 0;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: background 0.1s, color 0.1s;
+}
+.collapseAll:hover { color: var(--cortex-text-faint); background: rgba(var(--cortex-line), 0.04); }
+.collapseAll:focus-visible { outline: 1px solid var(--cortex-accent); outline-offset: 1px; }

@@ -1,0 +1,536 @@
+/* Finished-release view of the Builder release studio (BuilderReleaseResult).
+   Shared theme tokens only, so it reads the same in light and dark mode. */
+
+.result {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+/* ── Hero ─────────────────────────────────────────── */
+
+.hero {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 18px 20px;
+  border-radius: 16px;
+  border: 1px solid color-mix(in srgb, var(--cortex-accent) 28%, transparent);
+  background:
+    radial-gradient(circle at 0% 0%, color-mix(in srgb, var(--cortex-accent) 14%, transparent), transparent 60%),
+    var(--cortex-surface-2);
+  animation: rise 360ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.heroMark {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 13px;
+  color: var(--cortex-accent);
+  background: color-mix(in srgb, var(--cortex-accent) 14%, transparent);
+}
+
+.heroText {
+  flex: 1;
+  min-width: 0;
+}
+
+.heroText h3 {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 680;
+  letter-spacing: -0.01em;
+  color: var(--cortex-text);
+}
+
+.heroText p {
+  margin: 4px 0 0;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--cortex-text-muted);
+  overflow-wrap: anywhere;
+}
+
+.heroText code {
+  font-family: var(--font-mono, ui-monospace, SFMono-Regular, monospace);
+  font-size: 11.5px;
+}
+
+.dot {
+  margin: 0 7px;
+  color: var(--cortex-text-faint);
+}
+
+.heroButton {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  border: 0;
+  border-radius: 10px;
+  padding: 9px 14px;
+  font-size: 13px;
+  font-weight: 670;
+  cursor: pointer;
+  color: var(--cortex-accent-ink);
+  background: var(--cortex-accent-grad);
+}
+
+.heroButton:hover:not(:disabled) {
+  filter: brightness(1.06);
+}
+
+.heroButton:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+/* ── Platform cards ───────────────────────────────── */
+
+.platforms {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 14px;
+}
+
+.platform {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+  padding: 18px;
+  border-radius: 16px;
+  border: 1px solid rgba(var(--cortex-line), 0.1);
+  background: var(--cortex-surface);
+  animation: rise 420ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.platform + .platform {
+  animation-delay: 70ms;
+}
+
+.platform[data-state='quota'] {
+  border-color: color-mix(in srgb, var(--cortex-warning-strong) 30%, transparent);
+}
+
+.platform[data-state='failed'] {
+  border-color: color-mix(in srgb, var(--cortex-danger-strong) 30%, transparent);
+}
+
+.platformHead {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+}
+
+.platformIcon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  color: var(--cortex-text);
+  background: var(--cortex-surface-3);
+}
+
+.platformTitle {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.platformTitle h4 {
+  margin: 0;
+  font-size: 14.5px;
+  font-weight: 650;
+  color: var(--cortex-text);
+}
+
+.platformTitle span {
+  font-size: 11.5px;
+  color: var(--cortex-text-faint);
+}
+
+.badge {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 620;
+  color: var(--cortex-text-muted);
+  border: 1px solid rgba(var(--cortex-line), 0.14);
+}
+
+.badgeOk {
+  color: var(--cortex-accent);
+  border-color: color-mix(in srgb, var(--cortex-accent) 35%, transparent);
+  background: color-mix(in srgb, var(--cortex-accent) 8%, transparent);
+}
+
+.badgeBusy {
+  color: var(--cortex-info);
+  border-color: color-mix(in srgb, var(--cortex-info-strong) 40%, transparent);
+}
+
+.badgeWarn {
+  color: var(--cortex-warning-strong);
+  border-color: color-mix(in srgb, var(--cortex-warning-strong) 40%, transparent);
+}
+
+.badgeError {
+  color: var(--cortex-danger);
+  border-color: color-mix(in srgb, var(--cortex-danger-strong) 40%, transparent);
+}
+
+/* ── Downloads ────────────────────────────────────── */
+
+.downloads {
+  display: flex;
+  flex-direction: column;
+  border-radius: 12px;
+  border: 1px solid rgba(var(--cortex-line), 0.08);
+  overflow: hidden;
+}
+
+.download {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 12px;
+  padding: 11px 12px;
+  background: var(--cortex-surface-2);
+}
+
+.download + .download {
+  border-top: 1px solid rgba(var(--cortex-line), 0.07);
+}
+
+.downloadText {
+  flex: 1 1 170px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.downloadLabel {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--cortex-text);
+}
+
+.downloadMeta {
+  font-size: 11.5px;
+  line-height: 1.45;
+  color: var(--cortex-text-faint);
+  overflow-wrap: anywhere;
+}
+
+.downloadButton {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 12px;
+  border-radius: 9px;
+  font-size: 12.5px;
+  font-weight: 620;
+  cursor: pointer;
+  color: var(--cortex-text);
+  background: var(--cortex-surface-3);
+  border: 1px solid rgba(var(--cortex-line), 0.12);
+}
+
+.downloadButton:hover {
+  background: var(--cortex-surface-4);
+}
+
+.downloadPrimary {
+  color: var(--cortex-accent-ink);
+  background: var(--cortex-accent-grad);
+  border-color: transparent;
+}
+
+.downloadPrimary:hover {
+  background: var(--cortex-accent-grad);
+  filter: brightness(1.06);
+}
+
+/* Copy link beside Download; both wrap below the name on a narrow card. */
+.downloadActions {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+}
+
+.linkCopy {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 10px;
+  border-radius: 9px;
+  font-size: 12.5px;
+  font-weight: 580;
+  cursor: pointer;
+  color: var(--cortex-text-muted);
+  background: transparent;
+  border: 1px solid rgba(var(--cortex-line), 0.12);
+}
+
+.linkCopy:hover {
+  color: var(--cortex-text);
+  background: var(--cortex-surface-3);
+}
+
+/* ── Commands ─────────────────────────────────────── */
+
+.command {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.commandHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.commandLabel {
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--cortex-text-faint);
+}
+
+.copy {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 8px;
+  border-radius: 7px;
+  border: 0;
+  font-size: 11.5px;
+  cursor: pointer;
+  color: var(--cortex-text-muted);
+  background: transparent;
+}
+
+.copy:hover {
+  color: var(--cortex-text);
+  background: var(--cortex-surface-3);
+}
+
+.commandText {
+  display: block;
+  font-family: var(--font-mono, ui-monospace, SFMono-Regular, monospace);
+  font-size: 11px;
+  line-height: 1.5;
+  padding: 10px 12px;
+  border-radius: 10px;
+  color: var(--cortex-text-2);
+  background: var(--cortex-surface-2);
+  border: 1px solid rgba(var(--cortex-line), 0.08);
+  word-break: break-all;
+  max-height: 88px;
+  overflow-y: auto;
+}
+
+.note {
+  margin: 0;
+  font-size: 11.5px;
+  line-height: 1.5;
+  color: var(--cortex-text-faint);
+}
+
+.more summary,
+.logDetails summary {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  list-style: none;
+  cursor: pointer;
+  font-size: 12px;
+  color: var(--cortex-text-muted);
+}
+
+.more summary::-webkit-details-marker,
+.logDetails summary::-webkit-details-marker {
+  display: none;
+}
+
+.more summary svg,
+.logDetails summary > svg {
+  transition: transform 160ms ease;
+}
+
+.more[open] summary svg,
+.logDetails[open] summary > svg {
+  transform: rotate(90deg);
+}
+
+.more[open] summary {
+  margin-bottom: 8px;
+}
+
+/* ── Windows waiting / problem states ─────────────── */
+
+.waiting {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px;
+  border-radius: 12px;
+  background: var(--cortex-surface-2);
+  border: 1px dashed rgba(var(--cortex-line), 0.12);
+}
+
+.detail,
+.detailError {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.55;
+  color: var(--cortex-text-2);
+}
+
+.detailError {
+  color: var(--cortex-danger);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.actions:empty {
+  display: none;
+}
+
+.linkButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 580;
+  cursor: pointer;
+  color: var(--cortex-text);
+  background: var(--cortex-surface-3);
+  border: 1px solid rgba(var(--cortex-line), 0.12);
+}
+
+.linkButton:hover:not(:disabled) {
+  background: var(--cortex-surface-4);
+}
+
+.linkButton:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.indeterminate {
+  position: relative;
+  height: 3px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: rgba(var(--cortex-line), 0.08);
+}
+
+.indeterminate span {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 38%;
+  border-radius: inherit;
+  background: var(--cortex-info-strong);
+  animation: slide 1.4s ease-in-out infinite;
+}
+
+.spin {
+  animation: spin 0.9s linear infinite;
+}
+
+/* ── Log ──────────────────────────────────────────── */
+
+.logDetails {
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid rgba(var(--cortex-line), 0.08);
+  background: var(--cortex-surface);
+}
+
+.logDetails[open] {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.logSpacer {
+  flex: 1;
+}
+
+.logReveal {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 8px;
+  border-radius: 7px;
+  font-size: 11.5px;
+  color: var(--cortex-text-muted);
+}
+
+.logReveal:hover {
+  color: var(--cortex-text);
+  background: var(--cortex-surface-3);
+}
+
+.log {
+  font-family: var(--font-mono, ui-monospace, SFMono-Regular, monospace);
+  font-size: 11.5px;
+  line-height: 1.55;
+  white-space: pre-wrap;
+  word-break: break-word;
+  background: #000;
+  color: #cfe9d9;
+  border-radius: 10px;
+  padding: 12px;
+  height: 260px;
+  overflow-y: auto;
+}
+
+@keyframes rise {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes slide {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(270%); }
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero,
+  .platform,
+  .spin,
+  .indeterminate span {
+    animation: none;
+  }
+}

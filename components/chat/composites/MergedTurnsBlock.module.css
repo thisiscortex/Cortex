@@ -1,0 +1,22 @@
+.block {
+  /* Same flex column as #chat-body, so message rows keep their own alignment and width. */
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 6px 0 10px;
+  padding: 8px 0 2px;
+  border-left: 2px solid rgba(var(--cortex-line), 0.22);
+  padding-left: 10px;
+}
+
+.label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  color: var(--cortex-text-muted);
+}
+
+.label svg {
+  color: var(--cortex-accent);
+}

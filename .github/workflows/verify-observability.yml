@@ -1,0 +1,36 @@
+name: Verify Sentry packaged reporting
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+env:
+  APP_PRODUCT_ID: cortex
+  NODE_OPTIONS: --max-old-space-size=8192
+jobs:
+  packaged:
+    runs-on: macos-15
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.3.14
+      - run: bun install --frozen-lockfile
+      - run: bun run verify:observability
+      - name: Stamp build
+        run: node -e 'require("fs").writeFileSync("version.json", JSON.stringify({tag:"dev",commit:process.env.GITHUB_SHA}))'
+      - name: Build disposable packaged app
+        run: bun run dist:dir
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+      - name: Upload this exact build's maps
+        run: bun run sentry:upload-sourcemaps --required
+        env:
+          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+          SENTRY_LOG_LEVEL: error
+      - run: node scripts/verify-bundle-budget.mjs dist-electron/mac-arm64/Cortex.app --arch arm64
+      - name: Exercise filtered staging faults and opt-out
+        run: node scripts/verify-observability-packaged.mjs dist-electron/mac-arm64/Cortex.app --live

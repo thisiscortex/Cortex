@@ -1,0 +1,36 @@
+/* Builder Pass paywall: the plan card reuses the startup gate's global
+   .cortex-gate-* styles; only the link row is local. */
+.links {
+  display: flex;
+  justify-content: center;
+  gap: 22px;
+  margin-top: 16px;
+}
+
+.links button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 2px;
+  border: 0;
+  background: none;
+  color: var(--cortex-text-muted);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.links button:hover:not(:disabled) {
+  color: var(--cortex-text);
+  text-decoration: underline;
+}
+
+.links button:disabled {
+  cursor: default;
+  opacity: 0.5;
+}
+
+.links button:focus-visible {
+  outline: 2px solid rgb(52, 211, 153);
+  outline-offset: 2px;
+}

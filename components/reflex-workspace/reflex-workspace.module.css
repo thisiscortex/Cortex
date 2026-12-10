@@ -1,0 +1,109 @@
+.root {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 4px 0 12px;
+  flex-shrink: 0;
+}
+
+.trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 7px 10px;
+  border: 1px solid rgba(var(--cortex-line), 0.14);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--cortex-text);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.trigger:hover:not(:disabled) { background: rgba(var(--cortex-line), 0.06); }
+.trigger:disabled { opacity: 0.55; cursor: default; }
+
+.form { display: flex; flex-direction: column; gap: 6px; }
+.label { font-size: 11px; color: var(--cortex-text-muted); }
+
+.input {
+  padding: 6px 8px;
+  border: 1px solid rgba(var(--cortex-line), 0.14);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--cortex-text);
+  font: inherit;
+  font-size: 12px;
+}
+
+.actions { display: flex; gap: 6px; }
+
+.primary,
+.secondary {
+  flex: 1;
+  padding: 6px 8px;
+  border-radius: 6px;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.primary { border: 1px solid transparent; background: var(--cortex-accent); color: var(--cortex-accent-ink); }
+.secondary { border: 1px solid rgba(var(--cortex-line), 0.14); background: transparent; color: var(--cortex-text); }
+.primary:disabled,
+.secondary:disabled { opacity: 0.55; cursor: default; }
+
+.hint { font-size: 11px; color: var(--cortex-text-muted); line-height: 1.4; }
+
+.trigger:focus-visible,
+.primary:focus-visible,
+.secondary:focus-visible,
+.input:focus-visible { outline: 2px solid var(--cortex-accent); outline-offset: 2px; }
+
+.folderButton {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  padding: 6px 8px;
+  border: 1px dashed rgba(var(--cortex-line), 0.22);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--cortex-text);
+  font: inherit;
+  font-size: 12px;
+  text-align: left;
+  cursor: pointer;
+}
+.folderButton:hover:not(:disabled) { background: rgba(var(--cortex-line), 0.06); }
+.folderButton:disabled { opacity: 0.55; cursor: default; }
+.folderButton:focus-visible { outline: 2px solid var(--cortex-accent); outline-offset: 2px; }
+.folderEmpty { color: var(--cortex-text-muted); }
+.folderText { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: left; }
+
+/* "Turn on a provider first": needs attention, so it uses the warning colour. */
+.warning {
+  padding: 6px 8px;
+  border: 1px solid rgba(245, 166, 35, 0.35);
+  border-radius: 6px;
+  background: rgba(245, 166, 35, 0.12);
+  color: var(--cortex-warning-strong);
+  font-size: 11px;
+  line-height: 1.4;
+}
+
+/* Role marker pinned to the right edge of a Reflex session row in the sidebar. */
+.roleBadge {
+  position: absolute;
+  top: 50%;
+  right: 12px;
+  transform: translateY(-50%);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--cortex-accent);
+  pointer-events: auto;
+}

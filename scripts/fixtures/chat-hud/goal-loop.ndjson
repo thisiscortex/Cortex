@@ -1,0 +1,10 @@
+{"type":"turn","turnId":"turn-goal-1"}
+{"type":"goal","status":"started","condition":"tests pass","turns":0}
+{"type":"message"}
+{"type":"delta","text":"Running the test suite."}
+{"type":"done","reply":"Running the test suite.","sessionId":"session-7","slug":"claude","model":"claude-sonnet-5"}
+{"type":"goal","status":"continuing","condition":"tests pass","turns":1,"live":{"status":"checking"}}
+{"type":"message"}
+{"type":"delta","text":"Tests pass now."}
+{"type":"done","reply":"Tests pass now.","sessionId":"session-7","slug":"claude","model":"claude-sonnet-5"}
+{"type":"goal","status":"satisfied","condition":"tests pass","turns":2}

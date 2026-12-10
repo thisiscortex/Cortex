@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "id": "w3i-hedge-fund",
+  "name": "W3I Hedge Fund",
+  "version": "0.3.0-w3i.6",
+  "entrypoint": "index.html",
+  "upstream": {
+    "repository": "dopamineapp/hedge-fund",
+    "ref": "main",
+    "commit": "a2da92799fcd1d34a4bc6572a71899963027e18f"
+  }
+}

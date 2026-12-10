@@ -1,0 +1,29 @@
+{
+  "schemaVersion": 1,
+  "results": {
+    "verify:bundle-budget": {
+      "status": "passed",
+      "evidence": "Explicit isolated Cortex.app path; arm64 bundle budget and runtime-load gate passed."
+    },
+    "verify:macho-arch": {
+      "status": "passed",
+      "evidence": "Explicit isolated Cortex.app path; signing plan and arm64 Mach-O gate passed."
+    },
+    "verify:ios-simulator-packaged": {
+      "status": "passed",
+      "evidence": "Explicit isolated Cortex.app and arm64; AXe 1.8.0, framework architectures and signatures passed."
+    },
+    "verify:realtime-voice:packaged": {
+      "status": "passed",
+      "evidence": "Explicit CORTEX_PACKAGED_APP; packaged realtime-voice assets and policies passed."
+    },
+    "verify:session-transcripts:packaged": {
+      "status": "passed",
+      "evidence": "Explicit CORTEX_UNPACKED_APP; packaged parser and worker passed under Electron Node."
+    },
+    "verify:session-transcript-worker:packaged": {
+      "status": "passed",
+      "evidence": "Alias of packaged transcript verification; explicit isolated app run passed."
+    }
+  }
+}

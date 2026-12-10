@@ -1,0 +1,6 @@
+{"type":"turn","turnId":"turn-steer-err-1"}
+{"type":"message"}
+{"type":"delta","text":"Working on it"}
+{"type":"steer_error","clientMessageId":"client-msg-2","code":"provider_not_supported","error":"Local steering is not supported"}
+{"type":"delta","text":" without interruption."}
+{"type":"done","reply":"Working on it without interruption.","sessionId":"session-6","slug":"local","model":"local-llm"}

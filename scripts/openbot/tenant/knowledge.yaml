@@ -1,0 +1,3 @@
+# Nothing. Cortex does not sync anybody's Drive or OneDrive into this
+# deployment, and the field this feeds is read by nothing upstream either.
+sources: []

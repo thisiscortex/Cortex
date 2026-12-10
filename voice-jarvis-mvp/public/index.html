@@ -1,0 +1,463 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Voice Jarvis MVP</title>
+    <style>
+      :root {
+        --bg: #0b0e14;
+        --panel: #141925;
+        --accent: #5b8cff;
+        --accent2: #9b5bff;
+        --text: #e6e9f0;
+        --muted: #8a93a6;
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        min-height: 100vh;
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        background: radial-gradient(1200px 800px at 70% -10%, #1a2138, var(--bg));
+        color: var(--text);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .hint { color: var(--muted); font-size: 14px; text-align: center; max-width: 320px; }
+
+      /* Floating launch button */
+      .fab {
+        position: fixed;
+        right: 28px;
+        bottom: 28px;
+        width: 64px;
+        height: 64px;
+        border-radius: 50%;
+        border: none;
+        cursor: pointer;
+        background: linear-gradient(135deg, var(--accent), var(--accent2));
+        box-shadow: 0 10px 30px rgba(91, 140, 255, 0.45);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        transition: transform 0.15s ease;
+      }
+      .fab:hover { transform: scale(1.06); }
+      .fab:active { transform: scale(0.96); }
+      .fab svg { width: 28px; height: 28px; fill: white; }
+
+      /* Popup overlay */
+      .overlay {
+        position: fixed;
+        inset: 0;
+        background: rgba(5, 7, 12, 0.6);
+        backdrop-filter: blur(6px);
+        display: none;
+        align-items: center;
+        justify-content: center;
+        opacity: 0;
+        transition: opacity 0.25s ease;
+        z-index: 50;
+      }
+      .overlay.open { display: flex; opacity: 1; }
+
+      .popup {
+        width: 360px;
+        max-width: calc(100vw - 40px);
+        background: var(--panel);
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        border-radius: 24px;
+        padding: 32px 28px;
+        text-align: center;
+        transform: translateY(16px) scale(0.96);
+        transition: transform 0.28s cubic-bezier(0.2, 0.9, 0.3, 1.2);
+      }
+      .overlay.open .popup { transform: translateY(0) scale(1); }
+
+      .close {
+        position: absolute;
+        top: 16px;
+        right: 20px;
+        background: none;
+        border: none;
+        color: var(--muted);
+        font-size: 22px;
+        cursor: pointer;
+      }
+
+      /* Voice orb — particle sphere on a canvas */
+      .orb-wrap {
+        position: relative;
+        width: 240px;
+        height: 240px;
+        margin: 0 auto 12px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      #orbCanvas { width: 240px; height: 240px; }
+
+      .status { font-size: 13px; color: var(--muted); letter-spacing: 0.3px; min-height: 18px; }
+      .transcript {
+        margin-top: 14px;
+        font-size: 15px;
+        color: var(--text);
+        min-height: 44px;
+        line-height: 1.4;
+      }
+      .transcript .you { color: var(--accent); }
+
+      .mic-btn {
+        margin-top: 18px;
+        padding: 12px 26px;
+        border-radius: 999px;
+        border: none;
+        cursor: pointer;
+        font-size: 15px;
+        font-weight: 600;
+        color: white;
+        background: linear-gradient(135deg, var(--accent), var(--accent2));
+      }
+      .mic-btn:disabled { opacity: 0.5; cursor: default; }
+
+      .reset-btn {
+        display: block;
+        margin: 12px auto 0;
+        background: none;
+        border: none;
+        color: var(--muted);
+        font-size: 12px;
+        cursor: pointer;
+        opacity: 0.75;
+      }
+      .reset-btn:hover { opacity: 1; color: var(--text); }
+    </style>
+  </head>
+  <body>
+    <p class="hint">Tap the round button in the corner to open Jarvis, then tap the mic and speak.</p>
+
+    <!-- Floating launcher -->
+    <button class="fab" id="fab" aria-label="Open Jarvis">
+      <svg viewBox="0 0 24 24"><path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-3.08A7 7 0 0 0 19 11h-2z"/></svg>
+    </button>
+
+    <!-- Popup -->
+    <div class="overlay" id="overlay">
+      <div class="popup" id="popup">
+        <button class="close" id="close" aria-label="Close">×</button>
+        <div class="orb-wrap" id="orbWrap">
+          <canvas id="orbCanvas" width="240" height="240"></canvas>
+        </div>
+        <div class="status" id="status">Ready</div>
+        <div class="transcript" id="transcript"></div>
+        <button class="mic-btn" id="micBtn">🎙️ Start speaking</button>
+        <button class="reset-btn" id="resetBtn" title="Clear context and start over">🔄 New conversation</button>
+      </div>
+    </div>
+
+    <script>
+      const $ = (id) => document.getElementById(id);
+      const overlay = $("overlay");
+      const orbWrap = $("orbWrap");
+      const statusEl = $("status");
+      const transcriptEl = $("transcript");
+      const micBtn = $("micBtn");
+      const resetBtn = $("resetBtn");
+
+      // Start a new conversation — clears Jarvis's remembered context.
+      resetBtn.addEventListener("click", async () => {
+        try {
+          await fetch("/api/reset", { method: "POST" });
+        } catch (_) {}
+        window.speechSynthesis.cancel();
+        transcriptEl.innerHTML = "";
+        setState("", "Started a new conversation.");
+        micBtn.textContent = "🎙️ Start speaking";
+      });
+
+      // Always auto-detect the spoken language.
+      function selectedLang() { return "auto"; }
+
+      // Guess a BCP-47 code from the reply text — used for TTS in auto mode.
+      function detectLang(text) {
+        if (/[぀-ヿ]/.test(text)) return "ja-JP";
+        if (/[가-힣]/.test(text)) return "ko-KR";
+        if (/[一-鿿]/.test(text)) return "zh-CN";
+        return "en-US";
+      }
+
+      // --- Popup open/close ---
+      $("fab").addEventListener("click", () => { overlay.classList.add("open"); ORB.start(); });
+      $("close").addEventListener("click", closePopup);
+      overlay.addEventListener("click", (e) => { if (e.target === overlay) closePopup(); });
+      function closePopup() {
+        overlay.classList.remove("open");
+        stopEverything();
+        ORB.stop();
+      }
+
+      // --- Particle-sphere orb (audio-reactive, dependency-free Canvas 2D) ---
+      // ~900 points on a Fibonacci sphere, rotated in 3D and projected to 2D.
+      // Radius/brightness react to `amp`: mic volume while listening, an
+      // auto-oscillation while thinking/speaking, a gentle breath when idle.
+      const ORB = (() => {
+        const canvas = document.getElementById("orbCanvas");
+        const ctx = canvas.getContext("2d");
+        const DPR = Math.min(window.devicePixelRatio || 1, 2);
+        const SIZE = 240;
+        canvas.width = SIZE * DPR;
+        canvas.height = SIZE * DPR;
+        ctx.scale(DPR, DPR);
+        const cx = SIZE / 2, cy = SIZE / 2;
+
+        // Pre-render one soft glowing dot; drawn additively for every particle.
+        const sprite = document.createElement("canvas");
+        const SP = 32;
+        sprite.width = SP; sprite.height = SP;
+        const sctx = sprite.getContext("2d");
+        const grad = sctx.createRadialGradient(SP / 2, SP / 2, 0, SP / 2, SP / 2, SP / 2);
+        grad.addColorStop(0, "rgba(215,232,255,1)");
+        grad.addColorStop(0.35, "rgba(150,190,255,0.65)");
+        grad.addColorStop(1, "rgba(120,160,255,0)");
+        sctx.fillStyle = grad;
+        sctx.fillRect(0, 0, SP, SP);
+
+        // Distribute points evenly on a sphere; a fraction sit farther out as
+        // "filaments" for the starburst look.
+        const N = 900;
+        const pts = [];
+        const golden = Math.PI * (3 - Math.sqrt(5));
+        for (let i = 0; i < N; i++) {
+          const y = 1 - (i / (N - 1)) * 2;
+          const rad = Math.sqrt(1 - y * y);
+          const theta = golden * i;
+          pts.push({
+            x: Math.cos(theta) * rad,
+            y,
+            z: Math.sin(theta) * rad,
+            r0: 1 + (Math.random() < 0.12 ? Math.random() * 0.8 : 0),
+            ph: Math.random() * Math.PI * 2,
+          });
+        }
+
+        const BASE_R = 72;
+        const FOCAL = 260;
+        const SPEED = { "": 0.0016, listening: 0.0032, thinking: 0.011, speaking: 0.004 };
+
+        let state = "";
+        let angle = 0;
+        let amp = 0;
+        let ampTarget = 0;
+        let raf = null;
+
+        function frame(t) {
+          angle += SPEED[state] != null ? SPEED[state] : 0.0016;
+          let auto = 0;
+          if (state === "speaking") auto = 0.30 + 0.22 * Math.abs(Math.sin(t * 0.012)) + 0.12 * Math.abs(Math.sin(t * 0.03));
+          else if (state === "thinking") auto = 0.22 + 0.10 * Math.sin(t * 0.006);
+          else if (state === "") auto = 0.12 + 0.05 * Math.sin(t * 0.002);
+          const drive = state === "listening" ? ampTarget : auto;
+          amp += (drive - amp) * 0.15;
+
+          ctx.clearRect(0, 0, SIZE, SIZE);
+          ctx.globalCompositeOperation = "lighter";
+          const sinA = Math.sin(angle), cosA = Math.cos(angle);
+          const expand = 1 + amp * 0.5;
+          for (let i = 0; i < N; i++) {
+            const p = pts[i];
+            const wob = 1 + 0.06 * Math.sin(t * 0.004 + p.ph) + amp * 0.20 * Math.sin(t * 0.01 + p.ph * 1.7);
+            const rr = BASE_R * p.r0 * expand * wob;
+            const rx = p.x * cosA - p.z * sinA;
+            const rz = p.x * sinA + p.z * cosA;
+            const X = rx * rr, Y = p.y * rr, Z = rz * rr;
+            const scale = FOCAL / (FOCAL + Z);
+            const sx = cx + X * scale;
+            const sy = cy + Y * scale;
+            const depth = (Z / BASE_R + 1.6) / 3.2; // ~0 back … ~1 front
+            const size = (2.6 + amp * 3.2) * scale * (p.r0 > 1 ? 1.35 : 1);
+            ctx.globalAlpha = Math.max(0.09, Math.min(1, depth)) * (0.62 + amp * 0.38);
+            ctx.drawImage(sprite, sx - size / 2, sy - size / 2, size, size);
+          }
+          ctx.globalAlpha = 1;
+          ctx.globalCompositeOperation = "source-over";
+          raf = requestAnimationFrame(frame);
+        }
+
+        return {
+          setState: (s) => { state = s || ""; },
+          setAmplitude: (v) => { ampTarget = Math.max(0, Math.min(1, v)); },
+          start: () => { if (!raf) raf = requestAnimationFrame(frame); },
+          stop: () => { if (raf) { cancelAnimationFrame(raf); raf = null; } },
+        };
+      })();
+
+      // --- State helpers ---
+      function setState(state, text) {
+        orbWrap.className = "orb-wrap " + (state || "");
+        if (text != null) statusEl.textContent = text;
+        ORB.setState(state || "");
+      }
+
+      // --- Speech capture (MediaRecorder → self-hosted Whisper) ---
+      // Toggle recording: first click records, second click stops & transcribes.
+      let mediaRecorder = null;
+      let chunks = [];
+      let recording = false;
+      let audioCtx = null;
+      let ampRAF = null;
+
+      // Tap the mic stream so the orb pulses with real speaking volume.
+      function startMicMeter(stream) {
+        try {
+          audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+          const source = audioCtx.createMediaStreamSource(stream);
+          const analyser = audioCtx.createAnalyser();
+          analyser.fftSize = 512;
+          source.connect(analyser);
+          const buf = new Uint8Array(analyser.frequencyBinCount);
+          const tick = () => {
+            analyser.getByteTimeDomainData(buf);
+            let sum = 0;
+            for (let i = 0; i < buf.length; i++) {
+              const v = (buf[i] - 128) / 128;
+              sum += v * v;
+            }
+            ORB.setAmplitude(Math.min(1, Math.sqrt(sum / buf.length) * 3.4));
+            ampRAF = requestAnimationFrame(tick);
+          };
+          tick();
+        } catch (_) {}
+      }
+
+      function stopMicMeter() {
+        if (ampRAF) { cancelAnimationFrame(ampRAF); ampRAF = null; }
+        if (audioCtx) { try { audioCtx.close(); } catch (_) {} audioCtx = null; }
+        ORB.setAmplitude(0);
+      }
+
+      if (!navigator.mediaDevices || !window.MediaRecorder) {
+        micBtn.disabled = true;
+        statusEl.textContent = "This browser does not support recording (use Chrome).";
+      }
+
+      async function startRecording() {
+        window.speechSynthesis.cancel();
+        transcriptEl.innerHTML = "";
+        let stream;
+        try {
+          stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        } catch (err) {
+          setState("", "Microphone blocked. Allow microphone access for localhost and try again.");
+          return;
+        }
+        chunks = [];
+        mediaRecorder = new MediaRecorder(stream);
+        mediaRecorder.ondataavailable = (e) => { if (e.data.size) chunks.push(e.data); };
+        mediaRecorder.onstop = () => {
+          // Release the mic and hand the audio to Whisper.
+          stopMicMeter();
+          stream.getTracks().forEach((t) => t.stop());
+          const blob = new Blob(chunks, { type: mediaRecorder.mimeType || "audio/webm" });
+          transcribeAndAsk(blob);
+        };
+        startMicMeter(stream);
+        mediaRecorder.start();
+        recording = true;
+        setState("listening", "Listening... (tap to stop)");
+        micBtn.textContent = "⏹️ Stop & send";
+      }
+
+      function stopRecording() {
+        if (mediaRecorder && recording) {
+          recording = false;
+          micBtn.disabled = true;
+          micBtn.textContent = "⏳ Processing…";
+          setState("thinking", "Converting speech to text...");
+          mediaRecorder.stop();
+        }
+      }
+
+      micBtn.addEventListener("click", () => {
+        if (micBtn.disabled) return;
+        if (recording) stopRecording();
+        else startRecording();
+      });
+
+      // Send recorded audio to local Whisper, then feed the transcript to the brain.
+      async function transcribeAndAsk(blob) {
+        try {
+          const lang = selectedLang();
+          const q = lang && lang !== "auto" ? "?lang=" + encodeURIComponent(lang) : "?lang=auto";
+          const res = await fetch("/api/stt" + q, {
+            method: "POST",
+            headers: { "Content-Type": "application/octet-stream" },
+            body: blob,
+          });
+          const data = await res.json();
+          if (data.error) throw new Error(data.error);
+          const text = (data.text || "").trim();
+          if (!text) {
+            setState("", "Heard nothing — tap the mic and speak more clearly.");
+            micBtn.disabled = false;
+            micBtn.textContent = "🎙️ Try again";
+            return;
+          }
+          transcriptEl.innerHTML = '<span class="you">' + text + "</span>";
+          askAgent(text);
+        } catch (err) {
+          setState("", "STT error: " + err.message);
+          micBtn.disabled = false;
+          micBtn.textContent = "🎙️ Try again";
+        }
+      }
+
+      // --- Call the agent brain ---
+      async function askAgent(text) {
+        setState("thinking", "Thinking...");
+        micBtn.disabled = true;
+        try {
+          const res = await fetch("/api/ask", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ text, lang: selectedLang() }),
+          });
+          const data = await res.json();
+          if (data.error) throw new Error(data.error);
+          speak(data.reply || "Sorry, I do not have an answer yet.");
+        } catch (err) {
+          setState("", "Error: " + err.message);
+          micBtn.disabled = false;
+          micBtn.textContent = "🎙️ Try again";
+        }
+      }
+
+      // --- Text to speech (TTS) ---
+      function speak(text) {
+        transcriptEl.innerHTML += '<div style="margin-top:8px">' + text + "</div>";
+        setState("speaking", "Answering...");
+        const u = new SpeechSynthesisUtterance(text);
+        const lang = selectedLang();
+        u.lang = lang === "auto" ? detectLang(text) : lang;
+        u.rate = 1.0;
+        u.onend = () => {
+          setState("", "Ready");
+          micBtn.disabled = false;
+          micBtn.textContent = "🎙️ Keep talking";
+        };
+        window.speechSynthesis.speak(u);
+      }
+
+      function stopEverything() {
+        if (mediaRecorder && recording) { try { mediaRecorder.stop(); } catch (_) {} }
+        recording = false;
+        stopMicMeter();
+        window.speechSynthesis.cancel();
+        setState("", "Ready");
+        micBtn.disabled = false;
+        micBtn.textContent = "🎙️ Start speaking";
+        transcriptEl.innerHTML = "";
+      }
+    </script>
+  </body>
+</html>

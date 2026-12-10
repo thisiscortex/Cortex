@@ -1,0 +1,78 @@
+.backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1240;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgba(var(--cortex-shadow), .55);
+}
+.dialog {
+  width: min(440px, 100%);
+  max-height: min(560px, calc(100vh - 40px));
+  display: flex;
+  flex-direction: column;
+  border: 1px solid rgba(var(--cortex-line), .19);
+  border-radius: 16px;
+  background: var(--cortex-surface-2);
+  color: var(--cortex-text);
+  box-shadow: 0 24px 65px rgba(var(--cortex-shadow), .45);
+}
+.header { padding: 18px 20px 12px; }
+.header h2 { margin: 0; font-size: 17px; line-height: 1.3; }
+.body { overflow: auto; padding: 0 20px 8px; display: grid; gap: 14px; }
+.release { display: grid; gap: 12px; }
+.releaseHead { margin: 0; font-size: 12px; font-weight: 600; color: var(--cortex-text-muted); }
+.group { display: grid; gap: 6px; }
+.groupTitle { margin: 0; font-size: 13px; font-weight: 600; color: var(--cortex-text); }
+.items { margin: 0; padding-left: 18px; display: grid; gap: 4px; font-size: 13px; line-height: 1.5; color: var(--cortex-text-2); }
+.footer { display: flex; justify-content: flex-end; gap: 8px; padding: 12px 20px 16px; }
+.primary {
+  padding: 8px 18px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--cortex-accent);
+  color: var(--cortex-on-accent, #fff);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.primary:hover { opacity: .9; }
+.primary:focus-visible { outline: 2px solid var(--cortex-accent-soft); outline-offset: 2px; }
+.toastRow { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.link {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--cortex-accent-soft);
+  font: inherit;
+  font-size: 12px;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+.link:hover { text-decoration-thickness: 2px; }
+.link:focus-visible, .dismiss:focus-visible { outline: 2px solid var(--cortex-accent-soft); outline-offset: 2px; border-radius: 2px; }
+.dismiss {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--cortex-text-muted);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+.dismiss:hover { color: var(--cortex-text); }
+.secondary {
+  padding: 8px 14px;
+  border: 1px solid rgba(var(--cortex-line), .2);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--cortex-text-2);
+  font-size: 13px;
+  cursor: pointer;
+}
+.secondary:hover { background: var(--cortex-surface-3); color: var(--cortex-text); }
+.secondary:focus-visible { outline: 2px solid var(--cortex-accent-soft); outline-offset: 2px; }

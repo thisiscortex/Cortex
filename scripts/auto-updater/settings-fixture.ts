@@ -1,0 +1,24 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { loadSettings, saveSettings } from '../../lib/settings';
+import { SETTINGS_FILE } from '../../lib/paths';
+
+const root = process.env.CORTEX_DATA_DIR;
+assert.ok(root && path.dirname(SETTINGS_FILE) === root, 'settings tests must use owned disposable state');
+fs.mkdirSync(root, { recursive: true });
+assert.equal(fs.existsSync(SETTINGS_FILE), false);
+assert.equal(loadSettings().autoUpdateEnabled, true, 'a clean install checks automatically');
+fs.writeFileSync(SETTINGS_FILE, '{}');
+assert.equal(loadSettings().autoUpdateEnabled, true, 'older settings without a preference check automatically');
+fs.writeFileSync(SETTINGS_FILE, JSON.stringify({ autoUpdateEnabled: false, fontScale: 1.3, locale: 'vi' }));
+const disabled = loadSettings();
+assert.equal(disabled.autoUpdateEnabled, false, 'explicit Off survives upgrade');
+assert.equal(disabled.fontScale, 1.3);
+assert.equal(disabled.locale, 'vi');
+saveSettings(disabled);
+assert.equal(loadSettings().autoUpdateEnabled, false, 'saving another preference retains Off');
+saveSettings({ ...disabled, autoUpdateEnabled: true });
+assert.equal(loadSettings().autoUpdateEnabled, true);
+assert.equal(loadSettings().locale, 'vi');
+console.log('Automatic update preference defaults and preservation passed.');

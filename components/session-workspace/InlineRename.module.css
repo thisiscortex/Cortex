@@ -1,0 +1,13 @@
+.input {
+  min-width: 0;
+  width: 100%;
+  padding: 2px 5px;
+  border: 1px solid var(--cortex-accent);
+  border-radius: 4px;
+  color: var(--cortex-text);
+  background: var(--cortex-surface-3);
+  font: inherit;
+  outline: none;
+}
+
+.input:focus { box-shadow: 0 0 0 2px rgba(25, 224, 140, .14); }

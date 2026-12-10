@@ -1,0 +1,7 @@
+{
+  "id": "lotus-byte",
+  "displayName": "Lotus Byte",
+  "description": "A Vietnamese-inspired plant robot companion for Cortex.",
+  "spritesheetPath": "spritesheet.webp",
+  "spriteVersionNumber": 2
+}

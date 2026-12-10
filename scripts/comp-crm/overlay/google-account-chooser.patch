@@ -1,0 +1,12 @@
+diff --git a/packages/auth/src/auth.ts b/packages/auth/src/auth.ts
+--- a/packages/auth/src/auth.ts
++++ b/packages/auth/src/auth.ts
+@@ -31,6 +31,8 @@ if (env.google) {
+ 
+ 		accessType: "offline",
+ 
++		prompt: "select_account",
++
+ 		...(primaryWorkspaceDomain() ? { hd: primaryWorkspaceDomain() } : {}),
+ 	};
+ }

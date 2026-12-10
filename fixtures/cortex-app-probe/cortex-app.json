@@ -1,0 +1,41 @@
+{
+  "schemaVersion": 1,
+  "id": "probe",
+  "name": "Probe",
+  "kind": "app",
+  "version": "1.0.0",
+  "cortexApiRange": ">=1.2 <2",
+  "install": {
+    "strategy": "docker-compose",
+    "preflight": ["docker", "git"],
+    "sources": [
+      {
+        "id": "upstream",
+        "kind": "git",
+        "repo": "https://example.invalid/probe-upstream.git",
+        "commit": "1111111111111111111111111111111111111111",
+        "into": "upstream"
+      }
+    ],
+    "compose": { "file": "deploy/compose.yaml" },
+    "materialize": [
+      { "from": "cortex/tenant/probe.yaml", "into": "tenant/probe.yaml" }
+    ],
+    "secrets": [
+      { "name": "PROBE_TOKEN", "bytes": 32, "encoding": "base64url" }
+    ]
+  },
+  "run": {
+    "managed": {
+      "services": [
+        { "id": "probe", "healthPath": "/health", "portRange": [4900, 4910] }
+      ]
+    }
+  },
+  "surfaces": {
+    "mcp": [{ "name": "probe", "transport": "stdio", "cmd": "node", "args": ["mcp/server.mjs"] }],
+    "window": { "route": "/probe", "title": "Probe" },
+    "settings": false
+  },
+  "permissions": ["settings:read", "notify"]
+}

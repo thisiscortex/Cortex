@@ -1,0 +1,229 @@
+/* Settings → Claude Remote Control. Shared --cortex-* tokens only, so both
+   themes and every font scale apply without overrides. Visual language matches
+   task-notifications/notification-settings.module.css. */
+
+.section { gap: 14px; }
+
+.header {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.headerIcon {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  color: var(--tone-fg);
+  background: var(--tone-bg);
+}
+
+.headerText { flex: 1; min-width: 0; }
+
+.statusPill {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  height: 22px;
+  padding: 0 9px;
+  border: 1px solid var(--tone-line);
+  border-radius: 999px;
+  color: var(--tone-fg);
+  background: var(--tone-bg);
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.statusDot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  box-shadow: 0 0 0 3px var(--tone-bg);
+}
+
+.tone_ok {
+  --tone-fg: var(--cortex-accent);
+  --tone-bg: color-mix(in srgb, var(--cortex-accent) 12%, transparent);
+  --tone-line: color-mix(in srgb, var(--cortex-accent) 28%, transparent);
+}
+.tone_warn {
+  --tone-fg: var(--cortex-warning-strong);
+  --tone-bg: color-mix(in srgb, var(--cortex-warning-strong) 12%, transparent);
+  --tone-line: color-mix(in srgb, var(--cortex-warning-strong) 30%, transparent);
+}
+.tone_danger {
+  --tone-fg: var(--cortex-danger-strong);
+  --tone-bg: color-mix(in srgb, var(--cortex-danger-strong) 12%, transparent);
+  --tone-line: color-mix(in srgb, var(--cortex-danger-strong) 30%, transparent);
+}
+.tone_muted {
+  --tone-fg: var(--cortex-text-faint);
+  --tone-bg: rgba(var(--cortex-line), 0.06);
+  --tone-line: rgba(var(--cortex-line), 0.12);
+}
+
+.callout {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 14px;
+  padding: 10px 12px;
+  border: 1px solid var(--tone-line);
+  border-radius: 9px;
+  background: var(--tone-bg);
+}
+
+.callout p,
+.calloutBody {
+  flex: 1 1 220px;
+  min-width: 0;
+  margin: 0;
+  color: var(--cortex-text-2);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.calloutBody { display: flex; flex-direction: column; gap: 6px; }
+
+/* A CLI question is several lines of text: give it the full width and put the
+   answer buttons under it instead of beside it. */
+.calloutStacked { flex-direction: column; align-items: stretch; }
+.calloutStacked .calloutBody { flex-basis: auto; }
+.calloutStacked .calloutActions { justify-content: flex-end; }
+
+.promptText {
+  margin: 0;
+  color: var(--cortex-text-2);
+  font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+  font-size: 11px;
+  line-height: 1.45;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.calloutActions { display: flex; flex-wrap: wrap; gap: 6px; }
+
+.primaryButton,
+.secondaryButton {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 12px;
+  border-radius: 7px;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.primaryButton {
+  border: 1px solid var(--cortex-accent);
+  color: var(--cortex-accent-ink);
+  background: var(--cortex-accent);
+}
+.primaryButton:hover:not(:disabled) { background: var(--cortex-accent-2); }
+
+.secondaryButton {
+  border: 1px solid rgba(var(--cortex-line), 0.16);
+  color: var(--cortex-text);
+  background: transparent;
+}
+.secondaryButton:hover:not(:disabled) { background: rgba(var(--cortex-line), 0.06); }
+
+.primaryButton:disabled,
+.secondaryButton:disabled { cursor: default; opacity: 0.55; }
+
+.primaryButton:focus-visible,
+.secondaryButton:focus-visible,
+.directoryInput:focus-visible,
+.log summary:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--cortex-accent) 70%, transparent);
+  outline-offset: 2px;
+}
+
+.group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 12px;
+  border-top: 1px solid rgba(var(--cortex-line), 0.07);
+}
+
+.groupTitle {
+  color: var(--cortex-text-faint);
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  user-select: none;
+}
+
+.hint {
+  margin: -2px 0 0;
+  color: var(--cortex-text-muted);
+  font-size: 11px;
+  line-height: 1.4;
+}
+
+.directoryRow { display: flex; gap: 6px; }
+
+.directoryInput {
+  flex: 1;
+  min-width: 0;
+  height: 28px;
+  padding: 0 9px;
+  border: 1px solid rgba(var(--cortex-line), 0.16);
+  border-radius: 7px;
+  color: var(--cortex-text);
+  background: rgba(var(--cortex-line), 0.04);
+  font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+  font-size: 11.5px;
+}
+
+.log {
+  padding-top: 12px;
+  border-top: 1px solid rgba(var(--cortex-line), 0.07);
+}
+
+.log summary {
+  color: var(--cortex-text-faint);
+  font-size: 11px;
+  cursor: pointer;
+  user-select: none;
+}
+
+.log pre {
+  max-height: 180px;
+  margin: 8px 0 0;
+  padding: 8px 10px;
+  overflow: auto;
+  border-radius: 7px;
+  color: var(--cortex-text-2);
+  background: rgba(var(--cortex-line), 0.05);
+  font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+  font-size: 10.5px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.error {
+  margin: 0;
+  color: var(--cortex-danger);
+  font-size: 12px;
+}
+
+@media (max-width: 520px) {
+  .header { flex-wrap: wrap; }
+  .directoryRow { flex-direction: column; }
+}

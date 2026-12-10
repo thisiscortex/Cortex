@@ -1,0 +1,124 @@
+{
+  "schemaVersion": 1,
+  "fixture": "s05-a0-comprehensive.jsonl",
+  "fixtureSha256": "9fa48df4f732b4acf1e425c789fc84c96a8115e5886cf010a4d9457ba4b3b14d",
+  "legacyProjection": {
+    "sessionId": "22222222-2222-4222-8222-222222222222",
+    "cwd": "/fixture/workspaces/s05-a0",
+    "derivedTitle": "S05.A0 legacy oracle prompt",
+    "messages": [
+      {
+        "role": "user",
+        "text": "S05.A0 legacy oracle prompt",
+        "images": [
+          {
+            "name": "input.png",
+            "url": "https://example.test/input.png"
+          }
+        ],
+        "timestamp": "2026-09-15T00:00:00.002Z"
+      },
+      {
+        "role": "user",
+        "text": "Wrapped request",
+        "images": [
+          {
+            "name": "uploaded.png",
+            "url": "/api/local-file?path=%2Ffixture%2Fworkspaces%2Fs05-a0%2F11111111-1111-4111-8111-111111111111-uploaded.png"
+          }
+        ],
+        "timestamp": "2026-09-15T00:00:00.0025Z"
+      },
+      {
+        "role": "assistant",
+        "text": "",
+        "model": "fixture-model",
+        "thinking": "Inspect the fixture",
+        "phase": "commentary",
+        "timestamp": "2026-09-15T00:00:00.004Z"
+      },
+      {
+        "role": "assistant",
+        "text": "Checking the fixture",
+        "model": "fixture-model",
+        "phase": "commentary",
+        "timestamp": "2026-09-15T00:00:00.006Z"
+      },
+      {
+        "role": "assistant",
+        "text": "",
+        "model": "fixture-model",
+        "toolUses": [
+          {
+            "name": "inspect_fixture",
+            "input": {
+              "path": "scripts/fixtures/session-transcripts"
+            }
+          }
+        ],
+        "timestamp": "2026-09-15T00:00:00.007Z",
+        "usage": {
+          "model": "fixture-model",
+          "tokens": {
+            "input": 80,
+            "output": 30,
+            "cacheRead": 20,
+            "cacheWrite5m": 0,
+            "cacheWrite1h": 0,
+            "cacheWrite": 0,
+            "total": 130
+          },
+          "costUsd": null,
+          "unpricedTokens": 130
+        }
+      },
+      {
+        "role": "assistant",
+        "text": "",
+        "model": "fixture-model",
+        "images": [
+          {
+            "name": "result.png",
+            "url": "https://example.test/result.png"
+          },
+          {
+            "name": "inline.png",
+            "url": "data:image/png;base64,AQI="
+          },
+          {
+            "name": "diagram.png",
+            "url": "/api/local-file?path=%2Ffixture%2Fworkspaces%2Fs05-a0%2Fdiagram.png"
+          }
+        ],
+        "timestamp": "2026-09-15T00:00:00.012Z"
+      },
+      {
+        "role": "assistant",
+        "text": "",
+        "model": "fixture-model",
+        "thinking": "Keep the second turn open",
+        "phase": "commentary",
+        "timestamp": "2026-09-15T00:00:00.015Z"
+      },
+      {
+        "role": "assistant",
+        "text": "The second turn is still running.",
+        "model": "fixture-model",
+        "phase": "final_answer",
+        "timestamp": "2026-09-15T00:00:00.017Z"
+      }
+    ],
+    "contextUsage": {
+      "usedTokens": 130,
+      "limitTokens": 128000
+    },
+    "activeTurn": true,
+    "openTurnIds": [
+      "turn-2"
+    ],
+    "project": {
+      "slug": "-fixture-workspaces-s05-a0",
+      "label": "workspaces/s05-a0"
+    }
+  }
+}

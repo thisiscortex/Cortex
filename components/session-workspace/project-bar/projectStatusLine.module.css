@@ -1,0 +1,129 @@
+/* A project session's status line (ProjectStatusLine), under the session
+   name in the chat header: Cortex Builder's (BuilderStatusBadge) and a mini
+   app's (MiniAppStatusLine). A quiet second line of the title block: no box,
+   the state's colour on the mark and the chevron only; one short line that
+   truncates its text rather than wrap. */
+
+.line {
+  --tone: var(--cortex-accent-soft);
+  container: project-status / inline-size;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  width: 100%;
+  min-width: 0;
+  margin-top: 1px;
+}
+
+.line[data-tone='loading'] { --tone: var(--cortex-text-muted); }
+.line[data-tone='running'] { --tone: var(--cortex-accent); }
+.line[data-tone='warning'] { --tone: var(--cortex-warning); }
+.line[data-tone='success'] { --tone: var(--cortex-success); }
+.line[data-tone='error'] { --tone: var(--cortex-danger); }
+
+.main {
+  display: inline-flex;
+  flex: 0 1 auto;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  min-width: 0;
+  height: 20px;
+  /* The hover wash reaches past the text; pull it back so the mark lines up
+     with the session name above. */
+  margin-left: -5px;
+  padding: 0 6px 0 5px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--cortex-text-2);
+  font: inherit;
+  font-size: 11px;
+  line-height: 1;
+  text-align: left;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.main:hover:not([data-static]) { background: color-mix(in srgb, var(--tone) 9%, transparent); }
+.main[data-static] { cursor: default; }
+
+.main:focus-visible {
+  outline: 2px solid var(--cortex-accent);
+  outline-offset: 1px;
+}
+
+.mark {
+  display: grid;
+  flex: none;
+  place-items: center;
+  color: var(--tone);
+}
+
+.detail {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--cortex-text-muted);
+  text-overflow: ellipsis;
+}
+
+.line[data-tone='error'] .detail { color: var(--cortex-danger); }
+
+.timer {
+  flex: none;
+  color: var(--cortex-text-muted);
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+}
+
+.open {
+  flex: none;
+  margin-left: -2px;
+  color: var(--tone);
+  opacity: .7;
+}
+
+.main:hover .open { opacity: 1; }
+
+.dismiss {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--cortex-text-muted);
+  cursor: pointer;
+}
+
+.dismiss:hover { background: rgba(var(--cortex-line), .08); color: var(--cortex-text); }
+
+.dismiss:focus-visible {
+  outline: 2px solid var(--cortex-accent);
+  outline-offset: 1px;
+}
+
+.spin { animation: projectStatusSpin .9s linear infinite; }
+
+/* The rocket bobs while the app starts; the check pops once when it is up. */
+.lift { animation: projectStatusLift 1.4s ease-in-out infinite; }
+.pop { animation: projectStatusPop 520ms cubic-bezier(.2, 1.6, .4, 1); }
+
+.line[data-tone='success'] .mark {
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--tone) 18%, transparent);
+  box-shadow: 0 0 0 0 color-mix(in srgb, var(--tone) 45%, transparent);
+  animation: projectStatusRing 900ms ease-out;
+}
+
+@keyframes projectStatusSpin { to { transform: rotate(360deg); } }
+@keyframes projectStatusLift { 50% { transform: translateY(-2px) rotate(-8deg); } }
+@keyframes projectStatusPop { 0% { transform: scale(.3); } 100% { transform: scale(1); } }
+@keyframes projectStatusRing { to { box-shadow: 0 0 0 5px transparent; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .spin, .lift, .pop, .line[data-tone='success'] .mark { animation: none; }
+}

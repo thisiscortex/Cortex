@@ -1,0 +1,35 @@
+name: Verify Intel Whisper Runtime
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  whisper:
+    runs-on: macos-15-intel
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Provision and verify Intel speech
+        run: |
+          set -euo pipefail
+          test "$(uname -m)" = x86_64
+          if ! command -v ffmpeg >/dev/null; then brew install ffmpeg; fi
+          CORTEX_STT_ENGINE=whisper bash scripts/provision-realtime-stt.sh \
+            "$RUNNER_TEMP/intel-stt" "$(command -v python3)" "$PWD/scripts/stt_daemon.py" "$GITHUB_SHA" \
+            > intel-voice.log 2>&1
+          grep -q '^engine=whisper$' "$RUNNER_TEMP/intel-stt/release-provisioned"
+          "$RUNNER_TEMP/intel-stt/bin/python3" - <<'PY'
+          import torch, numba, llvmlite, numpy
+          assert torch.__version__.startswith('2.2.2')
+          assert numba.__version__ == '0.60.0'
+          assert llvmlite.__version__ == '0.43.0'
+          assert numpy.__version__.startswith('1.')
+          print('Intel speech package/model/daemon: PASS')
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: intel-voice-proof
+          path: intel-voice.log

@@ -1,0 +1,6 @@
+{"type":"turn","turnId":"turn-approval-1"}
+{"type":"message"}
+{"type":"tool","name":"run_shell","input":{"command":"rm -rf build"}}
+{"type":"approval","id":"appr-1","kind":"command","title":"Run shell command","command":"rm -rf build","cwd":"/repo","reason":"destructive command"}
+{"type":"delta","text":"Cleaned the build directory."}
+{"type":"done","reply":"Cleaned the build directory.","sessionId":"session-4","slug":"codex","model":"gpt-5.6"}

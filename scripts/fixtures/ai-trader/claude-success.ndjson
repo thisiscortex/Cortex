@@ -1,0 +1,2 @@
+{"type":"assistant","message":{"content":[{"type":"tool_use","name":"StructuredOutput","input":{"schemaVersion":1,"nonce":"fixture-nonce","status":"ok"}}]}}
+{"type":"result","is_error":false,"structured_output":{"schemaVersion":1,"nonce":"fixture-nonce","status":"ok"}}

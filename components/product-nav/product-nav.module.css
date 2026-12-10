@@ -1,0 +1,157 @@
+/*
+ * Product launchers above the App Store call to action: compact tiles in a
+ * two-column grid, each lit in its own hue (`--entry-rgb`, the same accent as
+ * its store-style icon from scripts/store-icons.mjs). They open another
+ * surface rather than toggle anything, so a tile only needs the icon and a
+ * one-word name; the full name and description are in the tooltip. Two tiles
+ * share one ~46px row where two feature cards took ~150px.
+ */
+.group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  /* Same 8px gutter as .sidebar-controls so both groups share one left edge. */
+  margin: 10px 8px 0;
+}
+
+/* A hairline with the product name, so the launchers read as a group of their
+   own rather than a continuation of the automation cards above. */
+.divider {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 2px;
+}
+
+.divider::before,
+.divider::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: rgba(var(--cortex-line), 0.1);
+}
+
+.divider::before { flex: 0 0 10px; }
+
+.dividerLabel {
+  max-width: 70%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--cortex-text-faint);
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.entry {
+  --entry-rgb: var(--cortex-accent-rgb);
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  min-height: 46px;
+  /* Right padding clears the corner arrow; at the 220px sidebar minimum this
+     still leaves "Earnings" its full ~52px. */
+  padding: 7px 12px 7px 7px;
+  font: inherit;
+  text-align: left;
+  color: var(--cortex-text);
+  background:
+    radial-gradient(120% 140% at 0% 0%, rgba(var(--entry-rgb), 0.2), rgba(var(--entry-rgb), 0.04) 55%, transparent 80%),
+    var(--cortex-surface-2);
+  border: 1px solid rgba(var(--entry-rgb), 0.26);
+  border-radius: 10px;
+  cursor: pointer;
+  transition: transform 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease;
+}
+
+.entry:hover {
+  transform: translateY(-1px);
+  border-color: rgba(var(--entry-rgb), 0.55);
+  box-shadow: 0 6px 18px -6px rgba(var(--entry-rgb), 0.45);
+}
+
+.entry:active {
+  transform: translateY(0);
+}
+
+.entry:focus-visible {
+  outline: 2px solid rgb(var(--entry-rgb));
+  outline-offset: 2px;
+}
+
+.icon {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  object-fit: cover;
+  box-shadow: 0 0 0 1px rgba(var(--entry-rgb), 0.35), 0 3px 10px -3px rgba(var(--entry-rgb), 0.6);
+}
+
+.label {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: 11.5px;
+  font-weight: 650;
+  line-height: 1.25;
+}
+
+.text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+/* A few words under the name; the full description stays in the tooltip. */
+.subtitle {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: 10.5px;
+  line-height: 1.25;
+  color: var(--cortex-text-muted);
+}
+
+/* "Opens elsewhere" marker, tucked into the top-right corner. */
+.go {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  display: grid;
+  place-items: center;
+  width: 13px;
+  height: 13px;
+  /* Pulled toward the text colour so the hue keeps contrast on the light theme. */
+  color: color-mix(in srgb, rgb(var(--entry-rgb)) 72%, var(--cortex-text));
+  border-radius: 999px;
+  transition: background 0.14s ease, color 0.14s ease, transform 0.14s ease;
+}
+
+.entry:hover .go {
+  color: var(--cortex-accent-ink);
+  background: rgb(var(--entry-rgb));
+  transform: translate(1px, -1px);
+}
+
+@media (pointer: coarse) {
+  .entry { min-height: 50px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .entry, .go { transition: none; }
+  .entry:hover, .entry:hover .go { transform: none; }
+}

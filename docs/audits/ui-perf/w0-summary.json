@@ -1,0 +1,205 @@
+{
+  "idle-home": {
+    "commitsPerSecond": {
+      "median": 0.24998875050627686,
+      "min": 0.24996583800218936,
+      "max": 0.2999885004407568,
+      "n": 3
+    },
+    "requests": {
+      "median": 88,
+      "min": 87,
+      "max": 88,
+      "n": 3
+    },
+    "duplicates": {
+      "median": 0,
+      "min": 0,
+      "max": 0,
+      "n": 3
+    },
+    "files": [
+      "2026-10-03-idle-home-baseline-final-1.json",
+      "2026-10-03-idle-home-baseline-final-2.json",
+      "2026-10-03-idle-home-baseline-final-3.json"
+    ],
+    "catalogBytes": {
+      "median": 510126,
+      "min": 510126,
+      "max": 510126,
+      "n": 3
+    },
+    "catalogRequests": {
+      "median": 18,
+      "min": 18,
+      "max": 18,
+      "n": 3
+    },
+    "subscriberRequests": {
+      "median": 6,
+      "min": 6,
+      "max": 6,
+      "n": 3
+    }
+  },
+  "idle-session": {
+    "commitsPerSecond": {
+      "median": 1.399932336604287,
+      "min": 1.3832733914871933,
+      "max": 1.433242561304166,
+      "n": 3
+    },
+    "requests": {
+      "median": 243,
+      "min": 243,
+      "max": 243,
+      "n": 3
+    },
+    "duplicates": {
+      "median": 1,
+      "min": 1,
+      "max": 4,
+      "n": 3
+    },
+    "files": [
+      "2026-10-03-idle-session-baseline-final-1.json",
+      "2026-10-03-idle-session-baseline-final-2.json",
+      "2026-10-03-idle-session-baseline-final-3.json"
+    ],
+    "pageBytes": {
+      "median": 12039254,
+      "min": 12039248,
+      "max": 12039254,
+      "n": 3
+    },
+    "runtimeRequests": {
+      "median": 89,
+      "min": 89,
+      "max": 89,
+      "n": 3
+    },
+    "pageResponseMs": {
+      "median": 16.843999981880188,
+      "min": 8.504000008106232,
+      "max": 589.1039999723434,
+      "n": 180
+    }
+  },
+  "open-session": {
+    "commitsPerSecond": {
+      "median": 5.151812274598007,
+      "min": 4.983057604165638,
+      "max": 5.158584883651532,
+      "n": 3
+    },
+    "requests": {
+      "median": 39,
+      "min": 39,
+      "max": 40,
+      "n": 3
+    },
+    "duplicates": {
+      "median": 1,
+      "min": 1,
+      "max": 1,
+      "n": 3
+    },
+    "files": [
+      "2026-10-03-open-session-baseline-final-1.json",
+      "2026-10-03-open-session-baseline-final-2.json",
+      "2026-10-03-open-session-baseline-final-3.json"
+    ],
+    "firstRowMs": {
+      "median": 1005.8000000119209,
+      "min": 999.9000000357628,
+      "max": 1010.5999999642372,
+      "n": 3
+    },
+    "firstSecondRequests": {
+      "median": 11,
+      "min": 11,
+      "max": 11,
+      "n": 3
+    }
+  },
+  "switch-sessions": {
+    "commitsPerSecond": {
+      "median": 7.265504185979587,
+      "min": 7.12953091684435,
+      "max": 7.265746338779765,
+      "n": 3
+    },
+    "requests": {
+      "median": 112,
+      "min": 112,
+      "max": 112,
+      "n": 3
+    },
+    "duplicates": {
+      "median": 5,
+      "min": 5,
+      "max": 6,
+      "n": 3
+    },
+    "files": [
+      "2026-10-03-switch-sessions-baseline-final-1.json",
+      "2026-10-03-switch-sessions-baseline-final-2.json",
+      "2026-10-03-switch-sessions-baseline-final-3.json"
+    ],
+    "firstRowMs": {
+      "median": 23.69999998807907,
+      "min": 13.5,
+      "max": 1002.3999999761581,
+      "n": 15
+    },
+    "warmFirstRowMs": {
+      "median": 21.599999994039536,
+      "min": 13.5,
+      "max": 88.30000001192093,
+      "n": 12
+    },
+    "cadenceMs": {
+      "median": 3000.100000023842,
+      "min": 2998.5,
+      "max": 3002.199999988079,
+      "n": 12
+    },
+    "firstSecondRequests": {
+      "median": 13,
+      "min": 11,
+      "max": 16,
+      "n": 15
+    }
+  },
+  "external-append": {
+    "commitsPerSecond": {
+      "median": 2.0405040045387435,
+      "min": 2.018061651759188,
+      "max": 2.0405040045387435,
+      "n": 3
+    },
+    "requests": {
+      "median": 7,
+      "min": 7,
+      "max": 7,
+      "n": 3
+    },
+    "duplicates": {
+      "median": 0,
+      "min": 0,
+      "max": 0,
+      "n": 3
+    },
+    "files": [
+      "2026-10-03-external-append-baseline-final-1.json",
+      "2026-10-03-external-append-baseline-final-2.json",
+      "2026-10-03-external-append-baseline-final-3.json"
+    ],
+    "latencyMs": {
+      "median": 953.1604580000003,
+      "min": 952.6077079999995,
+      "max": 974.005083,
+      "n": 3
+    }
+  }
+}
