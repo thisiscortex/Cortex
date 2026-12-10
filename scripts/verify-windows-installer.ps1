@@ -5,6 +5,9 @@ param([switch]$LiveReleaseCheck)
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
 $sourcePath = Join-Path $root 'install.ps1'
+$source = Get-Content -Raw -LiteralPath $sourcePath
+if ($source.Contains('thisiscortex/claude-sessions')) { throw 'Windows installer still targets the legacy source repository.' }
+if (-not $source.Contains('thisiscortex/Cortex-AI') -or -not $source.Contains('$env:CORTEX_SOURCE_REPO')) { throw 'Windows installer source repository contract is missing.' }
 $tokens = $null; $parseErrors = $null
 $ast = [Management.Automation.Language.Parser]::ParseFile($sourcePath, [ref]$tokens, [ref]$parseErrors)
 if ($parseErrors.Count) { throw ($parseErrors | Out-String) }

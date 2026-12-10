@@ -30,6 +30,10 @@ try {
   write(path.join(unpacked, 'Cortex.exe'), executable);
   write(path.join(unpacked, 'resources', 'app.asar'), 'fixture Electron code');
   write(path.join(unpacked, 'resources', 'product-profile.json'), JSON.stringify(profile));
+  write(path.join(unpacked, 'resources', 'appstore-node', 'node.exe'), 'fixture App Store Node');
+  write(path.join(unpacked, 'resources', 'appstore-node', 'cortex-appstore-node.json'), JSON.stringify({ version: '24.22.2', target: 'win32-x64' }));
+  write(path.join(unpacked, 'resources', 'appstore-node', 'bun.exe'), 'fixture App Store bun');
+  write(path.join(unpacked, 'resources', 'appstore-node', 'cortex-appstore-bun.json'), JSON.stringify({ version: '1.3.4', target: 'win32-x64' }));
   write(path.join(standalone, 'version.json'), JSON.stringify(stamp));
   write(path.join(standalone, 'server.js'), '// fixture');
   write(path.join(standalone, '.next', 'BUILD_ID'), 'fixture');

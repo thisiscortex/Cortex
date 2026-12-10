@@ -20,14 +20,11 @@ product; `docs/` remains a checksum-preserved compatibility reference.
 
 ## Install
 
-The app is distributed from a **public** release repo, so no GitHub token is
-needed. The macOS installer requires macOS 12+ and selects an Apple Silicon
-or Intel artifact. Intel rollout requires a qualified prerelease tag (see
-[tester guide](plans/intel-mac-support/TESTER_GUIDE.md)); older stable releases
-may have no Intel zip. On Apple Silicon, run:
-
-The repository is private, so the installer needs a GitHub token with read access
-to `thisiscortex/Cortex-AI` (Contents: read):
+Releases live in the private `thisiscortex/Cortex-AI` repository, so installers
+need a GitHub token with Contents: read access. The macOS installer requires
+macOS 12+ and selects an Apple Silicon or Intel artifact. Intel rollout requires
+a qualified prerelease tag (see [tester guide](plans/intel-mac-support/TESTER_GUIDE.md));
+older stable releases may have no Intel zip. On Apple Silicon, run:
 
 ```bash
 export GH_TOKEN=<token>
@@ -60,7 +57,14 @@ On **Windows (x64)** run the PowerShell counterpart in an ordinary (non-admin)
 PowerShell:
 
 ```powershell
-irm https://raw.githubusercontent.com/thisiscortex/cortex-ai-sessions-dist/main/install.ps1 | iex
+$env:GH_TOKEN = gh auth token
+curl.exe -fsSL `
+  -H "Authorization: Bearer $env:GH_TOKEN" `
+  -H "Accept: application/vnd.github.raw" `
+  "https://api.github.com/repos/thisiscortex/Cortex-AI/contents/install.ps1?ref=main" `
+  -o "$env:TEMP\cortex-install.ps1"
+if ($LASTEXITCODE -ne 0) { throw 'Could not download install.ps1' }
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$env:TEMP\cortex-install.ps1"
 ```
 
 This installs **Cortex** to `%LOCALAPPDATA%\Programs\Cortex` (with Start Menu and
@@ -71,26 +75,20 @@ update and `*_BIN` override policy as macOS. Chrome is installed via `winget`
 when available. The same `CORTEX_TOKEN` / `CORTEX_VERSION` /
 `CORTEX_LOCAL_DIR` overrides apply.
 
-Windows selects the newest public stable release with complete Windows assets,
+Windows selects the newest stable release with complete Windows assets,
 so a newer macOS-only release does not block installation or updates. Setting
 `CORTEX_VERSION` still requests that exact tag without falling back.
 
 If Windows finds an older standalone Codex layout, the installer opens a normal
 PowerShell window for the vendor's one-time migration confirmation.
 
-Prefer not to use the terminal? Download [**Cortex-Installer.exe**](https://github.com/thisiscortex/cortex-ai-sessions-dist/releases/download/cortex-v1.0.168/Cortex-Installer.exe),
-a branded, double-clickable front-end that runs the bundled `install.ps1` with
-a live progress bar. It installs the newest complete stable Windows release
-each time you run it, including future releases; the download's release tag does
-not pin the installed app. Graphical installs ignore inherited version/offline
-overrides. It is built with optional signing by
-`.github/workflows/build-windows-installer.yml`; build it
-locally with `pwsh ./build-installer.ps1` (needs the .NET 8 SDK).
+Pin a Windows version by setting `$env:CORTEX_VERSION = 'cortex-vX.Y.Z'` before
+the final command and by fetching `install.ps1` with the same tag in `?ref=`.
+The authenticated script path is canonical for private releases.
 
 > Pushing a `cortex-v*` tag triggers `.github/workflows/release.yml`, which
-> builds the macOS app and publishes artifacts to this source repository and
-> the public dist repository `thisiscortex/cortex-ai-sessions-dist`. Windows
-> app and branded-installer builds use the manual
+> builds release artifacts into this source repository. Windows app and
+> branded-installer builds use the manual
 > `.github/workflows/release-windows.yml` and
 > `.github/workflows/build-windows-installer.yml` workflows. For example:
 > `git tag cortex-v1.0.0 && git push origin cortex-v1.0.0`. Pin an installer to
@@ -106,7 +104,7 @@ locally with `pwsh ./build-installer.ps1` (needs the .NET 8 SDK).
 > export GH_TOKEN=ghp_xxx
 > curl -fsSL -H "Authorization: token $GH_TOKEN" \
 >   -H "Accept: application/vnd.github.raw" \
->   https://api.github.com/repos/thisiscortex/claude-sessions/contents/install.sh | bash
+>   https://api.github.com/repos/thisiscortex/Cortex-AI/contents/install.sh | bash
 > ```
 
 To build from source instead, follow the steps below.

@@ -21,7 +21,8 @@
 #
 # Overrides (env):
 #   CORTEX_TOKEN / GH_TOKEN / GITHUB_TOKEN   token -> pull from PRIVATE source repo
-#   CORTEX_PUBLIC_REPO   override the public dist repo (owner/name)
+#   CORTEX_SOURCE_REPO   repo to download from with a token (owner/name)
+#   CORTEX_PUBLIC_REPO   repo to download from without a token (owner/name)
 #   CORTEX_VERSION       pin a release tag (default: latest)
 #   CORTEX_LOCAL_DIR     install Cortex app/support artifacts from this directory
 #                        instead of downloading them. Pocket's model remains a
@@ -38,8 +39,8 @@ $ProgressPreference = 'SilentlyContinue'   # hide Invoke-WebRequest's own progre
 try { [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12 } catch {}
 
 # -- Config ------------------------------------------------------------------
-$REPO        = 'thisiscortex/claude-sessions'
-$PUBLIC_REPO = if ($env:CORTEX_PUBLIC_REPO) { $env:CORTEX_PUBLIC_REPO } else { 'thisiscortex/cortex-ai-sessions-dist' }
+$REPO        = if ($env:CORTEX_SOURCE_REPO) { $env:CORTEX_SOURCE_REPO } else { 'thisiscortex/Cortex-AI' }
+$PUBLIC_REPO = if ($env:CORTEX_PUBLIC_REPO) { $env:CORTEX_PUBLIC_REPO } else { $REPO }
 $APP_NAME    = 'Cortex'
 $APP_USER_MODEL_ID = 'com.local.cortex'
 $INSTALL_DIR = Join-Path $env:LOCALAPPDATA 'Programs\Cortex'
