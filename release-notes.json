@@ -2,6 +2,19 @@
   "schema": 1,
   "releases": [
     {
+      "tag": "1.0.261",
+      "date": "2026-12-11",
+      "items": [
+        {
+          "kind": "fixed",
+          "text": {
+            "en": "Windows installation from the private Cortex repository now resolves the correct source and automatically selects the newest complete Windows release.",
+            "fr": "L’installation Windows depuis le dépôt Cortex privé utilise désormais la bonne source et sélectionne automatiquement la version Windows complète la plus récente."
+          }
+        }
+      ]
+    },
+    {
       "tag": "1.0.257",
       "date": "2026-12-08",
       "items": [
