@@ -23,7 +23,8 @@
 # Optional: PUBLISH_REPO, SOURCE_REPO, PUBLISH_TARGET, GITHUB_TOKEN,
 #           CORTEX_SOURCE_DIR, CORTEX_INSTALL_SCRIPT, CORTEX_DMG_BUILDER_SCRIPT,
 #           CORTEX_MACOS_PARALLEL_PACKAGING=0 (package arm64 then x64),
-#           CORTEX_RELEASE_SKIP_SENTRY=1 (explicit owner-requested source-map skip)
+#           CORTEX_RELEASE_SKIP_SENTRY=1 (explicit owner-requested source-map skip),
+#           CORTEX_RELEASE_SKIP_INSTALL=1 (reuse node_modules from scripts/install-with-local-sdk.sh)
 
 set -euo pipefail
 # A local source-map credential must not appear in a shell xtrace or flow into
@@ -260,7 +261,16 @@ PYAUTOGUI_VENV="$ROOT/scripts/computer-mcp/.venv"
 if [[ -d "$PYAUTOGUI_VENV" && "$PYAUTOGUI_VENV" == "$ROOT/scripts/computer-mcp/.venv" ]]; then
   rm -rf "$PYAUTOGUI_VENV"
 fi
-PYAUTOGUI_PYTHON=/nonexistent bun install --frozen-lockfile
+# bun cannot download a private GitHub dependency (it sends no token). While
+# @cortex/miniapp-cli-sdk is private, install first with
+# scripts/install-with-local-sdk.sh and set CORTEX_RELEASE_SKIP_INSTALL=1 to reuse
+# that node_modules instead of running the frozen install.
+if [[ "${CORTEX_RELEASE_SKIP_INSTALL:-0}" == 1 ]]; then
+  [[ -d "$ROOT/node_modules" ]] || { echo "CORTEX_RELEASE_SKIP_INSTALL=1 needs an installed node_modules (run scripts/install-with-local-sdk.sh)" >&2; exit 1; }
+  echo "Skipping bun install by request (CORTEX_RELEASE_SKIP_INSTALL=1): reusing node_modules." >&2
+else
+  PYAUTOGUI_PYTHON=/nonexistent bun install --frozen-lockfile
+fi
 echo "CORTEX_BUILDER_PHASE=Building Cortex"
 if [[ "${SIGNED:-}" == 1 ]]; then node scripts/build-macos-architectures.mjs --arch "$RELEASE_ARCH"; else CSC_IDENTITY_AUTO_DISCOVERY=false node scripts/build-macos-architectures.mjs --arch "$RELEASE_ARCH"; fi
 

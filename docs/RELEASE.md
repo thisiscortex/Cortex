@@ -127,6 +127,13 @@ bunx tsc --noEmit
 
 - **Expect:** `git status` prints nothing; `bunx tsc --noEmit` exits 0 with no
   output.
+- **While `thisiscortex/cortex-miniapp-sdk` is private**, `bun install` answers
+  404 (bun sends no token for a GitHub dependency), here and inside
+  `release-macos-local.sh`. Replace the install with
+  `scripts/install-with-local-sdk.sh <path-to-cortex-miniapp-sdk-checkout>` (the
+  checkout must be clean and at the commit `bun.lock` pins; it leaves
+  `package.json` and `bun.lock` untouched) and start the release with
+  `CORTEX_RELEASE_SKIP_INSTALL=1` so the script reuses that `node_modules`.
 - **If the typecheck fails:** the tag is still local only. Run
   `git tag -d cortex-vX.Y.Z` in the main checkout, report the first errors to
   the owner, and stop. The fix goes on `main`; then restart at §1.
