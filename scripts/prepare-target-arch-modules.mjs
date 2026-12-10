@@ -13,6 +13,18 @@ fs.mkdirSync(stage, { recursive: true });
 // Install the original dependency graph with its original lock; omit lifecycle
 // scripts so a target install never executes foreign binaries or runs setup.
 for (const name of ['package.json', 'bun.lock']) fs.copyFileSync(path.join(root, name), path.join(stage, name));
+// A `file:` dependency (for example @cortex/chat-markdown) is installed from its
+// directory, so the staging project needs that directory at the same relative path.
+const rootManifest = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
+for (const group of ['dependencies', 'optionalDependencies']) {
+  for (const spec of Object.values(rootManifest[group] || {})) {
+    if (typeof spec !== 'string' || !spec.startsWith('file:')) continue;
+    const relative = spec.slice('file:'.length);
+    if (path.isAbsolute(relative) || relative.split(/[\\/]/).includes('..')) throw new Error(`Unsupported file: dependency ${spec}`);
+    fs.rmSync(path.join(stage, relative), { recursive: true, force: true });
+    fs.cpSync(path.join(root, relative), path.join(stage, relative), { recursive: true, filter: (source) => path.basename(source) !== 'node_modules' });
+  }
+}
 const result = spawnSync('bun', ['install', '--production', '--frozen-lockfile', '--ignore-scripts', `--cpu=${arch}`, '--os=darwin'], {
   cwd: stage, stdio: 'inherit', env: { ...process.env, ELECTRON_RUN_AS_NODE: undefined },
 });
