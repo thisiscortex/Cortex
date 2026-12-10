@@ -94,8 +94,17 @@ export function installSupportRuntime(root, manager, run = spawnSync) {
     fs.writeFileSync(path.join(stage, '.cortex-support-stage.json'), JSON.stringify({ schema: 1, pid: process.pid }), { mode: 0o600 });
     for (const name of ['package.json', 'bun.lock']) fs.copyFileSync(path.join(root, name), path.join(stage, name));
     const args = manager === 'bun' ? ['install', '--production', '--frozen-lockfile'] : ['install', '--omit=dev'];
-    const result = run(manager, args, { cwd: stage, stdio: 'inherit',
+    let result = run(manager, args, { cwd: stage, stdio: 'inherit',
       env: { ...process.env } });
+    if (manager === 'bun' && !result.error && result.status !== 0) {
+      // The bundled bun.lock is written by the release's pinned Bun. A newer Bun
+      // can reject it as "changed" under --frozen-lockfile only because its own
+      // lockfile format differs (and newer Bun makes --production imply it), so
+      // retry against the same lock inside this throwaway stage. The manifest has
+      // no devDependencies, so a plain install is the production tree. validateRuntime below still checks the installed tree.
+      console.warn('Bun rejected the frozen lockfile (likely a newer lockfile format); retrying without --frozen-lockfile in the staging directory.');
+      result = run(manager, ['install'], { cwd: stage, stdio: 'inherit', env: { ...process.env } });
+    }
     if (result.error || result.status !== 0) throw new Error(`Support dependencies failed to install (${manager})`);
     regular(path.join(stage, 'node_modules'), true);
     pruneRuntimeAssets(path.join(stage, 'node_modules'));
