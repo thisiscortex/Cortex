@@ -1,4 +1,5 @@
-import { INLINE_TAGS, KNOWN_TAGS, RAW_CONTENT_TAGS, VOID_TAGS, WRITING } from './tags';
+import { INLINE_TAGS, RAW_CONTENT_TAGS, VOID_TAGS, WRITING } from './tags';
+import { canonicalTag, isKnownTag } from './tag-aliases';
 
 export type MarkupAttrs = Record<string, unknown>;
 export interface TagToken { start: number; end: number; name: string; attrs: MarkupAttrs; closing: boolean; selfClosing: boolean }
@@ -12,7 +13,7 @@ const MAX_DEPTH = 32;
 /** Cheap gate before any scanning. */
 export function mayContainChatGptMarkup(source: string): boolean {
   if (source.includes(':::writing')) return true;
-  for (const match of source.matchAll(/<\/?([A-Za-z][A-Za-z0-9-]*)/g)) if (KNOWN_TAGS.has(match[1])) return true;
+  for (const match of source.matchAll(/<\/?([A-Za-z][A-Za-z0-9-]*)/g)) if (isKnownTag(match[1])) return true;
   return false;
 }
 
@@ -81,7 +82,7 @@ const unescapeAttr = (value: string) => value.replace(/&quot;/g, '"').replace(/&
 export function readTag(source: string, start: number): TagToken | 'partial' | null {
   // The window must cover the longest registry name (`<Calculator…Widget`, 60 chars) with room to spare.
   const head = /^<(\/?)([A-Za-z][A-Za-z0-9-]*)/.exec(source.slice(start, start + 160));
-  if (!head || !KNOWN_TAGS.has(head[2])) return null;
+  if (!head || !isKnownTag(head[2])) return null;
   const closing = head[1] === '/';
   const attrs: MarkupAttrs = {};
   let index = start + head[0].length;
@@ -127,7 +128,7 @@ function blockTagIsQuoted(source: string, token: TagToken): boolean {
   if (/^\s*\|/.test(before)) return true;
   if (before.lastIndexOf('[') > before.lastIndexOf(']')) return true;
   const foreign = /<([A-Za-z][A-Za-z0-9-]*)[^<>]*>\s*$/.exec(before);
-  return !!foreign && !KNOWN_TAGS.has(foreign[1]);
+  return !!foreign && !isKnownTag(foreign[1]);
 }
 
 /** The opening and closing lines of writing blocks, as tags. */
@@ -168,7 +169,7 @@ export function scanTags(source: string): { tokens: TagToken[]; partialAt: numbe
     if (token === 'partial') return { tokens, partialAt: at };
     if (!token || (raw && !(token.closing && token.name === raw))) continue;
     // Inside raw content only its own closer gets here, often right after `<path/>`.
-    if (!raw && !INLINE_TAGS.has(token.name) && blockTagIsQuoted(source, token)) continue;
+    if (!raw && !INLINE_TAGS.has(canonicalTag(token.name)) && blockTagIsQuoted(source, token)) continue;
     raw = !token.closing && !token.selfClosing && RAW_CONTENT_TAGS.has(token.name) ? token.name : null;
     tokens.push(token);
     if (tokens.length > MAX_TAGS) return { tokens: [], partialAt: -1 };
@@ -199,18 +200,19 @@ export function parseChatGptMarkup(source: string, streaming = false): MarkupNod
       matched.add(open[index]);
       matched.add(token);
       open.length = index;
-    } else if (token.selfClosing || VOID_TAGS.has(token.name)) matched.add(token);
+    } else if (token.selfClosing || VOID_TAGS.has(canonicalTag(token.name))) matched.add(token);
     else open.push(token);
     if (open.length > MAX_DEPTH) return null;
   }
   // A reply cut off by ChatGPT leaves an opener alone on its line; draw it anyway.
   const alone = (token: TagToken) => !source.slice(source.lastIndexOf('\n', token.start - 1) + 1, token.start).trim()
     && /^[ \t\r]*(?:\n|$)/.test(source.slice(token.end, token.end + 200));
-  for (const token of open) if (streaming || (!INLINE_TAGS.has(token.name) && alone(token))) matched.add(token);
+  for (const token of open) if (streaming || (!INLINE_TAGS.has(canonicalTag(token.name)) && alone(token))) matched.add(token);
   if (!matched.size && !(streaming && partialAt >= 0)) return null;
 
   const root: MarkupElement = { name: '', attrs: {}, children: [] };
   const stack = [root];
+  const sourceNames = new Map<MarkupElement, string>();
   let cursor = 0;
   // A writing block keeps its own source so it can be copied as written.
   const drafts = new Map<MarkupElement, number>();
@@ -221,16 +223,17 @@ export function parseChatGptMarkup(source: string, streaming = false): MarkupNod
     cursor = token.end;
     if (token.closing) {
       let index = stack.length - 1;
-      while (index > 0 && stack[index].name !== token.name) index--;
+      while (index > 0 && sourceNames.get(stack[index]) !== token.name) index--;
       const from = drafts.get(stack[index]);
       if (from !== undefined) stack[index].attrs.body = text.slice(from, token.start).trim();
       drafts.delete(stack[index]);
       if (index > 0) stack.length = index;
       continue;
     }
-    const element: MarkupElement = { name: token.name, attrs: token.attrs, children: [] };
+    const element: MarkupElement = { name: canonicalTag(token.name), attrs: token.attrs, children: [] };
+    sourceNames.set(element, token.name);
     stack[stack.length - 1].children.push(element);
-    if (!token.selfClosing && !VOID_TAGS.has(token.name)) stack.push(element);
+    if (!token.selfClosing && !VOID_TAGS.has(canonicalTag(token.name))) stack.push(element);
     if (token.name === WRITING) drafts.set(element, token.end);
   }
   push(text.slice(cursor));

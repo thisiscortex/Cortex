@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import type { CSSProperties } from 'react';
 import './globals.css';
+import { ChatGptTagBundleStartup } from '@/components/markdown/useChatGptTagBundle';
 import { WindowChrome } from '@/components/window-chrome/WindowChrome';
 import { loadSettings } from '@/lib/settings';
 import { ACTIVE_PRODUCT_PROFILE } from '@/lib/product/profile';
@@ -46,6 +47,7 @@ export default async function RootLayout({
         <script dangerouslySetInnerHTML={{ __html: appearanceInitScript }} />
       </head>
       <body>
+        <ChatGptTagBundleStartup />
         <WindowChrome />
         <NextIntlClientProvider locale={locale} messages={messages}>
           {children}
