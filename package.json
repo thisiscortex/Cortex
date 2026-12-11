@@ -410,6 +410,7 @@
     "verify:appstore-stage-runtime-deps": "bun scripts/verify-appstore-stage-runtime-deps.ts",
     "verify:appstore-npm-strategy": "bun scripts/verify-appstore-npm-strategy.ts",
     "verify:appstore-git-strategy": "bun scripts/verify-appstore-git-strategy.ts",
+    "verify:appstore-command-environment": "bun scripts/verify-appstore-command-environment.ts",
     "verify:appstore-artifact-strategy": "bun scripts/verify-appstore-artifact-strategy.ts",
     "verify:appstore-artifact-source-auth": "bun scripts/verify-appstore-artifact-source-auth.ts",
     "verify:chatgpt-web-app": "bun scripts/verify-chatgpt-web-app.ts",

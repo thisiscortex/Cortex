@@ -4,7 +4,7 @@ import crypto from 'crypto';
 import { CORTEX_APP_MANIFEST_FILENAME } from '../manifest';
 import { appPaths } from '../paths';
 import { EngineError } from './types';
-import { removeInstallTree } from './removal';
+import { removeInstallTree, removeInstallTreeAsync } from './removal';
 
 /**
  * Copy the app package into `current/`.
@@ -70,15 +70,15 @@ export function beginAppPackageReplacement(appId: string, backupPath?: string | 
 }
 
 /** Restore the previous tree after a failed replacement. */
-export function restoreAppPackageReplacement(appId: string, backup: string | null): void {
+export async function restoreAppPackageReplacement(appId: string, backup: string | null): Promise<void> {
   const paths = appPaths(appId);
-  removeInstallTree(paths.current);
+  await removeInstallTreeAsync(paths.current);
   if (backup && fs.existsSync(backup)) fs.renameSync(backup, paths.current);
 }
 
 /** Remove the retained old tree after the replacement is committed. */
-export function commitAppPackageReplacement(backup: string | null): void {
-  if (backup) removeInstallTree(backup);
+export async function commitAppPackageReplacement(backup: string | null): Promise<void> {
+  if (backup) await removeInstallTreeAsync(backup);
 }
 
 /** Preserve the historical helper's destination for callers outside the engine. */

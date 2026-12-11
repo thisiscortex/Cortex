@@ -21,11 +21,41 @@ export function removeAppRoot(
   root: string,
   remove: typeof fs.rmSync = fs.rmSync,
 ): void {
+  // Git packfiles are commonly scanned or memory-mapped for a few seconds
+  // after a checkout on Windows. A fast install -> uninstall can therefore
+  // leave only .git/objects/pack behind and surface EPERM even though the Git
+  // process has exited. Node retries EPERM for recursive removals, but the
+  // former five 100 ms linear retries covered only about 1.5 seconds. Keep the
+  // short macOS Finder-race window and give Windows enough time for those
+  // external handles to drain.
+  const windows = process.platform === 'win32';
   remove(root, {
     recursive: true,
     force: true,
-    maxRetries: 5,
-    retryDelay: 100,
+    maxRetries: windows ? 15 : 5,
+    retryDelay: windows ? 200 : 100,
+  });
+}
+
+/**
+ * Remove an app-owned root without blocking the server event loop while
+ * Windows waits for a scanner or memory-mapped Git packfile to release it.
+ *
+ * The synchronous helper above remains for legacy installers and staging
+ * paths that cannot yield. Lifecycle transactions use this async variant so
+ * progress/status polling and libuv close callbacks can continue while Node
+ * retries a sharing violation.
+ */
+export async function removeAppRootAsync(
+  root: string,
+  remove: typeof fs.promises.rm = fs.promises.rm,
+): Promise<void> {
+  const windows = process.platform === 'win32';
+  await remove(root, {
+    recursive: true,
+    force: true,
+    maxRetries: windows ? 30 : 5,
+    retryDelay: windows ? 200 : 100,
   });
 }
 
@@ -37,6 +67,14 @@ export function removeInstallTree(
 ): void {
   if (process.platform === 'win32') removeAppRoot(root, remove);
   else remove(root, { recursive: true, force: true });
+}
+
+export async function removeInstallTreeAsync(
+  root: string,
+  remove: typeof fs.promises.rm = fs.promises.rm,
+): Promise<void> {
+  if (process.platform === 'win32') await removeAppRootAsync(root, remove);
+  else await remove(root, { recursive: true, force: true });
 }
 
 /** A reviewed app's cleanup runs before its executable/receipts are removed.

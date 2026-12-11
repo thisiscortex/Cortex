@@ -34,7 +34,7 @@ import { activeProfiles, composeDown, composeUp } from './strategy-docker';
 import { verifyGitPinCheckout } from './strategy-git';
 import { npmInstall } from './strategy-npm';
 import { runAdapter } from './adapter';
-import { removeAppRoot, removeInstallTree, runBeforeRemove } from './removal';
+import { removeAppRootAsync, removeInstallTree, removeInstallTreeAsync, runBeforeRemove } from './removal';
 import { startService, stopService } from './process-supervisor';
 import { selectPorts, waitForHealth } from './supervisor';
 import { appPortBlock } from '../port-leases';
@@ -376,7 +376,7 @@ async function recoverInstallTransaction(
 
   if (journal.phase === 'committed') {
     if (journal.materializationBackup) removeInstallTree(journal.materializationBackup);
-    if (journal.previousTree) removeInstallTree(journal.previousTree);
+    if (journal.previousTree) await removeInstallTreeAsync(journal.previousTree);
     clearInstallTransaction(appId);
     return;
   }
@@ -406,13 +406,13 @@ async function recoverInstallTransaction(
     // crash at that point must leave it in place; only a staged target is safe
     // to remove when there is no previous tree to restore.
     if (journal.previousTree && fs.existsSync(journal.previousTree)) {
-      restoreAppPackageReplacement(appId, journal.previousTree);
+      await restoreAppPackageReplacement(appId, journal.previousTree);
     } else if (['staged', 'materialized', 'strategy-started', 'runtime-started'].includes(journal.phase)) {
       const currentManifest = fs.existsSync(path.join(paths.current, 'cortex-app.json'))
         ? readCortexAppManifest(path.join(paths.current, 'cortex-app.json')) : null;
       const currentIsTarget = currentManifest
         && manifestDigest(currentManifest) === manifestDigest(journal.targetManifest);
-      if (!journal.previousTree || currentIsTarget) removeInstallTree(paths.current);
+      if (!journal.previousTree || currentIsTarget) await removeInstallTreeAsync(paths.current);
     }
 
     if (journal.previousManifest) {
@@ -762,7 +762,7 @@ async function installAppTransaction(request: InstallRequest): Promise<AppInstal
     writeInstallTransaction(transaction);
     // Keep the rollback candidate until every state transition that can fail
     // has completed. The rename is the final activation step.
-    commitAppPackageReplacement(previousTree);
+    await commitAppPackageReplacement(previousTree);
     if (materializationBackup) commitMaterialization(materializationBackup);
     clearInstallTransaction(appId);
     previousTree = null;
@@ -814,7 +814,7 @@ async function installAppTransaction(request: InstallRequest): Promise<AppInstal
           else removeInstallTree(transaction.materializationBackup);
         }
         if (replacementBegun) {
-          restoreAppPackageReplacement(appId, previousTree);
+          await restoreAppPackageReplacement(appId, previousTree);
           previousTree = null;
         }
         if (hadPreviousInstall && previousManifest) {
@@ -947,7 +947,7 @@ async function uninstallAppTransaction(
     }
 
     report(UNINSTALL_PHASES.removing);
-    removeAppRoot(paths.root);
+    await removeAppRootAsync(paths.root);
     // The model weights stay in their machine-wide stores. An app's removal
     // only drops its ledger rows and any in-memory shared-Ollama lease.
     await releaseConsumerEverywhere(appModelConsumer(appId));
@@ -1029,7 +1029,7 @@ async function recoverInterruptedUninstallTransaction(
   const report = reporter(onProgress);
   report(UNINSTALL_PHASES.removing);
   await closeAppHostBridge(appId, { clearEvents: true });
-  removeAppRoot(paths.root);
+  await removeAppRootAsync(paths.root);
   await releaseConsumerEverywhere(appModelConsumer(appId));
   releaseOllamaLeasesFor(appModelConsumer(appId));
   clearResponseStyleForApp(appId);

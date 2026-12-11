@@ -113,7 +113,7 @@ async function main(): Promise<void> {
   const { ollamaManifestPath } = await import('../lib/models/ollama-client');
   const { getOperation, startOperation } = await import('../lib/appstore/engine/operations');
   const { legacyOpStatus } = await import('../lib/appstore/engine/legacy-status');
-  const { removeAppRoot } = await import('../lib/appstore/engine/removal');
+  const { removeAppRoot, removeAppRootAsync } = await import('../lib/appstore/engine/removal');
   const {
     appPortBlock,
     APP_PORT_BLOCK_SIZE,
@@ -196,7 +196,20 @@ async function main(): Promise<void> {
   }) as typeof fs.rmSync);
   assert(removalTarget === '/synthetic/app-root', 'App root removal keeps the derived target unchanged.');
   assert(removalOptions?.recursive === true && removalOptions.force === true, 'App root removal stays recursive and idempotent.');
-  assert(removalOptions?.maxRetries === 5 && removalOptions.retryDelay === 100, 'App root removal retries transient ENOTEMPTY races.');
+  assert(
+    removalOptions?.maxRetries === (process.platform === 'win32' ? 15 : 5)
+      && removalOptions.retryDelay === (process.platform === 'win32' ? 200 : 100),
+    'App root removal gives Windows Git-pack EPERM locks a longer retry window without changing other hosts.',
+  );
+  let asyncRemovalOptions: fs.RmOptions | undefined;
+  await removeAppRootAsync('/synthetic/async-app-root', (async (_target, options) => {
+    asyncRemovalOptions = options;
+  }) as typeof fs.promises.rm);
+  assert(
+    asyncRemovalOptions?.maxRetries === (process.platform === 'win32' ? 30 : 5)
+      && asyncRemovalOptions.retryDelay === (process.platform === 'win32' ? 200 : 100),
+    'Lifecycle removal yields while Windows retries persistent Git-pack sharing violations.',
+  );
 
   // The fixture must pass the real validator — never a hand-built object, or
   // the engine ends up tested against a manifest no product could ship.

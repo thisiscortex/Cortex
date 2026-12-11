@@ -3,6 +3,7 @@ import type { RunCommand } from './types';
 import { withoutAppApprovalEnvironment } from '../host-bridge/private-env';
 import { nativeCommand } from '../../native-command';
 import { resolveAppStoreRuntimeInvocation } from '../node-runtime';
+import { withoutTransientGitConfigEnvironment } from './environment';
 
 /**
  * The production `RunCommand`: spawn, stream, collect.
@@ -16,7 +17,9 @@ import { resolveAppStoreRuntimeInvocation } from '../node-runtime';
 const MAX_CAPTURED_BYTES = 512 * 1024;
 
 export const runCommand: RunCommand = (command, args, options) => new Promise((resolve, reject) => {
-  const inherited = withoutAppApprovalEnvironment({ ...process.env, ...(options.env ?? {}) });
+  const inherited = withoutTransientGitConfigEnvironment(
+    withoutAppApprovalEnvironment({ ...process.env, ...(options.env ?? {}) }),
+  );
   const managed = resolveAppStoreRuntimeInvocation(command, args, inherited);
   const invocation = nativeCommand(managed.command, managed.args, managed.env);
   const child = spawn(invocation.command, invocation.args, {
