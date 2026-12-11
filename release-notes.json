@@ -2,6 +2,36 @@
   "schema": 1,
   "releases": [
     {
+      "tag": "1.0.265",
+      "date": "2026-12-11",
+      "items": [
+        {
+          "kind": "improved",
+          "text": {
+            "en": "Cortex loads verified ChatGPT rendering updates once at startup and keeps the last working bundle if the update fails.",
+            "vi": "Cortex tải bản cập nhật hiển thị ChatGPT đã xác minh một lần khi mở app và giữ bản hoạt động gần nhất nếu tải lỗi.",
+            "fr": "Cortex charge les mises à jour vérifiées du rendu ChatGPT au démarrage et conserve le dernier paquet fonctionnel en cas d’échec."
+          }
+        },
+        {
+          "kind": "fixed",
+          "text": {
+            "en": "App Store installs keep showing progress while the installer is active. On Windows, Git-based installs and cleanup are more reliable.",
+            "vi": "App Store tiếp tục hiển thị tiến độ khi trình cài đặt còn chạy. Trên Windows, các bước cài từ Git và dọn dẹp ổn định hơn.",
+            "fr": "L’App Store continue d’afficher la progression tant que l’installation est en cours. Sous Windows, l’installation via Git et le nettoyage sont plus fiables."
+          }
+        },
+        {
+          "kind": "fixed",
+          "text": {
+            "en": "OpenMontage selects the newest available Python 3.10 or later and reports a failed setup as an installation error.",
+            "vi": "OpenMontage chọn bản Python mới nhất có sẵn từ 3.10 trở lên và báo lỗi cài đặt nếu thiết lập thất bại.",
+            "fr": "OpenMontage sélectionne la version disponible la plus récente de Python à partir de 3.10 et signale tout échec de configuration comme une erreur d’installation."
+          }
+        }
+      ]
+    },
+    {
       "tag": "1.0.261",
       "date": "2026-12-11",
       "items": [
