@@ -14,6 +14,7 @@ const { resolveProductProfile } = require('../electron/product-profile.js');
 
 if (process.platform !== 'darwin' || process.env.CSC_IDENTITY_AUTO_DISCOVERY !== 'false') process.exit(0);
 
+const identity = process.env.CORTEX_LOCAL_CODESIGN_IDENTITY || '-';
 const profile = resolveProductProfile();
 const app = path.resolve(process.argv[2] || `dist-electron/mac-arm64/${profile.productName}.app`);
 if (!fs.existsSync(app) || !app.endsWith('.app')) throw new Error(`Local macOS app not found: ${app}`);
@@ -44,12 +45,19 @@ fs.writeFileSync(axeEntitlements, plist.build({
 // The managed App Store runtimes (Node, bun) JIT-compile. Re-signing them with the
 // hardened runtime strips the entitlements their upstream signatures carry, and V8
 // then aborts creating its first isolate (CodeRange reservation) — `node --version`
-// still works, any script does not. Grant only the JIT pair, as upstream does.
+// still works, any script does not. Preserve the JIT pair and the upstream
+// Node allowance for third-party native addons.
 const managedRuntimeDir = `${path.sep}Contents${path.sep}Resources${path.sep}appstore-node${path.sep}bin${path.sep}`;
 const managedRuntimeEntitlements = path.join(temp, 'appstore-runtime.plist');
 fs.writeFileSync(managedRuntimeEntitlements, plist.build({
   'com.apple.security.cs.allow-jit': true,
   'com.apple.security.cs.allow-unsigned-executable-memory': true,
+}), { mode: 0o600 });
+
+const managedNodeEntitlements = path.join(temp, 'appstore-node.plist');
+fs.writeFileSync(managedNodeEntitlements, plist.build({
+  ...plist.parse(fs.readFileSync(managedRuntimeEntitlements, 'utf8')),
+  'com.apple.security.cs.disable-library-validation': true,
 }), { mode: 0o600 });
 
 const runCodesign = (args) => execFileSync('/usr/bin/codesign', args, { stdio: 'inherit' });
@@ -81,9 +89,9 @@ function mergedHelperEntitlements(name) {
 }
 
 try {
-  // Normalize every nested code signature to one ad-hoc authority first.
+  // Normalize every nested code signature to the selected local signing identity first.
   await signAsync({
-    app, platform: 'darwin', identity: '-', identityValidation: false,
+    app, platform: 'darwin', identity, identityValidation: identity !== '-',
     preAutoEntitlements: false, preEmbedProvisioningProfile: false, strictVerify: true,
     ignore: (file) => staticResource.test(file),
     optionsForFile(file) {
@@ -91,7 +99,8 @@ try {
         return { entitlements, hardenedRuntime: true, timestamp: 'none' };
       }
       if (file.startsWith(app + managedRuntimeDir)) {
-        return { entitlements: managedRuntimeEntitlements, hardenedRuntime: true, timestamp: 'none' };
+        const entitlements = path.basename(file) === 'node' ? managedNodeEntitlements : managedRuntimeEntitlements;
+        return { entitlements, hardenedRuntime: true, timestamp: 'none' };
       }
       return { hardenedRuntime: true, timestamp: 'none' };
     },
@@ -104,21 +113,21 @@ try {
   // frameworks have no shared Team ID. Limit the allowance to this exact reviewed tool.
   const axe = path.join(app, 'Contents', 'Resources', 'standalone', 'ios-simulator', 'axe');
   if (fs.existsSync(axe)) {
-    runCodesign(['--force', '--sign', '-', '--options', 'runtime', '--entitlements', axeEntitlements, axe]);
+    runCodesign(['--force', '--sign', identity, '--timestamp=none', '--options', 'runtime', '--entitlements', axeEntitlements, axe]);
   }
   const framework = path.join(app, 'Contents', 'Frameworks', 'Electron Framework.framework');
-  runCodesign(['--force', '--sign', '-', '--options', 'runtime', framework]);
+  runCodesign(['--force', '--sign', identity, '--timestamp=none', '--options', 'runtime', framework]);
 
   const helpers = HELPER_ENTITLEMENTS.map(([suffix, entitlementsFile]) => [`${helperBase} Helper${suffix}.app`, entitlementsFile]);
   for (const [bundle, baseEntitlements] of helpers) {
     runCodesign([
-      '--force', '--sign', '-', '--options', 'runtime', '--entitlements',
+      '--force', '--sign', identity, '--timestamp=none', '--options', 'runtime', '--entitlements',
       mergedHelperEntitlements(baseEntitlements), path.join(app, 'Contents', 'Frameworks', bundle),
     ]);
   }
-  runCodesign(['--force', '--sign', '-', '--options', 'runtime', '--entitlements', entitlements, app]);
+  runCodesign(['--force', '--sign', identity, '--timestamp=none', '--options', 'runtime', '--entitlements', entitlements, app]);
   runCodesign(['--verify', '--deep', '--strict', '--verbose=2', app]);
-  console.log(`Ad-hoc signed ${path.basename(app, '.app')} at ${app}; removed ${removed} individual static-resource signatures.`);
+  console.log(`Locally signed ${path.basename(app, '.app')} at ${app}; removed ${removed} individual static-resource signatures.`);
 } finally {
   fs.rmSync(temp, { recursive: true, force: true });
 }
