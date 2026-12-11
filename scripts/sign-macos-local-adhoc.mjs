@@ -44,13 +44,17 @@ fs.writeFileSync(axeEntitlements, plist.build({
 // The managed App Store runtimes (Node, bun) JIT-compile. Re-signing them with the
 // hardened runtime strips the entitlements their upstream signatures carry, and V8
 // then aborts creating its first isolate (CodeRange reservation) — `node --version`
-// still works, any script does not. Grant the JIT pair plus library validation off,
-// as upstream's Node signature does: without it the hardened runtime refuses every
-// native addon an App Store app installs (rolldown, tree-sitter, ...), reporting
-// "different Team IDs" or "Cannot find native binding".
+// still works, any script does not. Preserve the JIT pair and Node’s upstream
+// allowance for third-party native addons. Bun only needs the JIT pair.
 const managedRuntimeDir = `${path.sep}Contents${path.sep}Resources${path.sep}appstore-node${path.sep}bin${path.sep}`;
 const managedRuntimeEntitlements = path.join(temp, 'appstore-runtime.plist');
 fs.writeFileSync(managedRuntimeEntitlements, plist.build({
+  'com.apple.security.cs.allow-jit': true,
+  'com.apple.security.cs.allow-unsigned-executable-memory': true,
+}), { mode: 0o600 });
+
+const managedNodeEntitlements = path.join(temp, 'appstore-node.plist');
+fs.writeFileSync(managedNodeEntitlements, plist.build({
   'com.apple.security.cs.allow-jit': true,
   'com.apple.security.cs.allow-unsigned-executable-memory': true,
   'com.apple.security.cs.disable-library-validation': true,
@@ -95,7 +99,8 @@ try {
         return { entitlements, hardenedRuntime: true, timestamp: 'none' };
       }
       if (file.startsWith(app + managedRuntimeDir)) {
-        return { entitlements: managedRuntimeEntitlements, hardenedRuntime: true, timestamp: 'none' };
+        const entitlements = path.basename(file) === 'node' ? managedNodeEntitlements : managedRuntimeEntitlements;
+        return { entitlements, hardenedRuntime: true, timestamp: 'none' };
       }
       return { hardenedRuntime: true, timestamp: 'none' };
     },

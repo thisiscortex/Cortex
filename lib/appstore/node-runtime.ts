@@ -211,7 +211,8 @@ function withManagedTools(env: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
  * npm's node-gyp is not where expected, keep the old variable: a warning beats a
  * native build that silently downloads headers.
  */
-const NODE_GYP_SHIM = `'use strict';
+const NODE_GYP_SHIM = `#!/usr/bin/env node
+'use strict';
 process.env.npm_config_nodedir = process.env.CORTEX_APPSTORE_NODEDIR;
 require(process.env.CORTEX_APPSTORE_NODE_GYP);
 `;
@@ -241,9 +242,10 @@ function ensureNodeGypShim(realNodeGyp: string): string | null {
     const file = path.join(directory, `node-gyp-shim-${digest}.cjs`);
     if (!fs.existsSync(file) || fs.readFileSync(file, 'utf8') !== NODE_GYP_SHIM) {
       const temporary = `${file}.${process.pid}.tmp`;
-      fs.writeFileSync(temporary, NODE_GYP_SHIM, { mode: 0o600 });
+      fs.writeFileSync(temporary, NODE_GYP_SHIM, { mode: 0o700 });
       fs.renameSync(temporary, file);
     }
+    if (process.platform !== 'win32') fs.accessSync(file, fs.constants.X_OK);
     return file;
   } catch {
     return null;
