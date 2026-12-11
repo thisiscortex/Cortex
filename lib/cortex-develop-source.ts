@@ -424,7 +424,18 @@ export async function installTargetDependencies(
   const workspace = targetWorkspaceIfReady(target);
   if (!workspace) throw new Error('The source workspace is not ready for dependency installation.');
   log(`[${target.displayName}] Installing source dependencies with bun install --frozen-lockfile.`);
-  await runDevelopCommand(bun, ['install', '--frozen-lockfile'], workspace);
+  try {
+    await runDevelopCommand(bun, ['install', '--frozen-lockfile'], workspace);
+  } catch (error) {
+    // The checked-in bun.lock is written by the release's pinned Bun. A newer Bun
+    // saves a different lockfile format and then reports that lock as changed under
+    // --frozen-lockfile, so the install fails for a reason the user cannot act on.
+    // Retry once against the same lock without freezing it; any other failure
+    // (network, a broken package) fails again and is reported from the retry.
+    if (!/frozen/i.test(error instanceof Error ? error.message : String(error))) throw error;
+    log(`[${target.displayName}] Bun rejected the frozen lockfile (likely a newer lockfile format); retrying with bun install.`);
+    await runDevelopCommand(bun, ['install'], workspace);
+  }
   log(`[${target.displayName}] Source dependencies are installed.`);
 }
 
