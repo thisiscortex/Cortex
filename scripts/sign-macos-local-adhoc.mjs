@@ -44,12 +44,16 @@ fs.writeFileSync(axeEntitlements, plist.build({
 // The managed App Store runtimes (Node, bun) JIT-compile. Re-signing them with the
 // hardened runtime strips the entitlements their upstream signatures carry, and V8
 // then aborts creating its first isolate (CodeRange reservation) — `node --version`
-// still works, any script does not. Grant only the JIT pair, as upstream does.
+// still works, any script does not. Grant the JIT pair plus library validation off,
+// as upstream's Node signature does: without it the hardened runtime refuses every
+// native addon an App Store app installs (rolldown, tree-sitter, ...), reporting
+// "different Team IDs" or "Cannot find native binding".
 const managedRuntimeDir = `${path.sep}Contents${path.sep}Resources${path.sep}appstore-node${path.sep}bin${path.sep}`;
 const managedRuntimeEntitlements = path.join(temp, 'appstore-runtime.plist');
 fs.writeFileSync(managedRuntimeEntitlements, plist.build({
   'com.apple.security.cs.allow-jit': true,
   'com.apple.security.cs.allow-unsigned-executable-memory': true,
+  'com.apple.security.cs.disable-library-validation': true,
 }), { mode: 0o600 });
 
 const runCodesign = (args) => execFileSync('/usr/bin/codesign', args, { stdio: 'inherit' });
