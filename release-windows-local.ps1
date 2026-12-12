@@ -156,6 +156,13 @@ try {
     if (-not $Token) { throw 'set GITHUB_TOKEN/GH_TOKEN or configure a GitHub credential helper' }
     $Headers = @{ Authorization = "Bearer $Token"; 'X-GitHub-Api-Version' = '2022-11-28'; Accept = 'application/vnd.github+json' }
     $repoInfo = Invoke-RestMethod -Uri "https://api.github.com/repos/$PublishRepo" -Headers $Headers -Method Get
+    # A renamed repository answers its old name with a redirect that the POST and
+    # upload calls do not follow: use the canonical name from here on.
+    if ($repoInfo.full_name -match '^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$' -and $repoInfo.full_name -ne $PublishRepo) {
+      Write-Host "note: $PublishRepo now lives at $($repoInfo.full_name); using the new name."
+      if ($SourceRepo -eq $PublishRepo) { $SourceRepo = $repoInfo.full_name }
+      $PublishRepo = $repoInfo.full_name
+    }
     # Opening before the build fails fast on a tag already released with Windows
     # assets or a draft from another commit, and gives macOS the same draft.
     Write-Host 'CORTEX_BUILDER_PHASE=Opening release candidate'

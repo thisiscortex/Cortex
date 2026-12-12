@@ -757,7 +757,12 @@ export default function AppStorePanel({
       throw new Error(d.error || `${action} failed to start`);
     }
     normalizeAppStoreScriptStatus(product.id, startPayload);
-    const deadline = Date.now() + 15 * 60 * 1000;
+    // The server keeps installing after the client stops looking, so a slow
+    // download used to surface "timed out" while the install went on to succeed.
+    // Keep waiting while the server still reports `running`, up to a hard cap.
+    const startedAt = Date.now();
+    const HARD_CAP_MS = 2 * 60 * 60 * 1000;
+    let deadline = startedAt + 15 * 60 * 1000;
     for (; ;) {
       await new Promise((r) => setTimeout(r, 800));
       if (!aliveRef.current) return; // drawer closed; op continues server-side
@@ -782,6 +787,10 @@ export default function AppStorePanel({
       }
       if (status.state === 'error') throw new Error(status.message || `${action} failed`);
       if (hasAppStoreOperationPollingTimedOut(product.id, deadline)) {
+        if (status.state === 'running' && Date.now() - startedAt < HARD_CAP_MS) {
+          deadline = Date.now() + 15 * 60 * 1000;
+          continue;
+        }
         throw new Error(`${action} timed out`);
       }
     }

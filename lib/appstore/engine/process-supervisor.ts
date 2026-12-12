@@ -10,6 +10,7 @@ import { withoutAppApprovalEnvironment } from '../host-bridge/private-env';
 import { reportAppServiceFailure } from '../app-reporting';
 import { classifyExit } from '@/electron/observability/app-policy';
 import { resolveAppStoreRuntimeInvocation } from '../node-runtime';
+import { withoutTransientGitConfigEnvironment } from './environment';
 
 /**
  * Start and stop the services a strategy does not start for itself.
@@ -224,7 +225,9 @@ export function startService(
     }
   }
 
-  const inherited = withoutAppApprovalEnvironment({ ...process.env, ...env });
+  const inherited = withoutTransientGitConfigEnvironment(
+    withoutAppApprovalEnvironment({ ...process.env, ...env }),
+  );
   const invocation = resolveAppStoreRuntimeInvocation(service.start.cmd, args, inherited);
   const log = fs.openSync(logFile(appId, service.id), 'a', 0o600);
   let child;

@@ -33,6 +33,7 @@ import { hideTemplates } from '@/lib/chatgpt-markup/template';
 import ChatGptInlineContent from '../web-artifacts/ChatGptInlineContent';
 import ChatGptComponent from './chatgpt/ChatGptComponent';
 import MarkdownLink from './MarkdownLink';
+import { useChatGptTagBundle } from './useChatGptTagBundle';
 import MarkdownInlineCode from './MarkdownInlineCode';
 import MermaidBlock from './MermaidBlock';
 import styles from '@cortex/chat-markdown/styles.css';
@@ -57,6 +58,7 @@ const MarkdownMessage = memo(function MarkdownMessage({ text, variant = 'assista
   const outerStore = useContext(ProgramStoreContext);
   const ownStore = useMemo(createProgramStore, []);
   const chatGptReply = (useContext(ChatGptMarkupContext) || chatGptSideChat) && variant !== 'user';
+  const tagBundleVersion = useChatGptTagBundle(chatGptReply);
   // Finalized fallback is bounded and stays fixed while later blocks append.
   // Transcript owners supply provider message identity for cross-turn isolation.
   const fallbackIdentity = useRef('');
@@ -105,6 +107,7 @@ const MarkdownMessage = memo(function MarkdownMessage({ text, variant = 'assista
   }
   return <ProgramStoreContext.Provider value={outerStore || ownStore}><VisualizeContext.Provider value={visualizeContext}><div className={`${styles.markdown} ${styles[variant]}`} data-markdown={variant}>
     <Streamdown
+      key={tagBundleVersion}
       mode="streaming"
       BlockComponent={MarkdownBlock}
       isAnimating={streaming}

@@ -252,8 +252,20 @@ export function startOpenMontageInstall(): { ok: boolean; error?: string; state:
     '  echo "[Cortex] Cloning OpenMontage."',
     `  git clone ${OPENMONTAGE_REPO_URL} "$ROOT"`,
     'fi',
+    // The Makefile defaults to whichever `python3` is first on PATH, which is
+    // Apple's 3.9 on a stock Mac. Hand it the newest interpreter that satisfies
+    // its 3.10+ requirement so a Homebrew/pyenv Python is used when present.
+    'PY=""',
+    'for cand in python3.13 python3.12 python3.11 python3.10; do',
+    '  if command -v "$cand" >/dev/null 2>&1; then PY="$(command -v "$cand")"; break; fi',
+    'done',
     'echo "[Cortex] Running make setup."',
-    'make -C "$ROOT" setup',
+    'if [ -n "$PY" ]; then',
+    '  echo "[Cortex] Using $PY."',
+    '  make -C "$ROOT" setup BASE_PYTHON="$PY" || { echo "[Cortex] make setup failed." >&2; exit 1; }',
+    'else',
+    '  make -C "$ROOT" setup || { echo "[Cortex] make setup failed." >&2; exit 1; }',
+    'fi',
     'echo "[Cortex] OpenMontage installed."',
   ].join('\n');
   return runOp('install', inner, () => setInstalledFlag(true));

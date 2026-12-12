@@ -9,11 +9,12 @@ name: Sync installers to dist repo
 # track this (private source) repo's installers. This keeps those main-branch
 # copies in sync the moment they change on w3i-main.
 on:
-  push:
-    branches: [w3i-main]
-    paths:
-      - 'install.sh'
-      - 'install.ps1'
+  # TEMP-DISABLED auto trigger:
+  # push:
+  #   branches: [main]
+  #   paths:
+  #     - 'install.sh'
+  #     - 'install.ps1'
   workflow_dispatch:   # allow a manual re-sync
 
 permissions:

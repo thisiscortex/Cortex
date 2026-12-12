@@ -1,9 +1,11 @@
 name: W3I Release
 
 on:
-  push:
-    tags:
-      - 'w3i-v*'
+  # TEMP-DISABLED auto trigger:
+  # push:
+  #   tags:
+  #     - 'cortex-v*'
+  #     - 'w3i-v*'
   workflow_dispatch:
     inputs:
       tag:

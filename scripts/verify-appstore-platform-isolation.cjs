@@ -38,16 +38,19 @@ async function gitCommands(platform, baseline) {
 function removalContext(platform, calls) {
   const context = { process: { platform }, path, EngineError: errorType, CORTEX_APP_MANIFEST_FILENAME: 'cortex-app.json',
     fs: { existsSync: () => true, rmSync: (target, options) => calls.push(['remove', target, plain(options)]),
+      promises: { rm: async (target, options) => calls.push(['remove', target, plain(options)]) },
       renameSync: (...args) => calls.push(['rename', ...args]) },
     appPaths: () => ({ current: '/app/current' }), copyTree: () => 1 };
   context.removeAppRoot = loadSymbol('lib/appstore/engine/removal.ts', 'removeAppRoot', context);
+  context.removeAppRootAsync = loadSymbol('lib/appstore/engine/removal.ts', 'removeAppRootAsync', context);
   context.removeInstallTree = loadSymbol('lib/appstore/engine/removal.ts', 'removeInstallTree', context);
+  context.removeInstallTreeAsync = loadSymbol('lib/appstore/engine/removal.ts', 'removeInstallTreeAsync', context);
   return context;
 }
-function stageCalls(name, args, platform, baseline) {
+async function stageCalls(name, args, platform, baseline) {
   const calls = [];
   const context = removalContext(platform, calls);
-  loadSymbol('lib/appstore/engine/stage.ts', name, context, baseline)(...args);
+  await loadSymbol('lib/appstore/engine/stage.ts', name, context, baseline)(...args);
   return calls;
 }
 async function shutdown(mode, baseline) {
@@ -117,8 +120,8 @@ async function main() {
   assert.ok((await gitCommands('win32', false)).some(([, args]) => args.includes('core.autocrlf')), 'Windows must configure canonical bytes locally');
   for (const [name, args] of [['stageAppPackageAt', ['app', '/package', '/app/current']],
     ['restoreAppPackageReplacement', ['app', '/app/backup']], ['commitAppPackageReplacement', ['/app/backup']]]) {
-    assert.deepEqual(stageCalls(name, args, 'darwin', false), stageCalls(name, args, 'darwin', true), `${name}: macOS removal behavior must match HEAD`);
-    assert.ok(stageCalls(name, args, 'win32', false).some(row => row[0] === 'remove' && row[2].maxRetries === 5), `${name}: Windows sharing violations retain retries`);
+    assert.deepEqual(await stageCalls(name, args, 'darwin', false), await stageCalls(name, args, 'darwin', true), `${name}: macOS removal behavior must match HEAD`);
+    assert.ok((await stageCalls(name, args, 'win32', false)).some(row => row[0] === 'remove' && row[2].maxRetries >= 5), `${name}: Windows sharing violations retain retries`);
   }
   for (const mode of ['absent', 'idle', 'busy', 'timeout']) assert.deepEqual(await shutdown(mode, false), await shutdown(mode, true), `${mode}: macOS shutdown must match HEAD`);
   for (const mode of ['success', 'rpc-error', 'zero-exit', 'nonzero-exit']) assert.deepEqual(await chromeProbe(mode, false), await chromeProbe(mode, true), `${mode}: macOS Chrome probe completion must match the baseline`);

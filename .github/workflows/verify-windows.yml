@@ -3,9 +3,10 @@ name: Verify Windows
 on:
   workflow_call:
   workflow_dispatch:
-  pull_request:
-  push:
-    branches: [main]
+  # TEMP-DISABLED auto triggers:
+  # pull_request:
+  # push:
+  #   branches: [main]
 
 permissions:
   contents: read

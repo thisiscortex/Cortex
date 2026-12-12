@@ -12,6 +12,15 @@
 # Pin a version by fetching the script at its tag and naming the same tag:
 #
 #   curl -fsSL -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github.raw" \
+#     "https://api.github.com/repos/thisiscortex/Cortex-AI/contents/install.sh?ref=w3i-v1.0.128" \
+#     | CORTEX_VERSION=w3i-v1.0.128 bash
+#
+# The token is only sent to api.github.com. If the repository is ever made public,
+# the same command works without the token (the installer then downloads anonymously).
+#
+# Pin a version by fetching the script at its tag and naming the same tag:
+#
+#   curl -fsSL -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github.raw" \
 #     "https://api.github.com/repos/thisiscortex/Cortex-AI/contents/install.sh?ref=w3i-v1.0.1" \
 #     | CORTEX_VERSION=w3i-v1.0.1 bash
 #

@@ -3521,6 +3521,7 @@ export async function startRealtimeSession(input: {
         const resumed = await withRealtimeDeadline(client.request('thread/resume', {
           threadId: input.sessionId,
           cwd: input.cwd,
+          excludeTurns: true,
           ...threadPolicy,
         }), APP_SERVER_RPC_TIMEOUT_MS, 'Timed out while resuming the Codex realtime thread.');
         realtimeThreadId = typeof resumed?.thread?.id === 'string' ? resumed.thread.id : input.sessionId;

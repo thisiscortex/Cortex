@@ -39,3 +39,22 @@ export function stackEnvironment(
     ...portEnvironment(manifest.run.managed?.services ?? [], ports),
   };
 }
+
+/**
+ * Git's command-scoped config environment belongs to the process that created
+ * it. Desktop hosts such as Codex use these variables for their own credential
+ * helpers; forwarding a partial set to an App Store child can both leak host
+ * policy and make Git fail (empty values are dropped by Windows process envs).
+ */
+const TRANSIENT_GIT_CONFIG =
+  /^(?:GIT_CONFIG_PARAMETERS|GIT_CONFIG_COUNT|GIT_CONFIG_(?:KEY|VALUE)_\d+)$/i;
+
+export function withoutTransientGitConfigEnvironment<
+  T extends Record<string, string | undefined>,
+>(env: T): T {
+  const result = { ...env };
+  for (const key of Object.keys(result)) {
+    if (TRANSIENT_GIT_CONFIG.test(key)) delete result[key];
+  }
+  return result;
+}

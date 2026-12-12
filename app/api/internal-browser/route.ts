@@ -69,6 +69,11 @@ export async function POST(req: Request): Promise<Response> {
   const perform = async () => {
   try {
     const agentCapability = assertBrowserCapability(req);
+    // `agentCapability` is the capability's browser *workspace owner*
+    // (`session:<provider>:<id>`), not a session id. Turn authority is bound to
+    // the provider session id, so compare against that claim; comparing the
+    // owner never matches and blocked every DevTools/upload/inject action.
+    const agentSessionId = agentCapability ? browserCapabilitySessionId(req) : null;
     const actionDefinition = internalBrowserActionDefinition(action);
     if (!actionDefinition) throw new BrowserRouteError(`Unknown action: ${action}`, 400);
     const skoolProductMcp = isSkoolProductMcpRequest(req, action, Boolean(agentCapability));
@@ -83,7 +88,7 @@ export async function POST(req: Request): Promise<Response> {
       const turnId = typeof body.__cortexDevtoolsTurnId === 'string' ? body.__cortexDevtoolsTurnId : '';
       const workspaceRoot = typeof body.__cortexDevtoolsWorkspaceRoot === 'string' ? body.__cortexDevtoolsWorkspaceRoot : '';
       if (!turnId || turnId.length > 512) throw new BrowserRouteError('Cortex Browser DevTools turn authority is unavailable', 403);
-      if (approvalTurnSessionId(turnId) !== agentCapability) {
+      if (!agentSessionId || approvalTurnSessionId(turnId) !== agentSessionId) {
         throw new BrowserRouteError('Cortex Browser DevTools turn authority does not match this browser capability', 403);
       }
       if (action === 'upload-file') {
@@ -124,13 +129,13 @@ export async function POST(req: Request): Promise<Response> {
       if (!agentCapability) throw new BrowserRouteError('Cortex Browser script injection requires an authenticated provider turn', 403);
       const turnId = typeof body.__cortexDevtoolsTurnId === 'string' ? body.__cortexDevtoolsTurnId : '';
       if (!turnId || turnId.length > 512) throw new BrowserRouteError('Cortex Browser script injection turn authority is unavailable', 403);
-      if (approvalTurnSessionId(turnId) !== agentCapability) {
+      if (!agentSessionId || approvalTurnSessionId(turnId) !== agentSessionId) {
         throw new BrowserRouteError('Cortex Browser script injection turn authority does not match this browser capability', 403);
       }
       // Reject malformed requests before asking the user to approve them.
       validateInternalBrowserActionBody(action, body);
       const bridgeTarget = action === 'inject-register' && body.bridge !== undefined
-        ? browserBridgeTarget(turnId, agentCapability)
+        ? browserBridgeTarget(turnId, agentSessionId)
         : null;
       if (isMandatoryBrowserInjectionAction(action)) {
         const code = String(action === 'inject-register-css' ? body.css : body.source);
@@ -202,6 +207,11 @@ function assertBrowserCapability(req: Request): string | null {
   const sessionId = internalBrowserCapabilitySessionId(token, new URL(req.url).origin);
   if (isDelegatedChildSession(sessionId)) throw new BrowserRouteError('Delegated subagents cannot use the Cortex browser.', 403);
   return internalBrowserCapabilityWorkspaceOwner(token, new URL(req.url).origin);
+}
+
+function browserCapabilitySessionId(req: Request): string | null {
+  const token = req.headers.get('x-cortex-browser-capability') || '';
+  return token ? internalBrowserCapabilitySessionId(token, new URL(req.url).origin) : null;
 }
 
 /**

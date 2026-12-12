@@ -62,6 +62,8 @@ module.exports = {
     // electron/main.js and product-profile.js require the shared port policy.
     { from: '../../lib/product', to: 'lib/product', filter: ['port-policy.js'] },
     '!**/{coverage,test,tests,__tests__,docs,example,examples}/**',
+    // Zod's default runtime exports use compiled JS; src serves @zod/source.
+    '!**/node_modules/zod/src{,/**}',
     '!**/*.map',
     '!**/!(LICENSE|LICENCE).md',
   ],

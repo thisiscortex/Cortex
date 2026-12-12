@@ -1,4 +1,5 @@
 import { createProgramStore, ProgramStoreContext } from './chatgpt/ChatGptProgram';
+import { setTagAliases } from '@/lib/chatgpt-markup/tag-aliases';
 import { OTHER_COMPONENT_TAGS } from '@/lib/chatgpt-markup/componentNames';
 import React from 'react';
 // Bun executes this test; the application typecheck does not include Bun globals.
@@ -139,6 +140,19 @@ describe('ChatGPT sidechat boxes', () => {
 });
 
 describe('ChatGPT layout and data components', () => {
+  test('bundle aliases use existing components only for ChatGPT replies', () => {
+    const text = '<SummaryCard><SectionHeading>Result</SectionHeading><StatusBadge value="Ready"/></SummaryCard>';
+    setTagAliases({ SummaryCard: 'card', SectionHeading: 'title', StatusBadge: 'badge' });
+    try {
+      for (const streaming of [true, false]) {
+        const html = renderRemote(text, streaming);
+        expect(html).toContain('cortex-gpt-card');
+        expect(html).toContain('<h3>Result</h3>');
+        expect(html).toContain('Ready');
+      }
+      expect(renderRemote(text, false, 'assistant', 'claude:test')).not.toContain('cortex-gpt-card');
+    } finally { setTagAliases({}); }
+  });
   test('layout attributes become bounded CSS and never free-form styles', () => {
     const html = renderRemote('<card size="sm" padding={4}>\n  <row gap={3} align="center">\n    <title size="2xl">Pro</title>\n  </row>\n  <box padding={{x: 3, y: 1}} radius="full" background="green-soft">ok</box>\n  <text color="url(https://evil.test)" size="sm" weight="bold">t</text>\n</card>');
     for (const fragment of ['max-width:360px', 'padding:16px', 'gap:12px', 'align-items:center', 'font-size:1.75em', 'padding-inline:12px', 'border-radius:9999px', 'font-weight:700']) expect(html).toContain(fragment);
