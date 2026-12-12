@@ -12,3 +12,8 @@ or cross-branch integration is never changed implicitly.
 
 Verify: `bun run verify:product-platform`, typecheck/build and packaged
 profile/artifact/state inspection for both products.
+
+Desktop ASAR packaging omits Zod's TypeScript sources for the opt-in
+`@zod/source` export condition. Packaged runtime imports use the compiled
+CommonJS and ES module exports. Verify the packaged macOS ASAR with
+`scripts/verify-bundle-budget.mjs`.
