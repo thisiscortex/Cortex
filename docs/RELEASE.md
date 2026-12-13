@@ -37,6 +37,34 @@ this runbook (the release clone `../cortex-release`, the Windows checkout, and
 creating and pushing the tag). In the shared main checkout never check out,
 pull, stash or switch branches (AGENTS.md branch policy).
 
+## Graphical installers are required
+
+Every Cortex and W3I production release includes a macOS DMG and a Windows x64
+EXE, in addition to the ZIPs and command-line installers. This requirement also
+applies while the distribution repository is private. A release is complete
+only after both graphical installers have been tested and their uploaded
+SHA-256 digests match the tested files.
+
+- For a public repository, use the full release scripts with `BUILD_DMG=1` and
+  `BUILD_EXE=1`.
+- For a private repository, the standard scripts publish the ZIPs and
+  command-line installers first. Build the graphical installers separately
+  from the same tagged source with `build-installer.sh` and
+  `build-installer.ps1`. Configure them for the correct product and
+  distribution repository. Use the tag-specific `install.sh` release URL and
+  `INSTALL_PIN=1` for the DMG. The EXE uses the product's latest complete
+  stable Windows release, so verify its selected tag during qualification.
+  After testing, add the DMG and EXE to that release. Preserve its tag, ZIPs,
+  and existing assets.
+
+For macOS, verify the mounted app's Developer ID signature, notarization and
+stapled tickets, and both architecture slices. For Windows, verify the embedded
+payload hashes and report Authenticode status. Open both installers on their
+target platforms and test install, first launch, and cleanup in a disposable
+environment. While the repo is private, test the authenticated downloads
+and verify that an anonymous denial is reported as an error. Record the full
+anonymous install as pending and run it after the repository becomes public.
+
 ## Release notes (the "What's new" popup)
 
 Before tagging, add an entry to `release-notes.json` at the repo root, keyed by the bare version
@@ -255,10 +283,12 @@ gh release view cortex-vX.Y.Z --repo thisiscortex/Cortex-AI \
 ```
 
 - **Expect:** `tagName` `cortex-vX.Y.Z`, `isDraft:false`, `isPrerelease:false`.
-  The repository is private, so the graphical installers are skipped and the
-  release does not wait for them: macOS publishes `Cortex-arm64.zip`,
-  `Cortex-x64.zip`, `install.sh`, `support.tar.gz`; Windows adds
-  `Cortex-win-x64.zip`, `install.ps1`, `installer-artifacts.json`.
+  The completed release must contain `Cortex-arm64.zip`, `Cortex-x64.zip`,
+  `Cortex-win-x64.zip`, `install.sh`, `install.ps1`, `support.tar.gz`,
+  `installer-artifacts.json`, `Cortex-Installer.dmg` and `Cortex-Installer.exe`.
+  W3I uses the corresponding `W3I-*` filenames (§14). On a private repository,
+  verify the graphical installers again after the separate upload described
+  above.
 - **Latest:** `gh release view --repo thisiscortex/Cortex-AI` (no tag) must show
   the newest Cortex release. Only Cortex is marked Latest; W3I releases
   (`w3i-vX.Y.Z`) are published with `--make-latest false` and are found by tag
@@ -337,8 +367,9 @@ waiting for <platform>"), at §9, and on any failure.
 | macOS | `Cortex-arm64.zip`, `Cortex-x64.zip`, `support.tar.gz` (shared), `Cortex-Installer.dmg`, `install.sh` |
 | Windows | `Cortex-win-x64.zip`, `support.tar.gz` (shared), `install.ps1`, `Cortex-Installer.exe`, `installer-artifacts.json` |
 
-`BUILD_DMG=1` and `BUILD_EXE=1` are defaults; never turn them off for a
-production release, or the draft never publishes.
+`BUILD_DMG=1` and `BUILD_EXE=1` are the production defaults for public
+repositories. On a private repository, use the separate graphical-installer
+build and upload described at the start of this runbook.
 
 Platform requirements. macOS: Apple Silicon with Rosetta 2, Developer ID
 Application identity, `~/signing` (`notary.env` + `.p8`; the DMG is built with
