@@ -122,6 +122,11 @@ const REQUIRED_APP_MCP_CODE_MODE = 'features.code_mode=true';
 // and then failed every turn after that with "oversized JSON-RPC frame".
 const APP_SERVER_JSON_RPC_FRAME_MAX_CHARS = 64 * 1024 * 1024;
 const APP_SERVER_DEVELOPER_INSTRUCTION_MAX_CHARS = 64 * 1024;
+// Resume only to attach to the thread: every caller reads `thread.id` and never
+// the replayed turns. Without this, app-server serialises the whole history
+// into one JSON-RPC line, and a thread holding a few computer-use screenshots
+// or pasted images passes APP_SERVER_JSON_RPC_FRAME_MAX_CHARS and kills the
+// connection on every later turn ("incomplete oversized response").
 
 export { CODEX_THREAD_WRITER_CONFLICT_CODE, CODEX_THREAD_WRITER_CONFLICT_MESSAGE };
 
@@ -1404,6 +1409,7 @@ export async function runAppServerTurn({
         ? await resumeAfterPeerYield(sessionId, () => client.request('thread/resume', {
             threadId: sessionId,
             cwd,
+            excludeTurns: true,
             ...(systemPrompt ? { developerInstructions: systemPrompt } : {}),
             ...threadPolicy,
           }))
@@ -1712,6 +1718,7 @@ export async function runAppServerCompaction({
       client.request('thread/resume', {
         threadId: sessionId,
         cwd,
+        excludeTurns: true,
         ...(model ? { model } : {}),
       }),
       client.whenClosed(),
@@ -1906,7 +1913,7 @@ export async function runAppServerThreadRevert({
   const providerLabel = codexHarnessProviderLabel(provider);
   try {
     if (!operation.held) await initializeClient(client);
-    const resumed = await Promise.race([client.request('thread/resume', { threadId, cwd }), client.whenClosed()]);
+    const resumed = await Promise.race([client.request('thread/resume', { threadId, cwd, excludeTurns: true }), client.whenClosed()]);
     if (resumed?.thread?.id !== threadId) throw httpError(`${providerLabel} resumed a different chat before rewinding`, 502);
     const turns: AppServerThreadTurn[] = [];
     let cursor: string | null = null;

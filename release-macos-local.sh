@@ -180,12 +180,21 @@ if [[ "${CORTEX_BUILD_ONLY:-}" != 1 ]]; then
   PRECHECK_CONFIG="$(mktemp)"
   chmod 600 "$PRECHECK_CONFIG"
   printf 'header = "Authorization: Bearer %s"\n' "$TOKEN" > "$PRECHECK_CONFIG"
-  repo_probe="$(curl --fail --silent --show-error --config "$PRECHECK_CONFIG" -H 'X-GitHub-Api-Version: 2022-11-28' -H 'Accept: application/vnd.github+json' "https://api.github.com/repos/$PUBLISH_REPO")" \
+  repo_probe="$(curl --fail --silent --show-error --location --config "$PRECHECK_CONFIG" -H 'X-GitHub-Api-Version: 2022-11-28' -H 'Accept: application/vnd.github+json' "https://api.github.com/repos/$PUBLISH_REPO")" \
     || { rm -f "$PRECHECK_CONFIG"; echo "cannot read $PUBLISH_REPO with this token (no access, wrong repository, or no network)" >&2; exit 1; }
   rm -f "$PRECHECK_CONFIG"
   [[ "$(jq -r '.permissions.push // false' <<<"$repo_probe")" == true ]] \
     || { echo "this token cannot write to $PUBLISH_REPO; it needs write access (repo scope / Contents: read and write)" >&2; exit 1; }
   REPO_PRIVATE="$(jq -r '.private' <<<"$repo_probe")"
+  # A renamed repository answers its old name with a redirect that the release
+  # API calls below (POST, uploads) do not follow. Use the canonical name from
+  # here on, for the draft's source marker as well as the publish repository.
+  CANONICAL_REPO="$(jq -r '.full_name // empty' <<<"$repo_probe")"
+  if [[ "$CANONICAL_REPO" =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ && "$(printf '%s' "$CANONICAL_REPO" | tr '[:upper:]' '[:lower:]')" != "$(printf '%s' "$PUBLISH_REPO" | tr '[:upper:]' '[:lower:]')" ]]; then
+    echo "note: $PUBLISH_REPO now lives at $CANONICAL_REPO; using the new name." >&2
+    [[ "$SOURCE_REPO" != "$PUBLISH_REPO" ]] || SOURCE_REPO="$CANONICAL_REPO"
+    PUBLISH_REPO="$CANONICAL_REPO"
+  fi
 fi
 BUILD_DMG="${BUILD_DMG:-0}"
 [[ "$BUILD_DMG" == 0 || "$BUILD_DMG" == 1 ]] || { echo "BUILD_DMG must be 0 or 1" >&2; exit 1; }

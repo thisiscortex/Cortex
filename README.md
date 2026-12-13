@@ -1,5 +1,47 @@
 # Cortex
 
+**The Open Desktop for AI.**
+
+Bring your AI, agents, tools and apps into one customisable desktop. Automate your work, evolve your workspace and build AI-native applications.
+
+**[Website](https://www.thisiscortex.com/) · [Download for Mac — Apple Silicon](https://www.thisiscortex.com/download/mac) · [Download for Windows](https://www.thisiscortex.com/download/windows) · [Pricing](https://www.thisiscortex.com/#pricing) · [License](LICENSE.md)**
+
+*7-day Cortex Pass trial · Bring your own compatible AI access.*
+
+![Cortex in dark mode: customise the interface, add apps and tools, and run autonomous workspace improvement workflows.](assets/cortex-workspace-dark.png)
+
+## Your AI. Your workspace. Your rules.
+
+- **Work with your AI:** bring supported providers and agent sessions together.
+- **Automate recurring work:** connect tools, Skills and Reflexes.
+- **Make Cortex yours:** customise the interface, tools and workflows.
+- **Build AI-native apps:** create workspace or standalone applications using Cortex’s agents and tools.
+- **Improve the workspace:** run autonomous improvement cycles that change code, evaluate results and retain or roll back changes.
+
+*Customisation and development require Builder Pass.*
+
+## Get started
+
+1. Download and install Cortex.
+2. Follow the in-app account setup and connect your compatible AI access.
+3. Start a session and explore the App Store.
+
+## Use Cortex. Build on Cortex.
+
+**Cortex Pass** gives you the everyday workspace and access to included apps.
+
+**Builder Pass** includes Cortex Pass benefits, development rights and the Builder Collection. Build and publish apps or distributions, set your prices and earn 70% of Product Revenue under the publishing terms.
+
+[Compare passes](https://www.thisiscortex.com/#pricing) · [Read the license](LICENSE.md)
+
+## Documentation
+
+[Feature guides](docv2/features/README.md) · [Engineering documentation](docv2/README.md) · [Contributing](CONTRIBUTING.md)
+
+---
+
+## Technical documentation
+
 Cortex is a local-first Electron and Next.js workspace for AI coding sessions.
 It unifies local Claude, Codex, Meta, OpenAI-compatible Local, Antigravity, Grok
 and Kimi sessions with Claude.ai and ChatGPT plus existing-thread text chat for

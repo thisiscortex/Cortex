@@ -363,6 +363,7 @@
     "verify:codex-app-server-retries": "bun scripts/verify-codex-app-server-retries.ts",
     "verify:realtime-browser-context": "bun scripts/verify-realtime-browser-context.ts",
     "verify:internal-browser-injection": "bun scripts/verify-internal-browser-injection.ts",
+    "verify:internal-browser-turn-authority": "bun scripts/verify-internal-browser-turn-authority.ts",
     "verify:internal-browser-native": "electron scripts/verify-internal-browser-native.cjs",
     "verify:internal-browser-agent-bridge": "bun scripts/verify-internal-browser-agent-bridge.ts && node --check electron/internal-browser-agent-bridge.js && node --check electron/internal-browser-bridge-policy.js && node --check electron/cortex-session-turn-client.js",
     "verify:internal-browser-agent-bridge:electron": "electron scripts/verify-internal-browser-agent-bridge-electron.cjs",
