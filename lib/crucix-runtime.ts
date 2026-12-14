@@ -26,7 +26,7 @@ const OUTPUT_FILE = path.join(CRUCIX_RUN_DIR, 'crucix.log');
 const SUPERVISOR_MARKER = 'crucix-supervisor.js';
 
 // ---------------------------------------------------------------------------
-// Process helpers (mirrors addons/dopamine-trading/scripts/service-manager.js)
+// Process helpers
 // ---------------------------------------------------------------------------
 
 function readPid(file: string): number {

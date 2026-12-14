@@ -487,7 +487,7 @@
       const includeChartsCheckbox = document.createElement('input');
       includeChartsCheckbox.type = 'checkbox';
       includeChartsCheckbox.checked = config.includeCharts !== false;
-      includeCharts.append(includeChartsCheckbox, document.createTextNode('Include TradingView Desktop screenshots in analysis'));
+      includeCharts.append(includeChartsCheckbox, document.createTextNode('Include TradingView screenshots in analysis'));
 
       const includeOhlcv = document.createElement('label');
       Object.assign(includeOhlcv.style, { display: 'flex', alignItems: 'center', gap: '8px', marginTop: '12px', fontSize: '13px' });
@@ -919,16 +919,16 @@
         );
       } else if (result?.usedTabFallback && omittedCount === 0) {
         showNotice(
-          `Opened ${openedCount || 1} chart${openedCount === 1 ? '' : 's'} in TradingView Desktop. ${tabCount} additional chart${tabCount === 1 ? '' : 's'} opened in separate tab${tabCount === 1 ? '' : 's'} because the current layout supports ${Number(result?.paneCount || 1)} pane${Number(result?.paneCount || 1) === 1 ? '' : 's'}.`,
+          `Opened ${openedCount || 1} chart${openedCount === 1 ? '' : 's'} in TradingView. ${tabCount} additional chart${tabCount === 1 ? '' : 's'} opened in separate tab${tabCount === 1 ? '' : 's'} because the current layout supports ${Number(result?.paneCount || 1)} pane${Number(result?.paneCount || 1) === 1 ? '' : 's'}.`,
           'success',
         );
       } else if (result?.layoutLimited) {
         showNotice(
-          `Opened ${openedCount || 1} chart${openedCount === 1 ? '' : 's'} in TradingView Desktop. TradingView could not create ${omittedCount || 'all'} of the additional chart tab${omittedCount === 1 ? '' : 's'} requested by this layout.`,
+          `Opened ${openedCount || 1} chart${openedCount === 1 ? '' : 's'} in TradingView. TradingView could not create ${omittedCount || 'all'} of the additional chart tab${omittedCount === 1 ? '' : 's'} requested by this layout.`,
           'warning',
         );
       } else {
-        showNotice(`Opened ${openedCount || 'the selected'} chart${openedCount === 1 ? '' : 's'} in TradingView Desktop.`, 'success');
+        showNotice(`Opened ${openedCount || 'the selected'} chart${openedCount === 1 ? '' : 's'} in TradingView.`, 'success');
       }
       const response = {
         type: 'SUCCESS_RESPONSE',

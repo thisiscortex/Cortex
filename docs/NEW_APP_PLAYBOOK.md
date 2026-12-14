@@ -605,6 +605,16 @@ product with its own installer in core must register in
    practice — an `npm-pin` app can own a compose side-car from its own control
    service, which is what `cortex_app_test_app` does — but only one of them can
    be the thing Cortex verifies before running your code.
+   **Upstream licences are never dropped.** Any upstream you copy, adapt or pin
+   keeps its author's licence and copyright notice: `LICENSE` (and
+   `THIRD_PARTY_NOTICES.md` / `UPSTREAM.md` when you redistribute files) ships
+   inside the signed archive, unedited, and the upstream's own `LICENSE` stays in
+   every copied or checked-out directory. Put every directory a release ships
+   (including `licenses/`) in the build script's package paths, or the notice
+   never reaches users. The private `thisiscortex/license-guard` repo checks every
+   store app's latest release on a schedule; after a release, expect it to ask
+   for a lock update.
+
 2. Write `cortex-app.json`, keeping `surfaces` and `permissions` to the
    minimum your app actually uses.
 3. If you need a long-running service, write `control/server.mjs` — model it

@@ -14,23 +14,39 @@ text, but the model-visible instruction does not have a native developer role.
 Interactive sessions currently attach:
 
 - a management-only Cortex MCP, once per session binding;
+- a guide-only `cortex_context` profile (`list_capabilities` and
+  `read_capability` only — no memory mutation, no question routing), once per
+  session binding;
 - optional Computer Control, bound to the intended session identity.
 
-They do not attach the shared `cortex_context` server, full action MCP, App
-MCPs, Obsidian or automation transport. The shared server would bring both
-guide reads and memory tools, so it cannot be treated as a guide-only toggle.
+They do not attach the full `cortex_context` server, full action MCP, App
+MCPs, Obsidian or automation transport.
 
-## Known mismatch
+## Backend-specific guidance
 
-The shared route still supplies the ordinary compact guide index, which tells
-the model to use `cortex_context.read_capability`. That tool is absent here.
-This is an open P0 item in [`context-plan.md`](context-plan.md); the bounded
-options are a guide-only profile or backend-specific guidance that omits the
-claim.
+The session routes render a Muse-specific capability core and guide index
+(`CortexContextBackend='muse-subscription'`). It states the real inventory
+(MCP management, guide reader, optional Computer Control), discloses
+`capability_snapshot` as absent instead of claiming it, and omits the other
+unavailable claims: no action-MCP tool instructions, no `memory` guide, no
+installed-app guide line, no council hint, no Concierge prompt and no Chrome
+DevTools target prompt. The advertised guide list on the MCP and the written
+index use the same exclusion set, so every named guide is readable.
+The guide-only server omits notification settings and memory instructions.
+On resume, both Muse subscription turns and app-authored App Store events
+exclude Concierge tools, even when the event text contains the word “call”.
+
+This closed the former P0 in [`context-plan.md`](context-plan.md). Guide
+bodies themselves may still describe action tools the backend lacks; the core
+tells the model its callable inventory is authoritative and to say so instead
+of calling a tool it does not have.
 
 ## Read before editing
 
-- `lib/engines/meta.ts`
+- `lib/engines/meta.ts` (`metaTurnUsesMuseCode` mirrors turn routing for the routes)
+- `lib/cortex-skills/registry.ts` (`CortexContextBackend`, `MUSE_SUBSCRIPTION_EXCLUDED_GUIDES`)
+- `lib/cortex-context-mcp.ts` (`cortexContextGuideOnlyMcpSpawnSpec`)
+- `scripts/cortex-context-mcp/server.mjs` (`CORTEX_CONTEXT_GUIDE_ONLY`)
 - `lib/meta-model-api/muse-code-turn.ts`
 - `lib/meta-model-api/muse-code-pool.ts`
 - `lib/meta-model-api/muse-code-projection.ts`

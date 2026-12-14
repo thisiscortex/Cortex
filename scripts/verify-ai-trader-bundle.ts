@@ -116,7 +116,6 @@ const [
   aiTraderNativeBootstrap,
   tradingViewMcpClient,
   dopamineInstaller,
-  tradingViewMcpPatch,
   browserMain,
   shim,
   sessionsApp,
@@ -148,7 +147,6 @@ const [
   read('electron/ai-trader-native-bootstrap.js'),
   read('electron/tradingview-mcp-client.js'),
   read('lib/dopamine-installer.ts'),
-  read('addons/dopamine-trading/scripts/patch-tradingview-mcp.js'),
   read('electron/internal-browser-main.js'),
   read('electron/extension-shims/mv3-service-worker-shim.js'),
   read('components/SessionsApp.tsx'),
@@ -949,11 +947,10 @@ for (const tool of ['tv_health_check', 'pane_set_layout', 'pane_list', 'pane_set
 assert(aiTraderMain.includes('createTradingViewMcpClient') && aiTraderMain.includes('nativeRuntime.setCoinList') && !aiTraderMain.includes("invokeWorker('setCoinList'"), 'AI Trader coin selection still uses legacy worker chart tabs.');
 assert(aiTraderMain.includes('captureChartsFromMcp') && browserMain.includes('aiTraderNativeHandlers.captureChartsFromMcp'), 'AI Trader MCP chart capture does not use TradingView Desktop.');
 assert(aiTraderMain.includes('attachTradingViewCaptures(baseRequest, captures.captures, {') && aiTraderMain.includes("case 'analyze'"), 'Restored one-shot analysis does not bind TradingView MCP captures to a fresh snapshot.');
-assert(dopamineInstaller.includes('https://github.com/tradesdontlie/tradingview-mcp.git'), 'Dopamine installer does not use the reviewed TradingView MCP upstream.');
-assert(dopamineInstaller.includes('55534aab8c11f24655b7d8d4de82e6bece14c8b4'), 'TradingView MCP upstream revision is not pinned.');
-assert(dopamineInstaller.includes("patch-tradingview-mcp.js'), root"), 'Dopamine install/repair does not apply the reviewed usable-chart-target integration patch.');
-assert(tradingViewMcpPatch.includes('CORTEX_PATCH_USABLE_CHART_TARGET') && tradingViewMcpPatch.includes('Page.captureScreenshot'), 'TradingView MCP integration cannot distinguish a real chart target from a collapsed inactive surface.');
-assert(tradingViewMcpPatch.includes('CORTEX_PATCH_CAPTURE_INDICATOR_LABELS') && tradingViewMcpPatch.includes('showStudyTitles') && tradingViewMcpPatch.includes('preserve_indicator_labels'), 'TradingView MCP integration cannot preserve indicator labels before screenshot capture.');
+assert(
+  dopamineInstaller.includes('extractBundledDopamineRelease') && dopamineInstaller.includes('install-runtime.cjs'),
+  'Cortex must delegate Dopamine setup to the app-owned release installer.',
+);
 const tradingViewTestUtils = require(path.join(root, 'electron', 'tradingview-mcp-client.js')).__testUtils as {
   captureFilename(index: number, timestamp?: number, id?: string): string;
   layoutForCount(count: number): string;

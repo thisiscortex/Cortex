@@ -34,6 +34,10 @@ const questionOrigin = questionTurnId || questionLease ? normalizeOrigin(process
 // the same loopback origin prevents this child from being repurposed as a
 // caller for another local service.
 const questionEndpoint = questionOrigin && questionOrigin === origin ? questionOrigin : null;
+// Guide-only profile for backends that cannot host memory mutation or question
+// routing (Muse subscription): the same reader, but only the two guide tools.
+// Memory and question tools stay unavailable even if their env is present.
+const guideOnly = process.env.CORTEX_CONTEXT_GUIDE_ONLY === '1';
 
 // Long-term memory is scoped by project directory. The CLI spawns this server
 // with its own cwd, which is the session's working directory, so the slug can be
@@ -51,11 +55,15 @@ const server = new Server(
   {
     capabilities: { tools: {} },
     instructions: [
-      `These tools expose trusted, product-scoped Cortex capability guides for the ${surface} surface, plus this user's long-term memory.`,
+      guideOnly
+        ? `These tools expose trusted, product-scoped Cortex capability guides for the ${surface} surface.`
+        : `These tools expose trusted, product-scoped Cortex capability guides for the ${surface} surface, plus this user's long-term memory.`,
       'Read the relevant guide before acting in that capability area. Guide names are allowlisted; no arbitrary file or URL can be read.',
       'Live browser, repository, account, confirmation, and job state must still be read from the owning product tool rather than inferred from a guide.',
-      'Memory holds beliefs carried across sessions. Relevant ones are already injected into your prompt; search only when you need more, or need the history behind one.',
-      ...(surface === 'cortex' ? ['notification_settings_* tools change where Cortex popups appear and which sound they play, when the user asks in chat or by voice.'] : []),
+      ...(guideOnly ? [] : [
+        'Memory holds beliefs carried across sessions. Relevant ones are already injected into your prompt; search only when you need more, or need the history behind one.',
+        ...(surface === 'cortex' ? ['notification_settings_* tools change where Cortex popups appear and which sound they play, when the user asks in chat or by voice.'] : []),
+      ]),
     ].join(' '),
   },
 );
@@ -86,7 +94,7 @@ const CAPABILITY_TOOLS = guides.length ? [
   },
 ] : [];
 
-const MEMORY_TOOLS = [
+const MEMORY_TOOLS = guideOnly ? [] : [
   {
     name: 'memory_search',
     description: 'Search long-term memory for beliefs carried across sessions with this user. The most relevant ones are already in your prompt — use this to look deeper, or to see what a belief replaced.',
@@ -139,7 +147,7 @@ const MEMORY_TOOLS = [
   },
 ];
 
-const QUESTION_TOOLS = questionEndpoint ? [
+const QUESTION_TOOLS = !guideOnly && questionEndpoint ? [
   {
     name: 'ask_user_question',
     description: 'Use when you need the user to choose or clarify something. The call waits until the user answers or dismisses it.',
@@ -186,7 +194,7 @@ const NOTIFICATION_SOUNDS = ['none', 'chime', 'pulse', 'bell', 'custom'];
 const NOTIFICATION_KINDS = ['task_completed', 'approval_required', 'question_required', 'app_alert'];
 
 // The user's own desktop settings: offered on the Cortex surface only.
-const NOTIFICATION_TOOLS = surface === 'cortex' ? [
+const NOTIFICATION_TOOLS = !guideOnly && surface === 'cortex' ? [
   {
     name: 'notification_settings_get',
     description: 'Read the user\'s Cortex notification settings: where popups appear, the alert sound and volume, how long app alerts stay, which kinds are on, and whether apps may style their own alerts. Call before describing or changing them.',
@@ -252,6 +260,9 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
 
 server.setRequestHandler(CallToolRequestSchema, async (request) => {
   const { name, arguments: args = {} } = request.params;
+  if (guideOnly && name !== 'list_capabilities' && name !== 'read_capability') {
+    throw new Error('This guide-only Cortex context exposes list_capabilities and read_capability only.');
+  }
   if (name === 'list_capabilities') {
     return textResult(JSON.stringify({ surface, capabilities: guides }, null, 2));
   }

@@ -2,6 +2,7 @@ import { randomUUID } from 'crypto';
 import { spawn, type ChildProcessWithoutNullStreams } from 'child_process';
 import { appendFileSync, mkdirSync, renameSync, statSync, unlinkSync } from 'fs';
 import path from 'path';
+import { stripVTControlCharacters } from 'node:util';
 import { NextResponse } from 'next/server';
 import { scrubLocalConciergeProviderEnvironment } from '@/lib/local-concierge/mcp';
 import { CLAUDE_NO_AUTO_UPDATE_ENV, findClaudeBin, STATE_DIR } from '@/lib/paths';
@@ -14,7 +15,7 @@ export const dynamic = 'force-dynamic';
 type LoginSession = {
   id: string;
   proc: ChildProcessWithoutNullStreams | null;
-  output: string;
+  rawOutput: string;
   loginUrl: string | null;
   browserMode: ClaudeCliLoginBrowserMode;
   status: 'running' | 'done' | 'error';
@@ -56,14 +57,10 @@ function writeLoginLog(event: string, details: Record<string, unknown> = {}): vo
   }
 }
 
-function stripAnsi(text: string): string {
-  return text.replace(/\x1b\[[0-?]*[ -/]*[@-~]/g, '');
-}
-
 function append(session: LoginSession, chunk: string): void {
-  session.output = (session.output + stripAnsi(chunk)).slice(-MAX_OUTPUT);
+  session.rawOutput = (session.rawOutput + chunk).slice(-MAX_OUTPUT);
   const previousLoginUrl = session.loginUrl;
-  session.loginUrl = session.loginUrl || extractUrl(session.output);
+  session.loginUrl = session.loginUrl || extractUrl(session.rawOutput);
   if (!previousLoginUrl && session.loginUrl) {
     writeLoginLog('authorization_url_detected', { sessionId: session.id });
   }
@@ -71,14 +68,16 @@ function append(session: LoginSession, chunk: string): void {
 }
 
 function extractUrl(text: string): string | null {
-  const match = text.match(/https?:\/\/[^\s<>"')]+/);
+  // OSC 8 prints the link target, BEL or ST, then the visible URL again.
+  // Require a delimiter so a pipe chunk ending mid-URL can't latch a partial link.
+  const match = text.match(/https?:\/\/[^\s\x00-\x1f\x7f-\x9f<>"')]+(?=[\s\x07\x1b\x9c<>"')])/);
   return match ? match[0] : null;
 }
 
 function snapshot(session: LoginSession) {
   return {
     id: session.id,
-    output: session.output,
+    output: stripVTControlCharacters(session.rawOutput),
     loginUrl: session.loginUrl,
     browserMode: session.browserMode || 'internal',
     status: session.status,
@@ -104,7 +103,7 @@ async function startLogin(): Promise<LoginSession> {
   const session: LoginSession = {
     id,
     proc: null,
-    output: '',
+    rawOutput: '',
     loginUrl: null,
     browserMode,
     status: 'running',

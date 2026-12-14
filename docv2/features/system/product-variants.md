@@ -17,3 +17,7 @@ Desktop ASAR packaging omits Zod's TypeScript sources for the opt-in
 `@zod/source` export condition. Packaged runtime imports use the compiled
 CommonJS and ES module exports. Verify the packaged macOS ASAR with
 `scripts/verify-bundle-budget.mjs`.
+
+The native macOS installer downloads the release script to a temporary file
+before execution. A failed or empty download returns an error to the installer
+window, and the temporary file is removed when the install command exits.

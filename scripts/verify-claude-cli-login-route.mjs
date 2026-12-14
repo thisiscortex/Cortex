@@ -81,6 +81,20 @@ try {
   const cancelled = await (await post({ action: 'stop', id: stopped.id })).json();
   assert.equal(cancelled.status, 'error');
   assert.equal(cancelled.browserMode, browserMode);
+  const target = 'https://claude.ai/oauth/authorize?opaque-fixture_123';
+  for (const terminator of ['\x07', '\x1b\\']) {
+    const login = await post({ action: 'start' });
+    const { id } = await login.json();
+    const poll = async () => (await GET(new Request('http://fixture/api/claude-cli/login?id=' + id))).json();
+    // Claude Code wraps the repeated URL in an OSC 8 hyperlink.
+    proc.stderr.emit('data', '\x1b]8;;' + target.slice(0, -3));
+    assert.equal((await poll()).loginUrl, null, 'never open a partial URL');
+    proc.stderr.emit('data', target.slice(-3) + terminator + target + '\x1b]8;;' + terminator + '\n');
+    const result = await poll();
+    assert.equal(result.loginUrl, target);
+    assert.equal(result.output.trim(), target);
+    await post({ action: 'stop', id });
+  }
   assert.equal(selections, 1, 'host selection is cached per server');
   assert(!fs.readFileSync(path.join(scratch, 'claude-cli-login.log'), 'utf8').includes('fixture-code'), 'login diagnostics omit authorization codes');
   console.log(`Claude login route (${browserMode}): snapshot mode, URL, input, completion, cancellation and error contracts passed.`);

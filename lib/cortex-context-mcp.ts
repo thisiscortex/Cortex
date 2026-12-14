@@ -1,7 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 import { findNodeBin, SCRIPTS_DIR } from './paths';
-import { listCortexSkillsForSurface } from './cortex-skills/registry';
+import { MUSE_SUBSCRIPTION_EXCLUDED_GUIDES, listCortexSkillsForSurface } from './cortex-skills/registry';
 import { isCodexSessionLease } from './codex-session-leases';
 import type { CortexCapabilityContext } from './cortex-skills/types';
 import { actionLogEnv } from './action-log';
@@ -35,6 +35,25 @@ export function normalizeCortexCapabilityOrigin(value: string): string | null {
 export function cortexContextMcpSpawnSpec(
   context: CortexCapabilityContext,
 ): CortexContextMcpSpawnSpec | null {
+  return buildCortexContextMcpSpawnSpec(context, false);
+}
+
+/**
+ * Guide-only profile for backends that cannot host memory mutation or
+ * question routing (Muse subscription). The server exposes
+ * `list_capabilities` and `read_capability` only; guides whose bodies
+ * instruct absent tools are not advertised. Never carries question routing.
+ */
+export function cortexContextGuideOnlyMcpSpawnSpec(
+  context: CortexCapabilityContext,
+): CortexContextMcpSpawnSpec | null {
+  return buildCortexContextMcpSpawnSpec(context, true);
+}
+
+function buildCortexContextMcpSpawnSpec(
+  context: CortexCapabilityContext,
+  guideOnly: boolean,
+): CortexContextMcpSpawnSpec | null {
   const origin = normalizeCortexCapabilityOrigin(context.origin);
   if (!origin) return null;
   const serverPath = path.join(SCRIPTS_DIR, 'cortex-context-mcp', 'launcher.mjs');
@@ -43,8 +62,10 @@ export function cortexContextMcpSpawnSpec(
   if (!fs.existsSync(serverPath) || !fs.existsSync(workerPath) || !fs.existsSync(supervisorPath)) return null;
   // No longer gated on having capability guides: this server also carries the
   // long-term memory tools, which every surface needs even when its guide list
-  // happens to be empty.
-  const skills = listCortexSkillsForSurface(context.surface);
+  // happens to be empty. The guide-only profile drops the guides whose bodies
+  // instruct tools it does not expose.
+  const skills = listCortexSkillsForSurface(context.surface)
+    .filter((skill) => !guideOnly || !MUSE_SUBSCRIPTION_EXCLUDED_GUIDES.has(skill.name));
   let nodeBin: string;
   try {
     nodeBin = findNodeBin();
@@ -62,7 +83,7 @@ export function cortexContextMcpSpawnSpec(
       CORTEX_CAPABILITY_GUIDES: JSON.stringify(
         skills.map(({ name, description }) => ({ name, description })),
       ),
-      ...(questionRoutingEnv(context, origin)),
+      ...(guideOnly ? { CORTEX_CONTEXT_GUIDE_ONLY: '1' } : questionRoutingEnv(context, origin)),
     },
   };
 }

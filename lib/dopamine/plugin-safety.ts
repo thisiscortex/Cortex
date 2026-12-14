@@ -2,6 +2,11 @@ import fs from 'fs';
 import path from 'path';
 import { createHash } from 'crypto';
 import { atomicWriteJson } from '../appstore/fs';
+import type { DopamineInstallRecord } from '../dopamine-installer';
+import {
+  dopamineTemplateDigest, DOPAMINE_PLUGIN_TEMPLATE_FILES as CODE_FILES,
+  DOPAMINE_PROVIDER_FOLDERS as PROVIDER_FOLDERS,
+} from './plugin-templates';
 import {
   DOPAMINE_ADDON_ROOT, CODEX_PLUGINS_CACHE_DIR, LOCAL_CODEX_HOME,
   META_CODEX_PLUGINS_CACHE_DIR, CLAUDE_PLUGINS_DIR, CLAUDE_INSTALLED_PLUGINS_FILE,
@@ -12,8 +17,6 @@ import {
 } from './plugin-safety-files';
 
 const PLUGIN_ID = 'dopamine-hyperliquid@dopamine-trading';
-const PROVIDER_FOLDERS: Record<TradingPluginProvider, string> = { codex: 'plugins', claude: 'plugins-claude' };
-const CODE_FILES = ['mcp/launcher.mjs', 'skills/dopamine-trading/SKILL.md', '.mcp.json'] as const;
 
 export interface DopaminePluginSafetyOptions {
   sourceRoot?: string;
@@ -43,7 +46,6 @@ export function ensureDopaminePluginSafety(options: DopaminePluginSafetyOptions 
     repairedFiles: 0, sourceRevision: null, errorCodes: [],
   };
   const addonRoot = options.addonRoot ?? DOPAMINE_ADDON_ROOT;
-  const sourceRoot = options.sourceRoot ?? path.join(process.cwd(), 'addons', 'dopamine-trading');
   const claudeCache = options.claudeCacheRoot ?? path.join(CLAUDE_PLUGINS_DIR, 'cache');
   const registry = options.claudeRegistry ?? CLAUDE_INSTALLED_PLUGINS_FILE;
   const codexCaches = options.codexCacheRoots ?? [
@@ -95,9 +97,21 @@ export function ensureDopaminePluginSafety(options: DopaminePluginSafetyOptions 
 
   const templates = new Map<string, Buffer>();
   try {
+    const receiptPath = path.join(addonRoot, 'install-state.json');
+    const receipt: Partial<DopamineInstallRecord> = !options.sourceRoot && fs.existsSync(receiptPath)
+      ? JSON.parse(readPluginFile(addonRoot, receiptPath, 64 * 1024).toString('utf8'))
+      : {};
+    const registryInstalled = receipt.installed === true && receipt.source?.startsWith('registry:') === true;
+    const sourceRoot = options.sourceRoot ?? (registryInstalled
+      ? path.join(addonRoot, 'current')
+      : path.join(process.cwd(), 'addons', 'dopamine-trading'));
     for (const provider of ['codex', 'claude'] as const) {
       for (const relative of CODE_FILES) {
         const bytes = readPluginFile(sourceRoot, path.join(sourceRoot, PROVIDER_FOLDERS[provider], 'dopamine-hyperliquid', relative));
+        const expected = receipt.pluginTemplateDigests?.[`${provider}/${relative}`];
+        if (registryInstalled && dopamineTemplateDigest(bytes) !== expected) {
+          throw new DopaminePluginSafetyError('installed_plugin_template_mismatch');
+        }
         const text = bytes.toString('utf8');
         if (relative === 'mcp/launcher.mjs' && (!text.includes('CORTEX_DOPAMINE_PASSIVE_LAUNCHER_V1') || text.includes('tradingview-ensure'))) {
           throw new DopaminePluginSafetyError('unsafe_bundled_launcher');

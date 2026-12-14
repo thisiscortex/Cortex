@@ -107,7 +107,8 @@ import { adoptAppSessionDraft } from '@/lib/appstore/session-binding';
 import { chromeDevToolsTargetSystemPrompt, normalizeChromeDevToolsTarget, type ChromeDevToolsTarget } from '@/lib/chrome-devtools-target';
 import { loadSettings } from '@/lib/settings';
 import { isTrustedMetaModelApiRequest } from '@/lib/meta-model-api/request-security';
-import { cortexSkillContextForSurface, cortexSkillInlineForMessage } from '@/lib/cortex-skills/registry';
+import { cortexSkillContextForSurface, cortexSkillInlineForMessage, type CortexContextBackend } from '@/lib/cortex-skills/registry';
+import { metaTurnUsesMuseCode } from '@/lib/engines/meta';
 import { registerActiveTurn, unregisterActiveTurn } from '@/lib/turn-control-registry';
 import { normalizeTurnModel } from '@/lib/turn-model';
 import { adoptNotificationDraft, publishSessionCompletion, type SessionNotificationActivation } from '@/lib/session-completion-feed';
@@ -466,7 +467,12 @@ export async function POST(req: Request) {
   }
   const capabilityOrigin = new URL(req.url).origin;
   const capabilitySurface = cortexBuilder ? 'builder' : 'cortex';
-  if (chromeDevToolsMcpRuntimeStatus().installed) {
+  // Muse subscription turns have a smaller tool surface (guide-only
+  // cortex_context, MCP management, optional Computer Control), so guidance
+  // that names absent tools must be omitted for them.
+  const contextBackend: CortexContextBackend = providerKind === 'meta' && metaTurnUsesMuseCode() ? 'muse-subscription' : 'default';
+  const museSubscriptionTurn = contextBackend === 'muse-subscription';
+  if (chromeDevToolsMcpRuntimeStatus().installed && !museSubscriptionTurn) {
     systemPrompt = [systemPrompt, chromeDevToolsTargetSystemPrompt(chromeDevToolsTarget)].filter(Boolean).join('\n\n');
   }
   // This is deliberately absent from Builder and voice turns. A Concierge
@@ -474,7 +480,7 @@ export async function POST(req: Request) {
   // a product-scoped Builder session nor any speech path inherits it.
   // An installed Call Assistant grants the non-dialing Concierge flags.
   ensureCallAssistantGrantApplied();
-  const conciergeMcpEnabled = localConciergeFeatureFlags().mcp && !cortexBuilder && !voiceTurn;
+  const conciergeMcpEnabled = localConciergeFeatureFlags().mcp && !cortexBuilder && !voiceTurn && !museSubscriptionTurn;
   systemPrompt = [
     systemPrompt,
     forkAuthority ? SESSION_FORK_BOOTSTRAP_SYSTEM_PROMPT : '',
@@ -483,11 +489,11 @@ export async function POST(req: Request) {
     installedAppAuthoringSystemPrompt(message),
     cortexBuilder ? builderSystemPromptForCwd(cwd) : '',
     conciergeMcpEnabled ? LOCAL_CONCIERGE_PROVIDER_SYSTEM_PROMPT : '',
-    cortexSkillContextForSurface(providerKind, capabilityOrigin, capabilitySurface),
+    cortexSkillContextForSurface(providerKind, capabilityOrigin, capabilitySurface, contextBackend),
     // A leading `/name` or explicit Sites Hosting invocation is known here, so
     // it ships with the turn instead of costing the model a discovery round
     // trip to fetch what Cortex could just hand it.
-    cortexSkillInlineForMessage(message, capabilityOrigin, capabilitySurface),
+    cortexSkillInlineForMessage(message, capabilityOrigin, capabilitySurface, contextBackend),
   ].filter(Boolean).join('\n\n');
 
   // Cortex-managed `/goal <condition>` turns run the condition itself as the

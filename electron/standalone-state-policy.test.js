@@ -65,7 +65,7 @@ test('standalone path policy is root-aware and keeps reviewed source assets', ()
   for (const relative of [
     '.claude',
     '.claude/launch.json',
-    'addons/dopamine-trading/.env.example',
+    'addons/example-app/.env.example',
     'fixtures/settings.json',
     'scripts/google-cloud-mcp/credential-vault.mjs',
     'obsidian/.obsidian/app.json',

@@ -20,6 +20,10 @@ valid.
 ## Boundaries
 
 - Claude CLI owns login and transcript persistence.
+- `app/api/claude-cli/login/route.ts` reads the URL printed by `claude auth login`
+  for both browser modes. It waits for a delimiter across output chunks and
+  takes only the target of an OSC 8 terminal hyperlink. The repeated display
+  text and control characters must never become part of the browser URL.
 - Cortex never treats a CLI result as approval for a host mutation.
 - Claude Desktop sessions are a separate external-session bridge.
 - A provider process or desktop owner can block chat locking/single-writer work.
@@ -34,6 +38,9 @@ valid.
 - `app/api/session/[slug]/[sessionId]/route.ts`
 
 ## Verify
+
+For login changes, run `bun run verify:claude-cli-login:ui` and confirm that
+Sign in opens Claude's login or consent page in a real Cortex window.
 
 Run typecheck, `bun run verify:system-prompts`, the relevant Claude auth/held
 session verifier, and a disposable real new + resume turn. Reread the provider

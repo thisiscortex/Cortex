@@ -40,6 +40,13 @@ Observed runtime incidents that need evidence beyond the package matrix live in
 
 - [`incidents/electron-dev-epipe.md`](incidents/electron-dev-epipe.md)
 
+## Third-party licenses
+
+Not verified from this repository. The private `thisiscortex/license-guard`
+repository checks, daily, that vendored sources in this tree and every store
+app's latest release keep their upstream licenses (see its README). It checks
+out this repository read-only; paths of vendored sources are registered there.
+
 ## Proportional verification
 
 - Docs-only: audit + v2 verifier; validate every source path used for a factual

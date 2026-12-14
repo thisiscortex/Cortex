@@ -787,6 +787,7 @@ function scheduleBackgroundRefresh(appId: string, entry: RegistryTrackedPackageE
 
 export async function checkRegistryUpdate(appId: string, options: {
   force?: boolean;
+  installed?: { version: string | null; settled: boolean };
   fetchImpl?: typeof fetch;
   signal?: AbortSignal;
   credentialResolver?: RegistrySourceCredentialResolver;
@@ -799,10 +800,10 @@ export async function checkRegistryUpdate(appId: string, options: {
   // interrupted — the app quit mid-update — leaves the status reading
   // `installing` forever, and gating the version on that made the card go
   // blank: no version, no update, and no way to tell what is actually there.
-  const installedVersion = state.version;
+  const installedVersion = options.installed ? options.installed.version : state.version;
   // Offering an update mid-operation is a different question, and the answer to
   // that one is no.
-  const settled = state.status === 'installed';
+  const settled = options.installed?.settled ?? state.status === 'installed';
   const answer = (availableVersion: string | null, checkedAt: number | null, fromCache: boolean): AppUpdateCheck => ({
     id: appId,
     installedVersion,
