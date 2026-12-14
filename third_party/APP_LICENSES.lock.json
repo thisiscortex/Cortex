@@ -345,10 +345,10 @@
     },
     "opencreator": {
       "repo": "thisiscortex/cortex-app-opencreator",
-      "ref": "v0.2.1",
+      "ref": "v0.2.3",
       "licenseFiles": {
         "LICENSE": "01696e0b7e060f57c4d7dda66a1b13fa4263f1c8",
-        "THIRD_PARTY_NOTICES.md": "a8563b0fd7d470a2bf49d83420dbb4d78c74d333",
+        "THIRD_PARTY_NOTICES.md": "6e57a5aa7cb087d0310f2cff8d5345acd4aad094",
         "UPSTREAM.md": "3623280fe775d92cedb7235aa9953ff140e41fba"
       },
       "sources": {
@@ -471,8 +471,10 @@
     },
     "w3i-one-tap-sell": {
       "repo": "thisiscortex/w3i-one-tap-sell",
-      "ref": "v0.3.3",
-      "licenseFiles": {},
+      "ref": "v0.3.4",
+      "licenseFiles": {
+        "LICENSE": "7b5c67f4d10f081024cb50e106b4c15e1ca8e7b2"
+      },
       "sources": {}
     },
     "vibe-trading": {
