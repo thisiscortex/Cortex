@@ -12,7 +12,9 @@ function assert(condition: unknown, message: string): asserts condition {
 }
 
 try {
-  const bundledSource = path.join(process.cwd(), 'addons', 'dopamine-trading');
+  const { extractBundledDopamineRelease } = await import('../lib/dopamine/bundled-release');
+  const bundledSource = path.join(root, 'bundled-release');
+  await extractBundledDopamineRelease(bundledSource);
   const sessionsApp = fs.readFileSync(path.join(process.cwd(), 'components', 'SessionsApp.tsx'), 'utf8');
   const installerSource = fs.readFileSync(path.join(process.cwd(), 'lib', 'dopamine-installer.ts'), 'utf8');
   assert(!installerSource.includes("['mcp', 'remove', 'tradingview']"), 'Dopamine uninstall must preserve an independent TradingView registration.');
@@ -24,7 +26,8 @@ try {
     'scripts/service-manager.js',
     'scripts/service-supervisor.js',
     'scripts/backtest.js',
-    'scripts/patch-tradingview-mcp.js',
+    'scripts/install-runtime.cjs',
+    'vendor/tradingview-mcp/adapter-provenance.json',
     'lib/hl-core/executor.js',
     'monitor/server.py',
     'strategies/hl_bot/STRATEGY.md',
@@ -36,12 +39,6 @@ try {
   ]) {
     assert(fs.existsSync(path.join(bundledSource, relative)), `bundled add-on missing ${relative}`);
   }
-  const tradingViewPatch = fs.readFileSync(path.join(bundledSource, 'scripts', 'patch-tradingview-mcp.js'), 'utf8');
-  assert(tradingViewPatch.includes('CORTEX_PATCH_USABLE_CHART_TARGET'), 'TradingView MCP usable-target patch marker is missing.');
-  assert(tradingViewPatch.includes('bytes.readUInt32BE(20) >= 180'), 'TradingView MCP patch does not reject collapsed chart surfaces.');
-  assert(tradingViewPatch.includes('CORTEX_PATCH_CAPTURE_INDICATOR_LABELS'), 'TradingView MCP indicator-label patch marker is missing.');
-  assert(tradingViewPatch.includes('preserve_indicator_labels') && tradingViewPatch.includes('showStudyTitles'), 'TradingView MCP patch does not preserve indicator labels before screenshots.');
-
   const current = path.join(root, 'current');
   fs.mkdirSync(path.join(current, 'scripts'), { recursive: true });
   fs.mkdirSync(path.join(current, 'strategies', 'hl_bot'), { recursive: true });

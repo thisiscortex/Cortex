@@ -1,8 +1,7 @@
 #!/usr/bin/env node
 'use strict';
 
-// Detached supervisor for the Crucix App Store add-on. Structurally a sibling of
-// addons/dopamine-trading/scripts/service-supervisor.js: an enabled-file sentinel
+// Detached supervisor for the Crucix App Store add-on. An enabled-file sentinel
 // is the desired state, restarts back off exponentially, and every status write
 // is an atomic owner-only tmp+rename.
 //

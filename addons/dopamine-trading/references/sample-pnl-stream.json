@@ -1,6 +1,0 @@
-[
-  { "ts": "2026-03-10T07:00:00Z", "positionId": "HYPEUSD-long-1", "side": "long", "pnl": 0.8 },
-  { "ts": "2026-03-10T07:01:00Z", "positionId": "HYPEUSD-long-1", "side": "long", "pnl": 1.2 },
-  { "ts": "2026-03-10T07:02:00Z", "positionId": "HYPEUSD-long-1", "side": "long", "pnl": 2.7 },
-  { "ts": "2026-03-10T07:03:00Z", "positionId": "HYPEUSD-long-1", "side": "long", "pnl": 5.3 }
-]

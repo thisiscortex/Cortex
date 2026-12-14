@@ -1,3 +1,5 @@
+import { DOPAMINE_HYPERLIQUID_PRODUCT_ID } from '@/lib/appstore';
+import { getDopamineInstallRecord, getDopamineOpStatus } from '@/lib/dopamine-installer';
 import { checkCallbotUpdate } from '@/lib/callbot-updates';
 import { appFolderSizeSnapshot } from '@/lib/appstore/app-size';
 import { legacyInstallSizeSnapshot } from '@/lib/appstore/legacy-install-size';
@@ -39,6 +41,15 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
       catch (error) {
         return json({ error: error instanceof Error ? error.message : 'Could not check CallBot updates', code: 'callbot_update_unavailable' }, 503);
       }
+    }
+    if (id === DOPAMINE_HYPERLIQUID_PRODUCT_ID) {
+      const receipt = getDopamineInstallRecord();
+      const update = await checkRegistryUpdate(id, {
+        force,
+        installed: { version: receipt.version, settled: receipt.installed && getDopamineOpStatus().state !== 'running' },
+      });
+      const size = await legacyInstallSizeSnapshot(id, sizeMode);
+      return json({ ...update, installed: receipt.installed, sizeBytes: size?.sizeBytes ?? null, sizeRefreshing: size?.refreshing ?? false });
     }
     const update = await checkRegistryUpdate(id, { force });
     // Retain a version during recovery, but treat only a settled receipt as

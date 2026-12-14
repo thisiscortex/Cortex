@@ -371,7 +371,7 @@
     "verify:session-turn-gate": "bun scripts/verify-session-turn-gate.ts",
     "verify:next-output-isolation": "node scripts/verify-next-output-isolation.mjs",
     "verify:dopamine-appstore": "bun scripts/verify-dopamine-appstore.ts",
-    "verify:trading-safety": "node --test addons/dopamine-trading/test/tradingview-launcher.test.js && bun scripts/verify-dopamine-plugin-migration.ts && bun scripts/verify-trading-skill-activation.ts && bun scripts/verify-trading-engine-activation.ts && bun scripts/verify-trading-app-server-default.ts",
+    "verify:trading-safety": "node scripts/verify-trading-safety-packaged.mjs && bun scripts/verify-dopamine-plugin-migration.ts && bun scripts/verify-trading-skill-activation.ts && bun scripts/verify-trading-engine-activation.ts && bun scripts/verify-trading-app-server-default.ts",
     "verify:postiz-appstore": "bun scripts/verify-postiz-appstore.ts",
     "verify:openbot-ag-ui": "bun scripts/verify-openbot-ag-ui.ts",
     "verify:openbot-appstore": "bun scripts/verify-openbot-appstore.ts && bun scripts/verify-openbot-ag-ui.ts",

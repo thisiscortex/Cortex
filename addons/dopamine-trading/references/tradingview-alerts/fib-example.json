@@ -1,9 +1,0 @@
-{
-  "action": "FIB_88_2_SHORT",
-  "symbol": "BINANCE:ETHUSDT.P",
-  "close": 3450.25,
-  "sl": 3525.5,
-  "tp": 3299.75,
-  "tf": "60",
-  "time": "2026-07-17T03:00:00Z"
-}

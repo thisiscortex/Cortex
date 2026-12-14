@@ -58,8 +58,9 @@
  * `gmail:auto-reply` permission: the first-party Gmail Auto-Reply add-on's MCP
  * reads status and changes configuration of Cortex's host-owned Gmail worker
  * through `gmailAutoReply.status` / `gmailAutoReply.control`, and reads its
- * thread journal through `gmailAutoReply.threads`. */
-export const CORTEX_APP_API_VERSION = { major: 1, minor: 23 } as const;
+ * thread journal through `gmailAutoReply.threads`. API 1.24 installs and
+ * repairs the external Dopamine package through its host-owned lifecycle. */
+export const CORTEX_APP_API_VERSION = { major: 1, minor: 24 } as const;
 
 /**
  * The grammar a manifest's `cortexApiRange` must match.

@@ -1,9 +1,0 @@
-{
-  "name": "dopamine-hyperliquid",
-  "version": "0.1.4",
-  "description": "Dopamine trading engine, strategies, backtests, monitor, and TradingView MCP tools for Cortex.",
-  "author": {
-    "name": "Dopamine Trading",
-    "url": "https://github.com/puboc"
-  }
-}

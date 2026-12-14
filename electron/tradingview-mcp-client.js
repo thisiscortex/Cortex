@@ -137,9 +137,11 @@ function createTradingViewMcpClient(options = {}) {
     assertInstalled(serverPath, recoveryPath);
     const session = await connect();
     let primaryError = null;
+    let restoreTabs = false;
     try {
       await ensureHealthy(session.client, recover);
       if (request.targets.length > 1) {
+        restoreTabs = true;
         const tabTargets = collapseTargetsBySymbol(request.targets);
         const tabResult = await openSymbolsInTabs(session.client, tabTargets, { tabTargetsByKey });
         if (tabResult.error || tabResult.opened.length !== tabTargets.length) {
@@ -152,6 +154,8 @@ function createTradingViewMcpClient(options = {}) {
         const tabCaptures = await captureChartsFromOpenTabs(session.client, request.targets, {
           mcpRoot,
           tabTargetsByKey,
+          includeImage,
+          includeOhlcv,
         });
         if (!tabCaptures || tabCaptures.length !== request.targets.length) {
           throw coded(
@@ -174,6 +178,7 @@ function createTradingViewMcpClient(options = {}) {
         includeOhlcv,
       });
       if (tabCaptures) {
+        restoreTabs = true;
         return {
           captures: tabCaptures,
           source: 'tradingview-mcp',
@@ -199,7 +204,15 @@ function createTradingViewMcpClient(options = {}) {
       throw error;
     } finally {
       try {
-        await restorePaneLayout(session.client, request.restore);
+        if (restoreTabs) {
+          const targets = [...request.restore.primaryTradingViewTargets, ...request.restore.contextTradingViewTargets];
+          const restored = await openSymbolsInTabs(session.client, targets, { tabTargetsByKey });
+          if (restored.error) throw coded('TRADINGVIEW_MCP_RESTORE_FAILED', restored.error, 502);
+          const first = restored.openedTargets[0];
+          if (first?.tabIndex != null) await callChecked(session.client, 'tab_switch', { index: first.tabIndex });
+        } else {
+          await restorePaneLayout(session.client, request.restore);
+        }
       } catch (error) {
         if (!primaryError) throw error;
       } finally {
@@ -286,7 +299,7 @@ async function ensureHealthy(client, recover) {
   }
   throw coded(
     'TRADINGVIEW_MCP_UNAVAILABLE',
-    'TradingView Desktop opened, but TradingView MCP could not connect within 20 seconds.',
+    'TradingView opened, but TradingView MCP could not connect within 20 seconds.',
     503,
   );
 }
@@ -388,7 +401,7 @@ async function applyChartTarget(client, row) {
 async function openSymbolsInTabs(client, targets, options = {}) {
   if (!targets.length) return { opened: [], openedTargets: [], createdCount: 0, reusedCount: 0, error: null };
   const normalizedTargets = targets.map(normalizeOpenTabTarget);
-  let layoutName = null;
+  let layoutName;
   const opened = [];
   const openedTargets = [];
   let createdCount = 0;
@@ -410,7 +423,7 @@ async function openSymbolsInTabs(client, targets, options = {}) {
         reusedCount += 1;
         continue;
       }
-      if (!layoutName) {
+      if (layoutName === undefined) {
         const layoutState = await callChecked(client, 'layout_list', {});
         layoutName = Array.isArray(layoutState?.layouts)
           ? layoutState.layouts.find((layout) => typeof layout?.name === 'string' && layout.name.trim())?.name.trim() || null
@@ -421,8 +434,7 @@ async function openSymbolsInTabs(client, targets, options = {}) {
       if (layoutName) {
         newTab = await callChecked(client, 'tab_new', { layout: layoutName });
       } else {
-        layoutName = 'Cortex AI Trader';
-        newTab = await callChecked(client, 'tab_new', { layout: 'new', name: layoutName });
+        newTab = await callChecked(client, 'tab_new', { layout: 'new', name: 'Cortex AI Trader' });
       }
       await callChecked(client, 'pane_set_layout', { layout: 's' });
       await applyChartTarget(client, row);
@@ -743,7 +755,9 @@ async function restorePaneLayout(client, request) {
 function consumeScreenshot(filePath, mcpRoot) {
   const screenshotRoot = path.resolve(mcpRoot, 'screenshots');
   const resolved = path.resolve(String(filePath || ''));
-  if (!resolved.startsWith(`${screenshotRoot}${path.sep}`)) {
+  const actualRoot = fs.realpathSync.native(screenshotRoot);
+  const actualParent = fs.realpathSync.native(path.dirname(resolved));
+  if (path.relative(actualRoot, actualParent) !== '') {
     throw coded('TRADINGVIEW_MCP_SCREENSHOT_INVALID', 'TradingView MCP returned an invalid screenshot path.', 502);
   }
   let source;

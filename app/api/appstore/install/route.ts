@@ -49,6 +49,7 @@ import {
   startCallAssistantUninstall,
 } from '@/lib/call-assistant-installer';
 import {
+  getDopamineInstallRecord,
   getDopamineOpStatus,
   startDopamineInstall,
   startDopamineUninstall,
@@ -74,6 +75,7 @@ import {
   readCachedPackageRegistry,
 } from '@/lib/appstore/registry';
 import { installApp, recoverInterruptedUninstall, uninstallApp } from '@/lib/appstore/engine';
+import { compareVersions } from '@/lib/appstore/release-track';
 import { readAppInstallState } from '@/lib/appstore/state';
 import { getEngineBindings } from '@/lib/appstore/engine/bindings';
 import { legacyOpStatus } from '@/lib/appstore/engine/legacy-status';
@@ -177,6 +179,9 @@ export async function GET(req: Request) {
   }
   const devFailure = devOverrideResponse(productId);
   if (devFailure) return devFailure;
+  if (productId === DOPAMINE_HYPERLIQUID_PRODUCT_ID) {
+    return NextResponse.json(getDopamineOpStatus());
+  }
   if (typeof productId === 'string' && manifestStatusHandled(productId)) {
     return NextResponse.json(legacyOpStatus(productId));
   }
@@ -202,9 +207,6 @@ export async function GET(req: Request) {
   }
   if (productId === OPENBOT_PRODUCT_ID) {
     return NextResponse.json(getOpenbotOpStatus());
-  }
-  if (productId === DOPAMINE_HYPERLIQUID_PRODUCT_ID) {
-    return NextResponse.json(getDopamineOpStatus());
   }
   if (productId === CRUCIX_PRODUCT_ID) {
     return NextResponse.json(getCrucixOpStatus());
@@ -333,7 +335,7 @@ export async function POST(req: Request) {
   let manifestPackage: ResolvedAppPackage | null = null;
   try {
     if (action === 'uninstall') {
-      const runtime = enginePackageFor(productId);
+      const runtime = productId === DOPAMINE_HYPERLIQUID_PRODUCT_ID ? { handled: false as const } : enginePackageFor(productId);
       if (runtime.handled) {
         if ('error' in runtime) throw runtime.error;
         manifestPackage = runtime.app;
@@ -355,7 +357,9 @@ export async function POST(req: Request) {
     // cannot break a product that still has its own installer; applying it here
     // would answer "update" by re-running a legacy install, which is not the
     // thing that was asked for.
-    const legacyFallback = action !== 'update' && legacyProduct && [
+    const hasRegistryDopamine = productId === DOPAMINE_HYPERLIQUID_PRODUCT_ID
+      && getDopamineInstallRecord().source.startsWith('registry:');
+    const legacyFallback = action !== 'update' && legacyProduct && !hasRegistryDopamine && [
       'registry_package_not_found',
       'registry_unavailable',
       'registry_http_error',
@@ -403,6 +407,20 @@ export async function POST(req: Request) {
       { error: 'This product does not support updates.', code: 'unsupported_action' },
       { status: 400 },
     );
+  }
+
+  if (manifestPackage && productId === DOPAMINE_HYPERLIQUID_PRODUCT_ID) {
+    const installedVersion = getDopamineInstallRecord().version;
+    if (installedVersion && manifestPackage.trust === 'registry'
+      && compareVersions(manifestPackage.manifest.version, installedVersion) < 0) {
+      return NextResponse.json({ error: 'The Dopamine package is older than the installed version.', code: 'package_downgrade' }, { status: 409 });
+    }
+    if (action === 'update' && installedVersion === manifestPackage.manifest.version) {
+      return NextResponse.json({ error: 'Dopamine is already current.', code: 'already_current' }, { status: 409 });
+    }
+    const result = startDopamineInstall(manifestPackage);
+    if (!result.ok) return NextResponse.json({ error: result.error || `${action} failed to start` }, { status: 500 });
+    return NextResponse.json(getDopamineOpStatus());
   }
 
   if (manifestPackage) {

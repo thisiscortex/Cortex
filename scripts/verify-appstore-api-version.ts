@@ -101,6 +101,7 @@ const MANIFEST_MARKERS: ReadonlyArray<{ minor: number; marker: string; file: str
   { minor: 21, marker: 'APP_OPEN_DOCKER_CODES', file: 'lib/appstore/surface-open-error.ts' },
   { minor: 22, marker: 'manifest_managed_runtime_api_range', file: 'lib/appstore/manifest.ts' },
   { minor: 23, marker: 'manifest_gmail_auto_reply_api_range', file: 'lib/appstore/manifest.ts' },
+  { minor: 24, marker: 'startDopamineInstall(manifestPackage)', file: 'app/api/appstore/install/route.ts' },
 ];
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');

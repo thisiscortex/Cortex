@@ -172,7 +172,7 @@ export const DOPAMINE_HYPERLIQUID_PRODUCT: StoreProduct = {
   status: 'available',
   tagline: 'TradingView MCP, strategies, backtests, and monitor',
   icon: '/appstore-icons/dopamine-hyperliquid.png',
-  description: 'Installs the complete Cortex-bundled trading project and configures only its pinned TradingView MCP plugin. The trading service, monitor, and live execution remain stopped until explicitly requested.',
+  description: 'Installs Dopamine Trading and configures its pinned TradingView MCP plugin. The trading service, monitor, and live execution remain stopped until explicitly requested.',
   installer: 'script',
 };
 

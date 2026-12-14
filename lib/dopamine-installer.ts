@@ -1,4 +1,9 @@
 import fs from 'fs';
+import { ensureManagedUv } from './appstore/uv-runtime';
+import type { ResolvedAppPackage } from './appstore/package-source';
+import { readPluginFile } from './dopamine/plugin-safety-files';
+import { extractBundledDopamineRelease } from './dopamine/bundled-release';
+import { dopamineTemplateDigest, DOPAMINE_PLUGIN_TEMPLATE_FILES, DOPAMINE_PROVIDER_FOLDERS } from './dopamine/plugin-templates';
 import { appStoreNodeEnvironment } from './appstore/node-runtime';
 import path from 'path';
 import { spawn } from 'child_process';
@@ -16,48 +21,9 @@ import { appendInstallLog, appendInstallLogOutput } from './install-log';
 import { scrubLocalConciergeProviderEnvironment } from './local-concierge/mcp';
 
 const BUNDLED_SOURCE_ID = 'bundled:cortex/addons/dopamine-trading';
-const TRADINGVIEW_MCP_REPO_URL = 'https://github.com/tradesdontlie/tradingview-mcp.git';
-const TRADINGVIEW_MCP_REVISION = '55534aab8c11f24655b7d8d4de82e6bece14c8b4';
 const MARKETPLACE_NAME = 'dopamine-trading';
 const PLUGIN_ID = `dopamine-hyperliquid@${MARKETPLACE_NAME}`;
 const MAX_LOG_LINES = 240;
-const BUNDLED_SOURCE_DIR = path.join(process.cwd(), 'addons', 'dopamine-trading');
-const TRADINGVIEW_MCP_SMOKE_SCRIPT = String.raw`
-import { Client } from '@modelcontextprotocol/sdk/client/index.js';
-import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
-
-const transport = new StdioClientTransport({
-  command: process.execPath,
-  args: ['src/server.js'],
-  stderr: 'pipe',
-  env: { ...process.env, ELECTRON_RUN_AS_NODE: '1' },
-});
-const client = new Client({ name: 'cortex-dopamine-installer', version: '1.0.0' });
-try {
-  await client.connect(transport);
-  const response = await client.listTools();
-  const names = response.tools.map((tool) => tool.name);
-  const required = [
-    'tv_health_check',
-    'tv_launch',
-    'chart_get_state',
-    'pane_set_layout',
-    'pane_list',
-    'pane_set_symbol',
-    'layout_list',
-    'tab_new',
-    'chart_set_symbol',
-  ];
-  const missing = required.filter((name) => !names.includes(name));
-  if (missing.length) throw new Error('TradingView MCP is missing required tools: ' + missing.join(', '));
-  const health = await client.callTool({ name: 'tv_health_check', arguments: {} });
-  if (!Array.isArray(health.content)) throw new Error('TradingView MCP health tool returned an invalid response');
-  console.log('TradingView MCP handshake ok; ' + names.length + ' tools available');
-} finally {
-  await client.close().catch(() => {});
-}
-`;
-
 export type DopamineOp = 'install' | 'uninstall';
 export type DopamineOpState = 'idle' | 'running' | 'success' | 'error';
 export type ProviderInstallState = 'installed' | 'missing' | 'error' | 'removed';
@@ -66,6 +32,7 @@ export interface DopamineInstallRecord {
   installed: boolean;
   version: string | null;
   tradingViewMcpRevision: string | null;
+  pluginTemplateDigests?: Record<string, string>;
   source: string;
   installedAt: string | null;
   updatedAt: string;
@@ -250,6 +217,7 @@ function compatibleAppStoreSource(source: string): boolean {
     const pkg = JSON.parse(fs.readFileSync(path.join(source, 'package.json'), 'utf8'));
     return typeof pkg?.scripts?.doctor === 'string'
       && typeof pkg?.scripts?.test === 'string'
+      && fs.existsSync(path.join(source, 'scripts', 'install-runtime.cjs'))
       && fs.existsSync(path.join(source, 'scripts', 'doctor.js'))
       && fs.existsSync(path.join(source, 'scripts', 'service.js'))
       && fs.existsSync(path.join(source, 'scripts', 'service-manager.js'))
@@ -267,14 +235,23 @@ function compatibleAppStoreSource(source: string): boolean {
       && fs.existsSync(path.join(source, 'plugins', 'dopamine-hyperliquid', '.codex-plugin', 'plugin.json'))
       && fs.existsSync(path.join(source, 'plugins', 'dopamine-hyperliquid', 'mcp', 'launcher.mjs'))
       && fs.existsSync(path.join(source, 'plugins-claude', 'dopamine-hyperliquid', '.claude-plugin', 'plugin.json'))
-      && fs.existsSync(path.join(source, 'scripts', 'patch-tradingview-mcp.js'))
+      && fs.existsSync(path.join(source, 'vendor', 'tradingview-mcp', 'adapter-provenance.json'))
       && fs.existsSync(path.join(source, 'plugins-claude', 'dopamine-hyperliquid', 'mcp', 'launcher.mjs'));
   } catch {
     return false;
   }
 }
 
-function resolveAddonSource(): { path: string; id: string } {
+function resolveAddonSource(appPackage?: ResolvedAppPackage): { path: string | null; id: string } {
+  if (appPackage) {
+    if (appPackage.id !== DOPAMINE_HYPERLIQUID_PRODUCT_ID || appPackage.manifest.install.strategy !== 'package-only') {
+      throw new Error('Invalid Dopamine App Store package');
+    }
+    return {
+      path: appPackage.packageDir,
+      id: appPackage.trust === 'registry' ? `registry:${appPackage.repository}@${appPackage.manifest.version}` : appPackage.packageDir,
+    };
+  }
   const explicit = process.env.CORTEX_DOPAMINE_SOURCE_DIR?.trim();
   if (explicit) {
     if (!path.isAbsolute(explicit)) {
@@ -283,7 +260,7 @@ function resolveAddonSource(): { path: string; id: string } {
     pushLog(`[Cortex] Using explicit Dopamine source at ${explicit}`);
     return { path: explicit, id: explicit };
   }
-  return { path: BUNDLED_SOURCE_DIR, id: BUNDLED_SOURCE_ID };
+  return { path: null, id: BUNDLED_SOURCE_ID };
 }
 
 function assertCompatibleAppStoreSource(source: string): void {
@@ -291,39 +268,6 @@ function assertCompatibleAppStoreSource(source: string): void {
   throw new Error(
     `The bundled Dopamine add-on at ${source} is missing engine, service, monitor, strategy, backtest, or provider plugin files. Reinstall or update Cortex, then run Repair.`,
   );
-}
-
-async function installTradingViewMcp(stage: string, git: string, npm: string): Promise<void> {
-  const root = path.join(stage, 'tradingview-mcp');
-  fs.mkdirSync(root, { recursive: true });
-  await runCommand(git, ['init'], { cwd: root, action: 'install', timeoutMs: 60_000 });
-  if (process.platform === 'win32') {
-    await runCommand(git, ['config', '--local', 'core.autocrlf', 'false'], { cwd: root, action: 'install', timeoutMs: 60_000 });
-    await runCommand(git, ['config', '--local', 'core.eol', 'lf'], { cwd: root, action: 'install', timeoutMs: 60_000 });
-  }
-  await runCommand(git, ['remote', 'add', 'origin', TRADINGVIEW_MCP_REPO_URL], { cwd: root, action: 'install', timeoutMs: 60_000 });
-  await runCommand(git, ['fetch', '--depth', '1', 'origin', TRADINGVIEW_MCP_REVISION], { cwd: root, action: 'install', timeoutMs: 3 * 60_000 });
-  await runCommand(git, ['checkout', '--detach', 'FETCH_HEAD'], { cwd: root, action: 'install', timeoutMs: 60_000 });
-  await runCommand(process.execPath, [path.join(stage, 'scripts', 'patch-tradingview-mcp.js'), root], {
-    cwd: stage,
-    action: 'install',
-    timeoutMs: 30_000,
-  });
-  await runCommand(npm, ['ci', '--ignore-scripts'], { cwd: root, action: 'install' });
-
-  const pkg = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
-  const server = path.join(root, 'src', 'server.js');
-  const cli = path.join(root, 'src', 'cli', 'index.js');
-  if (pkg?.main !== 'src/server.js' || !fs.existsSync(server) || !fs.existsSync(cli)) {
-    throw new Error('Pinned TradingView MCP package is missing its server or CLI entrypoint');
-  }
-  await runCommand(process.execPath, ['--check', server], { cwd: root, action: 'install', timeoutMs: 30_000 });
-  await runCommand(process.execPath, ['--input-type=module', '--eval', TRADINGVIEW_MCP_SMOKE_SCRIPT], {
-    cwd: root,
-    action: 'install',
-    timeoutMs: 45_000,
-  });
-  fs.rmSync(path.join(root, '.git'), { recursive: true, force: true });
 }
 
 async function commandAvailable(command: string): Promise<boolean> {
@@ -447,20 +391,19 @@ async function removeProvider(provider: 'codex' | 'claude', binary: string): Pro
     ? ['plugin', 'remove', PLUGIN_ID, '--json']
     : ['plugin', 'uninstall', PLUGIN_ID, '-y'];
   try { await runCommand(binary, uninstallArgs, { action: 'uninstall', timeoutMs: 60_000 }); } catch {}
-  const removeMarketplaceArgs = provider === 'codex'
-    ? ['plugin', 'marketplace', 'remove', MARKETPLACE_NAME]
-    : ['plugin', 'marketplace', 'remove', MARKETPLACE_NAME];
-  try { await runCommand(binary, removeMarketplaceArgs, { action: 'uninstall', timeoutMs: 60_000 }); } catch {}
+  try {
+    await runCommand(binary, ['plugin', 'marketplace', 'remove', MARKETPLACE_NAME], { action: 'uninstall', timeoutMs: 60_000 });
+  } catch {}
 }
 
-async function install(): Promise<void> {
+async function install(appPackage?: ResolvedAppPackage): Promise<void> {
   const s = store();
   const stage = path.join(DOPAMINE_ADDON_ROOT, `.staging-${Date.now()}`);
   const backup = path.join(DOPAMINE_ADDON_ROOT, '.previous');
-  const source = resolveAddonSource();
   let activated = false;
   let restoreService = false;
   try {
+    const source = resolveAddonSource(appPackage);
     fs.mkdirSync(DOPAMINE_ADDON_ROOT, { recursive: true });
     if (fs.existsSync(stage)) fs.rmSync(stage, { recursive: true, force: true });
     phase(8, 'Checking prerequisites');
@@ -468,22 +411,34 @@ async function install(): Promise<void> {
     if (!(await commandAvailable(git))) throw new Error('git is required to install TradingView MCP');
     if (!(await commandAvailable(process.platform === 'win32' ? 'npm.cmd' : 'npm'))) throw new Error('npm is required');
 
-    phase(18, 'Copying bundled trading source');
-    if (!fs.existsSync(path.join(source.path, 'package.json'))) {
-      throw new Error(`Dopamine add-on source is unavailable at ${source.path}`);
+    phase(18, 'Staging Dopamine trading package');
+    if (source.path) {
+      if (!fs.existsSync(path.join(source.path, 'package.json'))) {
+        throw new Error(`Dopamine add-on source is unavailable at ${source.path}`);
+      }
+      copyAddonSource(source.path, stage);
+    } else {
+      await extractBundledDopamineRelease(stage);
     }
-    copyAddonSource(source.path, stage);
     assertCompatibleAppStoreSource(stage);
 
-    phase(38, 'Installing locked Node dependencies');
-    const npm = process.platform === 'win32' ? 'npm.cmd' : 'npm';
-    await runCommand(npm, ['ci', '--ignore-scripts'], { cwd: stage, action: 'install' });
-    phase(55, 'Checking runtime and monitor');
-    await runCommand(npm, ['run', 'check'], { cwd: stage, action: 'install' });
-    await runCommand(npm, ['run', 'doctor'], { cwd: stage, action: 'install' });
-    await runCommand(npm, ['test'], { cwd: stage, action: 'install' });
-    phase(68, 'Installing pinned TradingView MCP');
-    await installTradingViewMcp(stage, git, npm);
+    phase(38, 'Installing Dopamine runtime and validating TradingView MCP');
+    const { uv } = await ensureManagedUv({ onProgress: pushLog });
+    await runCommand(process.execPath, [path.join(stage, 'scripts', 'install-runtime.cjs'), uv], {
+      cwd: stage, action: 'install', timeoutMs: 15 * 60_000,
+    });
+    const { revision: tradingViewMcpRevision } = JSON.parse(
+      fs.readFileSync(path.join(stage, 'tradingview-mcp', 'adapter-provenance.json'), 'utf8'),
+    );
+
+    const pluginTemplateDigests = appPackage?.trust === 'registry' ? Object.fromEntries(
+      Object.entries(DOPAMINE_PROVIDER_FOLDERS).flatMap(([provider, folder]) => (
+        DOPAMINE_PLUGIN_TEMPLATE_FILES.map((file) => [
+          `${provider}/${file}`,
+          dopamineTemplateDigest(readPluginFile(stage, path.join(stage, folder, 'dopamine-hyperliquid', file))),
+        ])
+      )),
+    ) : undefined;
 
     phase(72, 'Stopping existing monitor and trading service');
     restoreService = await currentServiceDesired('install');
@@ -509,7 +464,8 @@ async function install(): Promise<void> {
     writeRecord({
       installed: true,
       version: typeof pkg.version === 'string' ? pkg.version : null,
-      tradingViewMcpRevision: TRADINGVIEW_MCP_REVISION,
+      tradingViewMcpRevision,
+      pluginTemplateDigests,
       source: source.id,
       installedAt: new Date().toISOString(),
       updatedAt: new Date().toISOString(),
@@ -587,7 +543,7 @@ async function uninstall(): Promise<void> {
   }
 }
 
-function start(op: DopamineOp): { ok: boolean; error?: string; state: DopamineOpState } {
+function start(op: DopamineOp, appPackage?: ResolvedAppPackage): { ok: boolean; error?: string; state: DopamineOpState } {
   const s = store();
   if (s.state === 'running') return { ok: true, state: 'running' };
   s.op = op;
@@ -599,14 +555,14 @@ function start(op: DopamineOp): { ok: boolean; error?: string; state: DopamineOp
   s.error = null;
   s.log = [];
   appendInstallLog(DOPAMINE_HYPERLIQUID_PRODUCT_ID, op, 'started');
-  void (op === 'install' ? install() : uninstall()).then(() => {
+  void (op === 'install' ? install(appPackage) : uninstall()).then(() => {
     if (store().state === 'success') appendInstallLog(DOPAMINE_HYPERLIQUID_PRODUCT_ID, op, 'succeeded');
   });
   return { ok: true, state: 'running' };
 }
 
-export function startDopamineInstall() {
-  return start('install');
+export function startDopamineInstall(appPackage?: ResolvedAppPackage) {
+  return start('install', appPackage);
 }
 
 export function startDopamineUninstall() {

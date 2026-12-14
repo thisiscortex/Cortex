@@ -1,3 +1,4 @@
+import { DOPAMINE_HYPERLIQUID_PRODUCT_ID } from '@/lib/appstore';
 import { installApp, uninstallApp } from '@/lib/appstore/engine';
 import { getEngineBindings } from '@/lib/appstore/engine/bindings';
 import { getOperation, startOperation } from '@/lib/appstore/engine/operations';
@@ -31,6 +32,9 @@ export async function POST(req: Request, context: { params: Promise<{ id: string
 }
 
 async function startInstallAction(req: Request, id: string): Promise<Response> {
+  if (id === DOPAMINE_HYPERLIQUID_PRODUCT_ID) {
+    return json({ error: 'Use the Dopamine Trading App Store lifecycle.', code: 'host_lifecycle_required' }, 403);
+  }
   if (id === 'ai-trader') return json({ error: 'Use the native AI Trader lifecycle.', code: 'native_lifecycle_required' }, 403);
   let action = 'install';
   try {

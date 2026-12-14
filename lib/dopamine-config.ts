@@ -191,17 +191,28 @@ function monitorRuntimeAvailable(): boolean {
     && fs.existsSync(path.join(DOPAMINE_CURRENT_DIR, 'scripts', 'monitor.js'));
 }
 
+function tradingViewAdapterInstalled(): boolean {
+  return fs.existsSync(path.join(DOPAMINE_CURRENT_DIR, 'tradingview-mcp', 'adapter-provenance.json'));
+}
+
 function tradingViewMcpInstalled(): boolean {
-  return fs.existsSync(path.join(DOPAMINE_CURRENT_DIR, 'tradingview-mcp', 'src', 'server.js'))
-    && fs.existsSync(path.join(DOPAMINE_CURRENT_DIR, 'tradingview-mcp', 'src', 'cli', 'index.js'))
-    && fs.existsSync(path.join(
-      DOPAMINE_CURRENT_DIR,
-      'tradingview-mcp',
-      'node_modules',
-      '@modelcontextprotocol',
-      'sdk',
-      'package.json',
-    ));
+  const root = path.join(DOPAMINE_CURRENT_DIR, 'tradingview-mcp');
+  const dependency = tradingViewAdapterInstalled()
+    ? process.platform === 'win32' ? ['.venv', 'Scripts', 'python.exe'] : ['.venv', 'bin', 'python']
+    : ['node_modules', '@modelcontextprotocol', 'sdk', 'package.json'];
+  return fs.existsSync(path.join(root, 'src', 'server.js'))
+    && fs.existsSync(path.join(root, 'src', 'cli', 'index.js'))
+    && fs.existsSync(path.join(root, ...dependency));
+}
+
+function tradingViewChromeInstalled(): boolean {
+  if (process.platform === 'darwin') {
+    const executable = 'Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
+    return ['/', os.homedir()].some((base) => fs.existsSync(path.join(base, executable)));
+  }
+  return process.platform === 'win32'
+    && [process.env.ProgramFiles, process.env['ProgramFiles(x86)'], process.env.LOCALAPPDATA]
+      .some((base) => !!base && fs.existsSync(path.join(base, 'Google', 'Chrome', 'Application', 'chrome.exe')));
 }
 
 function tradingViewDesktopDownloadUrl(): string | undefined {
@@ -723,7 +734,14 @@ export function getDopamineReadiness(): {
         ? `Pinned revision ${(install.tradingViewMcpRevision || 'unknown').slice(0, 12)} installed`
         : 'Install or repair the add-on to set up the pinned TradingView MCP.',
     },
-    {
+    tradingViewAdapterInstalled() ? {
+      id: 'tradingview-desktop', label: 'Google Chrome for TradingView', required: true,
+      state: tradingViewChromeInstalled() ? 'ok' : 'missing',
+      detail: 'Chart tools open TradingView in a dedicated Chrome profile.',
+      action: tradingViewChromeInstalled() ? undefined : {
+        kind: 'internal-browser', label: 'Get Google Chrome', target: 'https://www.google.com/chrome/',
+      },
+    } : {
       id: 'tradingview-desktop', label: 'TradingView Desktop', required: true,
       state: tradingViewDesktop ? 'ok' : 'missing',
       detail: tradingViewDesktop
