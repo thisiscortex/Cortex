@@ -441,7 +441,6 @@
     "verify:installed-apps:windows": "node scripts/verify-installed-app-windows-electron.cjs",
     "verify:appstore-sdk-package": "bun scripts/verify-appstore-sdk-package.ts",
     "verify:appstore-license": "bun scripts/verify-appstore-license.ts",
-    "verify:third-party-licenses": "node scripts/verify-third-party-licenses.mjs",
     "verify:appstore-purchase-restore": "bun scripts/verify-appstore-purchase-restore.ts",
     "verify:whop-purchase-restore": "node --test electron/whop-purchase-restore.test.js && bun scripts/verify-appstore-purchase-restore.ts",
     "verify:whop-purchase-restore:electron": "node scripts/verify-whop-restore-electron.cjs",

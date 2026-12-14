@@ -42,24 +42,10 @@ Observed runtime incidents that need evidence beyond the package matrix live in
 
 ## Third-party licenses
 
-`bun run verify:third-party-licenses` is one flow in two phases.
-
-1. **Cortex source** — `third_party/LICENSES.json` registers every vendored
-   upstream; its license file must exist, match its sha256 and name the author.
-   Stray LICENSE/NOTICE/UPSTREAM files and manifest pins of unregistered repos
-   fail. Offline: `--source-only`.
-2. **Store listings** — fetches `thisiscortex.com/api/listings`, maps each app to
-   its package repo via the signed registry and inspects the latest release
-   through the GitHub API: vendored dirs need a license, git-pin/npm-pin
-   upstreams need a detectable license, and every license/notice blob sha is
-   locked in `third_party/APP_LICENSES.lock.json` (removal or edit fails, a new
-   upstream must be reviewed). Run `--update-lock` only after reviewing a
-   legitimate change. It needs `GITHUB_TOKEN`/`gh auth login` with read access to
-   the thisiscortex org; `--app <id>` checks one listing, `--live` compares
-   source SPDX ids with GitHub.
-
-`.github/workflows/third-party-licenses.yml` runs phase 1 on every push/PR and
-the full flow weekly (secret `THISCORTEX_READ_TOKEN`).
+Not verified from this repository. The private `thisiscortex/license-guard`
+repository checks, daily, that vendored sources in this tree and every store
+app's latest release keep their upstream licenses (see its README). It checks
+out this repository read-only; paths of vendored sources are registered there.
 
 ## Proportional verification
 

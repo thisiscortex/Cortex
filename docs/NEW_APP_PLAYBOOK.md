@@ -568,12 +568,11 @@ product with its own installer in core must register in
    keeps its author's licence and copyright notice: `LICENSE` (and
    `THIRD_PARTY_NOTICES.md` / `UPSTREAM.md` when you redistribute files) ships
    inside the signed archive, unedited, and the upstream's own `LICENSE` stays in
-   every copied or checked-out directory. Register the upstream in Cortex's
-   `third_party/LICENSES.json` (`vendored` for copies, `pinnedSources` for a
-   `git-pin` repo) before it lands. Check with
-   `node scripts/verify-third-party-licenses.mjs` in Cortex: it also walks every
-   app in the store listing and locks each app's license files, so after a
-   release run `--app <id>` and, once reviewed, `--update-lock`.
+   every copied or checked-out directory. Put every directory a release ships
+   (including `licenses/`) in the build script's package paths, or the notice
+   never reaches users. The private `thisiscortex/license-guard` repo checks every
+   store app's latest release on a schedule; after a release, expect it to ask
+   for a lock update.
 
 2. Write `cortex-app.json`, keeping `surfaces` and `permissions` to the
    minimum your app actually uses.
