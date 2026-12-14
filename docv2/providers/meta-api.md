@@ -19,7 +19,10 @@ and reasoning selection is authoritative for typed sessions.
 
 Muse subscription uses a different CLI/protocol, credential owner, session
 store, tool surface and context delivery. Any matrix keyed only by
-`EngineKind='meta'` is incomplete.
+`EngineKind='meta'` is incomplete. If Muse resolves an approval before Cortex
+submits the same allow decision, Cortex accepts the recorded result and keeps
+the turn running. Conflicting or unverified results follow the approval
+failure path.
 
 ## Read before editing
 

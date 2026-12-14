@@ -159,6 +159,22 @@ readline.createInterface({ input: process.stdin }).on('line', line => {
     send({ jsonrpc: '2.0', id: request.id, error: { code: -32030, message: 'fixture rejection', data: { kind: 'commandRejected' } } });
     return;
   }
+  if (request.method === 'approval/decide' && pendingPrompt?.startsWith('APPROVAL_RACE_')) {
+    const resolution = pendingPrompt === 'APPROVAL_RACE_UNKNOWN' ? {} : {
+      decision: pendingPrompt === 'APPROVAL_RACE_DENIED' ? 'denied' : 'approved',
+      resolvedBy: 'llmJudge',
+      viewCursor: 'fixture-head',
+    };
+    send({ jsonrpc: '2.0', id: request.id, error: {
+      code: -32051, message: 'approval already resolved', data: {
+        kind: 'approvalAlreadyResolved',
+        approvalId: pendingPrompt === 'APPROVAL_RACE_OTHER_ID' ? 'different-approval' : 'fixture-approval',
+        resolution,
+      },
+    } });
+    if (pendingPrompt === 'APPROVAL_RACE_APPROVED') setTimeout(finishTurn, 0);
+    return;
+  }
   if (request.method === 'initialize' && !request.params.capabilities?.requestedCapabilities?.includes('sessionMcp')) process.exit(23);
   if (request.params?.config?.mcpServers) {
     if (request.method === 'session/resume' && configuredSessions.has(request.params.sessionId)) { send({ jsonrpc:'2.0', id:request.id, error:{code:-32030,message:'session MCP configuration conflicts with the loaded session runtime'} }); return; }
@@ -196,7 +212,7 @@ readline.createInterface({ input: process.stdin }).on('line', line => {
   if (request.method === 'turn/start') setTimeout(() => {
     notify('turn/started', { sessionId: id, turnId: 'fixture-turn' });
     notify('item/completed', { sessionId: id, item: { itemId: 'user', kind: 'userMessage', text: request.params.input[0].text, displayText: request.params.displayText } });
-    if (request.params.displayText === 'APPROVAL_FIXTURE' || request.params.displayText === 'DENY_FIXTURE' || request.params.displayText === 'WAIT_APPROVAL_FIXTURE') {
+    if (request.params.displayText === 'APPROVAL_FIXTURE' || request.params.displayText === 'DENY_FIXTURE' || request.params.displayText === 'WAIT_APPROVAL_FIXTURE' || request.params.displayText?.startsWith('APPROVAL_RACE_')) {
       pendingPrompt = request.params.displayText;
       notify('approval/requested', { sessionId: id, turnId: 'fixture-turn', approvalId: 'fixture-approval', currentRequirementId: { approvalId: 'fixture-approval', sourceIndex: 0 }, toolName: 'shell', subject: { kind: 'shell', command: 'echo test' }, availableChoices: [{ choiceId: 'allow_once', decision: 'approved', scope: 'once', label: 'Allow once' }, { choiceId: 'deny', decision: 'abort', scope: 'once', label: 'Deny' }] });
       send({ jsonrpc: '2.0', id: 1, method: 'approval/request', params: { sessionId: id, approvalId: 'fixture-approval' } });
@@ -221,7 +237,7 @@ readline.createInterface({ input: process.stdin }).on('line', line => {
     fs.writeFileSync(log, JSON.stringify({ ...data, approvalChoice: request.params.choiceId }));
     if (pendingPrompt === 'APPROVAL_FIXTURE' || pendingPrompt === 'DENY_FIXTURE') setTimeout(finishTurn, 0);
   }
-  if (request.method === 'turn/interrupt' && (pendingPrompt === 'STOP_FIXTURE' || pendingPrompt === 'WAIT_APPROVAL_FIXTURE')) {
+  if (request.method === 'turn/interrupt' && (pendingPrompt === 'STOP_FIXTURE' || pendingPrompt === 'WAIT_APPROVAL_FIXTURE' || pendingPrompt?.startsWith('APPROVAL_RACE_'))) {
     setTimeout(() => notify('turn/completed', { sessionId: id, turnId: 'fixture-turn', terminal: 'cancelled' }), 0);
   }
   if (request.method === 'turn/interrupt' && pendingPrompt === 'DELAYED_STOP_FIXTURE') delayedStopTimer ||= setTimeout(() => notify('turn/completed', { sessionId: id, turnId: 'fixture-turn', terminal: 'cancelled' }), 18000);
@@ -365,6 +381,25 @@ readline.createInterface({ input: process.stdin }).on('line', line => {
   assert.equal(approval.reply, 'Muse reply');
   assert.equal(JSON.parse(fs.readFileSync(fakeLog, 'utf8')).approvalChoice, 'allow_once');
   assert.deepEqual(JSON.parse(fs.readFileSync(fakeLog, 'utf8')).presentationReceipt, {});
+
+  for (const [index, outcome] of ['APPROVED', 'DENIED', 'OTHER_ID', 'UNKNOWN', 'USER_DENY'].entries()) {
+    await closeMuseCodeHosts();
+    process.env.MUSE_FAKE_SESSION_ID = `01a0e613-e308-7dd2-8d19-102259376${810 + index}`;
+    const countInterrupts = () => fs.readFileSync(fakeLog + '.commands', 'utf8').split('\n')
+      .filter((command) => command === 'turn/interrupt').length;
+    const before = countInterrupts();
+    const turn = metaEngine.runTurn({
+      prompt: `APPROVAL_RACE_${outcome}`, cwd, model: 'muse-spark-1.3', permissionMode: 'default',
+      onApproval: async () => outcome === 'USER_DENY' ? 'deny' : 'allow',
+    });
+    if (outcome === 'APPROVED') {
+      assert.equal((await turn).reply, 'Muse reply');
+      assert.equal(countInterrupts(), before, 'a matching Muse approval must not interrupt the turn');
+    } else {
+      await assert.rejects(turn, (error: any) => error.kind === 'approvalAlreadyResolved');
+      assert.ok(countInterrupts() > before, `${outcome} must preserve the approval failure path`);
+    }
+  }
 
   await closeMuseCodeHosts();
   process.env.MUSE_FAKE_SESSION_ID = '01a0e613-e308-7dd2-8d19-102259376764';

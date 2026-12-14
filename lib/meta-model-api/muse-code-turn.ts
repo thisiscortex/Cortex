@@ -230,13 +230,27 @@ export async function runMuseCodeTurn(input: RunTurnInput, existingProjection: s
             ? choices.find((value: any) => value.decision === 'approved' && value.scope === 'once')
             : choices.find((value: any) => value.decision === 'denied' || value.decision === 'abort');
         if (!choice) throw new Error('Muse Code did not offer the requested approval choice.');
-        await withDeadline(host.connection.command('approval/decide', {
-          sessionId,
-          approvalId: params.approvalId,
-          requirementId: params.currentRequirementId,
-          choiceId: choice.choiceId,
-          feedback: null,
-        }, { maxAttempts: 1 }), 15_000);
+        try {
+          await withDeadline(host.connection.command('approval/decide', {
+            sessionId,
+            approvalId: params.approvalId,
+            requirementId: params.currentRequirementId,
+            choiceId: choice.choiceId,
+            feedback: null,
+          }, { maxAttempts: 1 }), 15_000);
+        } catch (error) {
+          // Muse's own reviewer can resolve an approval before Cortex answers.
+          // Only accept a matching, already-recorded allow decision.
+          if (!(error instanceof MspError)) throw error;
+          const resolution = error.data.resolution;
+          if (error.kind !== 'approvalAlreadyResolved'
+            || typeof params.approvalId !== 'string' || !params.approvalId
+            || error.data.approvalId !== params.approvalId
+            || (error.data.sessionId !== undefined && error.data.sessionId !== sessionId)
+            || (choice.decision !== 'approved' && choice.decision !== 'approvedForSession')
+            || !resolution || typeof resolution !== 'object'
+            || !('decision' in resolution) || resolution.decision !== choice.decision) throw error;
+        }
       })().catch((error) => {
         if (!acceptingEvents) return;
         approvalFailure = error instanceof Error ? error : new Error('Muse Code approval failed.');
