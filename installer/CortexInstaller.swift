@@ -340,7 +340,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         p.executableURL = URL(fileURLWithPath: "/bin/bash")
         p.arguments = [
             "-lc",
-            "/usr/bin/curl -fsSL '\(INSTALL_SCRIPT_URL)' | /usr/bin/env \(INSTALL_VERSION_ENV)CORTEX_PUBLIC_REPO='\(INSTALL_REPO)' /bin/bash 2>&1"
+            """
+            set -e
+            script="$(/usr/bin/mktemp -t cortex-install)"
+            trap 'rm -f "$script"' EXIT
+            /usr/bin/curl -fsSL -o "$script" '\(INSTALL_SCRIPT_URL)'
+            test -s "$script"
+            /usr/bin/env \(INSTALL_VERSION_ENV)CORTEX_PUBLIC_REPO='\(INSTALL_REPO)' /bin/bash "$script" 2>&1
+            """
         ]
         let pipe = Pipe()
         p.standardOutput = pipe
