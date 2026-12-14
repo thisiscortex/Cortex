@@ -17,9 +17,9 @@ Never use real funds as an automated fixture.
 Dopamine Trading owns its runtime installer, tests, and release package in
 `thisiscortex/cortex-app-dopamine-trading`. Its installer verifies the
 TradingView adapter revision and dependencies, then provisions them using
-managed uv. Chart actions use a dedicated Chrome profile for OHLCV, panes,
-layouts, and tabs. Multi-pane and saved layout availability depend on the
-TradingView account in that profile.
+managed uv. Starting with Dopamine 0.1.6, chart actions open TradingView Desktop
+with a managed Desktop profile for OHLCV, panes, layouts, and tabs. Saved layouts
+and account-dependent pane options use the account signed in to that instance.
 
 Cortex App API 1.24 resolves Dopamine releases through the signed registry
 and retains host-side staging, Repair, provider registration, and the existing
