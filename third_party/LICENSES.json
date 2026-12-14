@@ -1,0 +1,83 @@
+{
+  "$comment": "Registry of every third-party source Cortex vendors, adapts or pins. Checked by scripts/verify-third-party-licenses.mjs. Add an entry BEFORE copying upstream files; never delete or edit an upstream license file (a changed sha256 fails the check). Update `sha256` only when upstream itself changed its license, and say so in the commit.",
+  "schemaVersion": 1,
+  "vendored": [
+    {
+      "id": "ponytail",
+      "path": "third_party/ponytail",
+      "upstream": "https://github.com/DietrichGebert/ponytail",
+      "ref": "v4.9.0",
+      "spdx": "MIT",
+      "holder": "DietrichGebert",
+      "licenseFiles": [
+        { "path": "third_party/ponytail/LICENSE", "sha256": "fb1bc6909ac3ef82d5c22106e32ef682b0cff66788fa915fb9b53b15c9d2f3ab" }
+      ]
+    },
+    {
+      "id": "cua-driver",
+      "path": "addons/cua-driver",
+      "upstream": "https://github.com/trycua/cua",
+      "ref": "a1672e7b11951275ecfba3384264d4530185d0db",
+      "spdx": "MIT",
+      "holder": "Cua AI, Inc.",
+      "licenseFiles": [
+        { "path": "addons/cua-driver/LICENSE", "sha256": "c0779290c1d4783169aa3dbfb55feb505e563ef8a004bbf55298ceffcfbda8d9" }
+      ]
+    },
+    {
+      "id": "axe",
+      "path": "native/ios-simulator",
+      "upstream": "https://github.com/cameroncooke/AXe",
+      "ref": "30f4bfa9bc81817906a60fadedbc913d7314b7e1",
+      "spdx": "MIT",
+      "holder": "Cameron Cooke",
+      "licenseFiles": [
+        { "path": "native/ios-simulator/LICENSE.AXe", "sha256": "fef28fc4165c72b1f0e4ce94654ba44ad7ff7d5d2538b3d01e66e9cc5be3c4f6" },
+        { "path": "native/ios-simulator/THIRD_PARTY_LICENSES.AXe", "sha256": "c0800ba09b3b2392d2527cc414f087437a3c96b6c2f741abce9546bbd0ad9c06" }
+      ]
+    },
+    {
+      "id": "default-perspectives",
+      "path": "public/default-perspectives",
+      "upstream": "https://github.com/VicPitic/the-brains",
+      "ref": "56c4d336b3cb82521b7347f76fb247a4c8e17993",
+      "spdx": "MIT",
+      "holder": "VicPitic",
+      "licenseFiles": [
+        { "path": "public/default-perspectives/UPSTREAM-LICENSE", "sha256": "d98d27adb3dfeec17faf4d83539f3e7f44fc6b1208d9e8a31641cc3e1c0ad202" }
+      ]
+    },
+    {
+      "id": "obsidian-skills",
+      "path": "scripts/obsidian-skills",
+      "upstream": "https://github.com/kepano/obsidian-skills",
+      "ref": "3ccff5338ea700537839b21900aa5358a0402c98",
+      "spdx": "MIT",
+      "holder": "Steph Ango",
+      "licenseFiles": [
+        { "path": "scripts/obsidian-skills/LICENSE", "sha256": "64c64d48361edfe8610016441bf593256ea9b67f133b00f47c55aa29ee878567" }
+      ]
+    }
+  ],
+  "firstParty": [
+    { "path": "packages/app-sdk", "note": "thisiscortex, MIT" },
+    { "path": "packages/chat-markdown", "note": "thisiscortex, MIT" },
+    { "path": "addons/w3i-hedge-fund", "note": "private dopamineapp/hedge-fund snapshot (W3I-owned); see addons/w3i-hedge-fund/README.w3i.md. Owner must confirm; if it ever contains third-party code, move it to `vendored`." },
+    { "path": "addons/dopamine-trading", "note": "first-party service skill" },
+    { "path": "addons/chrome-devtools-mcp", "note": "installs the npm package at a locked version; no upstream files are copied" }
+  ],
+  "pinWaivers": [
+    {
+      "repo": "https://github.com/krillinai/OpenCreator.git",
+      "commit": "c293ca5300cee9e8bcf2206a6e49369e9c8f61a8",
+      "reason": "Pin predates upstream's LICENSE (added in 0454295e, Apache-2.0; README already declared it). The app repo ships upstream's Apache text under licenses/. Remove once the pin moves past 0454295e."
+    }
+  ],
+  "pinnedSources": [
+    {
+      "repo": "https://github.com/CopilotKit/openbot.git",
+      "spdx": "MIT",
+      "note": "git-pin: fetched on the user's machine, so upstream's own LICENSE arrives untouched in current/<into>/."
+    }
+  ]
+}

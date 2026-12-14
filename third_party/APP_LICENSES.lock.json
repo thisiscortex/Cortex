@@ -1,0 +1,528 @@
+{
+  "schemaVersion": 1,
+  "apps": {
+    "whatsapp-autoreply": {
+      "repo": "thisiscortex/cortex-messenger-runtime",
+      "ref": "v0.1.9",
+      "licenseFiles": {
+        "NOTICE.md": "4b5c84ab91e61fc6c4bbae8b882db6f0a856a72e"
+      },
+      "sources": {}
+    },
+    "capforge": {
+      "repo": "thisiscortex/cortex-app-capforge",
+      "ref": "v2.4.5",
+      "licenseFiles": {
+        "addons/capforge/LICENSE": "aed3c0b95970ce8029a474ac49f269e61e9cc683",
+        "addons/capforge/THIRD_PARTY_NOTICES.md": "92f0b96ab373c7c5b0da3e635b135da44d7b734b",
+        "addons/capforge/UPSTREAM.md": "8648f0a5e85c2623e804211f72e9b7bd4febd8cc",
+        "addons/capforge/upstream/LICENSE.txt": "aed3c0b95970ce8029a474ac49f269e61e9cc683",
+        "addons/capforge/upstream/THIRD_PARTY_MODELS.md": "6bd57e426c752dd8395948c48dc5b9e6f2b805c4"
+      },
+      "sources": {}
+    },
+    "gitnexus": {
+      "repo": "thisiscortex/cortex-app-gitnexus",
+      "ref": "v1.8.4",
+      "licenseFiles": {
+        "LICENSE": "2994ebf6cde6fac6f87589be5d4dabe2fdb03608"
+      },
+      "sources": {
+        "npm:gitnexus": {
+          "spdx": "PolyForm-Noncommercial-1.0.0",
+          "licenseSha": null
+        }
+      }
+    },
+    "video-use": {
+      "repo": "thisiscortex/cortex-app-video-use",
+      "ref": "v0.2.5",
+      "licenseFiles": {
+        "THIRD_PARTY_NOTICES.md": "c0494fcbae0d34c8d187ec7d821a77c58b3b62c1"
+      },
+      "sources": {
+        "browser-use/video-use": {
+          "spdx": "MIT",
+          "licenseSha": "271d8e2807d0d79aee85a231f5c9dbb007902783"
+        }
+      }
+    },
+    "caveman": {
+      "repo": "thisiscortex/cortex-app-caveman",
+      "ref": "v0.1.2",
+      "licenseFiles": {
+        "LICENSE": "2994ebf6cde6fac6f87589be5d4dabe2fdb03608",
+        "THIRD_PARTY_NOTICES.md": "4f193f3c0f5b63de4c43c7c92061a4a3a449a706",
+        "UPSTREAM.md": "e64fd3140587008cfdeaf307c6dacbde4fe3f95e"
+      },
+      "sources": {
+        "juliusbrussee/caveman": {
+          "spdx": "NOASSERTION",
+          "licenseSha": "97ba9dac421b56b8403488acbd39383ce710f259"
+        }
+      }
+    },
+    "telegram-autoreply": {
+      "repo": "thisiscortex/cortex-messenger-runtime",
+      "ref": "v0.1.9",
+      "licenseFiles": {
+        "NOTICE.md": "4b5c84ab91e61fc6c4bbae8b882db6f0a856a72e"
+      },
+      "sources": {}
+    },
+    "humanizer": {
+      "repo": "thisiscortex/cortex-app-humanizer",
+      "ref": "v0.1.2",
+      "licenseFiles": {
+        "LICENSE": "2994ebf6cde6fac6f87589be5d4dabe2fdb03608",
+        "THIRD_PARTY_NOTICES.md": "99d0248561706b036d31f06597177358341629c1",
+        "UPSTREAM.md": "ea5608f3518de5a1792a61014d8f9c8e127e46f7"
+      },
+      "sources": {
+        "blader/humanizer": {
+          "spdx": "MIT",
+          "licenseSha": "625297fb778f32eb39d3a5b97e3e3b611b7304d6"
+        }
+      }
+    },
+    "anthropic-skills": {
+      "repo": "thisiscortex/cortex-app-anthropic-skills",
+      "ref": "v0.1.1",
+      "licenseFiles": {
+        "LICENSE": "2994ebf6cde6fac6f87589be5d4dabe2fdb03608",
+        "THIRD_PARTY_NOTICES.md": "472720126e04af601f7e78902d7ae3912ce4da8c",
+        "UPSTREAM.md": "62739d438d8d81cc2be892e740085117b4210619",
+        "vendor/anthropic-skills/UPSTREAM_THIRD_PARTY_NOTICES.md": "ffef92c48b351a3ed036556ed32dda934e8cf41a",
+        "vendor/anthropic-skills/academy-guide/LICENSE.txt": "4f881c52d1f72f4cfb720e339e2d35c3058d01a9",
+        "vendor/anthropic-skills/algorithmic-art/LICENSE.txt": "4f881c52d1f72f4cfb720e339e2d35c3058d01a9",
+        "vendor/anthropic-skills/brand-guidelines/LICENSE.txt": "4f881c52d1f72f4cfb720e339e2d35c3058d01a9",
+        "vendor/anthropic-skills/canvas-design/LICENSE.txt": "4f881c52d1f72f4cfb720e339e2d35c3058d01a9",
+        "vendor/anthropic-skills/claude-api/LICENSE.txt": "4f881c52d1f72f4cfb720e339e2d35c3058d01a9",
+        "vendor/anthropic-skills/discernment-nudge/LICENSE.txt": "4f881c52d1f72f4cfb720e339e2d35c3058d01a9",
+        "vendor/anthropic-skills/frontend-design/LICENSE.txt": "f433b1a53f5b830a205fd2df78e2b34974656c7b",
+        "vendor/anthropic-skills/internal-comms/LICENSE.txt": "4f881c52d1f72f4cfb720e339e2d35c3058d01a9",
+        "vendor/anthropic-skills/mcp-builder/LICENSE.txt": "4f881c52d1f72f4cfb720e339e2d35c3058d01a9",
+        "vendor/anthropic-skills/skill-creator/LICENSE.txt": "4f881c52d1f72f4cfb720e339e2d35c3058d01a9",
+        "vendor/anthropic-skills/slack-gif-creator/LICENSE.txt": "4f881c52d1f72f4cfb720e339e2d35c3058d01a9",
+        "vendor/anthropic-skills/theme-factory/LICENSE.txt": "4f881c52d1f72f4cfb720e339e2d35c3058d01a9",
+        "vendor/anthropic-skills/web-artifacts-builder/LICENSE.txt": "4f881c52d1f72f4cfb720e339e2d35c3058d01a9",
+        "vendor/anthropic-skills/webapp-testing/LICENSE.txt": "4f881c52d1f72f4cfb720e339e2d35c3058d01a9"
+      },
+      "sources": {}
+    },
+    "mattpocock-skills": {
+      "repo": "thisiscortex/cortex-app-mattpocock-skills",
+      "ref": "v0.1.1",
+      "licenseFiles": {
+        "LICENSE": "2994ebf6cde6fac6f87589be5d4dabe2fdb03608",
+        "THIRD_PARTY_NOTICES.md": "91dbf07f9f24b1157e422e54d5833985084189e3",
+        "UPSTREAM.md": "5a8bc47a4371bba4540678f9b1b74c3e3ec940c1",
+        "vendor/mattpocock-skills/LICENSE": "f1dd2c09108dde1a5f56097cee8461b3ea834499"
+      },
+      "sources": {}
+    },
+    "impeccable": {
+      "repo": "thisiscortex/cortex-app-impeccable",
+      "ref": "v0.1.1",
+      "licenseFiles": {
+        "LICENSE": "bb3f6d23b1f8025514a62a12b51b47d73e3c9aa9",
+        "THIRD_PARTY_NOTICES.md": "d5f433d33fafdd1ebc062a539b3b11407dea5d9f"
+      },
+      "sources": {
+        "pbakaus/impeccable": {
+          "spdx": "Apache-2.0",
+          "licenseSha": "bb3f6d23b1f8025514a62a12b51b47d73e3c9aa9"
+        }
+      }
+    },
+    "marketing-skills": {
+      "repo": "thisiscortex/cortex-app-marketing-skills",
+      "ref": "v0.2.1",
+      "licenseFiles": {
+        "LICENSE": "06cf04340235cdf65daa2976d0e629841445cd28",
+        "THIRD_PARTY_NOTICES.md": "6005bed431853a6439060f008d78ccc09c7643b3",
+        "UPSTREAM.md": "3767b66801520431376cd6901cbe931052f5a17a"
+      },
+      "sources": {
+        "coreyhaines31/marketingskills": {
+          "spdx": "MIT",
+          "licenseSha": "7c48dd638a9ebed49a8ef0c0c4eea90105381cdf"
+        }
+      }
+    },
+    "markitdown": {
+      "repo": "thisiscortex/cortex-markitdown",
+      "ref": "v0.1.3",
+      "licenseFiles": {
+        "LICENSE": "5863c3236bd9576976d3d3d31188e6e6118bc6e5",
+        "THIRD_PARTY_NOTICES.md": "a7567cafe2143d3e7e30631a9f44db7bbf65b531",
+        "UPSTREAM.md": "29f95ef1fede048664bacfb5fabdbd290a19ec79"
+      },
+      "sources": {
+        "microsoft/markitdown": {
+          "spdx": "MIT",
+          "licenseSha": "9e841e7a26e4eb057b24511e7b92d42b257a80e5"
+        }
+      }
+    },
+    "superpowers": {
+      "repo": "thisiscortex/cortex-app-superpowers",
+      "ref": "v0.1.1",
+      "licenseFiles": {
+        "LICENSE": "25cb5b3ece889b27471b06db85a7e3ebb40bda20",
+        "THIRD_PARTY_NOTICES.md": "346fd5d6166b354f42ce5aba18092f6d4bea3750",
+        "UPSTREAM.md": "a47759ecf330099919d04715f8fa92c70a9671d3"
+      },
+      "sources": {
+        "obra/superpowers": {
+          "spdx": "MIT",
+          "licenseSha": "abf0390320aa14406af7a520b9b0739fdda9bf08"
+        }
+      }
+    },
+    "cortex-design": {
+      "repo": "thisiscortex/cortex-design",
+      "ref": "v0.1.2",
+      "licenseFiles": {
+        "vendor/app-sdk/LICENSE": "2994ebf6cde6fac6f87589be5d4dabe2fdb03608"
+      },
+      "sources": {}
+    },
+    "diagram-design": {
+      "repo": "thisiscortex/cortex-app-diagram-design",
+      "ref": "v0.1.0",
+      "licenseFiles": {
+        "LICENSE": "5270ecfc40942fc2da652a7a2f3e687fc6851ba3",
+        "THIRD_PARTY_NOTICES.md": "a2173525dd3f26359b4b767882c82f4a61972cdf",
+        "UPSTREAM.md": "7eff26b722a47276d5aca0a4a437bc59657d23a5",
+        "vendor/diagram-design/LICENSE": "5270ecfc40942fc2da652a7a2f3e687fc6851ba3",
+        "vendor/diagram-design/THIRD_PARTY_LICENSES.md": "e880537ae056cd2744fbb894b67fbe25c91a24fe"
+      },
+      "sources": {}
+    },
+    "academic-research": {
+      "repo": "thisiscortex/cortex-app-academic-research",
+      "ref": "v0.1.0",
+      "licenseFiles": {
+        "LICENSE": "0eeae95ff77fbbaaeb66b9ad67359c97710e4967",
+        "THIRD_PARTY_NOTICES.md": "9d1e1d068bf036d24b721a45ae11243372b245cd",
+        "UPSTREAM.md": "032955870a0caa98cdcf7879cf515a8dd6ae0460"
+      },
+      "sources": {
+        "imbad0202/academic-research-skills": {
+          "spdx": "NOASSERTION",
+          "licenseSha": "dedfb8b7880e51fe623fa5ea7e27c118eed4e2b9"
+        }
+      }
+    },
+    "book-to-skill": {
+      "repo": "thisiscortex/cortex-app-book-to-skill",
+      "ref": "v0.1.0",
+      "licenseFiles": {
+        "LICENSE": "b000bdffeaa2b2576273fbf2c9b848b34859ceae",
+        "THIRD_PARTY_NOTICES.md": "d7cfd6efda3f978a28011698d6fa4aff28404bc0",
+        "UPSTREAM.md": "c7824d0f01c0429bcbe081a4b809b2e990387b10",
+        "native/book-to-skill/upstream/LICENSE.md": "b000bdffeaa2b2576273fbf2c9b848b34859ceae",
+        "runtime-source/upstream/LICENSE.md": "b000bdffeaa2b2576273fbf2c9b848b34859ceae"
+      },
+      "sources": {}
+    },
+    "i-have-adhd": {
+      "repo": "thisiscortex/cortex-app-i-have-adhd",
+      "ref": "v0.1.0",
+      "licenseFiles": {
+        "LICENSE": "19db5f1b0ca65e277c158bd4c4263139ccfd859c",
+        "UPSTREAM.md": "7b7c4452e0fcb9427b151d17dc1db7f082877e7f",
+        "third_party/i-have-adhd/LICENSE": "19db5f1b0ca65e277c158bd4c4263139ccfd859c"
+      },
+      "sources": {}
+    },
+    "no-ai-slop": {
+      "repo": "thisiscortex/cortex-app-no-ai-slop",
+      "ref": "v0.2.0",
+      "licenseFiles": {
+        "LICENSE": "2994ebf6cde6fac6f87589be5d4dabe2fdb03608",
+        "THIRD_PARTY_NOTICES.md": "d981088abdaf029939df9aa79a0fed7e2ca98cca",
+        "UPSTREAM.md": "b238e49231be80ad72ac11e8547e9e1db7dab199"
+      },
+      "sources": {
+        "petergyang/no-ai-slop": {
+          "spdx": "MIT",
+          "licenseSha": "644ebee1944d0e7d03c66a25977ff0a8a8e1c7ae"
+        }
+      }
+    },
+    "voicebox": {
+      "repo": "thisiscortex/cortex-app-voicebox",
+      "ref": "v0.3.0",
+      "licenseFiles": {
+        "LICENSE": "2994ebf6cde6fac6f87589be5d4dabe2fdb03608",
+        "THIRD_PARTY_NOTICES.md": "ab464b6a298eb4216925539f8e0a0071c3775224",
+        "UPSTREAM.md": "e9d0824b5aba0731a981f7aed759d823a4a2f0e2"
+      },
+      "sources": {}
+    },
+    "pyvideotrans": {
+      "repo": "thisiscortex/cortex-app-pyvideotrans",
+      "ref": "v0.2.0",
+      "licenseFiles": {
+        "LICENSE": "3ce0aac4a9470fcce56f330e52085a9871b9af75",
+        "THIRD_PARTY_NOTICES.md": "8a51c5d9d192b928387e4ec8ff539ab25c2a7d3a",
+        "UPSTREAM.md": "fccb89c0052633cd623c3e93e7be2d3b07e4060a"
+      },
+      "sources": {
+        "jianchang512/pyvideotrans": {
+          "spdx": "GPL-3.0",
+          "licenseSha": "f288702d2fa16d3cdf0035b15a9fcbc552cd88e7"
+        }
+      }
+    },
+    "openshorts": {
+      "repo": "thisiscortex/cortex-app-openshorts",
+      "ref": "v0.2.4",
+      "licenseFiles": {
+        "LICENSE": "b0973d5c23200fce9ba1db77e9bf85e1f2ed63ad",
+        "THIRD_PARTY_NOTICES.md": "0380f2c40415ee4e23e56dfe68dcb183ce555e44",
+        "UPSTREAM.md": "d014dbc7f652cf0b504a1ecd5ce287d07618e272"
+      },
+      "sources": {
+        "mutonby/openshorts": {
+          "spdx": "NOASSERTION",
+          "licenseSha": "1d5dbfce122b3a0da715b4254ceb1c67d09980dd"
+        }
+      }
+    },
+    "gpt-x-codex": {
+      "repo": "thisiscortex/cortex-app-gpt-x-codex",
+      "ref": "v0.1.2",
+      "licenseFiles": {
+        "LICENSE": "0be54485b023fe66a698c285a5b9bf24279b3e8c",
+        "NOTICE": "005da6d4478e105ad67fed9986cef9ee42921433",
+        "UPSTREAM.md": "f4e43a0284f0f017c3eaa1b029c5732e49984e76",
+        "upstream/LICENSE": "99a9feb4d2246a1fe00eb0f27394a97497af32cf"
+      },
+      "sources": {}
+    },
+    "officecli": {
+      "repo": "thisiscortex/cortex-app-officecli",
+      "ref": "v0.1.1",
+      "licenseFiles": {
+        "LICENSE": "2994ebf6cde6fac6f87589be5d4dabe2fdb03608",
+        "UPSTREAM.md": "904e71a2d8733c26169b1958f3fb43bdd104ef7d"
+      },
+      "sources": {
+        "npm:@officecli/officecli": {
+          "spdx": "Apache-2.0",
+          "licenseSha": null
+        }
+      }
+    },
+    "meetily": {
+      "repo": "thisiscortex/cortex-app-meetily",
+      "ref": "v0.1.6",
+      "licenseFiles": {
+        "LICENSE": "29cc7b16a2211a725f4828667cd35d0180e3bded",
+        "THIRD_PARTY_NOTICES": "e90ed300a988228314204919a51f728cd4a5567a",
+        "native/meetily-upstream/LICENSE.md": "40306607be9145bf7a40a395e73d92255e44f032"
+      },
+      "sources": {}
+    },
+    "switzerland-real-estate": {
+      "repo": "thisiscortex/switzerland-real-estate",
+      "ref": "v0.3.0",
+      "licenseFiles": {
+        "LICENSE": "2994ebf6cde6fac6f87589be5d4dabe2fdb03608"
+      },
+      "sources": {}
+    },
+    "market-maker": {
+      "repo": "thisiscortex/cortex-app-market-maker",
+      "ref": "v0.9.6",
+      "licenseFiles": {
+        "LICENSE": "7a0b1b9776599ace74a2a8bb6edab488ee660c35"
+      },
+      "sources": {}
+    },
+    "opencreator": {
+      "repo": "thisiscortex/cortex-app-opencreator",
+      "ref": "v0.2.1",
+      "licenseFiles": {
+        "LICENSE": "01696e0b7e060f57c4d7dda66a1b13fa4263f1c8",
+        "THIRD_PARTY_NOTICES.md": "a8563b0fd7d470a2bf49d83420dbb4d78c74d333",
+        "UPSTREAM.md": "3623280fe775d92cedb7235aa9953ff140e41fba"
+      },
+      "sources": {
+        "krillinai/opencreator": {
+          "spdx": "NONE",
+          "licenseSha": null
+        }
+      }
+    },
+    "gods-eye-view": {
+      "repo": "thisiscortex/cortex-app-gods-eye-view",
+      "ref": "v0.1.1",
+      "licenseFiles": {
+        "LICENSE": "2994ebf6cde6fac6f87589be5d4dabe2fdb03608",
+        "THIRD_PARTY_NOTICES.md": "51d58404aea27a2eb104184b9162afe2547417f2",
+        "UPSTREAM.md": "4c3063e52fe328b04083466f92dd15268315b73d"
+      },
+      "sources": {
+        "bilawalsidhu/gods-eye-view": {
+          "spdx": "NOASSERTION",
+          "licenseSha": "4f01699a2afc703093fcf07181129c3724aae9ff"
+        }
+      }
+    },
+    "google-analytics": {
+      "repo": "thisiscortex/cortex-app-google-analytics",
+      "ref": "v0.2.0",
+      "licenseFiles": {
+        "LICENSE": "6281a6194cc0227cbe602b713ae2656174fee43c",
+        "THIRD_PARTY_NOTICES.md": "12b361df2beacc11cae020024035415941435215",
+        "UPSTREAM.md": "c3a26bd9fd592e39ce4994d4507cc4b860fe784b"
+      },
+      "sources": {
+        "googleanalytics/google-analytics-mcp": {
+          "spdx": "Apache-2.0",
+          "licenseSha": "724a8807144b925d4219aff4737908a9f7c8cfd1"
+        }
+      }
+    },
+    "mobile-publisher": {
+      "repo": "thisiscortex/cortex-app-mobile-publisher",
+      "ref": "v0.4.1",
+      "licenseFiles": {
+        "LICENSE": "fff972eef0a90ff83e5d647ff8188a57b4bf6a79",
+        "UPSTREAM.md": "ef7468cb35fc0fe582d24f7253d49b1cdb01f276"
+      },
+      "sources": {}
+    },
+    "travel-flights": {
+      "repo": "thisiscortex/cortex-app-travel-flights",
+      "ref": "v0.2.3",
+      "licenseFiles": {
+        "LICENSE": "d9cf940f9d44d32530fcf1ce864b067d9c315177"
+      },
+      "sources": {}
+    },
+    "ai-trader": {
+      "repo": "thisiscortex/cortex-app-ai-trader",
+      "ref": "v0.1.1",
+      "licenseFiles": {
+        "NOTICE.md": "118a9ce3ba13d9626ec18b5c554c8b68104419cd",
+        "runtime/LICENSE": "02e7ca2e6eff322913e0f1ee85ba3e718ec7c2e7"
+      },
+      "sources": {}
+    },
+    "rea": {
+      "repo": "thisiscortex/cortex-app-rea",
+      "ref": "v0.1.0",
+      "licenseFiles": {
+        "LICENSE": "2994ebf6cde6fac6f87589be5d4dabe2fdb03608",
+        "THIRD_PARTY_NOTICES.md": "a3bc224ad155e1aa48ce067a41af4064c9233956",
+        "UPSTREAM.md": "f9e06ae4c9879a350d63f1d1be783456330d0b2c"
+      },
+      "sources": {
+        "npm:rea-agents": {
+          "spdx": "MIT",
+          "licenseSha": null
+        }
+      }
+    },
+    "minecraft-mk": {
+      "repo": "thisiscortex/cortex-minecraft-mcp",
+      "ref": "v0.1.0",
+      "licenseFiles": {
+        "LICENSE": "d8a8b70ce9c9271f190acf176e56ac46c9ceb446"
+      },
+      "sources": {}
+    },
+    "37studio": {
+      "repo": "thisiscortex/cortex-app-37studio",
+      "ref": "v0.1.5",
+      "licenseFiles": {
+        "LICENSE": "c5a916d58605610249867c661edb0bd7c9e78ca7",
+        "THIRD_PARTY_NOTICES.md": "78b0524f8f57fc3c65b04396634dff7c84c4e01c",
+        "UPSTREAM.md": "e08202210c4cf3fb75ef19d4fb625ebbdeac7830",
+        "lib/vendor/app-sdk/LICENSE": "2994ebf6cde6fac6f87589be5d4dabe2fdb03608"
+      },
+      "sources": {
+        "shaitrish/37studio": {
+          "spdx": "MIT",
+          "licenseSha": "715a708a12678e1c4b8163c019f6da668795185d"
+        }
+      }
+    },
+    "gmail-auto-reply": {
+      "repo": "thisiscortex/cortex-app-gmail-auto-reply",
+      "ref": "v0.1.0",
+      "licenseFiles": {
+        "LICENSE": "018b9a76d4853d1b947ee5f4106787f78eb73ad5"
+      },
+      "sources": {}
+    },
+    "w3i-auction": {
+      "repo": "thisiscortex/w3i-auction",
+      "ref": "v0.7.3",
+      "licenseFiles": {
+        "LICENSE": "2994ebf6cde6fac6f87589be5d4dabe2fdb03608"
+      },
+      "sources": {}
+    },
+    "w3i-one-tap-sell": {
+      "repo": "thisiscortex/w3i-one-tap-sell",
+      "ref": "v0.3.3",
+      "licenseFiles": {},
+      "sources": {}
+    },
+    "vibe-trading": {
+      "repo": "thisiscortex/cortex-app-vibe-trading",
+      "ref": "v0.1.2",
+      "licenseFiles": {
+        "LICENSE": "29cc7b16a2211a725f4828667cd35d0180e3bded",
+        "UPSTREAM.md": "d0de5ccbbe37e54bcd5476da835f9107368302d3",
+        "vendor/cortex-app-sdk/LICENSE": "2994ebf6cde6fac6f87589be5d4dabe2fdb03608"
+      },
+      "sources": {
+        "hkuds/vibe-trading": {
+          "spdx": "MIT",
+          "licenseSha": "08701c0ee954c73edbc0d64178641cadd7faf58a"
+        }
+      }
+    },
+    "w3i-autohedge": {
+      "repo": "thisiscortex/w3i-autohedge",
+      "ref": "v0.1.2",
+      "licenseFiles": {
+        "LICENSE": "57a001ec1376e909c9bd44393c4bbf15868b6724",
+        "sdk/LICENSE": "2994ebf6cde6fac6f87589be5d4dabe2fdb03608"
+      },
+      "sources": {
+        "the-swarm-corporation/autohedge": {
+          "spdx": "MIT",
+          "licenseSha": "ca69c7eb4955d82bcc187d8b510746d618eb0471"
+        }
+      }
+    },
+    "fincept-terminal": {
+      "repo": "thisiscortex/cortex-app-fincept-terminal",
+      "ref": "v0.1.2",
+      "licenseFiles": {
+        "LICENSE": "29cc7b16a2211a725f4828667cd35d0180e3bded",
+        "UPSTREAM.md": "9f50ada1fbcbf9031a77cbf8a1aed0947d30e153",
+        "native/LICENSE.AGPL-3.0": "2755a3752aa20340e05c201f10cfcbf111df0598",
+        "native/upstream.patch": "058b0ed909fb42459cad134ad76242d28c956308",
+        "vendor/cortex-app-sdk/LICENSE": "2994ebf6cde6fac6f87589be5d4dabe2fdb03608"
+      },
+      "sources": {}
+    },
+    "fomo": {
+      "repo": "thisiscortex/w3i-fomo",
+      "ref": "v0.5.1",
+      "licenseFiles": {
+        "LICENSE": "2994ebf6cde6fac6f87589be5d4dabe2fdb03608"
+      },
+      "sources": {}
+    }
+  }
+}

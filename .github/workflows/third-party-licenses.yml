@@ -1,0 +1,29 @@
+name: Third-party licenses
+
+on:
+  push:
+    branches: [main, w3i-main]
+  pull_request:
+  schedule:
+    # Weekly: catch an upstream that relicensed since we pinned it.
+    - cron: '0 3 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  licenses:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Cortex source keeps upstream licenses
+        run: node scripts/verify-third-party-licenses.mjs --source-only
+      - name: Every listed app keeps upstream licenses (needs read access to thisiscortex repos)
+        if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+        env:
+          GITHUB_TOKEN: ${{ secrets.THISCORTEX_READ_TOKEN }}
+        run: node scripts/verify-third-party-licenses.mjs --live

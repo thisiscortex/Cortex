@@ -40,6 +40,27 @@ Observed runtime incidents that need evidence beyond the package matrix live in
 
 - [`incidents/electron-dev-epipe.md`](incidents/electron-dev-epipe.md)
 
+## Third-party licenses
+
+`bun run verify:third-party-licenses` is one flow in two phases.
+
+1. **Cortex source** — `third_party/LICENSES.json` registers every vendored
+   upstream; its license file must exist, match its sha256 and name the author.
+   Stray LICENSE/NOTICE/UPSTREAM files and manifest pins of unregistered repos
+   fail. Offline: `--source-only`.
+2. **Store listings** — fetches `thisiscortex.com/api/listings`, maps each app to
+   its package repo via the signed registry and inspects the latest release
+   through the GitHub API: vendored dirs need a license, git-pin/npm-pin
+   upstreams need a detectable license, and every license/notice blob sha is
+   locked in `third_party/APP_LICENSES.lock.json` (removal or edit fails, a new
+   upstream must be reviewed). Run `--update-lock` only after reviewing a
+   legitimate change. It needs `GITHUB_TOKEN`/`gh auth login` with read access to
+   the thisiscortex org; `--app <id>` checks one listing, `--live` compares
+   source SPDX ids with GitHub.
+
+`.github/workflows/third-party-licenses.yml` runs phase 1 on every push/PR and
+the full flow weekly (secret `THISCORTEX_READ_TOKEN`).
+
 ## Proportional verification
 
 - Docs-only: audit + v2 verifier; validate every source path used for a factual
