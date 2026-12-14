@@ -81,9 +81,10 @@ test('Sweet Wallet Dashboard is free, sandboxed, funds-read-only, bridged, and r
   assert.equal(created.options.webPreferences.nodeIntegration, false);
   assert.equal(created.options.webPreferences.preload, undefined);
   assert.equal(productSession.checkHandler(), false);
-  assert.equal(cookieWrites.length, 2);
+  assert.equal(cookieWrites.length, 3);
   assert.deepEqual(cookieWrites.map((cookie) => cookie.path).sort(), [
     '/api/appstore/sweet-wallet-dashboard/ads',
+    '/api/appstore/sweet-wallet-dashboard/alchemy',
     '/api/appstore/sweet-wallet-dashboard/profit-wallets',
   ]);
   for (const cookie of cookieWrites) {

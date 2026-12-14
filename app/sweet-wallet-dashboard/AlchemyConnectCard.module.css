@@ -1,0 +1,100 @@
+.card {
+  display: grid;
+  gap: 16px;
+  margin: 0 0 18px;
+  padding: 20px 22px;
+  border: 1px solid var(--line-strong, rgba(255, 255, 255, .14));
+  border-radius: 16px;
+  background: rgba(255, 255, 255, .025);
+}
+.banner {
+  border-color: rgba(120, 237, 169, .32);
+  background: linear-gradient(135deg, rgba(120, 237, 169, .09), rgba(255, 255, 255, .02) 60%);
+}
+.required {
+  border-color: rgba(255, 203, 119, .5);
+  background: linear-gradient(135deg, rgba(255, 203, 119, .1), rgba(255, 255, 255, .02) 60%);
+}
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+}
+.copy { display: grid; gap: 4px; min-width: 0; }
+.kicker {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--subtle, #8a9890);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+}
+.pill {
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 10px;
+  letter-spacing: .04em;
+  color: #bcd0c4;
+  background: rgba(255, 255, 255, .08);
+}
+.pillOn { color: #0d1a12; background: #78eda9; }
+.title { margin: 0; font-size: 17px; font-weight: 620; letter-spacing: -.02em; color: var(--ink, #f2f5f3); }
+.text { margin: 0; max-width: 62ch; font-size: 12px; line-height: 1.55; color: var(--subtle, #9aa89f); }
+.actions { display: flex; flex: 0 0 auto; align-items: center; gap: 10px; }
+.status { margin: 0; font-size: 12px; line-height: 1.5; color: #d9e4dd; }
+.errorText { margin: 0; font-size: 12px; color: #ffb4ad; }
+.paste { display: grid; gap: 7px; padding-top: 14px; border-top: 1px solid rgba(255, 255, 255, .08); }
+.pasteLabel { font-size: 11px; font-weight: 700; color: #b0bcb4; }
+.pasteRow { display: flex; gap: 10px; }
+.input {
+  flex: 1 1 auto;
+  min-width: 0;
+  box-sizing: border-box;
+  padding: 11px 12px;
+  border: 1px solid var(--line-strong, rgba(255, 255, 255, .14));
+  border-radius: 11px;
+  color: var(--ink, #f2f5f3);
+  background: #0c110e;
+  font: inherit;
+  font-size: 12px;
+  outline: none;
+}
+.input::placeholder { color: #6f7c74; }
+.input:focus { border-color: rgba(120, 237, 169, .65); box-shadow: 0 0 0 3px rgba(120, 237, 169, .08); }
+@media (max-width: 720px) {
+  .head { flex-direction: column; align-items: flex-start; }
+  .pasteRow { flex-direction: column; }
+}
+
+.warn {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 12px 14px;
+  border: 1px solid rgba(255, 203, 119, .4);
+  border-radius: 12px;
+  background: rgba(89, 63, 24, .22);
+}
+.warn strong { color: #f3d9a4; }
+.warn button { flex: 0 0 auto; white-space: nowrap; }
+@media (max-width: 720px) { .warn { flex-direction: column; align-items: flex-start; } }
+
+.progress { display: grid; gap: 8px; }
+.progressRow { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.progressLabel { font-size: 12px; font-weight: 650; color: #e4ede7; }
+.progressPct { font-size: 11px; font-variant-numeric: tabular-nums; color: var(--subtle, #8a9890); }
+.bar { height: 6px; overflow: hidden; border-radius: 999px; background: rgba(255, 255, 255, .09); }
+.barFill {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #4fd88a, #a0f6c4);
+  transition: width .5s ease;
+}
+.barWaiting .barFill { background: linear-gradient(90deg, #d9a84a, #f3d9a4); }
+.hint { margin: 0; font-size: 11px; line-height: 1.5; color: var(--subtle, #9aa89f); }
+@media (prefers-reduced-motion: reduce) { .barFill { transition: none; } }

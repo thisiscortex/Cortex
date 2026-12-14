@@ -3,7 +3,7 @@ export type SweetDashboardConfig = {
   configured: boolean;
   solanaRpcUrl: string;
   evmRpcUrls: Record<string, string>;
-  managedRpc: { provider: 'Alchemy'; solana: true; evmChainIds: string[] };
+  managedRpc: { provider: 'Alchemy'; solana: true; evmChainIds: string[]; keyConfigured?: boolean };
   security: { readOnly: true; profitWalletSettingsWritable: true; claimsEnabled: false; privateKeysAccepted: false; managedRpcCredentialsExposed: false };
 };
 

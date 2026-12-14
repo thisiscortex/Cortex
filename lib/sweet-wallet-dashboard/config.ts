@@ -11,10 +11,10 @@ import {
   ensurePrivateStateDirectory,
   writePrivateStateFile,
 } from '@/lib/private-state';
+import { readStoredAlchemyKey } from '@/lib/sweet-wallet-dashboard/alchemy-key';
 
 export const DEFAULT_SWEET_GRAPHQL_ENDPOINT = 'https://a9f4-api-app.sweetwallet.app/graphql';
 
-const MOBILE_ALCHEMY_API_KEY = 'kZkfDUn1kdREcw7Nipkjr_FhbYzKwXJh';
 const ALCHEMY_EVM_NETWORKS: Record<string, string> = {
   '1': 'eth-mainnet',
   '10': 'opt-mainnet',
@@ -85,6 +85,7 @@ export interface RedactedSweetWalletDashboardConfig {
     provider: 'Alchemy';
     solana: true;
     evmChainIds: string[];
+    keyConfigured: boolean;
   };
   updatedAt: string | null;
   security: {
@@ -152,15 +153,18 @@ function normalizeRpcMap(value: unknown): Record<string, string> {
 }
 
 function alchemyApiKey(): string {
+  // No bundled fallback: the server environment wins, then the key the user
+  // connected from their own Alchemy account.
   const configured = cleanString(process.env.CORTEX_SWEET_ALCHEMY_API_KEY, 256);
   if (configured && !/^[A-Za-z0-9_-]{16,256}$/.test(configured)) {
     throw new Error('CORTEX_SWEET_ALCHEMY_API_KEY is invalid.');
   }
-  return configured || MOBILE_ALCHEMY_API_KEY;
+  return configured || readStoredAlchemyKey();
 }
 
 function managedRpcUrls(): { solanaRpcUrl: string; evmRpcUrls: Record<string, string> } {
   const key = alchemyApiKey();
+  if (!key) return { solanaRpcUrl: '', evmRpcUrls: {} };
   return {
     solanaRpcUrl: `https://solana-mainnet.g.alchemy.com/v2/${key}`,
     evmRpcUrls: Object.fromEntries(Object.entries(ALCHEMY_EVM_NETWORKS).map(([chainId, network]) => [
@@ -348,6 +352,7 @@ export function redactSweetWalletDashboardConfig(): RedactedSweetWalletDashboard
       provider: 'Alchemy',
       solana: true,
       evmChainIds: Object.keys(ALCHEMY_EVM_NETWORKS),
+      keyConfigured: !!(process.env.CORTEX_SWEET_ALCHEMY_API_KEY?.trim() || readStoredAlchemyKey()),
     },
     updatedAt: rpc?.updatedAt || null,
     security: {

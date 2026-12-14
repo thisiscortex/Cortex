@@ -1275,8 +1275,11 @@ the selected app claim and commits only after `me` validation. Sign-out deletes
 `auth.json` without touching `config.json`.
 
 When no override exists, the server generates the effective Solana and seven
-EVM RPC URLs from the mobile app's managed Alchemy API key. A server-only
-`CORTEX_SWEET_ALCHEMY_API_KEY` can replace that key. Neither the generated URLs
+EVM RPC URLs from the Alchemy key the user connected (`alchemy-key.json`, owner-only,
+written by Electron main after the user signs in to their own Alchemy account in an
+isolated window, or by the manual paste fallback), or from the server-only
+`CORTEX_SWEET_ALCHEMY_API_KEY` environment variable, which wins. With neither and no
+custom override, no managed RPC URLs are generated. The key is never returned to a renderer. Neither the generated URLs
 nor the key are written to `config.json` or returned by the renderer config API;
 the UI receives only custom overrides and managed provider/chain metadata. The
 random 256-bit `mcp-token` authenticates only the stdio child's loopback

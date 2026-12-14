@@ -3510,8 +3510,7 @@ deBridge, and Hyperliquid cross an untrusted external-data boundary.
 
 The server fixes the GraphQL endpoint, validates four selectable app IDs, and derives
 referral addresses only from Sweet `referralSettings`. Its default RPC set is generated
-from the mobile app's Alchemy configuration (or the server-only
-`CORTEX_SWEET_ALCHEMY_API_KEY` override). The renderer receives only blank/custom
+from the server-only `CORTEX_SWEET_ALCHEMY_API_KEY` variable or the user's own connected Alchemy key (`electron/alchemy-account-setup.js`; no bundled key). The renderer receives only blank/custom
 RPC overrides plus provider/chain metadata, never managed URLs or their API key.
 Profit-wallet addresses and ad records bypass the redacted RPC Configuration
 contract and are exposed only through dedicated validated active-app routes;

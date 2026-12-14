@@ -11,6 +11,8 @@ import { useSweetConfigSync } from './useSweetConfigSync';
 import type { SweetDashboardConfig as Config } from '@/lib/sweet-wallet-dashboard/config-sync';
 import { SWEET_AUTH_PROVIDERS, type SweetAuthProvider, type SweetWalletDashboardAuthStatus as AuthStatus } from '@/lib/sweet-wallet-dashboard/auth-types';
 import { InviteFriendDialog } from './invite/InviteFriendDialog';
+import { AlchemyConnectCard } from './AlchemyConnectCard';
+import { RpcSettingsDialog } from './RpcSettingsDialog';
 
 type Period = 'day' | 'month' | 'year' | 'all';
 type Scope = 'active' | 'all';
@@ -162,7 +164,6 @@ export default function SweetWalletDashboardClient() {
   const [configOpen, setConfigOpen] = useState(false);
   const [inviteOpen, setInviteOpen] = useState(false);
   const [providerNotice, setProviderNotice] = useState<string | null>(null);
-  const configPanelRef = useRef<HTMLElement | null>(null);
   const activeAppRef = useRef<App>('sweet');
   const authGenerationRef = useRef(0);
   const loadRunRef = useRef(0);
@@ -300,14 +301,6 @@ export default function SweetWalletDashboardClient() {
     return () => window.clearTimeout(timer);
   }, [lastUpdated]);
 
-  useEffect(() => {
-    if (!configOpen) return;
-    const frame = window.requestAnimationFrame(() => {
-      configPanelRef.current?.scrollIntoView({ block: 'start' });
-    });
-    return () => window.cancelAnimationFrame(frame);
-  }, [configOpen]);
-
   const changeNetwork = (next: Network) => {
     setNetwork(next);
     setSkip(0);
@@ -417,6 +410,10 @@ export default function SweetWalletDashboardClient() {
     setProviderNotice(null);
     setConfigOpen((open) => !open);
   };
+  const closeConfig = useCallback(() => {
+    setProviderNotice(null);
+    setConfigOpen(false);
+  }, []);
 
   const explainUnavailableProvider = async (provider: SweetAuthProvider) => {
     const label = SWEET_AUTH_PROVIDERS[provider].label;
@@ -470,6 +467,10 @@ export default function SweetWalletDashboardClient() {
 
   const providerTotal = useMemo(() => Number(providers?.totalUnclaimedUsd || 0), [providers]);
   const initializationPending = config === null || auth === null || (auth.signedIn && !config.configured);
+  // Signed in, but no Alchemy key (connected or env) and no custom RPC: the
+  // managed endpoints do not exist, so the data cannot load until one is connected.
+  const needsAlchemy = !!auth?.signedIn && !initializationPending && config?.managedRpc.keyConfigured === false
+    && !config.solanaRpcUrl && Object.keys(config.evmRpcUrls || {}).length === 0;
   const initializationCompleted = Number(auth !== null) + Number(config !== null && !initializationPending);
   const selectedAppLabel = APPS.find((app) => app.id === selectedApp)?.label || 'Previous app';
   const referralCode = typeof summary?.identity?.user?.referralCode === 'string'
@@ -501,8 +502,8 @@ export default function SweetWalletDashboardClient() {
             <button type="button" className={styles.secondary} disabled={!config?.configured || !referralCode || !!appAction || authAction} onClick={() => setInviteOpen(true)}>
               Invite Friend
             </button>
-            <button type="button" className={styles.tertiary} disabled={config === null} onClick={toggleConfig} aria-expanded={configOpen}>
-              {configOpen ? 'Close settings' : 'Settings'}
+            <button type="button" className={styles.tertiary} disabled={config === null} onClick={toggleConfig} aria-haspopup="dialog" aria-expanded={configOpen}>
+              Settings
             </button>
             {config?.configured ? (
               <button type="button" className={styles.tertiary} disabled={authAction} onClick={() => void signOut()}>
@@ -572,6 +573,14 @@ export default function SweetWalletDashboardClient() {
           </div>
         </div>
 
+        {needsAlchemy ? (
+          <AlchemyConnectCard
+            variant="banner"
+            required={state === 'empty' || state === 'error' || state === 'partial' || state === 'stale'}
+            onChanged={() => { configSync.retry(); void refresh(); }}
+          />
+        ) : null}
+
         {error ? <div className={styles.error} role="alert"><strong>Something needs attention</strong><span>{error}</span></div> : null}
 
         {configSync.error ? <div className={styles.error} role="alert"><span>{configSync.error}</span><button type="button" className={styles.secondary} onClick={configSync.retry}>Retry loading dashboard</button></div> : null}
@@ -623,21 +632,18 @@ export default function SweetWalletDashboardClient() {
         ) : null}
 
         {configOpen ? (
-          <section ref={configPanelRef} className={styles.configPanel}>
-            <div className={styles.sectionHead}>
-              <div><span className={styles.sectionKicker}>Network settings</span><h2>RPC overrides</h2><p>Optional endpoints for teams that manage their own infrastructure.</p></div>
-              <small>Blank fields use Sweet Wallet's managed Alchemy defaults.</small>
-            </div>
-            {providerNotice ? <div className={styles.configNotice} role="status">{providerNotice}</div> : null}
-            <div className={styles.formGrid}>
-              <label className={styles.wide}><span>Solana RPC override</span><input value={draft.solanaRpcUrl || ''} placeholder="Managed Alchemy default" onChange={(event) => setDraft({ ...draft, solanaRpcUrl: event.target.value })} /></label>
-              <label className={styles.wide}><span>EVM RPC overrides by chain id</span><textarea rows={6} value={rpcJson} placeholder="{}" onChange={(event) => setRpcJson(event.target.value)} /></label>
-            </div>
-            <div className={styles.configActions}>
-              <span>Managed chain ids: {config?.managedRpc.evmChainIds.join(', ') || '1, 10, 56, 137, 8453, 42161, 43114'}. Credentials stay host-only.</span>
-              <div><button type="button" className={styles.secondary} onClick={toggleConfig}>Cancel</button><button type="button" className={styles.primary} disabled={saving} onClick={() => void save()}>{saving ? 'Saving…' : 'Save RPC overrides'}</button></div>
-            </div>
-          </section>
+          <RpcSettingsDialog
+            config={config}
+            draft={draft}
+            rpcJson={rpcJson}
+            notice={providerNotice}
+            saving={saving}
+            onDraft={setDraft}
+            onRpcJson={setRpcJson}
+            onSave={() => void save()}
+            onClose={closeConfig}
+            onAlchemyChanged={() => configSync.retry()}
+          />
         ) : null}
 
         {!initializationPending && config?.configured ? (

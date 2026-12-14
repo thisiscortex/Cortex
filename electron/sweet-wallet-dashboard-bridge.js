@@ -18,7 +18,7 @@ async function readJson(req, limit = 2048) {
   return JSON.parse(raw || '{}');
 }
 
-async function startSweetWalletDashboardBridge({ open, openSignIn, env = process.env }) {
+async function startSweetWalletDashboardBridge({ open, openSignIn, alchemy, env = process.env }) {
   if (typeof open !== 'function' || typeof openSignIn !== 'function') {
     throw new Error('Web3Intelligence Earning Dashboard bridge requires open() and openSignIn() owners.');
   }
@@ -37,6 +37,18 @@ async function startSweetWalletDashboardBridge({ open, openSignIn, env = process
     if (req.headers.host !== new URL(origin).host || req.headers.origin || req.headers['sec-fetch-site'] ||
         supplied.length !== expected.length || !crypto.timingSafeEqual(supplied, expected)) {
       return send(403, { error: 'denied' });
+    }
+    // Alchemy connection: the Next route asks main to run the user's own
+    // Alchemy sign-in. Replies carry state only, never the key.
+    const alchemyVerb = req.method === 'POST' ? /^\/alchemy\/(start|status|cancel|disconnect|recheck)$/.exec(req.url || '')?.[1] : undefined;
+    if (alchemyVerb) {
+      if (!alchemy) return send(404, { error: 'not_found' });
+      try {
+        const result = await alchemy[alchemyVerb]();
+        return send(200, { ok: true, alchemy: result });
+      } catch (error) {
+        return send(500, { ok: false, error: error instanceof Error ? error.message : 'Alchemy connection failed.' });
+      }
     }
     if (req.method !== 'POST' || (req.url !== '/open' && req.url !== '/sign-in')) return send(404, { error: 'not_found' });
     let signInPath = null;

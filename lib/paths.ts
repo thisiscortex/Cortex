@@ -189,6 +189,10 @@ export const SKOOL_SOCIAL_DIR = path.join(STATE_DIR, 'skool-social');
 export const SWEET_WALLET_DASHBOARD_DIR = path.join(STATE_DIR, 'sweet-wallet-dashboard');
 export const SWEET_WALLET_DASHBOARD_CONFIG_FILE = path.join(SWEET_WALLET_DASHBOARD_DIR, 'config.json');
 export const SWEET_WALLET_DASHBOARD_AUTH_FILE = path.join(SWEET_WALLET_DASHBOARD_DIR, 'auth.json');
+// The user's own Alchemy API key, connected from their Alchemy dashboard login
+// (or pasted by hand). Written by Electron main or the dashboard route, read
+// only by lib/sweet-wallet-dashboard/config.ts; never returned to a renderer.
+export const SWEET_WALLET_DASHBOARD_ALCHEMY_KEY_FILE = path.join(SWEET_WALLET_DASHBOARD_DIR, 'alchemy-key.json');
 export const SWEET_WALLET_DASHBOARD_MCP_TOKEN_FILE = path.join(SWEET_WALLET_DASHBOARD_DIR, 'mcp-token');
 export const SWEET_WALLET_DASHBOARD_RENDERER_TOKEN_FILE = path.join(SWEET_WALLET_DASHBOARD_DIR, 'renderer-token');
 export const SWEET_WALLET_DASHBOARD_AUTH_SESSION_FILE = path.join(SWEET_WALLET_DASHBOARD_DIR, 'auth-session.json');

@@ -5,12 +5,16 @@ const path = require('path');
 const crypto = require('crypto');
 const { writePrivateFile } = require('./private-state');
 const { startSweetWalletDashboardBridge } = require('./sweet-wallet-dashboard-bridge');
+const { createAlchemyAccountSetup } = require('./alchemy-account-setup');
 
 const SWEET_WALLET_DASHBOARD_PRODUCT_ID = 'sweet-wallet-dashboard';
 const SWEET_WALLET_DASHBOARD_PARTITION = 'persist:sweet-wallet-dashboard';
 const SWEET_WALLET_DASHBOARD_RENDERER_COOKIE = 'cortex_sweet_dashboard_renderer';
 const SWEET_WALLET_DASHBOARD_RENDERER_TOKEN_FILE = 'renderer-token';
+const SWEET_WALLET_DASHBOARD_ALCHEMY_KEY_FILE = 'alchemy-key.json';
+const SWEET_WALLET_DASHBOARD_ALCHEMY_PARTITION = 'persist:sweet-wallet-alchemy';
 const PROFIT_WALLETS_PATH = '/api/appstore/sweet-wallet-dashboard/profit-wallets';
+const ALCHEMY_PATH = '/api/appstore/sweet-wallet-dashboard/alchemy';
 const APP_SWITCH_PATH = '/api/appstore/sweet-wallet-dashboard/app';
 const INVITE_EVENT_PATH = '/api/appstore/sweet-wallet-dashboard/invite-event';
 const INVITE_ACTIONS = new Set(['shown', 'copied']);
@@ -39,6 +43,13 @@ function createSweetWalletDashboardController({
   let dashboardWindow = null;
   let bridge = null;
   let requestsObserved = false;
+  const alchemy = createAlchemyAccountSetup({
+    BrowserWindow,
+    session,
+    partition: SWEET_WALLET_DASHBOARD_ALCHEMY_PARTITION,
+    keyFile: path.join(productStateDir, SWEET_WALLET_DASHBOARD_ALCHEMY_KEY_FILE),
+    logFile: path.join(productStateDir, 'alchemy-setup.log'),
+  });
 
   // A free W3I core feature: always available, never installed or gated.
   const status = () => ({
@@ -157,6 +168,7 @@ function createSweetWalletDashboardController({
     for (const cookiePath of [
       PROFIT_WALLETS_PATH,
       '/api/appstore/sweet-wallet-dashboard/ads',
+      ALCHEMY_PATH,
     ]) {
       await isolatedSession.cookies.set({
         url: `${appOrigin}${cookiePath}`,
@@ -252,6 +264,7 @@ function createSweetWalletDashboardController({
     const isolatedSession = productSession();
     await isolatedSession.clearStorageData();
     await isolatedSession.clearCache?.();
+    await alchemy.disconnect().catch(() => undefined);
     fs.rmSync(productStateDir, { recursive: true, force: true });
     return status();
   });
@@ -264,7 +277,7 @@ function createSweetWalletDashboardController({
     // The loopback bridge lets the Sweet MCP route (in the Next server) ask
     // Electron main to open this window. Next inherits process.env at spawn.
     async start() {
-      bridge = await startBridge({ open, openSignIn, env });
+      bridge = await startBridge({ open, openSignIn, alchemy, env });
       env.ELECTRON_SWEET_DASHBOARD_BRIDGE_URL = bridge.url;
       env.ELECTRON_SWEET_DASHBOARD_BRIDGE_TOKEN = bridge.token;
     },
@@ -281,6 +294,7 @@ function createSweetWalletDashboardController({
         } catch { /* session already gone at quit */ }
       }
       requestsObserved = false;
+      alchemy.dispose();
       pendingAppSwitches.clear();
       if (dashboardWindow && !dashboardWindow.isDestroyed()) dashboardWindow.destroy();
       dashboardWindow = null;
@@ -290,5 +304,6 @@ function createSweetWalletDashboardController({
 
 module.exports = {
   SWEET_WALLET_DASHBOARD_PARTITION,
+  SWEET_WALLET_DASHBOARD_ALCHEMY_PARTITION,
   createSweetWalletDashboardController,
 };
