@@ -198,6 +198,10 @@ state-owner evidence.
 - Computer control and Obsidian are per-session opt-ins. Do not silently turn
   them into global provider configuration.
 - The Knowledge Graph's Obsidian vault is its persisted source of truth.
+- Upstream code keeps its author's license: never delete or edit the license
+  file of a copied, adapted or pinned source. Register new vendored sources in
+  the separate private `thisiscortex/license-guard` repo, which checks this on a
+  schedule.
 - Generated/runtime directories and credentials must remain untracked. Consult
   `docv2/architecture/state-ownership.md` and `.gitignore` before adding files.
 - The internal browser has two implementations: the Electron native controller
