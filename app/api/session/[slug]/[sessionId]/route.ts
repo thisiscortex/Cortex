@@ -118,7 +118,8 @@ import { loadSettings } from '@/lib/settings';
 import { isTrustedMetaModelApiRequest } from '@/lib/meta-model-api/request-security';
 import { closeMuseCodeHosts } from '@/lib/meta-model-api/muse-code-host';
 import { isMuseCodeProjection } from '@/lib/meta-model-api/muse-code-projection';
-import { cortexSkillContextForSurface, cortexSkillInlineForMessage } from '@/lib/cortex-skills/registry';
+import { cortexSkillContextForSurface, cortexSkillInlineForMessage, type CortexContextBackend } from '@/lib/cortex-skills/registry';
+import { metaTurnUsesMuseCode } from '@/lib/engines/meta';
 import { isContextCompactionActive } from '@/lib/context-control-registry';
 import { registerActiveTurn, unregisterActiveTurn } from '@/lib/turn-control-registry';
 import { isSessionRemoteControlRunning, sendToSessionRemoteControl } from '@/lib/claude-remote-control/session-manager';
@@ -678,7 +679,12 @@ export async function POST(
   // ordinary durable provider turn may receive this thin transport capability.
   // An installed Call Assistant grants the non-dialing Concierge flags.
   ensureCallAssistantGrantApplied();
-  const conciergeMcpEnabled = localConciergeFeatureFlags().mcp && !cortexBuilder && !voiceTurn;
+  // Muse subscription turns have a smaller tool surface (guide-only
+  // cortex_context, MCP management, optional Computer Control), so guidance
+  // that names absent tools must be omitted for them.
+  const contextBackend: CortexContextBackend = providerKind === 'meta' && metaTurnUsesMuseCode(sessionId) ? 'muse-subscription' : 'default';
+  const museSubscriptionTurn = contextBackend === 'muse-subscription';
+  const conciergeMcpEnabled = localConciergeFeatureFlags().mcp && !cortexBuilder && !voiceTurn && !museSubscriptionTurn;
   if (isContextCompactionActive(providerKind, sessionId)) {
     return NextResponse.json(
       { error: 'Context compression is running for this session. Wait for it to finish before sending another message.', code: 'context_compaction_in_progress' },
@@ -778,13 +784,13 @@ export async function POST(
     workspaceSystemPrompt(sessionCwd),
     installedAppAuthoringSystemPrompt(message),
     cortexBuilder ? builderSystemPromptForCwd(sessionCwd) : '',
-    chromeDevToolsMcpRuntimeStatus().installed ? chromeDevToolsTargetSystemPrompt(sessionSettings.chromeDevToolsTarget) : '',
+    chromeDevToolsMcpRuntimeStatus().installed && !museSubscriptionTurn ? chromeDevToolsTargetSystemPrompt(sessionSettings.chromeDevToolsTarget) : '',
     conciergeMcpEnabled ? LOCAL_CONCIERGE_PROVIDER_SYSTEM_PROMPT : '',
-    cortexSkillContextForSurface(providerKind, capabilityOrigin, capabilitySurface),
+    cortexSkillContextForSurface(providerKind, capabilityOrigin, capabilitySurface, contextBackend),
     // A leading `/name` or explicit Sites Hosting invocation is known here, so
     // it ships with the turn instead of costing the model a discovery round
     // trip to fetch what Cortex could just hand it.
-    cortexSkillInlineForMessage(message, capabilityOrigin, capabilitySurface),
+    cortexSkillInlineForMessage(message, capabilityOrigin, capabilitySurface, contextBackend),
     // Recomputed every turn, not just the first: a long or resumed
     // conversation about a bot should not need the reminder to still be
     // sitting in scrollback for the model to see it.

@@ -39,22 +39,27 @@ Preferred smallest path:
 
 Do not rewrite the provider's retained history or silently start a new session.
 
-## P0 — Muse guide/tool consistency
+## P0 — Muse guide/tool consistency — done
 
-The standard Cortex core advertises `cortex_context.read_capability`. Choose one
-of these explicit contracts and test it:
+Implemented both bounded options together:
 
-- preferred: add a guide-only `cortex_context` profile exposing only
-  `list_capabilities` and `read_capability`, then attach that bounded profile to
-  interactive Muse sessions; or
-- if Muse cannot safely host it: render a Muse-specific capability core that
-  omits every unavailable guide/tool claim.
+- `scripts/cortex-context-mcp/server.mjs` honors `CORTEX_CONTEXT_GUIDE_ONLY`
+  and exposes `list_capabilities`/`read_capability` only;
+- `lib/cortex-context-mcp.ts` builds that profile without question routing
+  and without the `memory` guide (`cortexContextGuideOnlyMcpSpawnSpec`);
+- `lib/meta-model-api/muse-code-turn.ts` attaches it to interactive Muse
+  sessions alongside the management-only `cortex` MCP;
+- the session routes render a Muse-specific core/index
+  (`CortexContextBackend='muse-subscription'`, chosen via
+  `metaTurnUsesMuseCode`) that discloses `capability_snapshot` as absent and
+  omits action-MCP tool instructions, the `memory` and installed-app guides,
+  the council hint, and the Concierge and Chrome DevTools prompts.
 
-Do not attach the current unfiltered context server merely to obtain guide
-reads: it also carries `memory_write` and `memory_forget`, and question routing
-can be enabled by additional credentials. Do not turn the current
-management-only `cortex` MCP into broad action authority as a side effect.
-Guide reads, memory mutation, questions and action access remain separate.
+The unfiltered context server was not attached, and the management-only
+`cortex` MCP was not widened. Guide reads, memory mutation, questions and
+action access remain separate. Covered by
+`verify:cortex-capability-context`; live-provider new/resume proof is still
+owed per [Live acceptance](#live-acceptance).
 
 ## P1 — capability parity decisions
 
@@ -63,8 +68,10 @@ Guide reads, memory mutation, questions and action access remain separate.
 - Decide whether interactive Muse should receive installed App MCPs, Obsidian
   or automation. Add them only with session/turn binding and live provider
   proof; otherwise filter their guidance.
-- Add an explicit backend capability profile for Meta API versus Muse instead
-  of branching only on `EngineKind` where context is rendered.
+- (Done for guidance rendering via `CortexContextBackend` + `metaTurnUsesMuseCode`;
+  still owed for any other `EngineKind`-only context branch.) Add an explicit
+  backend capability profile for Meta API versus Muse instead of branching
+  only on `EngineKind` where context is rendered.
 - Audit voice, delegation, Council, error-fix and messenger callers against the
   same profile; they must not inherit ordinary-chat claims accidentally.
 

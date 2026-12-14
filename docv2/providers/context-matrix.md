@@ -1,7 +1,8 @@
 # Provider context matrix
 
-Status: current merged code, re-audited 2026-12-09. “Present” means the engine
-wires the field; it is not live-provider proof.
+Status: current merged code, re-audited 2026-12-09; Muse guide-only row
+updated 2026-12-14. “Present” means the engine wires the field; it is not
+live-provider proof.
 
 ## Stable and volatile text delivery
 
@@ -30,7 +31,7 @@ the same native authority boundary as Claude/Codex/Meta API/Local/Grok.
 | Antigravity | yes | yes | opt-in | no engine wiring | yes | `cortex_automations` MCP |
 | Grok | yes | yes | opt-in | no engine wiring | yes | `cortex_automations` MCP |
 | Kimi | yes | yes | opt-in | no engine wiring | yes | **not wired** |
-| Muse subscription | **no** | management-only subset | opt-in | no | no | no |
+| Muse subscription | guide-only (list/read) | management-only subset | opt-in | no | no | no |
 
 Surface/product/turn predicates can still remove a listed capability. Builder
 uses its own action MCP; messenger profiles deliberately strip ordinary Cortex
@@ -53,20 +54,19 @@ On 2026-12-09 both `verify:system-prompts` and
 
 It does **not** directly exercise Local, Meta API, Muse subscription,
 Antigravity, Grok ACP, or Kimi. The capability verifier checks static attachment
-anchors for Claude, Codex, Meta API, Local, Antigravity, Grok and Kimi, then
-executes the real context server's allowlist, size/timeout, memory-tool inventory
-and question-routing contract. It does not start those seven provider engines,
-cover Muse, or prove the complete text + MCP matrix above.
+anchors for Claude, Codex, Meta API, Local, Antigravity, Grok, Kimi and Muse,
+then executes the real context server's allowlist, size/timeout, memory-tool
+inventory, question-routing and guide-only-profile contracts, plus the
+Muse-specific core/index rendering. It does not start those provider engines
+or prove the complete text + MCP matrix above.
 
 ## Known gaps, not documentation ambiguity
 
 1. Kimi resumed turns do not receive the current `systemPrompt` because
    `lib/kimi-acp-runner.ts` applies it only when `!resumeId`.
-2. Muse subscription is handed the standard guide index, which directs the
-   model to `cortex_context.read_capability`, but
-   `lib/meta-model-api/muse-code-turn.ts` does not attach `cortex_context`.
-   Attaching the current unfiltered server would also add memory mutation tools,
-   so it is not a read-only drop-in fix.
+2. (Fixed) Muse subscription now attaches a guide-only `cortex_context`
+   profile and receives backend-specific guidance that omits unavailable
+   tools. See [`meta-muse.md`](meta-muse.md).
 3. Kimi receives no native automation server even though other typed engines
    have a scheduling transport.
 4. The main system-prompt verifier does not cover six backend paths listed

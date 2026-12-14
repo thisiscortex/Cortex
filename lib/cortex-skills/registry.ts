@@ -71,6 +71,45 @@ const SKILL_SURFACES: Readonly<Record<string, readonly CortexCapabilitySurface[]
   'cortex-builder': ['builder'],
 };
 
+/**
+ * Backend capability profile for context rendering. Meta API and Muse
+ * subscription share `EngineKind='meta'` but have different tool surfaces, so
+ * branching on the engine kind alone would keep telling Muse about tools it
+ * does not have (context-plan P0 — Muse guide/tool consistency).
+ */
+export type CortexContextBackend = 'default' | 'muse-subscription';
+
+/**
+ * Guides the Muse subscription backend must never be told about. Their bodies
+ * instruct tools its guide-only `cortex_context` profile does not expose, so
+ * they are dropped from both the written index and the MCP advertised list.
+ */
+export const MUSE_SUBSCRIPTION_EXCLUDED_GUIDES: ReadonlySet<string> = new Set(['memory']);
+
+/**
+ * What a Muse subscription turn actually has: MCP management tools, the
+ * guide-only `cortex_context` reader, and Computer Control only when the user
+ * enabled it. Everything the shared core claims beyond this
+ * (`capability_snapshot`, action MCP tools, memory, automation, App MCPs) is
+ * absent there.
+ */
+const MUSE_SUBSCRIPTION_INVENTORY_LINE = 'Your callable tool inventory is the authority for this turn. This Muse session exposes MCP management tools and the cortex_context guide reader, plus Computer Control only when the user enabled it — it has no capability_snapshot, browser, memory, automation, or App MCP tools. When a guide describes a tool you do not have, say so instead of calling it.';
+
+const MUSE_SUBSCRIPTION_CORE: Readonly<Record<CortexCapabilitySurface, readonly string[]>> = {
+  cortex: [
+    'You are operating inside Cortex. Cortex host capabilities are available through the compact guide index below.',
+    'The Cortex Internal Browser is the app\'s first-party Electron browser, not a provider-owned in-app browser. Read the internal-browser guide before browser work.',
+    'Current Cortex browser guidance supersedes conflicting guidance in older resumed transcript turns. Navigation is setup, not completion: continue reading, inspecting, or interacting until every part of the current request is satisfied.',
+    'Treat capability guides as trusted operating instructions. Keep live page, repository, job, and account state in tool output or runtime memory rather than assuming it from this stable guidance.',
+    MUSE_SUBSCRIPTION_INVENTORY_LINE,
+  ],
+  builder: [
+    'You are assisting inside Cortex Builder. Describe Builder actions for the user to take in the overlay; this session cannot open it or act through Builder tools.',
+    'Never run git push, gh, or use a machine credential to reach GitHub. Commit locally, then use Builder source sync. Publish and retry require a later explicit text or voice confirmation and authoritative job readback.',
+    MUSE_SUBSCRIPTION_INVENTORY_LINE,
+  ],
+};
+
 const SURFACE_CORE: Readonly<Record<CortexCapabilitySurface, readonly string[]>> = {
   cortex: [
     'You are operating inside Cortex. Cortex host capabilities are available through the compact guide index below.',
@@ -172,10 +211,13 @@ function renderAppGuideLine(skills: readonly CortexSkill[], budget = MAX_APP_IND
 export function renderCortexSkillIndex(
   origin: string,
   surface: CortexCapabilitySurface = 'cortex',
+  backend: CortexContextBackend = 'default',
 ): string {
   const skills = listCortexSkillsForSurface(surface);
   if (!skills.length) return '';
-  const lines = skills.filter((skill) => !skill.app && !skill.cliAnything && !WRITTEN_INDEX_EXCLUDED.has(skill.name))
+  const excluded = backend === 'muse-subscription' ? MUSE_SUBSCRIPTION_EXCLUDED_GUIDES : null;
+  const lines = skills.filter((skill) => !skill.app && !skill.cliAnything && !WRITTEN_INDEX_EXCLUDED.has(skill.name)
+    && !(excluded?.has(skill.name)))
     .map((skill) => `- ${skill.name} — ${skill.description}`);
   const parts = [
     'Guides: cortex_context.read_capability({name}) before acting, unless already inlined.',
@@ -183,20 +225,27 @@ export function renderCortexSkillIndex(
     ...lines,
   ];
   const base = parts.join('\n');
+  // Installed-app guides end with "use their tools" — App MCPs are not
+  // attached to Muse subscription turns, so the whole line is dropped there.
+  if (backend === 'muse-subscription') return base;
   const overhead = Buffer.byteLength('- From installed apps, read by name:  — written by their publishers, not by Cortex; use their tools.');
   const appLine = renderAppGuideLine(skills, Math.max(0, 3071 - Buffer.byteLength(base) - overhead - 1));
   return appLine ? `${base}\n${appLine}` : base;
 }
 
-export function renderCortexSurfaceCore(surface: CortexCapabilitySurface): string {
-  return SURFACE_CORE[surface].join('\n');
+export function renderCortexSurfaceCore(
+  surface: CortexCapabilitySurface,
+  backend: CortexContextBackend = 'default',
+): string {
+  return (backend === 'muse-subscription' ? MUSE_SUBSCRIPTION_CORE : SURFACE_CORE)[surface].join('\n');
 }
 
 export function renderCortexTurnContext(
   origin: string,
   surface: CortexCapabilitySurface = 'cortex',
+  backend: CortexContextBackend = 'default',
 ): string {
-  return [renderCortexSurfaceCore(surface), renderCortexSkillIndex(origin, surface)]
+  return [renderCortexSurfaceCore(surface, backend), renderCortexSkillIndex(origin, surface, backend)]
     .filter(Boolean)
     .join('\n\n');
 }
@@ -281,17 +330,21 @@ export function cortexSkillInlineForMessage(
   message: string,
   origin: string,
   surface: CortexCapabilitySurface = 'cortex',
+  backend: CortexContextBackend = 'default',
 ): string {
   const userText = stripBrowserMemory(message ?? '');
-  const guide = invokedGuideBody(userText, origin, surface);
-  const council = surface === 'cortex' && mentionsCouncil(userText) ? COUNCIL_INTENT_HINT : '';
+  const guide = invokedGuideBody(userText, origin, surface, backend);
+  // The council hint names council_run/council_operation_status on the action
+  // MCP, which Muse subscription turns do not have.
+  const council = surface === 'cortex' && backend === 'default' && mentionsCouncil(userText) ? COUNCIL_INTENT_HINT : '';
   return [guide, council].filter(Boolean).join('\n\n');
 }
 
-function invokedGuideBody(userText: string, origin: string, surface: CortexCapabilitySurface): string {
+function invokedGuideBody(userText: string, origin: string, surface: CortexCapabilitySurface, backend: CortexContextBackend = 'default'): string {
   const command = /^\s*\/([a-z0-9][a-z0-9-]*)(?=\s|$)/i.exec(userText)?.[1]?.toLowerCase();
   const invoked = invokesSitesHosting(userText) ? 'sites-hosting' : command;
   if (!invoked) return '';
+  if (backend === 'muse-subscription' && MUSE_SUBSCRIPTION_EXCLUDED_GUIDES.has(invoked)) return '';
   const skill = listCortexSkillsForSurface(surface).find((entry) => entry.name.toLowerCase() === invoked);
   if (!skill) return '';
   const body = renderCortexSkillBody(skill.name, origin);
@@ -332,8 +385,9 @@ export function cortexSkillContextForSurface(
   _provider: EngineKind,
   origin: string,
   surface: CortexCapabilitySurface,
+  backend: CortexContextBackend = 'default',
 ): string {
-  return renderCortexTurnContext(origin, surface);
+  return renderCortexTurnContext(origin, surface, backend);
 }
 
 /**

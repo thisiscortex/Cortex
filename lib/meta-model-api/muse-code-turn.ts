@@ -3,6 +3,7 @@ import { MspError } from '@muse-code/sdk';
 import fs from 'node:fs';
 import { randomUUID } from 'node:crypto';
 import { cortexMcpSpawnSpec } from '@/lib/cortex-mcp';
+import { CORTEX_CONTEXT_MCP_NAME, cortexContextGuideOnlyMcpSpawnSpec } from '@/lib/cortex-context-mcp';
 import { computerControlSessionMcpSpec } from '@/lib/computer-control';
 import { markMuseMcpSession } from '@/lib/native-agent-mcp';
 import { cwdToSlug } from '@/lib/sessions';
@@ -80,6 +81,12 @@ export async function runMuseCodeTurn(input: RunTurnInput, existingProjection: s
     const management = shouldBindSessionMcps && input.cortexContext && input.approvalTurnId ? cortexMcpSpawnSpec({
       ...input.cortexContext, sessionId: intendedSessionId, approvalTurnId: input.approvalTurnId, mcpManagementOnly: true,
     }) : null;
+    // Guide-only reader so the capability index in stable guidance resolves to
+    // a real tool. It exposes list_capabilities/read_capability only — no
+    // memory mutation, no question routing, no action authority.
+    const guideOnlyContext = shouldBindSessionMcps && input.cortexContext && input.approvalTurnId
+      ? cortexContextGuideOnlyMcpSpawnSpec(input.cortexContext)
+      : null;
     const computerIdentity = shouldBindSessionMcps && input.computerControl && input.sessionIdentity ? {
       provider: 'meta' as const,
       slug: input.sessionIdentity.slug,
@@ -93,6 +100,9 @@ export async function runMuseCodeTurn(input: RunTurnInput, existingProjection: s
     const mcpServers = {
       ...(management ? { cortex_mcp_management: {
         transport: 'stdio' as const, command: management.nodeBin, args: management.args, env: management.env,
+      } } : {}),
+      ...(guideOnlyContext ? { [CORTEX_CONTEXT_MCP_NAME]: {
+        transport: 'stdio' as const, command: guideOnlyContext.nodeBin, args: [guideOnlyContext.serverPath], env: guideOnlyContext.env,
       } } : {}),
       ...(computer ? { computer_control: {
         transport: 'stdio' as const, command: computer.nodeBin, args: computer.args, env: computer.env,

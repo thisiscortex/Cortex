@@ -210,6 +210,19 @@ async function runMetaTurn({
 }
 
 /**
+ * Which `meta` backend will serve a turn. Mirrors `runMetaTurn` routing so
+ * session routes can render the matching capability context before the turn
+ * starts: an existing Muse Code projection always stays on Muse, an existing
+ * API rollout stays on the API transport, and a brand-new turn follows the
+ * user's access-mode preference.
+ */
+export function metaTurnUsesMuseCode(sessionId?: string | null): boolean {
+  const projection = sessionId ? reader.findRollout(sessionId) : null;
+  if (projection) return isMuseCodeProjection(projection.filePath);
+  return !sessionId && metaAccessMode() === 'subscription';
+}
+
+/**
  * Codex app-server remains the transport harness for Meta. Its built-in
  * instructions can otherwise cause an upstream Muse response to describe
  * itself as Codex, which is misleading even though the request is correctly
