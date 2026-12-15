@@ -1,9 +1,0 @@
-{
-  "id": "dopamine-hyperliquid",
-  "version": "0.1.5",
-  "asset": "cortex-app-dopamine-trading.tar.gz",
-  "commit": "0fd9775009e00c8ebc892685c4d9554a7b996f09",
-  "bytes": 348125,
-  "sha256": "7a3fa23f64a20dbbc0ca7493ab808ad64398b674a759ab5f6cc4a6d8ff7ea7f4",
-  "manifestSha256": "bc2a4c376d75e3fa2e6108966b2221fbc526a82b2f6610ba3d85e6aaf1472bd4"
-}

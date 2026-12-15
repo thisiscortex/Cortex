@@ -49,7 +49,6 @@ test('standalone path policy is root-aware and keeps reviewed source assets', ()
     'app-install-result.json',
     'app-install-result.json.fixture.tmp',
     'tsconfig.next-dev-3100.json',
-    'addons/dopamine-hyperliquid/data/execution.env',
     'obsidian/Knowledge Graph/Entities/Person/private.md',
     'whatsapp-autoreply/AGENTS.md',
     'whatsapp-autoreply/companies/acme/ledger.csv',

@@ -95,16 +95,27 @@ export function ensureDopaminePluginSafety(options: DopaminePluginSafetyOptions 
     }
   } catch (error) { fail(error, 'claude'); }
 
+  const receiptPath = path.join(addonRoot, 'install-state.json');
+  let receipt: Partial<DopamineInstallRecord> = {};
+  if (!options.sourceRoot && fs.existsSync(receiptPath)) {
+    try {
+      receipt = JSON.parse(readPluginFile(addonRoot, receiptPath, 64 * 1024).toString('utf8'));
+    } catch (error) { fail(error); }
+  }
+  // No install, no candidates, no errors: nothing to verify. An unreadable
+  // receipt or any candidate keeps the fail-closed path below.
+  if (!options.sourceRoot && receipt.installed !== true && candidates.length === 0 && result.errorCodes.length === 0) {
+    result.state = 'absent';
+    return result;
+  }
+
   const templates = new Map<string, Buffer>();
   try {
-    const receiptPath = path.join(addonRoot, 'install-state.json');
-    const receipt: Partial<DopamineInstallRecord> = !options.sourceRoot && fs.existsSync(receiptPath)
-      ? JSON.parse(readPluginFile(addonRoot, receiptPath, 64 * 1024).toString('utf8'))
-      : {};
     const registryInstalled = receipt.installed === true && receipt.source?.startsWith('registry:') === true;
-    const sourceRoot = options.sourceRoot ?? (registryInstalled
-      ? path.join(addonRoot, 'current')
-      : path.join(process.cwd(), 'addons', 'dopamine-trading'));
+    // Templates always come from the installed release. A pre-separation
+    // install whose release predates the passive launcher fails the launcher
+    // check below and stays pending until Repair replaces it.
+    const sourceRoot = options.sourceRoot ?? path.join(addonRoot, 'current');
     for (const provider of ['codex', 'claude'] as const) {
       for (const relative of CODE_FILES) {
         const bytes = readPluginFile(sourceRoot, path.join(sourceRoot, PROVIDER_FOLDERS[provider], 'dopamine-hyperliquid', relative));

@@ -12,33 +12,9 @@ function assert(condition: unknown, message: string): asserts condition {
 }
 
 try {
-  const { extractBundledDopamineRelease } = await import('../lib/dopamine/bundled-release');
-  const bundledSource = path.join(root, 'bundled-release');
-  await extractBundledDopamineRelease(bundledSource);
-  const sessionsApp = fs.readFileSync(path.join(process.cwd(), 'components', 'SessionsApp.tsx'), 'utf8');
   const installerSource = fs.readFileSync(path.join(process.cwd(), 'lib', 'dopamine-installer.ts'), 'utf8');
   assert(!installerSource.includes("['mcp', 'remove', 'tradingview']"), 'Dopamine uninstall must preserve an independent TradingView registration.');
-  for (const relative of [
-    'package.json',
-    'scripts/doctor.js',
-    'scripts/monitor.js',
-    'scripts/service.js',
-    'scripts/service-manager.js',
-    'scripts/service-supervisor.js',
-    'scripts/backtest.js',
-    'scripts/install-runtime.cjs',
-    'vendor/tradingview-mcp/adapter-provenance.json',
-    'lib/hl-core/executor.js',
-    'monitor/server.py',
-    'strategies/hl_bot/STRATEGY.md',
-    'strategies/tradingview/pine/ATF_Signals_Cleaned.pine',
-    '.agents/plugins/marketplace.json',
-    '.claude-plugin/marketplace.json',
-    'plugins/dopamine-hyperliquid/.codex-plugin/plugin.json',
-    'plugins-claude/dopamine-hyperliquid/.claude-plugin/plugin.json',
-  ]) {
-    assert(fs.existsSync(path.join(bundledSource, relative)), `bundled add-on missing ${relative}`);
-  }
+  assert(!installerSource.includes('extractBundledDopamineRelease'), 'Dopamine setup must resolve the registry release, not a vendored bundle.');
   const current = path.join(root, 'current');
   fs.mkdirSync(path.join(current, 'scripts'), { recursive: true });
   fs.mkdirSync(path.join(current, 'strategies', 'hl_bot'), { recursive: true });
@@ -47,8 +23,12 @@ try {
   fs.mkdirSync(path.join(current, 'config'), { recursive: true });
   fs.writeFileSync(path.join(current, 'package.json'), JSON.stringify({ version: '0.1.0' }));
   fs.writeFileSync(path.join(current, 'scripts', 'service.js'), '');
-  fs.copyFileSync(path.join(bundledSource, 'scripts', 'service-manager.js'), path.join(current, 'scripts', 'service-manager.js'));
-  fs.copyFileSync(path.join(bundledSource, 'scripts', 'service-supervisor.js'), path.join(current, 'scripts', 'service-supervisor.js'));
+  // Stand-ins for the app-owned release scripts: the verifier covers host
+  // config/readiness behavior, while the release ladder lives in the app repo.
+  fs.writeFileSync(path.join(current, 'scripts', 'service-manager.js'), [
+    "if (process.argv.includes('--json')) console.log(JSON.stringify({ desired: 'stopped', running: false }));",
+  ].join('\n'));
+  fs.writeFileSync(path.join(current, 'scripts', 'service-supervisor.js'), '// fixture: supervised worker entry, never executed directly.\n');
   fs.writeFileSync(path.join(current, 'strategies', 'hl_bot', 'STRATEGY.md'), '# Strategy');
   fs.writeFileSync(path.join(current, 'tradingview-mcp', 'src', 'server.js'), '');
   fs.writeFileSync(path.join(current, 'tradingview-mcp', 'src', 'cli', 'index.js'), '');

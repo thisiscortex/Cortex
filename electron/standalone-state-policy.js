@@ -110,13 +110,12 @@ const FORBIDDEN_STANDALONE_ROOT_ENTRIES = Object.freeze([
 ]);
 
 // These are mutable subtrees below otherwise legitimate source roots. Keep the
-// match path-aware so, for example, the checked-in Obsidian configuration and
-// bundled Dopamine source remain packageable.
+// match path-aware so, for example, the checked-in Obsidian configuration
+// remains packageable.
 const FORBIDDEN_STANDALONE_SUBTREES = Object.freeze([
   // Next build caches are trace inputs only; shipping them inflated v1.0.216
   // standalone output by more than 3 GiB without adding runtime behavior.
   '.next/cache',
-  'addons/dopamine-hyperliquid',
   // Local app/runtime checkouts are replaceable caches, never release input.
   'addons/w3i-hedge-fund',
   // Rust build output can contain thousands of generated files. Tracing it
@@ -165,7 +164,6 @@ const STANDALONE_OUTPUT_FILE_TRACING_EXCLUDES = Object.freeze([
   '.subscriber-codex-*',
   '.claude/settings.local.json*',
   '.claude/worktrees/**',
-  'addons/dopamine-hyperliquid/**',
   'obsidian/Knowledge Graph/**',
   'telegram-autoreply/**',
   'whatsapp-autoreply/AGENTS.md',

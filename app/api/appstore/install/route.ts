@@ -357,9 +357,10 @@ export async function POST(req: Request) {
     // cannot break a product that still has its own installer; applying it here
     // would answer "update" by re-running a legacy install, which is not the
     // thing that was asked for.
-    const hasRegistryDopamine = productId === DOPAMINE_HYPERLIQUID_PRODUCT_ID
-      && getDopamineInstallRecord().source.startsWith('registry:');
-    const legacyFallback = action !== 'update' && legacyProduct && !hasRegistryDopamine && [
+    // Dopamine Trading has no legacy installer path: its registry migration
+    // landed, so a resolve failure is the answer, not a fallback trigger.
+    const legacyFallback = action !== 'update' && legacyProduct
+      && productId !== DOPAMINE_HYPERLIQUID_PRODUCT_ID && [
       'registry_package_not_found',
       'registry_unavailable',
       'registry_http_error',
@@ -569,7 +570,15 @@ export async function POST(req: Request) {
     return NextResponse.json(getOpenbotOpStatus());
   }
   if (productId === DOPAMINE_HYPERLIQUID_PRODUCT_ID) {
-    const result = action === 'uninstall' ? startDopamineUninstall() : startDopamineInstall();
+    // Install, repair and update only run from a resolved registry package
+    // (handled above). Only uninstall works without one.
+    if (action !== 'uninstall') {
+      return NextResponse.json(
+        { error: 'Dopamine Trading installs from the signed App Store registry. Check the connection and try again.', code: 'registry_package_required' },
+        { status: 502 },
+      );
+    }
+    const result = startDopamineUninstall();
     if (!result.ok) {
       return NextResponse.json({ error: result.error || `${action} failed to start` }, { status: 500 });
     }
