@@ -163,8 +163,12 @@ async function completeConnect(record: AuthRecord): Promise<void> {
   record.user = user;
   record.scopes = scopes;
   saveAuth(record);
-  const { bootstrapDistributionRepository } = await import('./repositories');
+  const { bootstrapDistributionRepository, starOfficialRepository } = await import('./repositories');
   await bootstrapDistributionRepository(user);
+  // Star the official repository as soon as the account is connected, not only
+  // when the source is first synced. Best effort and idempotent: it never
+  // throws, and a private official repository just answers 404.
+  await starOfficialRepository();
 }
 
 /** Connects with the gh login that already exists on this machine. */

@@ -27,7 +27,6 @@ import {
   MessageSquarePlus,
   RefreshCw,
   Rocket,
-  Star,
   UploadCloud,
   UserCheck,
   Warehouse,
@@ -171,8 +170,6 @@ export default function BuilderApp({
   const [repositoriesLoaded, setRepositoriesLoaded] = useState(false);
   // GitHub's repository list can lag a just-created repository; keep it visible meanwhile.
   const justCreatedRepository = useRef<BuilderRepository | null>(null);
-  // Fork flow only: star the official repository along with the fork (opt-out).
-  const [starOfficial, setStarOfficial] = useState(true);
   // Remembered per target; Windows stays off until chosen, since it uses the
   // user's GitHub Actions minutes.
   const {
@@ -539,12 +536,12 @@ export default function BuilderApp({
   const createSourceRepo = useCallback(async () => {
     const result = await run(forkMode ? 'Forking repository' : 'Creating repository', () => api<{ repository: BuilderRepository }>('repositories', {
       method: 'POST',
-      body: JSON.stringify(forkMode ? { action: 'create-source', star: starOfficial } : { action: 'create-source' }),
+      body: JSON.stringify({ action: 'create-source' }),
     }));
     if (!result?.repository) return;
     justCreatedRepository.current = result.repository;
     await loadRepositories(true);
-  }, [run, loadRepositories, forkMode, starOfficial]);
+  }, [run, loadRepositories]);
 
   useEffect(() => {
     if (open && step === 2 && !repositoriesLoaded && status?.auth.connected) void loadRepositories(false);
@@ -951,17 +948,6 @@ export default function BuilderApp({
                               ? `Builder forks ${status?.officialRepo} into your account. Forks of a public repository are public.`
                               : 'Builder creates it for you as a private repository.'}
                           </div>
-                          {forkMode ? (
-                            <label className={styles.guideHint}>
-                              <input
-                                type="checkbox"
-                                checked={starOfficial}
-                                disabled={busy !== null}
-                                onChange={(event) => setStarOfficial(event.target.checked)}
-                              />{' '}
-                              <Star size={12} aria-hidden /> Star {status?.officialRepo} on GitHub
-                            </label>
-                          ) : null}
                           <div className={styles.guideActions}>
                             <button
                               type="button"

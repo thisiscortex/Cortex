@@ -250,6 +250,6 @@ export async function syncDevelopSource(options: { overwriteRemote?: boolean } =
     workflows,
     backupBranch,
     upstream: await upstreamSyncWarning(target, workspace),
-    ...(fork ? { fork: { created: fork.created, star: fork.star } } : {}),
+    ...(fork ? { fork: { created: fork.created } } : {}),
   };
 }

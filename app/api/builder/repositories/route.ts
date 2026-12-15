@@ -27,12 +27,12 @@ export async function GET(req: Request) {
 
 export async function POST(req: Request) {
   return withBuilder(async () => {
-    const body = exactObject<{ action?: string; fullName?: string; star?: boolean }>(await jsonBody(req), ['action', 'fullName', 'star']);
+    const body = exactObject<{ action?: string; fullName?: string }>(await jsonBody(req), ['action', 'fullName']);
     if (body.action === 'select') return selectRepositoryByName(body.fullName);
     if (body.action === 'create-source') {
       if (await targetSourceMode() === 'fork') {
-        const fork = await ensureSourceFork(undefined, { star: body.star !== false });
-        return { repository: publicRepositoryShape(fork.repo), fork: { created: fork.created, star: fork.star } };
+        const fork = await ensureSourceFork();
+        return { repository: publicRepositoryShape(fork.repo), fork: { created: fork.created } };
       }
       return { repository: publicRepositoryShape(await createSourceRepository()) };
     }
