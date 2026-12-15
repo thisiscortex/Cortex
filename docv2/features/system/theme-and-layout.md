@@ -27,7 +27,10 @@ across locales and use plural forms where the language needs them.
 `electron/app-locale.js` reads the saved locale from the project settings at
 startup. Its `native` catalog supports simple named substitutions and falls
 back to English. `electron/copy-assets.mjs` copies the JSON files into
-`standalone/messages` for packaged builds. After a successful locale save,
+`standalone/messages` for packaged builds. The standalone state policy permits
+only the three reviewed catalogs (`en.json`, `vi.json`, `fr.json`) in this
+directory. Update the scoped list and copy step together when adding a locale.
+After a successful locale save,
 Appearance asks the main window bridge to refresh menus and the call tray
 before reloading the renderer. Context menus pick up the locale when opened.
 

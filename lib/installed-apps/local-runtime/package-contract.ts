@@ -103,9 +103,12 @@ export function resolveCortexBunExecutable(environment: NodeJS.ProcessEnv = proc
     : [''];
   for (const directory of String(environment.PATH || '').split(path.delimiter)) {
     if (!directory) continue;
+    // Resolve relative PATH entries before joining the dynamic filename so
+    // Next does not trace a checkout-wide wildcard for the Bun executable.
+    const absoluteDirectory = path.resolve(directory);
     for (const suffix of suffixes) {
-      const found = bunBinary(path.resolve(directory, `bun${suffix.toLowerCase()}`))
-        ?? bunBinary(path.resolve(directory, `bun${suffix}`));
+      const found = bunBinary(path.join(absoluteDirectory, `bun${suffix.toLowerCase()}`))
+        ?? bunBinary(path.join(absoluteDirectory, `bun${suffix}`));
       if (found) return found;
     }
   }
