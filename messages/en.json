@@ -3170,7 +3170,7 @@
     },
     "paidCallout": "Publishing needs a Builder Pass.",
     "passLocked": "Publishing is locked until a Builder Pass is active.",
-    "syncReplaceHint": "Builder first keeps GitHub's current history on a builder-backup/<date> branch, so nothing is lost.",
+    "syncReplaceHint": "Builder first keeps GitHub's current history on a builder-backup/'<date>' branch, so nothing is lost.",
     "syncBackupKept": "History kept on branch {branch} in the repository.",
     "btnSyncReplace": "Replace GitHub history and push",
     "passPillOn": "Builder Pass active",

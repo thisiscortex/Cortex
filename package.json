@@ -33,6 +33,7 @@
     "verify:shared-libs": "bun scripts/verify-shared-libs.ts",
     "dedupe:shared-libs": "bun scripts/dedupe-shared-libs.ts",
     "verify:electron-launcher": "node --test scripts/electron-dev.test.js scripts/electron-fast-dev.test.js scripts/electron-dev-cache.test.js scripts/electron-dev-diagnostics.test.js",
+    "verify:i18n": "node scripts/verify-i18n.mjs",
     "verify:integrated-titlebar": "electron scripts/verify-integrated-titlebar.cjs",
     "verify:product-platform": "node --test electron/product-profile.test.js electron/shared-session-fork-state.test.js electron/product-extensions.test.js electron/preload-product-id.test.js electron/main-window-options.test.js electron/external-link-routing.test.js electron/app-surface-main.test.js && bun scripts/verify-product-navigation.ts",
     "verify:observability": "node --test scripts/observability/*.test.cjs && bun scripts/verify-observability.ts",

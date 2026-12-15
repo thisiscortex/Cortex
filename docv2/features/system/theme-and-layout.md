@@ -36,6 +36,11 @@ document language before rendering its own HTML and keeps a small set of
 fallback strings independent of the provider. It defaults to English if the
 document has no supported language.
 
+Run `bun run verify:i18n` to format each catalog entry with sample values,
+check English key coverage and catch malformed ICU tags. Quote literal
+angle-bracket placeholders in ICU strings, for example `builder-backup/'<date>'`.
+The check does not exercise the arguments passed by individual components.
+
 Check the File menu, browser and file context menus, keyboard labels,
 installer prompts and a scheduled task in each language. Test the packaged
 catalog path independently of the development checkout.
