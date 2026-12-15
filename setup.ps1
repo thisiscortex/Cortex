@@ -481,11 +481,11 @@ if ($voiceTtsPythonPath) { $configLines += "CORTEX_VOICE_TTS_PYTHON=`"$voiceTtsP
 if ($preservedAppSettingLines.Count -gt 0) { $configLines += $preservedAppSettingLines }
 $configContent = $configLines -join "`r`n"
 
-# Never write config on a CI build machine: the project dir there is the
-# runner's throwaway checkout, and `next build` bundles the project .env into
-# the standalone server output — baking the runner's path into the shipped app.
-if ($env:CI -or $env:CORTEX_BUILDER_RELEASE -eq '1') {
-  Ok 'non-install build — skipped config files (paths would be a temporary checkout)'
+# package.json sets SETUP_SKIP_INSTALL for postinstall, including local
+# release builds without CI or Builder flags. Only explicit setup may
+# bind the packaged app to a directory or replace the checkout's .env.
+if ($env:SETUP_SKIP_INSTALL -or $env:CI -or $env:CORTEX_BUILDER_RELEASE -eq '1') {
+  Ok 'skipped config files during dependency installation or build'
 } else {
   try { Set-Content -Path $CONFIG_FILE -Value $configContent -Encoding UTF8 -NoNewline; Ok "wrote $CONFIG_FILE -> $PROJECT_DIR" }
   catch { Warn "could not write $CONFIG_FILE" }

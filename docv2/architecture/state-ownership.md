@@ -28,6 +28,12 @@ running server cwd.
 `STATE_DIR` is `CORTEX_PROJECT_DIR` when set, otherwise the development cwd.
 It owns settings, session settings, metadata, pins/tags, perspectives, Local and
 Meta isolated homes, sidecar state and feature-specific stores/caches.
+Packaged Cortex reads `CORTEX_PROJECT_DIR` from the launch environment or
+`<CORTEX_DATA_DIR>.env` and falls back to the product data directory if the
+configured folder is missing. Only explicit setup may write this binding.
+The root dependency hook sets `SETUP_SKIP_INSTALL=1` so `setup.command` and
+`setup.ps1` leave both the installed config and checkout `.env` untouched,
+including during local release preparation. Verify with `bun run verify:release-candidate`.
 
 `SHARED_STATE_DIR` owns only cross-product session fork/merge lineage. No other
 product state is shared.
