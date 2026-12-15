@@ -31,6 +31,11 @@ back to English. `electron/copy-assets.mjs` copies the JSON files into
 Appearance asks the main window bridge to refresh menus and the call tray
 before reloading the renderer. Context menus pick up the locale when opened.
 
+The global error boundary replaces the root layout. It reads the previous
+document language before rendering its own HTML and keeps a small set of
+fallback strings independent of the provider. It defaults to English if the
+document has no supported language.
+
 Check the File menu, browser and file context menus, keyboard labels,
 installer prompts and a scheduled task in each language. Test the packaged
 catalog path independently of the development checkout.

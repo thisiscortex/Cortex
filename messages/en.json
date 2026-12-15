@@ -1308,7 +1308,12 @@
     "toolPermission": "Permission",
     "toolGeneric": "Tool call",
     "toolMore": "+{n} more",
-    "toolMax": "{n} max"
+    "toolMax": "{n} max",
+    "folderDenied": "Access to {folder} was denied",
+    "folderMissing": "The working directory no longer exists",
+    "folderInvalid": "The working directory is not a folder",
+    "folderTimeout": "The folder took too long to list",
+    "folderListFailed": "Could not list project files"
   },
   "mcpManager": {
     "pluginPrevPage": "Previous",
@@ -1382,7 +1387,8 @@
     "delete": "Delete",
     "myMcps": "My MCPs",
     "providerMcps": "MCP from provider",
-    "mcpSources": "MCP sources"
+    "mcpSources": "MCP sources",
+    "loading": "Loading…"
   },
   "contactBlacklist": {
     "title": "Do not auto-reply to",
@@ -1697,7 +1703,8 @@
     "retry": "Retry",
     "loadingChats": "Loading {productName} chats…",
     "noChats": "No {productName} chats found.",
-    "untitledChat": "Untitled chat"
+    "untitledChat": "Untitled chat",
+    "signInGrok": "Sign in to Grok"
   },
   "scheduledTasks": {
     "localProvider": "Local",
@@ -3432,7 +3439,7 @@
     "appStore": "App Store",
     "closeAppStore": "Close App Store",
     "continueThisConversationWith": "Continue with another agent",
-    "continueConversationWithAn": "Continue Conversation With An",
+    "continueConversationWithAn": "Continue conversation with another agent",
     "conversationImportProgress": "Conversation Import Progress",
     "dismiss": "Dismiss",
     "minimizeImportDetails": "Minimize import details",
@@ -3476,7 +3483,7 @@
     "expandAllFolders": "Expand all folders",
     "newFolderDesktopOnly": "Creating a folder requires the desktop app.",
     "newFolderFailed": "Could not create the folder.",
-    "newSessionInThis": "New Session In This",
+    "newSessionInThis": "New session in this folder",
     "renameFolder": "Rename folder",
     "renameSession": "Rename session",
     "generatingSessionTitle": "Generating title…",
@@ -3493,7 +3500,7 @@
     "capforgeTitle": "CapForge tools for this session; every local change still asks for approval",
     "reaTitle": "REA reverse-engineering tools for this session. Execution and changes still require approval.",
     "openInPopup": "Open in popup",
-    "copySessionId": "Copy Session Id",
+    "copySessionId": "Copy session ID",
     "followingExternalSession": "Following external session",
     "setUpAScheduled": "Set up a scheduled task",
     "resizeBrowserSection": "Resize browser section",

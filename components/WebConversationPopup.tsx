@@ -1267,7 +1267,8 @@ function FailurePanel({
 }) {
   const ui = useTranslations('interfaceLabels');
   const [actionError, setActionError] = useState<string | null>(null);
-  const primaryAction = grokFailurePrimaryAction(source, failure, productName, loginUrl, onReconnect, onOpenLogin);
+  const web = useTranslations('webConversations');
+  const primaryAction = grokFailurePrimaryAction(web, ui('reconnect'), source, failure, productName, loginUrl, onReconnect, onOpenLogin);
 
   useEffect(() => setActionError(null), [failure.actionUrl, failure.code, failure.message]);
 
@@ -1415,6 +1416,8 @@ function isSessionRecoveryFailure(failure: RequestFailure | null | undefined): b
 }
 
 function grokFailurePrimaryAction(
+  web: ReturnType<typeof useTranslations<'webConversations'>>,
+  reconnectLabel: string,
   source: WebConversationSource,
   failure: RequestFailure,
   productName: string,
@@ -1430,25 +1433,25 @@ function grokFailurePrimaryAction(
   if (source !== 'grok-web') {
     if (!failure.actionUrl && failure.code?.endsWith('_LOGIN_REQUIRED') !== true) return null;
     return {
-      label: `Open ${productName}`,
+      label: web('openProduct', { productName }),
       icon: 'external',
-      errorMessage: `Could not open ${productName}.`,
+      errorMessage: web('couldNotOpenProduct', { productName }),
       run: () => onOpenLogin(failure.actionUrl || loginUrl),
     };
   }
   if (failure.code === 'GROK_WEB_LOGIN_REQUIRED') {
     return {
-      label: 'Sign in to Grok',
+      label: web('signInGrok'),
       icon: 'external',
-      errorMessage: 'Could not open Grok.com.',
+      errorMessage: web('couldNotOpenProduct', { productName: 'Grok.com' }),
       run: () => onOpenLogin(failure.actionUrl || loginUrl),
     };
   }
   if (failure.code === 'GROK_WEB_ANTIBOT') {
     return {
-      label: 'Open Grok.com',
+      label: web('openProduct', { productName: 'Grok.com' }),
       icon: 'external',
-      errorMessage: 'Could not open Grok.com.',
+      errorMessage: web('couldNotOpenProduct', { productName: 'Grok.com' }),
       run: () => onOpenLogin(failure.actionUrl || loginUrl),
     };
   }
@@ -1456,9 +1459,9 @@ function grokFailurePrimaryAction(
     return null;
   }
   return {
-    label: 'Reconnect',
+    label: reconnectLabel,
     icon: 'reconnect',
-    errorMessage: 'Could not reconnect the Grok transport page.',
+    errorMessage: web('couldNotReconnect'),
     run: async () => { await onReconnect(); },
   };
 }

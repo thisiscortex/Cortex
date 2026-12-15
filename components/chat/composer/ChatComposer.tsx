@@ -3048,14 +3048,14 @@ export function ChatInput({
                   <ShieldAlert className="mention-menu-icon" size={15} aria-hidden="true" />
                   <span>
                     {mentionError.code === 'permission_denied'
-                      ? `Access to ${cwdBasename(mentionError.path || composerCwd)} was denied`
+                      ? t('folderDenied', { folder: cwdBasename(mentionError.path || composerCwd) })
                       : mentionError.code === 'not_found'
-                        ? 'The working directory no longer exists'
+                        ? t('folderMissing')
                         : mentionError.code === 'not_a_directory'
-                          ? 'The working directory is not a folder'
+                          ? t('folderInvalid')
                           : mentionError.code === 'timeout'
-                            ? 'The folder took too long to list'
-                            : 'Could not list project files'}
+                            ? t('folderTimeout')
+                            : t('folderListFailed')}
                   </span>
                 </div>
               )
