@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useEffect, useRef } from 'react';
 import { ENGINE_KINDS, type EngineKind } from '@/lib/engines/types';
 import { cliSourceForProvider, providerLabel } from '../providerInfo';
@@ -48,6 +49,7 @@ export function useTaskNotificationActivation(
   onRevealRequest?: (request: TaskNotificationSidebarRevealRequest) => void,
   onProviderChange?: (provider: EngineKind) => void,
 ): void {
+  const ui = useTranslations('interfaceLabels');
   const openChatRef = useRef(openChat);
   openChatRef.current = openChat;
   const onRevealRequestRef = useRef(onRevealRequest);
@@ -62,7 +64,7 @@ export function useTaskNotificationActivation(
           ? (value as NotificationActivationPayload).activation
           : null;
         if (activation && typeof activation === 'object' && (activation as { type?: unknown }).type === 'draft') {
-          window.alert('A task still needs your attention. Its new session is still being created.');
+          window.alert(ui('taskPending'));
         }
         return;
       }
@@ -100,5 +102,5 @@ export function useTaskNotificationActivation(
       window.removeEventListener(OPEN_SESSION_EVENT, onWindowEvent);
       unsubscribe?.();
     };
-  }, [onProviderChange]);
+  }, [onProviderChange, ui]);
 }

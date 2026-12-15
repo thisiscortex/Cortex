@@ -37,6 +37,7 @@ interface DockerInstallButtonProps {
 }
 
 export function DockerInstallButton({ issue, onDockerReady, productName, initialError = null }: DockerInstallButtonProps) {
+  const ui = useTranslations('interfaceLabels');
   const t = useTranslations('sessionWorkspace');
 
   const aliveRef = useRef(true);
@@ -158,15 +159,15 @@ export function DockerInstallButton({ issue, onDockerReady, productName, initial
   const needsRepair = outcome === 'error' && !!outcomeError && outcomeError.includes(POSTIZ_DOCKER_STALE_CASK_MARKER);
 
   if (issue === 'stopped' && outcome !== 'success') {
-    return <DockerCard error={outcomeError}><div className="docker-install-note">{waitingForEngine ? 'Waiting for Docker Desktop to finish starting…' : 'Docker is installed, but its engine is not running yet.'}</div><div className="docker-install-actions"><button type="button" className="appstore-btn ghost" disabled={launching || waitingForEngine} onClick={() => void launchDocker()}><ExternalLink size={14} strokeWidth={2.2} />{launching ? 'Starting Docker…' : waitingForEngine ? 'Waiting…' : 'Start Docker'}</button></div></DockerCard>;
+    return <DockerCard error={outcomeError}><div className="docker-install-note">{waitingForEngine ? ui('waitingForDockerDesktopToFinishStarting') : 'Docker is installed, but its engine is not running yet.'}</div><div className="docker-install-actions"><button type="button" className="appstore-btn ghost" disabled={launching || waitingForEngine} onClick={() => void launchDocker()}><ExternalLink size={14} strokeWidth={2.2} />{launching ? ui('startingDocker') : waitingForEngine ? ui('waiting') : ui('startDocker')}</button></div></DockerCard>;
   }
   if (outcome === 'success') {
     return <DockerCard error={outcomeError}><div className="docker-install-note ok"><Check size={14} strokeWidth={2.6} />{waitingForEngine ? 'Docker Desktop installed — waiting for it to finish starting…' : 'Docker Desktop installed and opening. Finish its one-time setup window, then try again.'}</div></DockerCard>;
   }
   if (installing || repairing) {
-    return <div className="docker-install-card"><div className="appstore-install-progress docker-install-progress"><div className="appstore-progress-head"><span>{progress >= 100 ? 'Finishing up…' : phase || 'Starting…'}</span><span className="appstore-progress-pct">{Math.round(progress)}%</span></div><div className="appstore-progress-track" role="progressbar" aria-valuenow={Math.round(progress)} aria-valuemin={0} aria-valuemax={100}><div className="appstore-progress-fill" style={{ width: `${progress}%` }} /></div>{detail && <div className="docker-install-detail">{detail}</div>}</div></div>;
+    return <div className="docker-install-card"><div className="appstore-install-progress docker-install-progress"><div className="appstore-progress-head"><span>{progress >= 100 ? ui('finishingUp') : phase || ui('starting')}</span><span className="appstore-progress-pct">{Math.round(progress)}%</span></div><div className="appstore-progress-track" role="progressbar" aria-valuenow={Math.round(progress)} aria-valuemin={0} aria-valuemax={100}><div className="appstore-progress-fill" style={{ width: `${progress}%` }} /></div>{detail && <div className="docker-install-detail">{detail}</div>}</div></div>;
   }
-  return <DockerCard error={outcome === 'error' ? outcomeError : null}><div className="docker-install-note">{needsRepair ? 'Docker’s Homebrew record is out of sync with what’s on disk. Fixing it needs your Mac password.' : `${productName} needs Docker to run locally.`}</div><div className="docker-install-actions">{needsRepair && canAutoInstall ? <button type="button" className="appstore-btn ghost" onClick={() => void runOperation('repair')}><Download size={14} strokeWidth={2.2} />{t('repairDockerAdminPassword')}</button> : canAutoInstall ? <button type="button" className="appstore-btn ghost" onClick={() => void runOperation('install')}><Download size={14} strokeWidth={2.2} />{t('installDockerHomebrew')}</button> : null}<button type="button" className="appstore-btn ghost" onClick={() => void openExternalUrl(DOCKER_DESKTOP_DOWNLOAD_URL)}><ExternalLink size={14} strokeWidth={2.2} />{canAutoInstall ? 'Download instead' : 'Install Docker'}</button></div></DockerCard>;
+  return <DockerCard error={outcome === 'error' ? outcomeError : null}><div className="docker-install-note">{needsRepair ? 'Docker’s Homebrew record is out of sync with what’s on disk. Fixing it needs your Mac password.' : `${productName} needs Docker to run locally.`}</div><div className="docker-install-actions">{needsRepair && canAutoInstall ? <button type="button" className="appstore-btn ghost" onClick={() => void runOperation('repair')}><Download size={14} strokeWidth={2.2} />{t('repairDockerAdminPassword')}</button> : canAutoInstall ? <button type="button" className="appstore-btn ghost" onClick={() => void runOperation('install')}><Download size={14} strokeWidth={2.2} />{t('installDockerHomebrew')}</button> : null}<button type="button" className="appstore-btn ghost" onClick={() => void openExternalUrl(DOCKER_DESKTOP_DOWNLOAD_URL)}><ExternalLink size={14} strokeWidth={2.2} />{canAutoInstall ? ui('downloadInstead') : ui('installDocker')}</button></div></DockerCard>;
 }
 
 function DockerCard({ children, error }: { children: React.ReactNode; error: string | null }) {

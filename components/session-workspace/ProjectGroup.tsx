@@ -195,6 +195,7 @@ export function ProjectGroup({
   notificationRevealRequest?: TaskNotificationSidebarRevealRequest | null;
   onNotificationRevealHandled?: (requestId: number) => void;
 }) {
+  const ui = useTranslations('interfaceLabels');
   const t = useTranslations('sessionWorkspace');
   const reflexRoles = useReflexRoles();
   const sessionSlugs = useMemo(() => new Map(project.sessions.map(session => [session.sessionId, sessionProjectSlug(project, session)])), [project]);
@@ -336,21 +337,21 @@ export function ProjectGroup({
       slug: sessionSlug(sessionId),
       sessionId,
       provider,
-    }).catch((error) => window.alert(error instanceof Error ? error.message : 'Could not export the transcript.'));
-  }, [closeMenus, sessionSlug, provider]);
+    }).catch((error) => window.alert(error instanceof Error ? error.message : ui('couldNotExportTheTranscript')));
+  }, [ui, closeMenus, sessionSlug, provider]);
 
   const deleteSession = useCallback(async (sessionId: string, key: string) => {
     closeMenus();
-    if (!window.confirm('Delete this session? This cannot be undone.')) return;
+    if (!window.confirm(ui('deleteThisSessionThisCannotBeUndone'))) return;
     try {
       const res = await fetch(`/api/session/${encodeURIComponent(sessionSlug(sessionId))}/${encodeURIComponent(sessionId)}${qs}`, { method: 'DELETE' });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || 'Delete failed');
       onSessionDeleted(key, sessionSlug(sessionId), sessionId);
     } catch (e: any) {
-      window.alert(e?.message || 'Could not delete session');
+      window.alert(e?.message || ui('couldNotDeleteSession'));
     }
-  }, [closeMenus, onSessionDeleted, sessionSlug, qs]);
+  }, [ui, closeMenus, onSessionDeleted, sessionSlug, qs]);
 
   const createProjectSession = useCallback(() => {
     closeMenus();
@@ -363,7 +364,7 @@ export function ProjectGroup({
     if (name && optimistic === displayLabel) return;
     if (project.sidebarFolder) {
       try { renameSidebarFolder(provider, project.sidebarFolder.id, name); }
-      catch (error) { window.alert(error instanceof Error ? error.message : 'Could not rename the folder.'); }
+      catch (error) { window.alert(error instanceof Error ? error.message : ui('couldNotRenameTheFolder')); }
       return;
     }
     onProjectNameChanged?.(optimistic, derivedLabel);
@@ -379,9 +380,9 @@ export function ProjectGroup({
       if (body.refreshed === false) onCatalogRefreshNeeded?.();
     } catch (error) {
       onProjectNameChanged?.(displayLabel, derivedLabel);
-      window.alert(error instanceof Error ? error.message : 'Could not rename the folder.');
+      window.alert(error instanceof Error ? error.message : ui('couldNotRenameTheFolder'));
     }
-  }, [derivedLabel, displayLabel, onCatalogRefreshNeeded, onProjectNameChanged, project.slug, project.sidebarFolder, provider]);
+  }, [ui, derivedLabel, displayLabel, onCatalogRefreshNeeded, onProjectNameChanged, project.slug, project.sidebarFolder, provider]);
 
   const renameSession = useCallback(async (session: Project['sessions'][number], name: string) => {
     setEditingSessionId(null);
@@ -418,11 +419,11 @@ export function ProjectGroup({
         if (result.groupDeleted && (folder || (projectPin && project.sidebarGrouped))) removeDeletedSidebarFolder(provider, folder?.id ?? nativeSlug, nativeSlug);
         if (!project.sidebarGrouped) onProjectRemoved(result.deletedSessionIds, result.groupDeleted); else onCatalogRefreshNeeded?.();
       } catch (error) {
-        window.alert(error instanceof Error ? error.message : 'Could not delete the folder.');
+        window.alert(error instanceof Error ? error.message : ui('couldNotDeleteTheFolder'));
       }
     };
     void deleteConversations();
-  }, [closeMenus, displayLabel, onProjectRemoved, project, projectPin, provider, t, onSessionDeleted, source, onCatalogRefreshNeeded]);
+  }, [ui, closeMenus, displayLabel, onProjectRemoved, project, projectPin, provider, t, onSessionDeleted, source, onCatalogRefreshNeeded]);
 
   return (
     <div className="project-group" onDrop={event => { if (dragEnabled && readSessionDrag(event.dataTransfer.getData(SESSION_DRAG_TYPE))?.provider === provider) setCollapsed(false); }}>

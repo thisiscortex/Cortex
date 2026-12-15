@@ -353,6 +353,7 @@ function inboundMarkdownInline(value: string): ReactNode[] {
  * or scripts in the Cortex renderer.
  */
 function InboundCallHistoryMarkdown({ content }: { content: string }) {
+  const ui = useTranslations('interfaceLabels');
   const lines = content.replace(/\r\n?/g, '\n').split('\n');
   const blocks: ReactNode[] = [];
   let line = 0;
@@ -366,7 +367,7 @@ function InboundCallHistoryMarkdown({ content }: { content: string }) {
       });
       if (metadata.length) {
         blocks.push(
-          <section className="inbound-call-history-frontmatter" key={`frontmatter-${key++}`} aria-label="Call metadata">
+          <section className="inbound-call-history-frontmatter" key={`frontmatter-${key++}`} aria-label={ui('callMetadata')}>
             <dl>
               {metadata.map((entry) => (
                 <div key={entry.label}>
@@ -415,7 +416,7 @@ function InboundCallHistoryMarkdown({ content }: { content: string }) {
         <ul className="inbound-call-history-markdown-list" key={`list-${key++}`}>
           {entries.map((entry, index) => (
             <li key={index}>
-              {entry.checked !== null && <input type="checkbox" checked={entry.checked} readOnly aria-label={entry.checked ? 'Completed' : 'Not completed'} />}
+              {entry.checked !== null && <input type="checkbox" checked={entry.checked} readOnly aria-label={entry.checked ? ui('completed') : ui('notCompleted')} />}
               {inboundMarkdownInline(entry.text)}
             </li>
           ))}
@@ -577,6 +578,7 @@ function useInboundCallMedia(): void {
 }
 
 export function InboundCallAssistantControl() {
+  const ui = useTranslations('interfaceLabels');
   const t = useTranslations('localConcierge');
   const [state, setState] = useState<InboundState | null>(null);
   const [mutating, setMutating] = useState(false);
@@ -637,7 +639,7 @@ export function InboundCallAssistantControl() {
   };
   const confirmCallerEnded = async () => {
     const sessionId = state.session?.id;
-    if (!sessionId || !window.confirm('Confirm that the caller has already ended the Phone call. Cortex will restore your previous audio devices and re-arm the assistant; it will not press End Call.')) {
+    if (!sessionId || !window.confirm(ui('confirmCallerEnded'))) {
       return;
     }
     setMutating(true);

@@ -118,6 +118,7 @@ function compactGroupId(value: string): string {
 }
 
 export default function AccountantApp({ initialAccountId = 'legacy-default' }: { initialAccountId?: string }) {
+  const ui = useTranslations('interfaceLabels');
   const t = useTranslations('accountant');
   const whatsappAccounts = useWhatsAppAccounts(initialAccountId);
   const [snapshot, setSnapshot] = useState<AccountantSnapshot>(EMPTY_SNAPSHOT);
@@ -280,11 +281,11 @@ export default function AccountantApp({ initialAccountId = 'legacy-default' }: {
     [selectedCompany, snapshot.groups],
   );
   const stateCopy = loading
-    ? { title: 'Loading WhatsApp account', detail: 'Reading its linked and connection state.', tone: 'idle' as const }
+    ? { title: ui('loadingWhatsAppAccount'), detail: 'Reading its linked and connection state.', tone: 'idle' as const }
     : bot.state === 'ready' && bot.accountantEnabled === false
-    ? { title: 'WhatsApp connected; Accountant unavailable', detail: 'Stop and start this account after confirming the App Store subscription.', tone: 'attention' as const }
+    ? { title: ui('whatsAppConnectedAccountantUnavailable'), detail: 'Stop and start this account after confirming the App Store subscription.', tone: 'attention' as const }
     : !bot.running && bot.linked && (bot.state === 'stopped' || bot.state === 'disconnected')
-      ? { title: 'WhatsApp is stopped', detail: 'This account is still linked. Start WhatsApp to access its groups.', tone: 'idle' as const }
+      ? { title: ui('whatsAppIsStopped'), detail: 'This account is still linked. Start WhatsApp to access its groups.', tone: 'idle' as const }
     : STATE_COPY[bot.state];
   const connectorError = snapshot.googleSheets?.lastError || snapshot.googleDrive?.lastError || null;
   const canFetchGroups = bot.state === 'ready' && bot.accountantEnabled !== false;
@@ -310,10 +311,10 @@ export default function AccountantApp({ initialAccountId = 'legacy-default' }: {
         </div>
         <div className="accountant-app-header-actions">
           <button type="button" className="accountant-app-button subtle" onClick={() => void refresh()} disabled={refreshing}>
-            <RefreshCw size={15} className={refreshing ? 'spin' : ''} /> Refresh
+            <RefreshCw size={15} className={refreshing ? 'spin' : ''} /> {ui('refresh')}
           </button>
           <button type="button" className="accountant-app-button subtle" onClick={() => { setSettingsView('companies'); setSettingsOpen(true); }}>
-            <Settings size={15} /> Manage companies
+            <Settings size={15} /> {ui('manageCompanies')}
           </button>
         </div>
       </header>
@@ -343,7 +344,7 @@ export default function AccountantApp({ initialAccountId = 'legacy-default' }: {
           {bot.state === 'qr' && <span className="accountant-connection-hint">{t("scanBelowToFinish")}</span>}
           <button type="button" className={`accountant-app-button ${bot.running ? 'danger' : 'primary'}`} onClick={() => void toggleBot()} disabled={loading || actioning || bot.state === 'stopping'}>
             {actioning ? <LoaderCircle size={15} className="spin" /> : bot.running ? <Square size={14} /> : <Play size={15} />}
-            {loading ? 'Loading…' : actioning ? 'Working…' : bot.state === 'stopping' ? 'Stopping WhatsApp' : bot.running ? 'Stop WhatsApp' : bot.linked ? 'Start WhatsApp' : 'Log in to WhatsApp'}
+            {loading ? ui('loading') : actioning ? ui('working') : bot.state === 'stopping' ? ui('stoppingWhatsApp') : bot.running ? ui('stopWhatsApp') : bot.linked ? ui('startWhatsApp') : ui('logInToWhatsApp')}
           </button>
         </div>
         {connectionProgress !== undefined && (
@@ -364,7 +365,7 @@ export default function AccountantApp({ initialAccountId = 'legacy-default' }: {
             <p>{t("linkWhatsappInstructions")}</p>
           </div>
           <div className="accountant-qr-image-wrap">
-            {qrDataUrl ? <img src={qrDataUrl} alt="WhatsApp connection QR code" className="accountant-qr-image" /> : <LoaderCircle className="spin" aria-label={t("loadingQrCode")} />}
+            {qrDataUrl ? <img src={qrDataUrl} alt={ui('whatsAppConnectionQRCode')} className="accountant-qr-image" /> : <LoaderCircle className="spin" aria-label={t("loadingQrCode")} />}
           </div>
         </section>
       )}
@@ -376,11 +377,11 @@ export default function AccountantApp({ initialAccountId = 'legacy-default' }: {
         <article>
           <FileText size={18} />
           <div>
-            <span>Google Account</span>
-            <strong>{snapshot.googleSheets?.connectorConnected ? 'Connected' : 'Not connected'}</strong>
+            <span>{ui('googleAccount')}</span>
+            <strong>{snapshot.googleSheets?.connectorConnected ? ui('connected') : ui('notConnected')}</strong>
             <small>{snapshot.googleSheets?.connectorConnected ? 'Drive and Sheets are available' : 'Required for receipt and report sync'}</small>
             {!snapshot.googleSheets?.connectorConnected && (
-              <button type="button" className={styles.summaryAction} onClick={openGoogleSettings}>Connect Google</button>
+              <button type="button" className={styles.summaryAction} onClick={openGoogleSettings}>{ui('connectGoogle')}</button>
             )}
           </div>
         </article>
@@ -404,9 +405,9 @@ export default function AccountantApp({ initialAccountId = 'legacy-default' }: {
                 onClick={() => canFetchGroups ? void fetchGroups() : !bot.running ? void toggleBot() : undefined}
                 disabled={actioning || fetchingGroups || bot.state === 'stopping' || (bot.running && !canFetchGroups)}
               >
-                {fetchingGroups ? 'Fetching…' : actioning ? t('working') : canFetchGroups ? t('fetchWhatsappGroups') : bot.state === 'ready' ? t('accountantUnavailable') : bot.running ? t('connecting') : bot.linked ? t('startWhatsapp') : t('loginWhatsapp')}
+                {fetchingGroups ? ui('fetching') : actioning ? t('working') : canFetchGroups ? t('fetchWhatsappGroups') : bot.state === 'ready' ? t('accountantUnavailable') : bot.running ? t('connecting') : bot.linked ? t('startWhatsapp') : t('loginWhatsapp')}
               </button>
-              {fetchingGroups && <div className={styles.progressWrap}><WhatsAppProgressBar label="Fetching WhatsApp groups" progress={null} /></div>}
+              {fetchingGroups && <div className={styles.progressWrap}><WhatsAppProgressBar label={ui('fetchingWhatsAppGroups')} progress={null} /></div>}
             </div>
           ) : (
             <div className="accountant-company-list-native">

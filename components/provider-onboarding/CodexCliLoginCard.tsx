@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useTranslations } from 'next-intl';
 import { Check, Copy, LoaderCircle, LogIn } from 'lucide-react';
 import { copyTextToClipboard, focusAppWindow, openExternalUrl } from '@/lib/browser-actions';
 import type { ClaudeCliLoginBrowserMode } from '@/lib/claude-cli-login-browser';
@@ -17,6 +18,7 @@ export default function CodexCliLoginCard({
   onCloseInternalBrowser: () => Promise<void>;
   onLoggedIn: () => void;
 }) {
+  const t = useTranslations('providerOnboarding');
   const [sessionId, setSessionId] = useState<string | null>(null);
   const [status, setStatus] = useState<'idle' | 'starting' | 'running' | 'done' | 'error'>('idle');
   const [loginUrl, setLoginUrl] = useState<string | null>(null);
@@ -81,16 +83,16 @@ export default function CodexCliLoginCard({
       });
       const data = await res.json().catch(() => ({}));
       if (gen !== startGenRef.current) return;
-      if (!res.ok || data.error) throw new Error(data.error || 'Could not start Codex CLI login');
+      if (!res.ok || data.error) throw new Error(data.error || t('errCodexLoginStart'));
       applySnapshot(data);
     } catch (e) {
       if (gen !== startGenRef.current) return;
       setStatus('error');
-      setErrorMessage(e instanceof Error ? e.message : 'Could not start Codex login. Try again.');
+      setErrorMessage(e instanceof Error ? e.message : t('errCodexLoginRetry'));
     } finally {
       if (gen === startGenRef.current) setBusy(false);
     }
-  }, [applySnapshot]);
+  }, [applySnapshot, t]);
 
   useEffect(() => {
     if (!autoStart || autoStartedRef.current) return;
@@ -167,53 +169,53 @@ export default function CodexCliLoginCard({
         <LogIn size={15} />
       </div>
       <div className="cli-login-body">
-        <div className="cli-login-title">Sign in to Codex</div>
+        <div className="cli-login-title">{t('codexTitle')}</div>
         {inProgress && deviceCode ? (
           <>
             <div className="cli-login-hint">
               {browserMode === 'external'
-                ? 'Sign in on the page that opened in your browser, then enter this code:'
-                : 'Sign in on the page that just opened, then enter this code:'}
+                ? t('codexHintDeviceExt')
+                : t('codexHintDeviceInt')}
             </div>
             <div className="cli-login-code-row">
-              <button type="button" className="cli-login-code" onClick={copyCode} title="Copy code">
+              <button type="button" className="cli-login-code" onClick={copyCode} title={t('copyCode')}>
                 <span className="cli-login-code-value">{deviceCode}</span>
                 {copied ? <Check size={14} /> : <Copy size={14} />}
               </button>
-              <CliLoginRestartButton busy={busy} label="Generate a new code" onRestart={regenerate} />
+              <CliLoginRestartButton busy={busy} label={t('codexGenCode')} onRestart={regenerate} />
             </div>
           </>
         ) : inProgress && loginUrl ? (
           <>
             <div className="cli-login-hint">
               {browserMode === 'external'
-                ? 'Finish signing in on the page that opened in your browser.'
-                : 'Finish signing in on the page that just opened.'}
+                ? t('codexHintFinishExt')
+                : t('codexHintFinishInt')}
             </div>
             <div className="cli-login-actions">
               <button type="button" disabled>
                 <LoaderCircle size={14} className="cli-login-spin" />
-                Waiting for sign-in…
+                {t('waitingSignIn')}
               </button>
-              <CliLoginRestartButton busy={busy} label="Restart sign-in" onRestart={regenerate} />
+              <CliLoginRestartButton busy={busy} label={t('restartSignIn')} onRestart={regenerate} />
             </div>
             <button type="button" className="cli-login-link" onClick={switchToDeviceCode} disabled={busy}>
-              Use a one-time code instead
+              {t('codexOneTime')}
             </button>
           </>
         ) : (
           <>
-            <div className="cli-login-hint">Connect your account to start chatting.</div>
+            <div className="cli-login-hint">{t('connectToChat')}</div>
             <div className="cli-login-actions">
               <button type="button" onClick={startBrowserSignIn} disabled={busy || inProgress}>
                 {inProgress ? <LoaderCircle size={14} className="cli-login-spin" /> : <LogIn size={14} />}
-                {inProgress ? 'Waiting for sign-in…' : 'Sign in to Codex'}
+                {inProgress ? t('waitingSignIn') : t('codexTitle')}
               </button>
             </div>
           </>
         )}
         {status === 'error' && (
-          <div className="cli-login-error">{errorMessage || 'Could not start Codex login. Try again.'}</div>
+          <div className="cli-login-error">{errorMessage || t('errCodexLoginRetry')}</div>
         )}
       </div>
     </div>

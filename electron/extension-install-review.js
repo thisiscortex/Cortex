@@ -1,5 +1,6 @@
 'use strict';
 
+const { t } = require('./app-locale');
 const fs = require('fs');
 const path = require('path');
 
@@ -13,7 +14,7 @@ function singleLine(value, fallback = '') {
 }
 
 function boundedDescription(value) {
-  const text = singleLine(value, 'No description provided by the publisher.');
+  const text = singleLine(value, t('extMissingDescription'));
   if (text.length <= MAX_INSTALL_DESCRIPTION_LENGTH) return text;
   const candidate = text.slice(0, MAX_INSTALL_DESCRIPTION_LENGTH - 1);
   const wordBoundary = candidate.lastIndexOf(' ');
@@ -44,15 +45,15 @@ function extensionPublisher(manifest, meta = {}) {
   const homepage = publisherFromValue(manifest?.homepage_url);
   if (homepage) return homepage;
   if (meta?.productSurface === 'native-app-plugin') return 'W3I';
-  if (meta?.source === 'chrome-web-store') return 'Chrome Web Store publisher';
-  return 'Not provided';
+  if (meta?.source === 'chrome-web-store') return t('extPublisherStore');
+  return t('extUnknown');
 }
 
 function buildExtensionInstallReview({ inspection, meta = {} }) {
   const normalized = inspection?.normalized || {};
   const manifest = inspection?.manifest || {};
-  const name = singleLine(normalized.name, 'This extension');
-  const version = singleLine(normalized.version, 'Not provided');
+  const name = singleLine(normalized.name, t('extGeneric'));
+  const version = singleLine(normalized.version, t('extUnknown'));
   const description = boundedDescription(
     meta?.productSurface === 'native-app-plugin' && singleLine(meta.installNotice)
       ? meta.installNotice
@@ -62,15 +63,15 @@ function buildExtensionInstallReview({ inspection, meta = {} }) {
 
   return {
     type: 'none',
-    title: meta?.productSurface === 'native-app-plugin' ? 'Install app' : 'Install extension',
-    buttons: ['Cancel', 'Install'],
+    title: meta?.productSurface === 'native-app-plugin' ? t('extAppTitle') : t('extInstallTitle'),
+    buttons: [t('btnCancel'), t('btnInstall')],
     cancelId: 0,
     defaultId: blocked ? 0 : 1,
     noLink: true,
-    message: `Install ${name}?`,
+    message: t('extInstallPrompt', { name }),
     detail: [
-      `Publisher: ${extensionPublisher(manifest, meta)}`,
-      `Version: ${version}`,
+      `${t('extPublisher')} ${extensionPublisher(manifest, meta)}`,
+      `${t('extVersion')} ${version}`,
       '',
       description,
     ].join('\n'),

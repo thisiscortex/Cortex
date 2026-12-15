@@ -434,6 +434,7 @@ export default function InternalBrowser({
   workspaceOwner?: string;
   homeWorkbenchMenu?: ReactNode;
 }) {
+  const ui = useTranslations('interfaceLabels');
   const t = useTranslations('browser');
 
   const [snapshot, setSnapshot] = useState<BrowserSnapshot | null>(null);
@@ -1771,7 +1772,7 @@ export default function InternalBrowser({
           {busy ? t("statusWorking") : snapshot?.running ? snapshot.title || snapshot.url : t("statusStopped")}
         </span>
         {popupCount > 0 && (
-          <div className="browser-page-tabs browser-popup-tabs" role="list" aria-label="Open browser popups">
+          <div className="browser-page-tabs browser-popup-tabs" role="list" aria-label={ui('openBrowserPopups')}>
             {popups.map((page) => (
               <button
                 key={page.id}
@@ -2155,7 +2156,7 @@ export default function InternalBrowser({
                     aria-expanded={addExtensionMenuOpen}
                     onClick={() => setAddExtensionMenuOpen((open) => !open)}
                   >
-                    + Add Extension ▾
+                    {ui('addExtension')}
                   </button>
                   {addExtensionMenuOpen && (
                     <div className="browser-add-ext-menu" role="menu">
@@ -2219,7 +2220,7 @@ export default function InternalBrowser({
                     onClick={() => loadDiagnostics(panel)}
                   >
                     <RefreshCw size={13} strokeWidth={2.2} aria-hidden="true" />
-                    Refresh
+                    {ui('refresh')}
                   </button>
                   <button
                     className="browser-light-btn"
@@ -2299,7 +2300,7 @@ export default function InternalBrowser({
             <>
               {snapshot?.selected && (
                 <ElementCard
-                  label="Latest selection"
+                  label={ui('latestSelection')}
                   item={snapshot.selected}
                   removable={false}
                 />
@@ -2843,6 +2844,7 @@ function BrowserHomePage({
   onNavigate: (url: string) => void;
   workbenchMenu?: ReactNode;
 }) {
+  const ui = useTranslations('interfaceLabels');
   const t = useTranslations('browser');
 
   const [value, setValue] = useState('');
@@ -2864,7 +2866,7 @@ function BrowserHomePage({
             placeholder={t("homeSearchPlaceholder")}
             disabled={busy}
           />
-          <button type="submit" disabled={busy || !value.trim()}>Go</button>
+          <button type="submit" disabled={busy || !value.trim()}>{ui('go')}</button>
         </form>
         <section className="browser-home-history" aria-label={t("tabHistory")}>
           <h2 className="browser-home-section-title">{t("tabHistory")}</h2>

@@ -35,6 +35,7 @@ declare global {
 }
 
 export default function ChatHudComputerUse({ enabled, onToggle }: ChatHudComputerUseProps) {
+  const ui = useTranslations('interfaceLabels');
   const t = useTranslations('chatHud');
 
   const { state, doctor, operation, error, install, repair, cancel } = useCuaDriverInstall();
@@ -97,11 +98,11 @@ export default function ChatHudComputerUse({ enabled, onToggle }: ChatHudCompute
         aria-expanded={open}
         disabled={state === 'loading'}
         title={
-          state === 'unsupported' ? 'Not available on this platform'
-            : state === 'not_installed' ? 'Install computer use'
-              : state === 'installing' ? `Installing computer use (${percent}%)`
-                : state === 'error' ? 'Computer use needs attention'
-                  : enabled ? 'Computer capability is on' : 'Computer capability is off'
+          state === 'unsupported' ? ui('notAvailableOnThisPlatform')
+            : state === 'not_installed' ? ui('installComputerUse')
+              : state === 'installing' ? ui('installingComputerUseValue', { value: percent })
+                : state === 'error' ? ui('computerUseNeedsAttention')
+                  : enabled ? ui('computerCapabilityIsOn') : ui('computerCapabilityIsOff')
         }
       >
         <svg viewBox="0 0 20 16" aria-hidden="true" className="chat-cua-glyph">
@@ -151,7 +152,7 @@ export default function ChatHudComputerUse({ enabled, onToggle }: ChatHudCompute
                 {enabled ? 'Computer control on' : 'Computer control off'}
               </p>
               <button type="button" className="chat-hud-switch-item chat-hud-cua-toggle" onClick={() => onToggle(!enabled)}>
-                {enabled ? 'Turn off' : 'Turn on'}
+                {enabled ? ui('turnOff') : ui('turnOn')}
               </button>
               {/* The driver runs as a child of Cortex (EmbeddedCuaDriverHost),
                  so it acts under Cortex's own TCC grants -- there is no

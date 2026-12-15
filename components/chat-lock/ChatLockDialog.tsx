@@ -17,6 +17,7 @@ export function ChatLockDialog({ mode, target, lock, onClose, onSuccess }: {
   onClose: () => void;
   onSuccess: (lock?: ChatLockStatus) => void;
 }) {
+  const ui = useTranslations('interfaceLabels');
   const t = useTranslations('chatLock');
   const [pin, setPin] = useState('');
   const [confirmPin, setConfirmPin] = useState('');
@@ -85,7 +86,7 @@ export function ChatLockDialog({ mode, target, lock, onClose, onSuccess }: {
         </div>
         {mode === 'create' ? <>
           <div className={styles.options}>
-            <label className={styles.option}><TimerReset size={17} /><span><strong>{t('autoLock')}</strong><small>{t('autoLockHint')}</small></span><select value={autoLockMinutes} onChange={(event) => setAutoLockMinutes(Number(event.target.value))}><option value={5}>5 min</option><option value={15}>15 min</option><option value={30}>30 min</option><option value={60}>60 min</option></select></label>
+            <label className={styles.option}><TimerReset size={17} /><span><strong>{t('autoLock')}</strong><small>{t('autoLockHint')}</small></span><select value={autoLockMinutes} onChange={(event) => setAutoLockMinutes(Number(event.target.value))}><option value={5}>{ui('5Min')}</option><option value={15}>{ui('15Min')}</option><option value={30}>{ui('30Min')}</option><option value={60}>{ui('60Min')}</option></select></label>
             {touchIdAvailable ? <label className={styles.option}><Fingerprint size={18} /><span><strong>{t('touchId')}</strong><small>{t('touchIdHint')}</small></span><input type="checkbox" checked={touchId} onChange={(event) => setTouchId(event.target.checked)} /></label> : null}
           </div>
           <ul className={styles.disclosures}>{disclosure.map((item) => <li key={item}>{item}</li>)}</ul>

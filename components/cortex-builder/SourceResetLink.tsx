@@ -7,6 +7,7 @@
 
 import { useState } from 'react';
 import { Loader2, TriangleAlert } from 'lucide-react';
+import { useTranslations } from 'next-intl';
 import styles from './builder.module.css';
 import type { BuilderSourceCleanConfirmation } from './types';
 
@@ -17,6 +18,7 @@ interface SourceResetLinkProps {
 }
 
 export function SourceResetLink({ busy, request, decide }: SourceResetLinkProps) {
+  const t = useTranslations('cortexBuilder');
   const [pending, setPending] = useState<BuilderSourceCleanConfirmation | null>(null);
 
   if (!pending) {
@@ -27,22 +29,19 @@ export function SourceResetLink({ busy, request, decide }: SourceResetLinkProps)
         disabled={busy !== null}
         onClick={() => { void request().then(setPending); }}
       >
-        Reset to official source…
+        {t('srcResetLink')}
       </button>
     );
   }
 
   return (
-    <div className={styles.guide} role="alertdialog" aria-label="Reset the source to Cortex's official source">
+    <div className={styles.guide} role="alertdialog" aria-label={t('srcResetAria')}>
       <p className={styles.guideLead}>
-        <TriangleAlert size={14} aria-hidden /> Re-create <strong>{pending.workspace}</strong> from{' '}
-        <strong>{pending.repository}@{pending.branch}</strong>
+        <TriangleAlert size={14} aria-hidden /> {t('srcResetRecreate')} <strong>{pending.workspace}</strong>{' '}
+        {t('srcResetFrom')} <strong>{pending.repository}@{pending.branch}</strong>
       </p>
       <div className={styles.guideHint}>
-        Every modified file{pending.dirtyFiles ? ` (${pending.dirtyFiles} right now)` : ''}, untracked file and ignored
-        file in that folder is permanently discarded, and the code becomes the official source again as one new commit
-        on top of your existing history, so the next sync simply pushes it. Your GitHub repository is not changed until
-        you sync again; if anything fails, the source is put back as it was.
+        {t('srcResetHintA')}{pending.dirtyFiles ? t('srcResetDirty', { n: pending.dirtyFiles }) : ''}{t('srcResetHintB')}
       </div>
       <div className={styles.guideActions}>
         <button
@@ -52,7 +51,7 @@ export function SourceResetLink({ busy, request, decide }: SourceResetLinkProps)
           onClick={() => { void decide(pending.id, 'confirm').then(() => setPending(null)); }}
         >
           {busy === 'Resetting source' ? <Loader2 className={styles.spinner} size={14} aria-hidden /> : null}
-          Discard local source and reset
+          {t('srcResetConfirm')}
         </button>
         <button
           type="button"
@@ -60,7 +59,7 @@ export function SourceResetLink({ busy, request, decide }: SourceResetLinkProps)
           disabled={busy !== null}
           onClick={() => { void decide(pending.id, 'deny').then(() => setPending(null)); }}
         >
-          Cancel
+          {t('srcResetCancel')}
         </button>
       </div>
     </div>

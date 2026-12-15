@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useState, type ClipboardEvent, type KeyboardEvent } from 'react';
 import { X } from 'lucide-react';
 import styles from './accountant-polish.module.css';
@@ -16,6 +17,7 @@ export default function AccountantPhoneChips({
   phones: string[];
   onChange: (phones: string[]) => void;
 }) {
+  const ui = useTranslations('interfaceLabels');
   const [input, setInput] = useState('');
 
   const addValues = (value: string) => {
@@ -43,7 +45,7 @@ export default function AccountantPhoneChips({
       {phones.map((phone) => (
         <span className={styles.phoneChip} key={phone}>
           +{phone}
-          <button type="button" onClick={() => onChange(phones.filter((item) => item !== phone))} aria-label={`Remove +${phone}`}>
+          <button type="button" onClick={() => onChange(phones.filter((item) => item !== phone))} aria-label={ui('removePhone', { value: phone })}>
             <X size={11} strokeWidth={2.5} aria-hidden="true" />
           </button>
         </span>
@@ -55,8 +57,8 @@ export default function AccountantPhoneChips({
         onPaste={onPaste}
         onBlur={() => input.trim() && addValues(input)}
         inputMode="tel"
-        placeholder={phones.length ? 'Add another number' : '+84 901 234 567'}
-        aria-label="Additional employee phone number"
+        placeholder={phones.length ? ui('addAnotherNumber') : '+84 901 234 567'}
+        aria-label={ui('additionalEmployeePhoneNumber')}
       />
     </div>
   );

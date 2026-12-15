@@ -16,6 +16,7 @@ export function KnowledgeGraphSyncButton({
 }: {
   target: { providerKind: Provider; slug: string; sessionId: string };
 }) {
+  const ui = useTranslations('interfaceLabels');
   const t = useTranslations('sessionWorkspace');
 
   const [state, setState] = useState<'idle' | 'building' | 'error'>('idle');
@@ -101,9 +102,9 @@ export function KnowledgeGraphSyncButton({
     }
   }, [request]);
 
-  const title = state === 'building' ? 'Opening conversation graph…'
-    : state === 'error' ? (error || 'Could not build the graph — try again')
-      : 'Knowledge graph for this conversation';
+  const title = state === 'building' ? ui('graphOpening')
+    : state === 'error' ? (error || ui('graphFailed'))
+      : ui('graphTitle');
 
   return (
     <>
@@ -153,6 +154,7 @@ function ConversationGraphPopup({
   onRebuild: () => void;
   onClose: () => void;
 }) {
+  const ui = useTranslations('interfaceLabels');
   const t = useTranslations('sessionWorkspace');
   const [entityQuery, setEntityQuery] = useState('');
   const [entityResult, setEntityResult] = useState<SearchResult | null>(null);
@@ -228,11 +230,11 @@ function ConversationGraphPopup({
             <span>{entityResult?.primary ? entityResult.primary.name : 'Conversation graph'}</span>
             <span className="conv-graph-count">
               {entitySearching
-                ? 'Searching…'
+                ? ui('searching')
                 : entityResult?.primary
                   ? `${entityResult.primary.mentions} mentions`
                   : syncing
-                    ? 'Syncing…'
+                    ? ui('syncing')
                     : `${graph.nodes.length} entities · ${graph.edges.length} links`}
             </span>
           </div>
@@ -250,7 +252,7 @@ function ConversationGraphPopup({
                 aria-hidden="true"
                 style={syncing ? { animation: 'spin 0.8s linear infinite' } : undefined}
               />
-              {syncing ? 'Syncing…' : 'Rebuild'}
+              {syncing ? ui('syncing') : ui('rebuild')}
             </button>
             {vaultDir && <ObsidianVaultButton vaultDir={vaultDir} />}
             <button type="button" className="conv-graph-close" onClick={onClose} aria-label={t('close')}>
@@ -278,7 +280,7 @@ function ConversationGraphPopup({
             className="appstore-btn ghost"
             disabled={entitySearching || !entityQuery.trim()}
           >
-            {entitySearching ? 'Searching…' : 'Search'}
+            {entitySearching ? ui('searching') : ui('search')}
           </button>
         </form>
         {(entityError || error) && (

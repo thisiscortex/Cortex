@@ -1,4 +1,5 @@
 const fs = require('fs');
+const appLocale = require('./app-locale');
 const path = require('path');
 const { randomUUID } = require('crypto');
 const { consumeSessionNdjson } = require('./cortex-session-turn-client');
@@ -241,11 +242,11 @@ function createNativeAutomationController({ ipcMain, Notification, projectDir, g
       task.lastRunTime = new Date().toISOString();
       task.lastError = null;
       if (task.notificationPolicy !== 'failed_runs_only') {
-        try { new Notification({ title: task.title, body: 'Scheduled Cortex turn completed.' }).show(); } catch {}
+        try { new Notification({ title: task.title, body: appLocale.t('notifSchedDone') }).show(); } catch {}
       }
     } catch (error) {
       task.lastError = error?.message || 'Scheduled turn failed';
-      try { new Notification({ title: `${task.title} failed`, body: task.lastError }).show(); } catch {}
+      try { new Notification({ title: appLocale.t('notifSchedFail', { title: task.title }), body: task.lastError }).show(); } catch {}
     } finally {
       task.status = 'idle';
       task.updatedAt = new Date().toISOString();

@@ -10,6 +10,7 @@ import { quotaWindowLabel } from '@/lib/usage/quota-windows';
 import styles from './usage.module.css';
 
 export default function QuotaStrip({ quota, now }: { quota: UsageQuotaResponse | null; now: number }) {
+  const ui = useTranslations('interfaceLabels');
   const t = useTranslations('usage');
   const codex = quota?.codex && !('unavailable' in quota.codex) ? quota.codex : null;
   const claude = quota?.claude;
@@ -29,13 +30,13 @@ export default function QuotaStrip({ quota, now }: { quota: UsageQuotaResponse |
     <section className="usage-quota-strip">
       {!claudeHidden && <div className="usage-quota-block">
         <div className="usage-quota-head">
-          <span className="usage-provider-pill claude" title={claudeAvailable?.reason || (claudeAvailable ? `As of ${new Date(claudeAvailable.asOf).toLocaleString()}` : undefined)}>Claude</span>
+          <span className="usage-provider-pill claude" title={claudeAvailable?.reason || (claudeAvailable ? ui('asOfValue', { value: new Date(claudeAvailable.asOf).toLocaleString() }) : undefined)}>Claude</span>
           {claudeStatus && <span>{claudeStatus}</span>}
         </div>
         {claudeLive && claudeAvailable ? (
           <>
-            <QuotaBar label="5h" window={isQuotaWindow(claudeAvailable.primary) ? claudeAvailable.primary : undefined} now={now} />
-            <QuotaBar label="week" window={isQuotaWindow(claudeAvailable.secondary) ? claudeAvailable.secondary : undefined} now={now} />
+            <QuotaBar label={ui('fiveHours')} window={isQuotaWindow(claudeAvailable.primary) ? claudeAvailable.primary : undefined} now={now} />
+            <QuotaBar label={ui('week')} window={isQuotaWindow(claudeAvailable.secondary) ? claudeAvailable.secondary : undefined} now={now} />
           </>
         ) : !claude ? <QuotaLoading label={t('loadingLimits')} /> : (
           <div className="usage-quota-muted">{'reason' in claude && claude.reason ? claude.reason : claudeStatus}</div>
@@ -43,7 +44,7 @@ export default function QuotaStrip({ quota, now }: { quota: UsageQuotaResponse |
       </div>}
       <div className="usage-quota-block">
         <div className="usage-quota-head">
-          <span className="usage-provider-pill codex" title={codex?.reason || (codex ? `As of ${new Date(codex.asOf).toLocaleString()}` : undefined)}>Codex</span>
+          <span className="usage-provider-pill codex" title={codex?.reason || (codex ? ui('asOfValue', { value: new Date(codex.asOf).toLocaleString() }) : undefined)}>Codex</span>
           {(codex?.planType || codexStatus) && <span>{[codex?.planType, codexStatus].filter(Boolean).join(' · ')}</span>}
         </div>
         {codex ? (
@@ -53,7 +54,7 @@ export default function QuotaStrip({ quota, now }: { quota: UsageQuotaResponse |
             ))}
             {codex.additionalLimits?.map((bucket) => (
               <div key={bucket.limitId} className={styles.bucket}>
-                <div className={styles.bucketTitle} title={`As of ${new Date(bucket.timestamp).toLocaleString()}`}>
+                <div className={styles.bucketTitle} title={ui('asOfValue', { value: new Date(bucket.timestamp).toLocaleString() })}>
                   {bucket.limitName || bucket.limitId}
                   {codex.source === 'local' && ` · snapshot ${formatTime(bucket.timestamp)}`}
                 </div>

@@ -10,6 +10,7 @@ const { createInstalledAppAgentBridge } = require('./installed-app-agent');
 const { createInstalledAppPortableStorage } = require('./installed-app-portable-storage');
 const { createInstalledAppDevRunner } = require('./installed-app-dev-runner');
 const { buildElectronLocalArtifact } = require('./installed-app-local-artifact');
+const appLocale = require('./app-locale');
 const { buildTauriLocalArtifact } = require('./installed-app-tauri-artifact');
 const { openNativeInstall, prepareNativeInstall, removeNativeInstall, runningNativeApps, stopNativeInstall } = require('./installed-app-native-runtime');
 const { createInstalledAppNativeBroker } = require('./installed-app-native-broker');
@@ -80,12 +81,12 @@ async function confirmProjectCopyInstall({ dialog, inspection, input, parent }) 
   if (!inspection.location?.requiresProjectCopy) return { cancelled: false, body: requestInput };
   const options = {
     type: 'question',
-    buttons: ['Save & Install', 'Cancel'],
+    buttons: [appLocale.t('btnSaveInstall'), appLocale.t('btnCancel')],
     defaultId: 1,
     cancelId: 1,
-    title: 'Save this app to your project?',
-    message: 'Cortex needs to save this app in your current project before installing it.',
-    detail: 'Click “Save & Install” to continue. Your original file will not be changed.',
+    title: appLocale.t('saveInstallTitle'),
+    message: appLocale.t('saveInstallMsg'),
+    detail: appLocale.t('saveInstallDetail'),
   };
   const confirmation = parent ? await dialog.showMessageBox(parent, options) : await dialog.showMessageBox(options);
   if (confirmation.response !== 0) return { cancelled: true, body: null };
@@ -1010,15 +1011,15 @@ function createInstalledAppController({
       if (!record || ![1, 2, 3].includes(level)) throw Object.assign(new Error('The installed app permission request is invalid.'), { code: 'INSTALLED_APP_PERMISSION_INVALID' });
       if (level === 3 && record.source.origin !== 'authored') throw Object.assign(new Error('Downloaded apps cannot receive full computer access.'), { code: 'INSTALLED_APP_FULL_ACCESS_FORBIDDEN' });
       const warning = level === 3
-        ? 'This app will be able to read, write, and delete files and run programs after separate action prompts. External executable assets are frozen into a new snapshot first.'
+        ? appLocale.t('permWarn3')
         : level === 2
-          ? 'This app will be able to stay on top, register a global shortcut, show notifications, and create a tray item.'
-          : 'App permissions and full computer access will be revoked immediately.';
+          ? appLocale.t('permWarn2')
+          : appLocale.t('permWarn1');
       const options = {
-        type: level === 3 ? 'warning' : 'question', buttons: [level > record.grant.level ? 'Grant access' : 'Apply', 'Cancel'], defaultId: 1, cancelId: 1,
-        title: `Change permissions for ${record.title}`,
-        message: `Permission level ${record.grant.level} → ${level}`,
-        detail: `${warning}\n\nCurrent snapshot: ${record.snapshotHash}`,
+        type: level === 3 ? 'warning' : 'question', buttons: [level > record.grant.level ? appLocale.t('btnGrant') : appLocale.t('btnApply'), appLocale.t('btnCancel')], defaultId: 1, cancelId: 1,
+        title: appLocale.t('permChangeTitle', { app: record.title }),
+        message: appLocale.t('permChangeMsg', { from: record.grant.level, to: level }),
+        detail: `${warning}\n\n${appLocale.t('permSnapshot', { hash: record.snapshotHash })}`,
       };
       const parent = getMainWindow?.();
       const confirmation = parent ? await dialog.showMessageBox(parent, options) : await dialog.showMessageBox(options);
@@ -1040,10 +1041,10 @@ function createInstalledAppController({
       const record = readApp(root, input?.id);
       if (!record) throw Object.assign(new Error('That installed app was not found.'), { code: 'INSTALLED_APP_NOT_FOUND' });
       const options = {
-        type: 'warning', buttons: ['Uninstall', 'Cancel'], defaultId: 1, cancelId: 1,
-        title: `Uninstall ${record.title}?`, message: `Uninstall ${record.title}?`,
-        detail: 'Its window, launcher, isolated browser data, and snapshot will be removed. Its project files stay.',
-        checkboxLabel: 'Keep the local audit log', checkboxChecked: input?.keepAudit !== false,
+        type: 'warning', buttons: [appLocale.t('btnUninstall'), appLocale.t('btnCancel')], defaultId: 1, cancelId: 1,
+        title: appLocale.t('uninstallTitleMsg', { app: record.title }), message: appLocale.t('uninstallTitleMsg', { app: record.title }),
+        detail: appLocale.t('uninstallDetail'),
+        checkboxLabel: appLocale.t('uninstallKeepAudit'), checkboxChecked: input?.keepAudit !== false,
       };
       const parent = getMainWindow?.();
       const confirmation = parent ? await dialog.showMessageBox(parent, options) : await dialog.showMessageBox(options);
@@ -1066,7 +1067,7 @@ function createInstalledAppController({
       const binding = boundApp(event);
       const current = binding ? readApp(root, binding.id) : null;
       const conversation = current ? latestAppConversation(root, current.id) : null;
-      return { available: !!conversation && typeof openSourceProject === 'function', label: 'Open conversation in Cortex' };
+      return { available: !!conversation && typeof openSourceProject === 'function', label: appLocale.t('btnOpenConversation'), openFailed: appLocale.t('errOpenCortexFail') };
     });
     ipcMain.handle('installed-app:open-source-project', async (event) => {
       const binding = boundApp(event);
@@ -1092,12 +1093,12 @@ function createInstalledAppController({
       if (record.grant.level >= 2) return { cancelled: false, permissionLevel: record.grant.level };
       const confirmation = await dialog.showMessageBox(binding.window, {
         type: 'question',
-        buttons: ['Allow app permissions', 'Not now'],
+        buttons: [appLocale.t('featsBtn'), appLocale.t('btnLater')],
         defaultId: 1,
         cancelId: 1,
-        title: `${record.title} requests app permissions`,
-        message: `Allow ${record.title} to use desktop app features?`,
-        detail: 'This enables native desktop notifications, always-on-top, one validated global shortcut, and a tray item for the current app version. It does not grant file or process access.',
+        title: appLocale.t('featsTitle', { app: record.title }),
+        message: appLocale.t('featsMsg', { app: record.title }),
+        detail: appLocale.t('featsDetail'),
       });
       if (confirmation.response !== 0) return { cancelled: true, permissionLevel: record.grant.level };
       const payload = await hostRequest(`/api/installed-apps/${encodeURIComponent(record.id)}/grant`, {
@@ -1114,7 +1115,7 @@ function createInstalledAppController({
       const payload = await hostRequest(`/api/installed-apps/${encodeURIComponent(binding.id)}/llm`, { method: 'POST', body: input });
       const conversation = latestAppConversation(root, binding.id);
       if (conversation && typeof openSourceProject === 'function' && !event.sender.isDestroyed?.()) {
-        event.sender.send('installed-app:source-project-available', { label: 'Open conversation in Cortex' });
+        event.sender.send('installed-app:source-project-available', { label: appLocale.t('btnOpenConversation'), openFailed: appLocale.t('errOpenCortexFail') });
       }
       return payload;
     });

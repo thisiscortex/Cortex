@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { X } from 'lucide-react';
 import { useSessionDebugFeed, type DebugEntryKind, type DebugEntryView, type DebugTraceState } from './useSessionDebugFeed';
@@ -70,6 +71,7 @@ function time(at: number): string {
 }
 
 export default function SessionDebugPanel({ sessionId, onClose }: { sessionId?: string; onClose: () => void }) {
+  const ui = useTranslations('interfaceLabels');
   const { traces, error } = useSessionDebugFeed(true, sessionId);
   const [selected, setSelected] = useState<string | null>(null);
   const [follow, setFollow] = useState(true);
@@ -103,13 +105,13 @@ export default function SessionDebugPanel({ sessionId, onClose }: { sessionId?: 
   };
 
   return (
-    <aside className={styles.panel} role="dialog" aria-label="Session debug">
+    <aside className={styles.panel} role="dialog" aria-label={ui('sessionDebug')}>
       <header className={styles.header}>
-        <strong>Session debug</strong>
+        <strong>{ui('sessionDebug')}</strong>
         {trace && <span className={`${styles.state} ${styles[trace.state]}`}>{stateLabel(trace)}</span>}
         <span className={styles.spacer} />
-        <button type="button" onClick={copy} disabled={!trace}>Copy</button>
-        <button type="button" onClick={onClose} aria-label="Close"><X size={15} aria-hidden="true" /></button>
+        <button type="button" onClick={copy} disabled={!trace}>{ui('copy')}</button>
+        <button type="button" onClick={onClose} aria-label={ui('close')}><X size={15} aria-hidden="true" /></button>
       </header>
       {traces.length > 1 && (
         <div className={styles.traces}>
@@ -125,7 +127,7 @@ export default function SessionDebugPanel({ sessionId, onClose }: { sessionId?: 
           ))}
           {traces.length > turnTraces.length && (
             <button type="button" onClick={() => setShowHelpers((v) => !v)}>
-              {showHelpers ? 'Hide helper clients' : `+${traces.length - turnTraces.length} helper clients`}
+              {showHelpers ? ui('hideHelperClients') : ui('valueHelperClients', { value: traces.length - turnTraces.length })}
             </button>
           )}
         </div>
@@ -143,7 +145,7 @@ export default function SessionDebugPanel({ sessionId, onClose }: { sessionId?: 
         {trace?.dropped ? <p className={styles.empty}>{trace.dropped} older streaming entries were dropped.</p> : null}
         {split.background.size > 0 && (
           <button type="button" className={styles.pollingToggle} onClick={() => setShowBackground((v) => !v)}>
-            {showBackground ? 'Hide' : 'Show'} {split.background.size} background entries Cortex sent on its own (terminal poll, next-message suggestion)
+            {showBackground ? ui('hide') : ui('show')} {split.background.size} {ui('helperEntriesHint')}
           </button>
         )}
         {visible.map((entry) => (

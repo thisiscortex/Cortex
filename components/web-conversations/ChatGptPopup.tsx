@@ -112,6 +112,7 @@ export default function ChatGptPopup({
   onOpenInternalBrowser: (url: string) => void | Promise<void>;
   anchorRef: RefObject<HTMLButtonElement | null>;
 }) {
+  const ui = useTranslations('interfaceLabels');
   const t = useTranslations('webConversations');
   const [conversations, setConversations] = useState<CodexConversationSummary[] | null>(() => cachedCodexConversations);
   const [error, setError] = useState<{ message: string; code?: string } | null>(null);
@@ -524,7 +525,7 @@ export default function ChatGptPopup({
     onClose();
     openDraftChat(
       `draft:chatgpt:${Date.now()}`,
-      { title: 'New ChatGPT chat', meta: 'Draft', source: 'chatgpt', initialComposerText },
+      { title: ui('newChatGPTChat'), meta: 'Draft', source: 'chatgpt', initialComposerText },
       async (text, files) => {
         // Upload any attachments to the ChatGPT file API first, then send
         // them with the first message by file_id.
@@ -582,7 +583,7 @@ export default function ChatGptPopup({
         };
       },
     );
-  }, [draftText, mainChatBusy, onClose, openDraftChat, prependConversation, sending]);
+  }, [ui, draftText, mainChatBusy, onClose, openDraftChat, prependConversation, sending]);
 
   // Hands the open conversation to the main chat view and minimizes the popup.
   const expandView = useCallback(() => {
@@ -632,13 +633,13 @@ export default function ChatGptPopup({
             className="web-chat-popup-icon-btn"
             onClick={backToHome}
             disabled={sending}
-            title="Back to chats"
-            aria-label="Back to chats"
+            title={ui('backToChats')}
+            aria-label={ui('backToChats')}
           >
             <ChevronLeft size={16} strokeWidth={2.2} aria-hidden="true" />
           </button>
         )}
-        <span className="web-chat-popup-title">{view ? view.title : 'New chat'}</span>
+        <span className="web-chat-popup-title">{view ? view.title : ui('newChat')}</span>
         {view && (
           <>
             {view.id && (
@@ -655,7 +656,7 @@ export default function ChatGptPopup({
                 compact
               />
             )}
-            <button type="button" className="web-chat-popup-icon-btn" onClick={onToggleUsage} title="Usage" aria-label="Open usage">
+            <button type="button" className="web-chat-popup-icon-btn" onClick={onToggleUsage} title={ui('usage')} aria-label={ui('openUsage')}>
               <Flame size={14} strokeWidth={2.2} aria-hidden="true" />
             </button>
           </>
@@ -665,8 +666,8 @@ export default function ChatGptPopup({
           className="web-chat-popup-icon-btn"
           onClick={view ? expandView : openFullDraft}
           disabled={mainChatBusy || sending || claimedByMain || (!!view && !view.id)}
-          title="Open as full chat"
-          aria-label="Open as full chat"
+          title={ui('openAsFullChat')}
+          aria-label={ui('openAsFullChat')}
         >
           <ExternalLink size={14} strokeWidth={2.2} aria-hidden="true" />
         </button>
@@ -674,8 +675,8 @@ export default function ChatGptPopup({
           type="button"
           className="web-chat-popup-icon-btn"
           onClick={closeWithFocusReturn}
-          title="Minimize"
-          aria-label="Minimize"
+          title={ui('minimize')}
+          aria-label={ui('minimize')}
         >
           <ChevronDown size={16} strokeWidth={2.2} aria-hidden="true" />
         </button>
@@ -709,7 +710,7 @@ export default function ChatGptPopup({
               <span>{error.message}</span>
               <button type="button" onClick={retry}>
                 <RefreshCw size={13} strokeWidth={2.3} aria-hidden="true" />
-                Retry
+                {ui('retry')}
               </button>
             </div>
           )
@@ -746,7 +747,7 @@ export default function ChatGptPopup({
             ))}
             {!usingRemoteSearch && !seeAll && (conversations.length > SIDE_CHAT_RECENT_CONVERSATION_COUNT || nextOffset !== null) && (
               <button type="button" className="web-chat-popup-see-all" onClick={() => setSeeAll(true)}>
-                See all
+                {ui('seeAll')}
               </button>
             )}
             {!usingRemoteSearch && seeAll && nextOffset !== null && (
@@ -757,14 +758,14 @@ export default function ChatGptPopup({
                 disabled={loadingMore}
               >
                 {loadingMore
-                  ? 'Loading more conversations…'
-                  : 'Load more conversations'}
+                  ? ui('loadingMoreConversations')
+                  : ui('loadMoreConversations')}
               </button>
             )}
             {!usingRemoteSearch && seeAll && loadMoreError && (
               <div className="conversation-history-load-error">
                 <span>{loadMoreError}</span>
-                <button type="button" onClick={loadMore} disabled={loadingMore}>Retry</button>
+                <button type="button" onClick={loadMore} disabled={loadingMore}>{ui('retry')}</button>
               </div>
             )}
             <LockedChatsLayer controller={lock} />
@@ -787,7 +788,7 @@ export default function ChatGptPopup({
         {attachedFiles.length > 0 && (
           <span className="web-chat-popup-attachment-summary" title={attachedFiles.map((file) => file.name).join('\n')}>
             {attachedFiles.length === 1 ? attachedFiles[0].name : `${attachedFiles.length} files`}
-            <button type="button" onClick={() => setAttachedFiles([])} disabled={sending} aria-label="Remove attached files">×</button>
+            <button type="button" onClick={() => setAttachedFiles([])} disabled={sending} aria-label={ui('removeAttachedFiles')}>×</button>
           </span>
         )}
         <input
@@ -806,8 +807,8 @@ export default function ChatGptPopup({
           className="web-chat-popup-composer-tool"
           onClick={() => fileInputRef.current?.click()}
           disabled={sending || claimedByMain}
-          title="Add files"
-          aria-label="Add files"
+          title={ui('addFiles')}
+          aria-label={ui('addFiles')}
         >
           <Plus size={17} strokeWidth={2.2} aria-hidden="true" />
         </button>
@@ -815,20 +816,20 @@ export default function ChatGptPopup({
           type="text"
           value={draftText}
           onChange={(e) => setDraftText(e.target.value)}
-          placeholder="Message ChatGPT"
+          placeholder={ui('messageChatGPT')}
           disabled={sending || claimedByMain}
-          aria-label="Message ChatGPT"
+          aria-label={ui('messageChatGPT')}
         />
         <SideChatVoiceButton
           disabled={sending || claimedByMain}
           onTranscript={(text) => setDraftText((draft) => [draft, text].filter(Boolean).join(draft.trim() ? ' ' : ''))}
         />
         {sending ? (
-          <button type="button" className="web-chat-popup-stop" onClick={stopSend} aria-label="Stop generating" title="Stop">
+          <button type="button" className="web-chat-popup-stop" onClick={stopSend} aria-label={ui('stopGenerating')} title={ui('stop')}>
             <Square size={13} fill="currentColor" strokeWidth={0} aria-hidden="true" />
           </button>
         ) : (
-          <button type="submit" disabled={claimedByMain || !draftText.trim()} aria-label="Send">
+          <button type="submit" disabled={claimedByMain || !draftText.trim()} aria-label={ui('send')}>
             <Send size={15} strokeWidth={2.3} aria-hidden="true" />
           </button>
         )}

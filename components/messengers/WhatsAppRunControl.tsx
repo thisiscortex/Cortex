@@ -20,6 +20,7 @@ interface Props {
 
 /** Status + Start/Stop (and Show QR) at the top of the WhatsApp settings popup. */
 export default function WhatsAppRunControl({ state, running, busy, stopping, qrWaiting, progress, onToggle, onShowQr }: Props) {
+  const ui = useTranslations('interfaceLabels');
   const t = useTranslations('messengers');
   const label = busy ? '…' : stopping ? t('actionStopping') : running ? t('actionStop') : t('actionStart');
   return (
@@ -32,7 +33,7 @@ export default function WhatsAppRunControl({ state, running, busy, stopping, qrW
         {qrWaiting && (
           <button type="button" className={styles.qr} onClick={onShowQr}>
             <QrCode size={13} strokeWidth={2.3} aria-hidden="true" />
-            Show QR
+            {ui('showQR')}
           </button>
         )}
         <button

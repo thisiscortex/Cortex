@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { IconRefresh } from '@tabler/icons-react';
 import { Button } from './ui/button';
@@ -55,6 +56,7 @@ export default function OpenbotSettingsApp() {
 }
 
 function SettingsPage({ config, onSaved }: { config: ConfigView; onSaved: () => Promise<void> }) {
+  const ui = useTranslations('interfaceLabels');
   const [cap, setCap] = useState(config.containerCap);
   const [memoryGb, setMemoryGb] = useState(Math.round((config.memoryBytes / 1024 ** 3) * 10) / 10);
   const [port, setPort] = useState(config.supervisorPort);
@@ -82,15 +84,15 @@ function SettingsPage({ config, onSaved }: { config: ConfigView; onSaved: () => 
   }, [cap, memoryGb, port, onSaved]);
 
   return (
-    <PageShell description="How OpenBot runs on this machine." title="Settings">
+    <PageShell description={ui('howOpenBotRunsOnThisMachine')} title={ui('settings')}>
       <SurfaceSection config={config} onChanged={onSaved} />
 
-      <PageSection description="Each one is a container with its own browser." title="Bots at once">
+      <PageSection description={ui('eachOneIsAContainerWithItsOwnBrowser')} title={ui('botsAtOnce')}>
         <Input className="mt-2" max={8} min={1} onChange={(event) => setCap(Number(event.target.value))} type="number" value={cap} />
         <div className="mt-3 flex gap-2">
-          <Button disabled={busy} onClick={() => void save(false)} size="sm" variant="outline">Save</Button>
+          <Button disabled={busy} onClick={() => void save(false)} size="sm" variant="outline">{ui('save')}</Button>
           <Button disabled={busy} onClick={() => void save(true)} size="sm">
-            {busy ? 'Working…' : 'Save and restart'}
+            {busy ? ui('working') : ui('saveAndRestart')}
           </Button>
         </div>
         {message ? <p className="mt-2 text-muted-foreground text-sm">{message}</p> : null}
@@ -104,19 +106,19 @@ function SettingsPage({ config, onSaved }: { config: ConfigView; onSaved: () => 
         have working values, and a page that shows them all at once reads as a
         form with fourteen required fields.
       */}
-      <Collapsible summary="Ports, memory, keys" title="Advanced">
-        <PageSection description="127.0.0.1 only. Needs a restart." title="Supervisor port">
+      <Collapsible summary="Ports, memory, keys" title={ui('advanced')}>
+        <PageSection description={ui('supervisorPortHint')} title={ui('supervisorPort')}>
           <Input className="mt-2" max={65535} min={1} onChange={(event) => setPort(Number(event.target.value))} type="number" value={port} />
         </PageSection>
 
-        <PageSection description="A ceiling, not a reservation." title="Memory per bot (GB)">
+        <PageSection description={ui('aCeilingNotAReservation')} title={ui('memoryPerBotGB')}>
           <Input className="mt-2" max={16} min={0.5} onChange={(event) => setMemoryGb(Number(event.target.value))} step={0.5} type="number" value={memoryGb} />
         </PageSection>
 
         <div className="mt-4 flex gap-2">
-          <Button disabled={busy} onClick={() => void save(false)} size="sm" variant="outline">Save</Button>
+          <Button disabled={busy} onClick={() => void save(false)} size="sm" variant="outline">{ui('save')}</Button>
           <Button disabled={busy} onClick={() => void save(true)} size="sm">
-            {busy ? 'Working…' : 'Save and restart'}
+            {busy ? ui('working') : ui('saveAndRestart')}
           </Button>
         </div>
 
@@ -137,6 +139,7 @@ function SettingsPage({ config, onSaved }: { config: ConfigView; onSaved: () => 
  * where the answer is changed.
  */
 function SurfaceSection({ config, onChanged }: { config: ConfigView; onChanged: () => Promise<void> }) {
+  const ui = useTranslations('interfaceLabels');
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
 
@@ -155,7 +158,7 @@ function SurfaceSection({ config, onChanged }: { config: ConfigView; onChanged: 
   };
 
   return (
-    <PageSection description="Takes effect the next time this window opens." title="Which OpenBot">
+    <PageSection description={ui('takesEffectTheNextTimeThisWindowOpens')} title={ui('whichOpenBot')}>
       <div className="mt-2 flex flex-wrap gap-2">
         {([
           { id: 'cortex' as const, label: 'Cortex OpenBot', note: 'Chat in Cortex, kept on this machine' },
@@ -194,6 +197,7 @@ function SurfaceSection({ config, onChanged }: { config: ConfigView; onChanged: 
  * days. That sentence is on the page rather than in a doc nobody opens.
  */
 function IntelligenceSection({ config, onChanged }: { config: ConfigView; onChanged: () => Promise<void> }) {
+  const ui = useTranslations('interfaceLabels');
   const [apiKey, setApiKey] = useState('');
   const [licenseToken, setLicenseToken] = useState('');
   const [modelApiKey, setModelApiKey] = useState('');
@@ -361,8 +365,8 @@ function IntelligenceSection({ config, onChanged }: { config: ConfigView; onChan
 
   return (
     <PageSection
-      description="Needed only for Copilot OpenBot. Conversations then live on CopilotKit’s servers."
-      title="CopilotKit account"
+      description={ui('copilotStorageHint')}
+      title={ui('copilotKitAccount')}
     >
       {/*
         Upstream's instructions here are three CLI commands and two secrets to
@@ -380,10 +384,10 @@ function IntelligenceSection({ config, onChanged }: { config: ConfigView; onChan
 
         <div className="mt-3 flex flex-wrap items-center gap-2">
           <Button disabled={connecting || busy} onClick={() => void connectApi('connect')} size="sm">
-            {connecting ? 'Connecting…' : intelligence.available ? 'Connect again' : 'Connect CopilotKit'}
+            {connecting ? ui('connecting') : intelligence.available ? ui('connectAgain') : ui('connectCopilotKit')}
           </Button>
           {connecting ? (
-            <Button onClick={() => void connectApi('cancel')} size="sm" variant="ghost">Cancel</Button>
+            <Button onClick={() => void connectApi('cancel')} size="sm" variant="ghost">{ui('cancel')}</Button>
           ) : null}
           {/* The popup is opened automatically; this is here for when a
               browser refuses it, which is silent when it happens. */}
@@ -394,7 +398,7 @@ function IntelligenceSection({ config, onChanged }: { config: ConfigView; onChan
               rel="noreferrer"
               target="_blank"
             >
-              Open the sign-in page
+              {ui('openTheSignInPage')}
             </a>
           ) : null}
         </div>
@@ -427,14 +431,14 @@ function IntelligenceSection({ config, onChanged }: { config: ConfigView; onChan
                 rel="noreferrer"
                 target="_blank"
               >
-                API Keys page
+                {ui('apiKeysPage')}
               </a>{' '}
               and paste it here.
             </p>
 
             <div className="mt-3 flex gap-2">
               <Input
-                aria-label="An existing CopilotKit runtime key"
+                aria-label={ui('anExistingCopilotKitRuntimeKey')}
                 autoComplete="off"
                 className="min-w-0 flex-1"
                 onChange={(event) => setExistingKey(event.target.value)}
@@ -443,15 +447,15 @@ function IntelligenceSection({ config, onChanged }: { config: ConfigView; onChan
                 value={existingKey}
               />
               <Button disabled={picking || !existingKey.trim()} onClick={() => void saveExistingKey()} size="sm">
-                {picking ? 'Saving…' : 'Use this key'}
+                {picking ? ui('saving') : ui('useThisKey')}
               </Button>
             </div>
 
             <div className="mt-3 flex flex-wrap items-center gap-2">
               <Button disabled={picking} onClick={() => void connectApi('connect', true)} size="sm" variant="outline">
-                Issue a new key anyway
+                {ui('issueANewKeyAnyway')}
               </Button>
-              <Button onClick={() => setConnect(null)} size="sm" variant="ghost">Keep what I have</Button>
+              <Button onClick={() => setConnect(null)} size="sm" variant="ghost">{ui('keepWhatIHave')}</Button>
             </div>
           </div>
         ) : null}
@@ -478,7 +482,7 @@ function IntelligenceSection({ config, onChanged }: { config: ConfigView; onChan
                             size="sm"
                             variant="outline"
                           >
-                            Use this
+                            {ui('useThis')}
                           </Button>
                         </ItemActions>
                       </Item>
@@ -500,14 +504,14 @@ function IntelligenceSection({ config, onChanged }: { config: ConfigView; onChan
               }}
             >
               <Input
-                aria-label="New CopilotKit project name"
+                aria-label={ui('newCopilotKitProjectName')}
                 className="min-w-0 flex-1"
                 onChange={(event) => setNewProject(event.target.value)}
-                placeholder={projects && projects.length > 0 ? 'Or create a new one — name it' : 'Name it — my-bots, work, anything'}
+                placeholder={projects && projects.length > 0 ? ui('orCreateANewOneNameIt') : ui('nameItMyBotsWorkAnything')}
                 value={newProject}
               />
               <Button disabled={picking || !newProject.trim()} size="sm" type="submit">
-                {picking ? 'Working…' : 'Create'}
+                {picking ? ui('working') : ui('create')}
               </Button>
             </form>
           </div>
@@ -533,10 +537,10 @@ function IntelligenceSection({ config, onChanged }: { config: ConfigView; onChan
             a hang — which is exactly what it was reported as — so it carries
             the phase and the percentage the installer already tracks.
           */}
-          {running ? `${op?.phase ?? 'Building'} · ${op?.progress ?? 0}%` : 'Turn Copilot OpenBot on'}
+          {running ? `${op?.phase ?? 'Building'} · ${op?.progress ?? 0}%` : ui('turnCopilotOpenBotOn')}
         </Button>
         <Button disabled={busy || running} onClick={() => void runOp('intelligence-down')} size="sm" variant="ghost">
-          Turn it off
+          {ui('turnItOff')}
         </Button>
       </div>
 
@@ -564,6 +568,7 @@ function IntelligenceSection({ config, onChanged }: { config: ConfigView; onChan
  * blank one means "leave it alone" rather than "clear it".
  */
 function RawKeys({ config, onChanged }: { config: ConfigView; onChanged: () => Promise<void> }) {
+  const ui = useTranslations('interfaceLabels');
   const [apiKey, setApiKey] = useState('');
   const [licenseToken, setLicenseToken] = useState('');
   const [modelApiKey, setModelApiKey] = useState('');
@@ -607,14 +612,14 @@ function RawKeys({ config, onChanged }: { config: ConfigView; onChanged: () => P
   ) => (
     <>
       <label className="mt-3 block text-sm" htmlFor={id}>
-        {label} {saved ? <span className="text-muted-foreground">· saved</span> : null}
+        {label} {saved ? <span className="text-muted-foreground">{ui('savedStatus')}</span> : null}
       </label>
       <Input
         autoComplete="off"
         className="mt-1"
         id={id}
         onChange={(event) => set(event.target.value)}
-        placeholder={saved ? 'Saved. Type to replace.' : placeholder}
+        placeholder={saved ? ui('savedTypeToReplace') : placeholder}
         type="password"
         value={value}
       />
@@ -623,8 +628,8 @@ function RawKeys({ config, onChanged }: { config: ConfigView; onChanged: () => P
 
   return (
     <PageSection
-      description="From your project on intelligence.copilotkit.ai, under API Keys."
-      title="Keys"
+      description={ui('copilotKeyHint')}
+      title={ui('keys')}
     >
       {field('openbot-cpk-key', 'Runtime key', intelligence.apiKeyConfigured, apiKey, setApiKey, 'cpk-…')}
       {field('openbot-cpk-licence', 'Licence token', intelligence.licenseTokenConfigured, licenseToken, setLicenseToken, 'Licence token')}
@@ -648,7 +653,7 @@ function RawKeys({ config, onChanged }: { config: ConfigView; onChanged: () => P
         size="sm"
         variant="outline"
       >
-        Save keys
+        {ui('saveKeys')}
       </Button>
     </PageSection>
   );
@@ -667,8 +672,9 @@ function RawKeys({ config, onChanged }: { config: ConfigView; onChanged: () => P
  * debugging why one cannot be reached, needs to see the address.
  */
 function AgUiReference({ config }: { config: ConfigView }) {
+  const ui = useTranslations('interfaceLabels');
   return (
-    <PageSection description="Already wired into the coworker Cortex installs." title="Coworker endpoint">
+    <PageSection description={ui('alreadyWiredIntoTheCoworkerCortexInstalls')} title={ui('coworkerEndpoint')}>
       <pre className="mt-2 overflow-x-auto rounded-md border border-border bg-background p-2 font-mono text-xs">{config.agUi.url}</pre>
       <p className="mt-2 text-muted-foreground text-xs">
         {config.agUi.tokenConfigured

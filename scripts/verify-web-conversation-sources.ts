@@ -977,7 +977,17 @@ function verifyUiWiring() {
   assert.doesNotMatch(sessionsApp, /setTab\('gemini'\)|setTab\('grok-web'\)/, 'web sources should use the side chat, not competing sidebar tabs');
   assert.match(sideChatLauncher, /role="menuitemradio"/);
   assert.match(sideChatLauncher, /matchMedia\('\(pointer: coarse\)'\)/);
-  assert.match(sideChatLauncher, /Hover or use arrow keys to change/);
+  assert.match(sideChatLauncher, /aria-label=\{ui\('webChatHint', \{ value: sideChatLabel\(selected\) \}\)\}/);
+  for (const [locale, shortcut] of [
+    ['en', /Hover or use arrow keys to change/],
+    ['vi', /Di chuột hoặc dùng phím mũi tên/],
+    ['fr', /Survolez ou utilisez les flèches/],
+  ] as const) {
+    const messages = JSON.parse(fs.readFileSync(path.join(ROOT, 'messages', `${locale}.json`), 'utf8'));
+    const hint = messages.interfaceLabels.webChatHint;
+    assert.match(hint, /\{value\}/, `The ${locale} launcher hint must name the selected chat`);
+    assert.match(hint, shortcut, `The ${locale} launcher hint must describe pointer and keyboard navigation`);
+  }
   assert.match(webConversationPopup, /t\('refreshConversations'\)/);
   assert.match(webConversationPopup, /t\('loadMoreConversations'\)/);
   assert.match(webConversationPopup, /const PAGE_SIZE = 50/);

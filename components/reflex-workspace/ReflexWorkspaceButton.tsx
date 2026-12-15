@@ -15,6 +15,7 @@ const PROVIDER_LABELS: Record<ReflexWorkspaceProvider, string> = { claude: 'Clau
  * a "reflex <name>" folder with its Settings, Stimulus and Action sessions.
  */
 export function ReflexWorkspaceButton({ providers }: { providers: readonly ReflexWorkspaceProvider[] }) {
+  const ui = useTranslations('interfaceLabels');
   const t = useTranslations('reflexWorkspace');
   const [open, setOpen] = useState(false);
   const [name, setName] = useState('');
@@ -55,7 +56,7 @@ export function ReflexWorkspaceButton({ providers }: { providers: readonly Refle
       const settings = data.workspace?.sessions?.settings;
       if (settings) {
         window.dispatchEvent(new CustomEvent(OPEN_SESSION_EVENT, {
-          detail: { provider: data.workspace.provider, slug: settings.slug, sessionId: settings.sessionId, title: 'Settings' },
+          detail: { provider: data.workspace.provider, slug: settings.slug, sessionId: settings.sessionId, title: ui('settings') },
         }));
       }
     } catch (err) {

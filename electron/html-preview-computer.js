@@ -5,6 +5,7 @@
 // main process, through native dialogs: the previewed page never chooses apps,
 // never sees a consent and can only press Stop.
 
+const appLocale = require('./app-locale');
 const path = require('node:path');
 const { execFile } = require('node:child_process');
 
@@ -25,10 +26,10 @@ function createPreviewComputerServices({ dialog, BrowserWindow, driverExecutable
     async pickApps(sender) {
       const mac = platform === 'darwin';
       const picked = await dialog.showOpenDialog(windowOf(sender), {
-        title: 'Apps the AI may look at and use',
+        title: appLocale.t('previewPickTitle'),
         properties: ['openFile', 'multiSelections', ...(mac ? ['openDirectory'] : [])],
         defaultPath: mac ? '/Applications' : undefined,
-        filters: mac ? [{ name: 'Applications', extensions: ['app'] }] : [{ name: 'Applications', extensions: ['exe'] }],
+        filters: mac ? [{ name: appLocale.t('previewFilterApps'), extensions: ['app'] }] : [{ name: appLocale.t('previewFilterApps'), extensions: ['exe'] }],
       });
       if (picked.canceled || !picked.filePaths.length) return null;
       const apps = [];
@@ -40,18 +41,18 @@ function createPreviewComputerServices({ dialog, BrowserWindow, driverExecutable
     },
     async confirm(sender, { apps }) {
       const answer = await dialog.showMessageBox(windowOf(sender), {
-        type: 'warning', buttons: ['Cancel', 'Allow'], defaultId: 0, cancelId: 0,
-        message: 'Let the AI in this preview use these apps?',
-        detail: `${names(apps).join('\n')}\n\nOnly these apps are reachable, only while this preview is open.`,
-        checkboxLabel: 'Also let the AI click and type in them', checkboxChecked: false,
+        type: 'warning', buttons: [appLocale.t('btnCancel'), appLocale.t('btnAllow')], defaultId: 0, cancelId: 0,
+        message: appLocale.t('previewConfirmTitle'),
+        detail: `${names(apps).join('\n')}\n\n${appLocale.t('previewConfirmDetail')}`,
+        checkboxLabel: appLocale.t('previewConfirmCheck'), checkboxChecked: false,
       });
       return answer.response === 1 ? { mutation: answer.checkboxChecked === true } : null;
     },
     async confirmMutation(sender, { apps }) {
       const answer = await dialog.showMessageBox(windowOf(sender), {
-        type: 'warning', buttons: ['Do not allow', 'Allow for this task'], defaultId: 0, cancelId: 0,
-        message: 'Let the AI click and type?',
-        detail: `${names(apps).join(', ')}\n\nIt will operate these apps until the task ends. Use Stop in the preview at any time.`,
+        type: 'warning', buttons: [appLocale.t('btnDenyTask'), appLocale.t('btnAllowTask')], defaultId: 0, cancelId: 0,
+        message: appLocale.t('previewMutTitle'),
+        detail: `${names(apps).join(', ')}\n\n${appLocale.t('previewMutDetail')}`,
       });
       return answer.response === 1;
     },

@@ -19,6 +19,7 @@ export function MetaModelApiInputGate({
   onRetry: () => void;
   onOpenSettings: () => void;
 }) {
+  const ui = useTranslations('interfaceLabels');
   const t = useTranslations('sessionWorkspace');
   const checking = phase === 'checking';
   const failed = phase === 'error';
@@ -76,7 +77,7 @@ export function MetaModelApiInputGate({
           )}
           {!checking && (
             <button type="button" className="primary" onClick={onOpenSettings}>
-              <Settings size={14} strokeWidth={2.2} aria-hidden="true" /> {missingKey ? 'Connect Meta' : 'Meta settings'}
+              <Settings size={14} strokeWidth={2.2} aria-hidden="true" /> {missingKey ? ui('connectMeta') : ui('metaSettings')}
             </button>
           )}
         </div>

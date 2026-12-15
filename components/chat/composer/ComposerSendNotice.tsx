@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { Hourglass, X } from 'lucide-react';
 import styles from './composer-send-notice.module.css';
 
@@ -16,14 +17,15 @@ export interface ComposerSendNoticeProps {
  * again. Shown as a calm, recoverable notice instead of a red error line.
  */
 export function ComposerSendNotice({ message, retryDisabled, onRetry, onDismiss }: ComposerSendNoticeProps) {
+  const ui = useTranslations('interfaceLabels');
   return (
     <div className={styles.notice} role="status" aria-live="polite">
       <Hourglass className={styles.icon} size={14} strokeWidth={2} aria-hidden="true" />
       <span className={styles.message}>{message}</span>
       <button type="button" className={styles.retry} onClick={onRetry} disabled={retryDisabled}>
-        Send again
+        {ui('sendAgain')}
       </button>
-      <button type="button" className={styles.dismiss} onClick={onDismiss} aria-label="Dismiss">
+      <button type="button" className={styles.dismiss} onClick={onDismiss} aria-label={ui('dismiss')}>
         <X size={12} strokeWidth={2.4} aria-hidden="true" />
       </button>
     </div>

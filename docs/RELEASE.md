@@ -159,6 +159,11 @@ bunx tsc --noEmit
 
 - **Expect:** `git status` prints nothing; `bunx tsc --noEmit` exits 0 with no
   output.
+- The root `postinstall` sets `SETUP_SKIP_INSTALL=1`. Both setup scripts skip
+  writes to the installed app config and checkout `.env` in this mode, including
+  during the local SDK fallback. Keep explicit setup out of the release clone.
+  Leave `CORTEX_BUILDER_RELEASE` unset for direct releases because it changes
+  release behavior.
 - **While `thisiscortex/cortex-miniapp-sdk` is private**, `bun install` answers
   404 (bun sends no token for a GitHub dependency), here and inside
   `release-macos-local.sh`. Replace the install with

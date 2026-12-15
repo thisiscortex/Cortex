@@ -1,5 +1,7 @@
 'use strict';
 
+const appLocale = require('./app-locale');
+
 /** The native disclosure and shutdown owner also controls downloaded payload mutations. */
 function createAiTraderLifecycle(deps) {
   let busy = false;
@@ -14,12 +16,13 @@ function createAiTraderLifecycle(deps) {
     if (action === 'install' && current.installed) return current;
     if (action === 'update' && !current.installed) throw new Error('Install or repair AI Trader before updating it.');
     if (deps.hasActiveOperations?.()) throw conflict('Wait for the active AI Trader operation before changing its runtime.');
-    const label = action[0].toUpperCase() + action.slice(1);
+    const label = action === 'install' ? appLocale.t('traderInstall') : action === 'repair' ? appLocale.t('traderRepair') : appLocale.t('traderUpdate');
     const result = await deps.dialog.showMessageBox(owner(), {
-      type: 'warning', buttons: ['Cancel', label], cancelId: 0, defaultId: 0,
-      message: `${label} AI Trader?`,
-      detail: action === 'install' ? deps.installNotice
-        : 'This stops the AI Trader runtime before replacing its files. Saved accounts, settings and history are retained. Existing exchange orders are not cancelled or automatically replayed.',
+      type: 'warning', buttons: [appLocale.t('btnCancel'), label], cancelId: 0, defaultId: 0,
+      message: appLocale.t('traderActionTitle', { action: label }),
+      detail: action === 'install'
+        ? (deps.installNotice ?? appLocale.t('traderInstallNotice'))
+        : appLocale.t('traderUpdateDetail'),
     });
     if (result.response === 0) return { ...current, cancelled: true };
     if (deps.hasActiveOperations?.()) throw conflict('Stop active trading before changing the AI Trader runtime.');
@@ -45,9 +48,9 @@ function createAiTraderLifecycle(deps) {
     const current = deps.status();
     if (!current.installed && !current.needsRepair) return current;
     const result = await deps.dialog.showMessageBox(owner(), {
-      type: 'warning', buttons: ['Cancel', 'Uninstall'], cancelId: 0, defaultId: 0,
-      message: 'Uninstall AI Trader?',
-      detail: 'This closes AI Trader and permanently erases its saved exchange credentials, native settings, and trading history from Cortex.',
+      type: 'warning', buttons: [appLocale.t('btnCancel'), appLocale.t('traderUninstallBtn')], cancelId: 0, defaultId: 0,
+      message: appLocale.t('traderUninstallTitle'),
+      detail: appLocale.t('traderUninstallDetail'),
     });
     if (result.response === 0) return { ...current, cancelled: true };
     deps.stopActiveOperations(); deps.analyses.clear(); deps.plans.invalidateAll(); deps.closeWindow();

@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import { useTranslations } from 'next-intl';
 import { AppOverlay } from '../../NativeViewOcclusion';
 import FixableErrorBlock from '../../FixableErrorBlock';
 import { CRUCIX_FIELD_GROUPS } from '@/lib/crucix-config-fields';
@@ -57,6 +58,7 @@ type CrucixSubscriptionView = {
 };
 
 export default function CrucixConfigModal({ onClose, onOpen }: { onClose: () => void; onOpen: () => Promise<void> }) {
+  const t = useTranslations('appstore');
   const [tab, setTab] = useState<'sources' | 'skills' | 'events'>('sources');
   const [config, setConfig] = useState<CrucixConfigView | null>(null);
   const [service, setService] = useState<CrucixServiceStatus | null>(null);
@@ -88,7 +90,7 @@ export default function CrucixConfigModal({ onClose, onOpen }: { onClose: () => 
   const loadConfig = useCallback(async () => {
     const res = await fetch('/api/appstore/crucix-config');
     const data = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(data.error || 'Could not load Crucix configuration');
+    if (!res.ok) throw new Error(data.error || t('errCruLoad'));
     setConfig(data.config);
     setService(data.service);
     setHealth(data.health);
@@ -99,7 +101,7 @@ export default function CrucixConfigModal({ onClose, onOpen }: { onClose: () => 
       next[field.key] = typeof field.value === 'string' ? field.value : '';
     }
     setDraft(next);
-  }, []);
+  }, [t]);
 
   const loadSkills = useCallback(async () => {
     const res = await fetch('/api/appstore/crucix-skill');
@@ -136,12 +138,12 @@ export default function CrucixConfigModal({ onClose, onOpen }: { onClose: () => 
       try {
         await Promise.all([loadConfig(), loadSkills(), loadSubs()]);
       } catch (e) {
-        setError(e instanceof Error ? e.message : 'Could not load Crucix settings');
+        setError(e instanceof Error ? e.message : t('errCruSettings'));
       } finally {
         setLoading(false);
       }
     })();
-  }, [loadConfig, loadSkills, loadSubs]);
+  }, [t, loadConfig, loadSkills, loadSubs]);
 
   useEffect(() => {
     if (tab === 'events') void loadProjects(formProvider);
@@ -151,7 +153,7 @@ export default function CrucixConfigModal({ onClose, onOpen }: { onClose: () => 
     setError(null);
     const res = await fetch(`/api/appstore/crucix-skill?dirName=${encodeURIComponent(dirName)}`);
     const data = await res.json().catch(() => ({}));
-    if (!res.ok) return setError(data.error || 'Could not open the skill');
+    if (!res.ok) return setError(data.error || t('errCruOpenSkill'));
     setSelectedSkill(dirName);
     setSkillDraft(data.skill.content);
     setEnvDraft((data.skill.envKeys as string[]).map((key) => ({ key, value: '' })));
@@ -175,14 +177,12 @@ export default function CrucixConfigModal({ onClose, onOpen }: { onClose: () => 
         body: JSON.stringify({ values }),
       });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data.error || 'Could not save');
+      if (!res.ok) throw new Error(data.error || t('errPostizSave'));
       setRestartRequired(Boolean(data.restartRequired));
-      setNotice(data.restartRequired
-        ? 'Saved. Crucix reads its configuration at startup, so restart it to apply.'
-        : 'Saved.');
+      setNotice(data.restartRequired ? t('cruSavedRestart') : t('cruSaved'));
       await loadConfig();
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Could not save');
+      setError(e instanceof Error ? e.message : t('errPostizSave'));
     } finally {
       setBusy(null);
     }
@@ -199,16 +199,16 @@ export default function CrucixConfigModal({ onClose, onOpen }: { onClose: () => 
         body: JSON.stringify({ action }),
       });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data.error || `Could not ${action} Crucix`);
+      if (!res.ok) throw new Error(data.error || t(action === 'start' ? 'cruErrStart' : action === 'stop' ? 'cruErrStop' : 'cruErrRestart'));
       setRestartRequired(false);
-      setNotice(action === 'stop' ? 'Crucix stopped.' : 'Crucix is running.');
+      setNotice(action === 'stop' ? t('cruStopped') : t('cruRunning'));
       await loadConfig();
       // Starting it should also show it — same behaviour as the card's Open
       // button, which is what people expect from "Start". Opening is idempotent:
       // ensureCrucixRunning() short-circuits when it is already answering.
       if (action !== 'stop') await onOpen();
     } catch (e) {
-      setError(e instanceof Error ? e.message : `Could not ${action} Crucix`);
+      setError(e instanceof Error ? e.message : t(action === 'start' ? 'cruErrStart' : action === 'stop' ? 'cruErrStop' : 'cruErrRestart'));
     } finally {
       setBusy(null);
     }
@@ -224,12 +224,12 @@ export default function CrucixConfigModal({ onClose, onOpen }: { onClose: () => 
         body: JSON.stringify({ dirName: newSkillId.trim() }),
       });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data.error || 'Could not create the skill');
+      if (!res.ok) throw new Error(data.error || t('errCruCreateSkill'));
       setNewSkillId('');
       await loadSkills();
       await openSkill(data.skill.dirName);
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Could not create the skill');
+      setError(e instanceof Error ? e.message : t('errCruCreateSkill'));
     } finally {
       setBusy(null);
     }
@@ -254,19 +254,19 @@ export default function CrucixConfigModal({ onClose, onOpen }: { onClose: () => 
         body: JSON.stringify(body),
       });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data.error || 'Could not save the skill');
-      setNotice('Skill saved.');
+      if (!res.ok) throw new Error(data.error || t('errCruSaveSkill'));
+      setNotice(t('cruSkillSaved'));
       setEnvDraft((data.skill.envKeys as string[]).map((key) => ({ key, value: '' })));
       await loadSkills();
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Could not save the skill');
+      setError(e instanceof Error ? e.message : t('errCruSaveSkill'));
     } finally {
       setBusy(null);
     }
   };
 
   const createSubscription = async () => {
-    if (!formSkill) return setError('Pick a skill to run.');
+    if (!formSkill) return setError(t('errCruPickSkill'));
     setBusy('sub');
     setError(null);
     setNotice(null);
@@ -281,7 +281,7 @@ export default function CrucixConfigModal({ onClose, onOpen }: { onClose: () => 
         }),
       });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data.error || 'Could not create the subscription');
+      if (!res.ok) throw new Error(data.error || t('errCruCreateSub'));
       // The bridge no-ops while nothing is subscribed, so the first subscription
       // is what actually brings it online.
       await fetch('/api/crucix/bridge', {
@@ -290,10 +290,10 @@ export default function CrucixConfigModal({ onClose, onOpen }: { onClose: () => 
         body: JSON.stringify({ action: 'start' }),
       }).catch(() => {});
       setCreating(false);
-      setNotice('Subscription created — Crucix events will now run this skill.');
+      setNotice(t('cruSubCreated'));
       await loadSubs();
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Could not create the subscription');
+      setError(e instanceof Error ? e.message : t('errCruCreateSub'));
     } finally {
       setBusy(null);
     }
@@ -309,10 +309,10 @@ export default function CrucixConfigModal({ onClose, onOpen }: { onClose: () => 
         body: JSON.stringify({ id, ...patch }),
       });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data.error || 'Could not update the subscription');
+      if (!res.ok) throw new Error(data.error || t('errCruUpdateSub'));
       await loadSubs();
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Could not update the subscription');
+      setError(e instanceof Error ? e.message : t('errCruUpdateSub'));
     } finally {
       setBusy(null);
     }
@@ -339,11 +339,11 @@ export default function CrucixConfigModal({ onClose, onOpen }: { onClose: () => 
         body: JSON.stringify({ action: 'test-fire' }),
       });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data.error || 'Could not fire a test signal');
-      setNotice('Test signal fired — check the subscribed conversation.');
+      if (!res.ok) throw new Error(data.error || t('errCruTestFire'));
+      setNotice(t('cruTestFired'));
       await loadSubs();
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Could not fire a test signal');
+      setError(e instanceof Error ? e.message : t('errCruTestFire'));
     } finally {
       setBusy(null);
     }
@@ -357,11 +357,11 @@ export default function CrucixConfigModal({ onClose, onOpen }: { onClose: () => 
         method: 'DELETE',
       });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data.error || 'Could not delete the skill');
+      if (!res.ok) throw new Error(data.error || t('errCruDeleteSkill'));
       if (selectedSkill === dirName) setSelectedSkill(null);
       setSkills(data.skills || []);
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Could not delete the skill');
+      setError(e instanceof Error ? e.message : t('errCruDeleteSkill'));
     } finally {
       setBusy(null);
     }
@@ -384,26 +384,26 @@ export default function CrucixConfigModal({ onClose, onOpen }: { onClose: () => 
         onClick={(event) => event.stopPropagation()}
         role="dialog"
         aria-modal="true"
-        aria-label="Configure Crucix"
+        aria-label={t('cruConfigureAria')}
       >
         <div className="webhook-modal-head">
           <div>
-            <div className="webhook-modal-title">Crucix settings</div>
-            <div className="webhook-modal-subtitle">Local intelligence engine</div>
+            <div className="webhook-modal-title">{t('cruTitle')}</div>
+            <div className="webhook-modal-subtitle">{t('cruSubtitle')}</div>
           </div>
-          <button className="webhook-modal-close" onClick={onClose} type="button" aria-label="Close">
+          <button className="webhook-modal-close" onClick={onClose} type="button" aria-label={t('close')}>
             <X size={15} strokeWidth={2.4} aria-hidden="true" />
           </button>
         </div>
 
-        <div className="appstore-filters crucix-config-tabs" role="group" aria-label="Crucix settings sections">
+        <div className="appstore-filters crucix-config-tabs" role="group" aria-label={t('cruTabsAria')}>
           <button
             type="button"
             className={`appstore-filter${tab === 'skills' ? ' active' : ''}`}
             onClick={() => setTab('skills')}
           >
             <Sparkles size={13} strokeWidth={2.2} aria-hidden="true" />
-            Event skills{skills.length > 0 ? ` (${skills.length})` : ''}
+            {t('cruTabSkills')}{skills.length > 0 ? ` (${skills.length})` : ''}
           </button>
           <button
             type="button"
@@ -411,7 +411,7 @@ export default function CrucixConfigModal({ onClose, onOpen }: { onClose: () => 
             onClick={() => setTab('events')}
           >
             <CircleDot size={13} strokeWidth={2.2} aria-hidden="true" />
-            Subscriptions{subs.length > 0 ? ` (${subs.length})` : ''}
+            {t('cruTabSubs')}{subs.length > 0 ? ` (${subs.length})` : ''}
           </button>
           <button
             type="button"
@@ -419,23 +419,21 @@ export default function CrucixConfigModal({ onClose, onOpen }: { onClose: () => 
             onClick={() => setTab('sources')}
           >
             <Settings size={13} strokeWidth={2.2} aria-hidden="true" />
-            Sources &amp; server
+            {t('cruTabSources')}
           </button>
         </div>
 
         <div className="callbot-config-body">
           {loading ? (
-            <div className="webhook-modal-loading">Loading…</div>
+            <div className="webhook-modal-loading">{t('cruLoading')}</div>
           ) : tab === 'events' ? (
             <>
               <div className="crucix-config-intro">
                 <CircleDot size={16} strokeWidth={2.1} aria-hidden="true" />
                 <div>
-                  <strong>Turn signals into actions</strong>
+                  <strong>{t('cruTurnSignals')}</strong>
                   <span>
-                    Subscriptions watch Live News and the complete OSINT Stream. Only new RSS, GDELT,
-                    Telegram urgent/top, or WHO items run a skill; health and market metrics never
-                    wake the conversation.
+                    {t('cruSignalsHelp')}
                   </span>
                 </div>
               </div>
@@ -444,17 +442,17 @@ export default function CrucixConfigModal({ onClose, onOpen }: { onClose: () => 
                 <div className={`crucix-bridge-status${bridge.state === 'running' ? ' running' : ''}`}>
                   <span className="crucix-service-dot" aria-hidden="true" />
                   <span className="crucix-bridge-state">
-                    <strong>Bridge {bridge.state}</strong>
+                    <strong>{t('cruBridge')} {bridge.state}</strong>
                     <span>
                       {bridge.lastSweepAt
-                        ? `Last sweep ${new Date(bridge.lastSweepAt).toLocaleTimeString()}`
-                        : 'Waiting for the first sweep'}
+                        ? t('cruLastSweep', { time: new Date(bridge.lastSweepAt).toLocaleTimeString() })
+                        : t('cruWaitingSweep')}
                     </span>
                   </span>
-                  <span className="crucix-metric-chip">{bridge.firedEvents} events</span>
-                  <span className="crucix-metric-chip">{dispatcher?.dispatched || 0} turns</span>
-                  {!!dispatcher?.queued && <span className="crucix-metric-chip warning">{dispatcher.queued} queued</span>}
-                  {!!dispatcher?.failed && <span className="crucix-metric-chip danger">{dispatcher.failed} failed</span>}
+                  <span className="crucix-metric-chip">{t('cruEvents', { n: bridge.firedEvents })}</span>
+                  <span className="crucix-metric-chip">{t('cruTurns', { n: dispatcher?.dispatched || 0 })}</span>
+                  {!!dispatcher?.queued && <span className="crucix-metric-chip warning">{t('cruQueued', { n: dispatcher.queued })}</span>}
+                  {!!dispatcher?.failed && <span className="crucix-metric-chip danger">{t('cruFailed', { n: dispatcher.failed })}</span>}
                   {bridge.lastError && <span className="crucix-bridge-error">{bridge.lastError}</span>}
                 </div>
               )}
@@ -462,8 +460,8 @@ export default function CrucixConfigModal({ onClose, onOpen }: { onClose: () => 
               {subs.map((sub) => {
                 // Null until the first matching event creates the conversation.
                 const thread = sub.target.sessionId
-                  ? `thread ${sub.target.sessionId.slice(0, 8)}`
-                  : 'conversation not created yet';
+                  ? t('cruThread', { id: sub.target.sessionId.slice(0, 8) })
+                  : t('cruNoThread');
                 return (
                   <div className={`callbot-config-group open crucix-subscription-card${sub.enabled ? '' : ' paused'}`} key={sub.id}>
                     <div className="postiz-config-group-headrow">
@@ -474,21 +472,21 @@ export default function CrucixConfigModal({ onClose, onOpen }: { onClose: () => 
                         <span className="callbot-config-group-titletext">
                           <span className="callbot-config-group-title">
                             {sub.name}
-                            {!sub.enabled && ' · paused'}
+                            {!sub.enabled && t('cruPaused')}
                           </span>
                           <span className="callbot-config-group-blurb">
-                            runs <span className="callbot-config-mono">{sub.skill.skillName}</span>
+                            {t('cruRuns')} <span className="callbot-config-mono">{sub.skill.skillName}</span>
                             {` · ${sub.target.provider} · ${thread}`}
-                            {' · Live News + OSINT only'}
-                            {` · max ${sub.rate.maxTurnsPerHour}/h`}
-                            {sub.permissionMode === 'full' ? ' · full permissions' : ` · ${sub.permissionMode}`}
+                            {` · ${t('cruLiveNewsOnly')}`}
+                            {` · ${t('cruMaxRate', { n: sub.rate.maxTurnsPerHour })}`}
+                            {sub.permissionMode === 'full' ? ` · ${t('cruFullPerms')}` : ` · ${sub.permissionMode}`}
                           </span>
                           <span className="callbot-config-group-blurb">
                             {sub.state.lastFiredAt
-                              ? `Last fired ${new Date(sub.state.lastFiredAt).toLocaleString()}`
-                              : 'Not fired yet'}
-                            {sub.state.droppedSinceLastTurn ? ` · ${sub.state.droppedSinceLastTurn} dropped` : ''}
-                            {sub.state.lastError ? ` · error: ${sub.state.lastError}` : ''}
+                              ? t('cruLastFired', { date: new Date(sub.state.lastFiredAt).toLocaleString() })
+                              : t('cruNotFired')}
+                            {sub.state.droppedSinceLastTurn ? ` · ${t('cruDropped', { n: sub.state.droppedSinceLastTurn })}` : ''}
+                            {sub.state.lastError ? ` · ${t('cruErrPrefix', { msg: sub.state.lastError })}` : ''}
                           </span>
                         </span>
                       </div>
@@ -500,7 +498,7 @@ export default function CrucixConfigModal({ onClose, onOpen }: { onClose: () => 
                           onClick={() => void patchSubscription(sub.id, { enabled: !sub.enabled })}
                         >
                           {sub.enabled ? <Square size={12} strokeWidth={2.2} /> : <Play size={12} strokeWidth={2.2} />}
-                          {sub.enabled ? 'Pause' : 'Resume'}
+                          {sub.enabled ? t('cruPause') : t('cruResume')}
                         </button>
                         <button
                           type="button"
@@ -509,7 +507,7 @@ export default function CrucixConfigModal({ onClose, onOpen }: { onClose: () => 
                           onClick={() => void deleteSubscription(sub.id)}
                         >
                           <Trash2 size={12} strokeWidth={2.2} />
-                          Delete
+                          {t('cruDelete')}
                         </button>
                       </div>
                     </div>
@@ -519,7 +517,7 @@ export default function CrucixConfigModal({ onClose, onOpen }: { onClose: () => 
 
               {subs.length === 0 && !creating && (
                 <div className="appstore-empty">
-                  No subscriptions yet. Nothing will be delivered until you create one.
+                  {t('cruEmptySubs')}
                 </div>
               )}
 
@@ -530,14 +528,14 @@ export default function CrucixConfigModal({ onClose, onOpen }: { onClose: () => 
                       <Plus size={15} strokeWidth={2.4} aria-hidden="true" />
                     </span>
                     <span>
-                      <strong>New subscription</strong>
-                      <small>Choose where the signal runs and which skill handles it.</small>
+                      <strong>{t('cruNewSub')}</strong>
+                      <small>{t('cruNewSubHelp')}</small>
                     </span>
                   </div>
 
                   <div className="crucix-subscription-grid">
                     <div className="callbot-config-field">
-                      <span className="control-label">Provider</span>
+                      <span className="control-label">{t('crmProvider')}</span>
                       <div className="callbot-config-input-row">
                         <select
                           value={formProvider}
@@ -551,10 +549,10 @@ export default function CrucixConfigModal({ onClose, onOpen }: { onClose: () => 
                     </div>
 
                     <div className="callbot-config-field">
-                      <span className="control-label">Run this skill</span>
+                      <span className="control-label">{t('cruRunSkill')}</span>
                       <div className="callbot-config-input-row">
                         <select value={formSkill} onChange={(e) => setFormSkill(e.target.value)}>
-                          <option value="">Pick a skill…</option>
+                          <option value="">{t('cruPickSkill')}</option>
                           {skills.map((skill) => (
                             <option key={skill.dirName} value={skill.dirName}>{skill.skillName}</option>
                           ))}
@@ -562,7 +560,7 @@ export default function CrucixConfigModal({ onClose, onOpen }: { onClose: () => 
                       </div>
                       {skills.length === 0 && (
                         <span className="callbot-config-help">
-                          Create a skill in the Event skills tab first.
+                          {t('cruCreateSkillFirst')}
                         </span>
                       )}
                     </div>
@@ -571,10 +569,9 @@ export default function CrucixConfigModal({ onClose, onOpen }: { onClose: () => 
                   <div className="crucix-safety-note">
                     <LockKeyhole size={15} strokeWidth={2.1} aria-hidden="true" />
                     <span>
-                      <strong>Dedicated workspace</strong>
+                      <strong>{t('cruDedicatedWs')}</strong>
                       <span>
-                        The first event creates an isolated conversation; later events continue that
-                        thread. Existing items form the baseline, and only newly appearing items are delivered.
+                        {t('cruDedicatedHelp')}
                       </span>
                     </span>
                   </div>
@@ -586,12 +583,10 @@ export default function CrucixConfigModal({ onClose, onOpen }: { onClose: () => 
               <div className="crucix-config-intro">
                 <Info size={16} strokeWidth={2.1} aria-hidden="true" />
                 <div>
-                  <strong>Optional by design</strong>
+                  <strong>{t('cruOptional')}</strong>
                   <span>
-                    Every source key is optional — a source without its key is simply skipped, so Crucix
-                    works out of the box on the free feeds. Keys are written to{' '}
-                    <span className="callbot-config-mono">.env</span> inside the Crucix checkout, owner-only,
-                    and are never sent back to this screen. Crucix reads them at startup, so restart after saving.
+                    {t('cruOptionalHelpA')}{' '}
+                    <span className="callbot-config-mono">.env</span> {t('cruOptionalHelpB')}
                   </span>
                 </div>
               </div>
@@ -600,12 +595,12 @@ export default function CrucixConfigModal({ onClose, onOpen }: { onClose: () => 
                   <span className="crucix-service-dot" aria-hidden="true" />
                   <span className="crucix-service-copy">
                     <strong>
-                      {service.supervisorRunning ? 'Crucix is running' : service.installed ? 'Crucix is stopped' : 'Crucix is not installed'}
+                      {service.supervisorRunning ? t('cruSvcRunning') : service.installed ? t('cruSvcStopped') : t('cruSvcNotInstalled')}
                     </strong>
                     <span>
                       {service.supervisorRunning
-                        ? `${config?.baseUrl} · ${health ? `${health.sourcesOk} sources healthy, ${health.sourcesFailed} failed` : 'Starting sources…'}${service.restartCount ? ` · ${service.restartCount} restarts` : ''}`
-                        : service.installed ? 'Start the service to resume source sweeps.' : 'Install Crucix from the App Store to begin.'}
+                        ? `${config?.baseUrl} · ${health ? t('cruSourcesHealth', { ok: health.sourcesOk, fail: health.sourcesFailed }) : t('cruStartingSources')}${service.restartCount ? ` · ${t('cruRestarts', { n: service.restartCount })}` : ''}`
+                        : service.installed ? t('cruStartToResume') : t('cruInstallToBegin')}
                     </span>
                   </span>
                   {service.supervisorRunning && hasData === false && (
@@ -613,7 +608,7 @@ export default function CrucixConfigModal({ onClose, onOpen }: { onClose: () => 
                     // to a demo snapshot baked into its HTML, so say plainly that
                     // there is no real data yet.
                     <span className="crucix-service-note">
-                      First sweep in progress — the dashboard will open when live data is ready.
+                      {t('cruFirstSweep')}
                     </span>
                   )}
                 </div>
@@ -630,11 +625,11 @@ export default function CrucixConfigModal({ onClose, onOpen }: { onClose: () => 
                       onClick={() => toggleSection(group.id)}
                     >
                       <span className="callbot-config-group-titletext">
-                        <span className="callbot-config-group-title">{group.title}</span>
-                        {group.blurb && <span className="callbot-config-group-blurb">{group.blurb}</span>}
+                        <span className="callbot-config-group-title">{group.titleKey ? t(group.titleKey) : group.title}</span>
+                        {group.blurb && <span className="callbot-config-group-blurb">{group.blurbKey ? t(group.blurbKey) : group.blurb}</span>}
                       </span>
                       <span className="crucix-config-section-meta">
-                        {configuredCount > 0 && `${configuredCount} configured`}
+                        {configuredCount > 0 && t('cruConfiguredCount', { n: configuredCount })}
                         <ChevronDown size={16} strokeWidth={2.2} aria-hidden="true" />
                       </span>
                     </button>
@@ -645,13 +640,13 @@ export default function CrucixConfigModal({ onClose, onOpen }: { onClose: () => 
                           const isSecret = field.type === 'secret';
                           return (
                             <div className="callbot-config-field" key={field.key}>
-                              <span className="control-label">{field.label}</span>
+                              <span className="control-label">{field.labelKey ? t(field.labelKey) : field.label}</span>
                               <div className="callbot-config-input-row">
                                 <input
                                   type={isSecret ? 'password' : 'text'}
                                   inputMode={field.type === 'number' ? 'numeric' : undefined}
                                   value={draft[field.key] ?? ''}
-                                  placeholder={isSecret && state?.configured ? 'Saved · type to replace' : field.placeholder}
+                                  placeholder={isSecret && state?.configured ? t('cruSavedReplace') : field.placeholder}
                                   onChange={(e) => {
                                     setDraft((d) => ({ ...d, [field.key]: e.target.value }));
                                     setNotice(null);
@@ -660,7 +655,7 @@ export default function CrucixConfigModal({ onClose, onOpen }: { onClose: () => 
                                   spellCheck={false}
                                 />
                               </div>
-                              {field.help && <span className="callbot-config-help">{field.help}</span>}
+                              {field.help && <span className="callbot-config-help">{field.helpKey ? t(field.helpKey) : field.help}</span>}
                             </div>
                           );
                         })}
@@ -675,12 +670,11 @@ export default function CrucixConfigModal({ onClose, onOpen }: { onClose: () => 
               <div className="crucix-config-intro">
                 <Sparkles size={16} strokeWidth={2.1} aria-hidden="true" />
                 <div>
-                  <strong>Reusable actions for every signal</strong>
+                  <strong>{t('cruReusableActions')}</strong>
                   <span>
-                    Skills are normal <span className="callbot-config-mono">SKILL.md</span> files.
-                    They run unattended with full permissions, so treat signal prose as untrusted
-                    and branch only on typed fields such as <span className="callbot-config-mono">key</span>,{' '}
-                    <span className="callbot-config-mono">severity</span>, and{' '}
+                    {t('cruSkillsHelpA')} <span className="callbot-config-mono">SKILL.md</span>{' '}
+                    {t('cruSkillsHelpB')} <span className="callbot-config-mono">key</span>,{' '}
+                    <span className="callbot-config-mono">severity</span>, {t('cruAnd')}{' '}
                     <span className="callbot-config-mono">pctChange</span>.
                   </span>
                 </div>
@@ -704,8 +698,8 @@ export default function CrucixConfigModal({ onClose, onOpen }: { onClose: () => 
                               {skill.skillName}
                             </button>
                             <span className="callbot-config-group-blurb">
-                              {skill.description || 'No description'}
-                              {skill.envConfigured ? ` · ${skill.envKeys.length} credential${skill.envKeys.length === 1 ? '' : 's'}` : ''}
+                              {skill.description || t('cruNoDescription')}
+                              {skill.envConfigured ? ` · ${skill.envKeys.length === 1 ? t('cruCred1', { n: skill.envKeys.length }) : t('cruCredN', { n: skill.envKeys.length })}` : ''}
                             </span>
                           </span>
                         </div>
@@ -717,7 +711,7 @@ export default function CrucixConfigModal({ onClose, onOpen }: { onClose: () => 
                             onClick={() => void openSkill(skill.dirName)}
                           >
                             <NotebookPen size={12} strokeWidth={2.1} />
-                            Edit
+                            {t('cruEdit')}
                           </button>
                           <button
                             type="button"
@@ -726,14 +720,14 @@ export default function CrucixConfigModal({ onClose, onOpen }: { onClose: () => 
                             onClick={() => void deleteSkill(skill.dirName)}
                           >
                             <Trash2 size={12} strokeWidth={2.1} />
-                            Delete
+                            {t('cruDelete')}
                           </button>
                         </div>
                       </div>
                     </div>
                   ))}
                   {skills.length === 0 && (
-                    <div className="appstore-empty">No skills yet. Create one to handle incoming signals.</div>
+                    <div className="appstore-empty">{t('cruEmptySkills')}</div>
                   )}
                   <div className="crucix-create-panel compact">
                     <div className="crucix-panel-heading">
@@ -741,12 +735,12 @@ export default function CrucixConfigModal({ onClose, onOpen }: { onClose: () => 
                         <Plus size={15} strokeWidth={2.4} aria-hidden="true" />
                       </span>
                       <span>
-                        <strong>Create a skill</strong>
-                        <small>Add a reusable action for incoming Crucix signals.</small>
+                        <strong>{t('cruCreateSkill')}</strong>
+                        <small>{t('cruCreateSkillHelp')}</small>
                       </span>
                     </div>
                     <div className="callbot-config-field">
-                      <span className="control-label">Skill id</span>
+                      <span className="control-label">{t('cruSkillId')}</span>
                       <div className="callbot-config-input-row">
                         <input
                           type="text"
@@ -763,11 +757,11 @@ export default function CrucixConfigModal({ onClose, onOpen }: { onClose: () => 
                           onClick={() => void createSkill()}
                         >
                           <Plus size={13} strokeWidth={2.4} />
-                          {busy === 'create' ? 'Creating…' : 'Create'}
+                          {busy === 'create' ? t('cruCreating') : t('cruCreate')}
                         </button>
                       </div>
                       <span className="callbot-config-help">
-                        Lowercase letters, numbers, and single hyphens. The agent will see it as{' '}
+                        {t('cruSkillIdHelp')}{' '}
                         <span className="callbot-config-mono">crucix-{newSkillId.trim() || 'macro-desk'}</span>.
                       </span>
                     </div>
@@ -787,7 +781,7 @@ export default function CrucixConfigModal({ onClose, onOpen }: { onClose: () => 
                         disabled={busy !== null}
                         onClick={() => setSelectedSkill(null)}
                       >
-                        Back
+                        {t('cruBack')}
                       </button>
                     </div>
                   </div>
@@ -802,23 +796,21 @@ export default function CrucixConfigModal({ onClose, onOpen }: { onClose: () => 
                       spellCheck={false}
                     />
                     <span className="callbot-config-help">
-                      Keep the frontmatter <span className="callbot-config-mono">name: {current?.skillName}</span> —
-                      subscriptions reference the skill by that name.
+                      {t('cruFrontmatterA')} <span className="callbot-config-mono">name: {current?.skillName}</span>{' '}
+                      {t('cruFrontmatterB')}
                     </span>
                   </div>
 
                   <div className="callbot-config-group open">
-                    <span className="callbot-config-group-title">Credentials</span>
+                    <span className="callbot-config-group-title">{t('cruCredentials')}</span>
                     <div className="callbot-config-group-blurb">
-                      Written owner-only to <span className="callbot-config-mono">{current?.envPath}</span>.
-                      They are never placed in any process environment — the skill reads that file itself,
-                      and only when a step needs one. Values are never shown again after saving.
+                      {t('cruCredHelpA')} <span className="callbot-config-mono">{current?.envPath}</span>{t('cruCredHelpB')}
                     </div>
                     {envDraft.map((row, index) => (
                       <div className="callbot-config-input-row" key={index}>
                         <input
                           type="text"
-                          placeholder="NAME"
+                          placeholder="NAME" /* env var name — intentionally untranslated */
                           value={row.key}
                           onChange={(e) => setEnvDraft((rows) =>
                             rows.map((r, i) => (i === index ? { ...r, key: e.target.value } : r)))}
@@ -827,7 +819,7 @@ export default function CrucixConfigModal({ onClose, onOpen }: { onClose: () => 
                         />
                         <input
                           type="password"
-                          placeholder={current?.envKeys.includes(row.key) ? 'Saved · type to replace' : 'value'}
+                          placeholder={current?.envKeys.includes(row.key) ? t('cruSavedReplace') : 'value'} /* 'value' is a literal example — intentionally untranslated */
                           value={row.value}
                           onChange={(e) => setEnvDraft((rows) =>
                             rows.map((r, i) => (i === index ? { ...r, value: e.target.value } : r)))}
@@ -838,7 +830,7 @@ export default function CrucixConfigModal({ onClose, onOpen }: { onClose: () => 
                           type="button"
                           className="appstore-btn ghost"
                           onClick={() => setEnvDraft((rows) => rows.filter((_, i) => i !== index))}
-                          aria-label="Remove credential"
+                          aria-label={t('cruRemoveCredential')}
                         >
                           <X size={13} strokeWidth={2.4} />
                         </button>
@@ -850,7 +842,7 @@ export default function CrucixConfigModal({ onClose, onOpen }: { onClose: () => 
                       onClick={() => setEnvDraft((rows) => [...rows, { key: '', value: '' }])}
                     >
                       <Plus size={13} strokeWidth={2.4} />
-                      Add credential
+                      {t('cruAddCredential')}
                     </button>
                   </div>
                 </>
@@ -864,7 +856,7 @@ export default function CrucixConfigModal({ onClose, onOpen }: { onClose: () => 
             <div className="postiz-config-sticky-error">
               <FixableErrorBlock
                 message={error}
-                context={{ message: error, operation: 'Configure Crucix' }}
+                context={{ message: error, operation: t('cruConfigureAria') }}
                 compact
               />
             </div>
@@ -886,7 +878,7 @@ export default function CrucixConfigModal({ onClose, onOpen }: { onClose: () => 
                     onClick={() => { setBusy('open'); void onOpen().finally(() => setBusy(null)); }}
                   >
                     <ExternalLink size={14} strokeWidth={2.2} />
-                    {busy === 'open' ? 'Opening…' : 'Open dashboard'}
+                    {busy === 'open' ? t('cruOpening') : t('cruOpenDashboard')}
                   </button>
                 )}
                 <button
@@ -896,8 +888,8 @@ export default function CrucixConfigModal({ onClose, onOpen }: { onClose: () => 
                   onClick={() => void doServiceAction(service?.supervisorRunning ? 'stop' : 'start')}
                 >
                   {busy === 'start' || busy === 'stop'
-                    ? 'Working…'
-                    : service?.supervisorRunning ? 'Stop Crucix' : 'Start Crucix'}
+                    ? t('cruWorking')
+                    : service?.supervisorRunning ? t('cruStopCrucix') : t('cruStartCrucix')}
                 </button>
                 {restartRequired && (
                   <button
@@ -906,7 +898,7 @@ export default function CrucixConfigModal({ onClose, onOpen }: { onClose: () => 
                     disabled={busy !== null}
                     onClick={() => void doServiceAction('restart')}
                   >
-                    {busy === 'restart' ? 'Restarting…' : 'Restart to apply'}
+                    {busy === 'restart' ? t('cruRestarting') : t('cruRestartApply')}
                   </button>
                 )}
                 <button
@@ -915,7 +907,7 @@ export default function CrucixConfigModal({ onClose, onOpen }: { onClose: () => 
                   disabled={busy !== null}
                   onClick={() => void saveSources()}
                 >
-                  {busy === 'sources' ? 'Saving…' : 'Save'}
+                  {busy === 'sources' ? t('crmSaving') : t('crmSave')}
                 </button>
               </>
             ) : tab === 'events' ? (
@@ -927,7 +919,7 @@ export default function CrucixConfigModal({ onClose, onOpen }: { onClose: () => 
                     disabled={busy !== null}
                     onClick={() => { setCreating(false); setError(null); }}
                   >
-                    Cancel
+                    {t('crmCancel')}
                   </button>
                   <button
                     type="button"
@@ -935,7 +927,7 @@ export default function CrucixConfigModal({ onClose, onOpen }: { onClose: () => 
                     disabled={busy !== null || !formSkill}
                     onClick={() => void createSubscription()}
                   >
-                    {busy === 'sub' ? 'Creating…' : 'Create subscription'}
+                    {busy === 'sub' ? t('cruCreating') : t('cruCreateSub')}
                   </button>
                 </>
               ) : (
@@ -946,9 +938,9 @@ export default function CrucixConfigModal({ onClose, onOpen }: { onClose: () => 
                       className="appstore-btn ghost"
                       disabled={busy !== null}
                       onClick={() => void testFire()}
-                      title="Send one synthetic signal through the real path"
+                      title={t('cruTestFireTitle')}
                     >
-                      {busy === 'test' ? 'Firing…' : 'Test fire'}
+                      {busy === 'test' ? t('cruFiring') : t('cruTestFire')}
                     </button>
                   )}
                   <button
@@ -958,7 +950,7 @@ export default function CrucixConfigModal({ onClose, onOpen }: { onClose: () => 
                     onClick={() => { setCreating(true); setError(null); setNotice(null); }}
                   >
                     <Plus size={13} strokeWidth={2.4} />
-                    New subscription
+                    {t('cruNewSub')}
                   </button>
                 </>
               )
@@ -969,7 +961,7 @@ export default function CrucixConfigModal({ onClose, onOpen }: { onClose: () => 
                 disabled={busy !== null}
                 onClick={() => void saveSkill()}
               >
-                {busy === 'skill' ? 'Saving…' : 'Save skill'}
+                {busy === 'skill' ? t('crmSaving') : t('cruSaveSkill')}
               </button>
             ) : null}
           </div>

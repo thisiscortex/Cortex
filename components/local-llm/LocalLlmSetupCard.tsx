@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { useTranslations } from 'next-intl';
-import { InstallableLocalRuntimeId, LOCAL_INSTALLABLE_MODELS } from '@/lib/local-llm-model-catalog';
+import { type InstallableLocalModel, InstallableLocalRuntimeId, LOCAL_INSTALLABLE_MODELS } from '@/lib/local-llm-model-catalog';
 import { Check, Cpu, Download, Info, Play, RefreshCw } from 'lucide-react';
 import type { LocalLlmStatus, LocalRuntimeDiscovery, LocalRuntimeId } from './types';
 import LocalRuntimeInstallProgressBar from './LocalRuntimeInstallProgressBar';
@@ -25,6 +25,8 @@ import {
   localRuntimeInstallUrl,
   localRuntimeStateLabel,
 } from './helpers';
+
+const EMPTY_MODELS: readonly InstallableLocalModel[] = [];
 
 export interface LocalLlmSetupCardProps {
   status: LocalLlmStatus | null;
@@ -69,6 +71,7 @@ export default function LocalLlmSetupCard({
   onInstallRuntime,
   onInstallModel,
 }: LocalLlmSetupCardProps) {
+  const ui = useTranslations('interfaceLabels');
   const t = useTranslations('localLlm');
   const platformReason = usePlatformSupport();
 
@@ -89,7 +92,7 @@ export default function LocalLlmSetupCard({
     || selectableModelRuntimes[0];
   const selectedModelRuntime = selectableModelRuntimes.find((runtime) => runtime.runtimeId === selectedRuntimeId)
     || preferredModelRuntime;
-  const modelChoices = selectedModelRuntime ? LOCAL_INSTALLABLE_MODELS[selectedModelRuntime.runtimeId] : [];
+  const modelChoices = selectedModelRuntime ? LOCAL_INSTALLABLE_MODELS[selectedModelRuntime.runtimeId] : EMPTY_MODELS;
   const modelToInstall = customModel.trim() || selectedModel;
   const selectedModelAlreadyInstalled = selectedModelRuntime
     ? localRuntimeHasInstallableModel(selectedModelRuntime, modelToInstall)
@@ -282,7 +285,7 @@ export default function LocalLlmSetupCard({
             <span>{t('installModelHead', { label: selectedModelRuntime.label })}</span>
             <small>
               {showModelProgress && activeModelProgress
-                ? localModelInstallProgressLabel(activeModelProgress)
+                ? localModelInstallProgressLabel(activeModelProgress, t)
                 : visibleInstallingModel
                   ? t('installingModelName', { model: visibleInstallingModel })
                   : selectedModelAlreadyInstalled
@@ -295,7 +298,7 @@ export default function LocalLlmSetupCard({
               value={selectedModel}
               onChange={(event) => setSelectedModel(event.target.value)}
               disabled={saving || modelInstallBusy}
-              aria-label={`Recommended ${selectedModelRuntime.label} model`}
+              aria-label={ui('recommendedValueModel', { value: selectedModelRuntime.label })}
             >
               {modelChoices.map((model) => {
                 const installed = localRuntimeHasInstallableModel(selectedModelRuntime, model.id);
@@ -327,8 +330,8 @@ export default function LocalLlmSetupCard({
           <input
             value={customModel}
             onChange={(event) => setCustomModel(event.target.value)}
-            placeholder={localModelInstallPlaceholder(selectedModelRuntime.runtimeId)}
-            aria-label={`Custom ${selectedModelRuntime.label} model`}
+            placeholder={localModelInstallPlaceholder(selectedModelRuntime.runtimeId, t)}
+            aria-label={ui('customValueModel', { value: selectedModelRuntime.label })}
             disabled={saving || modelInstallBusy}
           />
           {showModelProgress && activeModelProgress && (
@@ -374,7 +377,7 @@ export default function LocalLlmSetupCard({
             value={baseUrl}
             onChange={(event) => onBaseUrlChange(event.target.value)}
             placeholder="http://127.0.0.1:11434/v1"
-            aria-label="Local LLM base URL"
+            aria-label={ui('localLLMBaseURL')}
           />
         </label>
         <label className="local-llm-form-field">
@@ -383,7 +386,7 @@ export default function LocalLlmSetupCard({
             value={apiKey}
             onChange={(event) => onApiKeyChange(event.target.value)}
             placeholder={status?.settings?.hasApiKey ? t('apiKeySaved') : t('apiKeyNotRequired')}
-            aria-label="Local LLM API key"
+            aria-label={ui('localLLMAPIKey')}
             type="password"
           />
         </label>

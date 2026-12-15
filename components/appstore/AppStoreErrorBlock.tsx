@@ -1,4 +1,5 @@
 'use client';
+import { useTranslations } from 'next-intl';
 import { useEffect, useRef, useState } from 'react';
 import { dockerAutostart } from '@/lib/appstore/docker-autostart';
 import { reportInstallErrorToLog } from '@/lib/appstore/report-install-error';
@@ -16,6 +17,7 @@ interface Props { appId: string; productName: string; message: string; onDockerR
 type AutoStart = { state: 'running' } | { state: 'manual'; error: string | null };
 
 export default function AppStoreErrorBlock({ appId, productName, message, onDockerReady, onOpenLog }: Props) {
+  const ui = useTranslations('interfaceLabels');
   const issue = dockerIssue(message);
   const [autoStart, setAutoStart] = useState<AutoStart>({ state: 'running' });
   // The wait outlasts renders, and the retry must use the card's current state.
@@ -52,7 +54,7 @@ export default function AppStoreErrorBlock({ appId, productName, message, onDock
 
   // Nothing has gone wrong yet, so no error panel and no diagnosis capture.
   if (starting) {
-    return <div ref={statusRef} className="docker-install-card" role="status"><div className="docker-install-note">Starting Docker Desktop… {productName} will continue when it is ready.</div></div>;
+    return <div ref={statusRef} className="docker-install-card" role="status"><div className="docker-install-note">{ui('startingDockerDesktop')} {productName} will continue when it is ready.</div></div>;
   }
   const initialError = issue === 'stopped' && autoStart.state === 'manual' ? autoStart.error : null;
   return <FeatureErrorBlock message={message} target={{ feature: 'app-install', appId }} operation={`App Store action for ${productName}`}

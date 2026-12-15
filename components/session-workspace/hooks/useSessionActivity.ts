@@ -31,7 +31,7 @@ export interface SessionActivityState {
 }
 
 /** Polls one no-store activity snapshot for every local-session row in the sidebar. */
-export function useSessionActivity(): SessionActivityState {
+export function useSessionActivity(responding = false): SessionActivityState {
   const [workingSessionKeys, setWorkingSessionKeys] = useState<ReadonlySet<string>>(EMPTY_KEYS);
   const [observedSessionKeys, setObservedSessionKeys] = useState<ReadonlySet<string>>(EMPTY_KEYS);
 
@@ -139,7 +139,8 @@ export function useSessionActivity(): SessionActivityState {
       window.removeEventListener('focus', refreshImmediately);
       document.removeEventListener('visibilitychange', onVisibilityChange);
     };
-  }, []);
+  // Refresh at both stream edges, invalidating any pre-Stop snapshot in flight.
+  }, [responding]);
 
   return { workingSessionKeys, observedSessionKeys };
 }

@@ -2,7 +2,6 @@ import fs from 'fs';
 import { ensureManagedUv } from './appstore/uv-runtime';
 import type { ResolvedAppPackage } from './appstore/package-source';
 import { readPluginFile } from './dopamine/plugin-safety-files';
-import { extractBundledDopamineRelease } from './dopamine/bundled-release';
 import { dopamineTemplateDigest, DOPAMINE_PLUGIN_TEMPLATE_FILES, DOPAMINE_PROVIDER_FOLDERS } from './dopamine/plugin-templates';
 import { appStoreNodeEnvironment } from './appstore/node-runtime';
 import path from 'path';
@@ -20,7 +19,6 @@ import { findClaudeBin, findCodexBin, findNodeBin } from './paths';
 import { appendInstallLog, appendInstallLogOutput } from './install-log';
 import { scrubLocalConciergeProviderEnvironment } from './local-concierge/mcp';
 
-const BUNDLED_SOURCE_ID = 'bundled:cortex/addons/dopamine-trading';
 const MARKETPLACE_NAME = 'dopamine-trading';
 const PLUGIN_ID = `dopamine-hyperliquid@${MARKETPLACE_NAME}`;
 const MAX_LOG_LINES = 240;
@@ -80,7 +78,7 @@ function defaultRecord(): DopamineInstallRecord {
     installed: false,
     version: null,
     tradingViewMcpRevision: null,
-    source: BUNDLED_SOURCE_ID,
+    source: 'unknown',
     installedAt: null,
     updatedAt: new Date(0).toISOString(),
     providers: {
@@ -242,7 +240,7 @@ function compatibleAppStoreSource(source: string): boolean {
   }
 }
 
-function resolveAddonSource(appPackage?: ResolvedAppPackage): { path: string | null; id: string } {
+function resolveAddonSource(appPackage?: ResolvedAppPackage): { path: string; id: string } {
   if (appPackage) {
     if (appPackage.id !== DOPAMINE_HYPERLIQUID_PRODUCT_ID || appPackage.manifest.install.strategy !== 'package-only') {
       throw new Error('Invalid Dopamine App Store package');
@@ -260,13 +258,15 @@ function resolveAddonSource(appPackage?: ResolvedAppPackage): { path: string | n
     pushLog(`[Cortex] Using explicit Dopamine source at ${explicit}`);
     return { path: explicit, id: explicit };
   }
-  return { path: null, id: BUNDLED_SOURCE_ID };
+  // No vendored fallback: Dopamine Trading ships only as a signed registry
+  // package (or a developer checkout). The route resolves it before calling.
+  throw new Error('Dopamine Trading is distributed through the App Store registry. Check the connection and run Repair.');
 }
 
 function assertCompatibleAppStoreSource(source: string): void {
   if (compatibleAppStoreSource(source)) return;
   throw new Error(
-    `The bundled Dopamine add-on at ${source} is missing engine, service, monitor, strategy, backtest, or provider plugin files. Reinstall or update Cortex, then run Repair.`,
+    `The Dopamine package at ${source} is missing engine, service, monitor, strategy, backtest, or provider plugin files. Run Repair to fetch a complete release.`,
   );
 }
 
@@ -412,14 +412,10 @@ async function install(appPackage?: ResolvedAppPackage): Promise<void> {
     if (!(await commandAvailable(process.platform === 'win32' ? 'npm.cmd' : 'npm'))) throw new Error('npm is required');
 
     phase(18, 'Staging Dopamine trading package');
-    if (source.path) {
-      if (!fs.existsSync(path.join(source.path, 'package.json'))) {
-        throw new Error(`Dopamine add-on source is unavailable at ${source.path}`);
-      }
-      copyAddonSource(source.path, stage);
-    } else {
-      await extractBundledDopamineRelease(stage);
+    if (!fs.existsSync(path.join(source.path, 'package.json'))) {
+      throw new Error(`Dopamine add-on source is unavailable at ${source.path}`);
     }
+    copyAddonSource(source.path, stage);
     assertCompatibleAppStoreSource(stage);
 
     phase(38, 'Installing Dopamine runtime and validating TradingView MCP');

@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useEffect, useRef } from 'react';
 import { Brain, Check, Settings2 } from 'lucide-react';
 import type { PerspectiveManifest, PerspectiveSummary } from '@/lib/perspectives/types';
@@ -29,6 +30,7 @@ export function PerspectivePicker({
   onManage: () => void;
   onSelect: (perspective: PerspectiveSummary | null) => void;
 }) {
+  const ui = useTranslations('interfaceLabels');
   const ref = useRef<HTMLDivElement>(null);
   const activeIsUnpinned = !!active && !perspectives.some((perspective) => perspective.id === active.id);
   const visiblePerspectives = active && activeIsUnpinned ? [active, ...perspectives] : perspectives;
@@ -47,29 +49,29 @@ export function PerspectivePicker({
   }, [onClose]);
 
   return (
-    <div ref={ref} className={styles.picker} style={{ left, top }} role="menu" aria-label="Choose a Brain">
+    <div ref={ref} className={styles.picker} style={{ left, top }} role="menu" aria-label={ui('chooseABrain')}>
       <div className={styles.pickerHeader}>
         <Brain size={15} aria-hidden="true" />
-        <div><strong>Brains</strong><span>How the agent approaches problems</span></div>
+        <div><strong>Brains</strong><span>{ui('howTheAgentApproachesProblems')}</span></div>
       </div>
       <button className={styles.option} type="button" role="menuitemradio" aria-checked={!active} disabled={saving} onClick={() => onSelect(null)}>
         <span className={styles.monogram}>C</span>
-        <span className={styles.optionText}><strong>Normal</strong><small>Use the agent’s standard reasoning.</small></span>
+        <span className={styles.optionText}><strong>{ui('normal')}</strong><small>{ui('useTheAgentSStandardReasoning')}</small></span>
         {!active && <Check size={15} aria-hidden="true" />}
       </button>
-      {loading && <div className={styles.empty}>Loading Brains…</div>}
+      {loading && <div className={styles.empty}>{ui('loadingBrains')}</div>}
       {visiblePerspectives.map((perspective) => (
         <button key={perspective.id} className={`${styles.option} ${active?.id === perspective.id ? styles.selectedRow : ''}`} type="button" role="menuitemradio" aria-checked={active?.id === perspective.id} disabled={saving} onClick={() => onSelect(perspective)}>
           <PerspectiveMark perspective={perspective} />
-          <span className={styles.optionText}><strong>{perspective.name}</strong><small>{activeIsUnpinned && active?.id === perspective.id ? 'Current · Not pinned · ' : ''}{perspective.builtIn ? `Default · ${perspective.summary}` : perspective.summary}</small></span>
+          <span className={styles.optionText}><strong>{perspective.name}</strong><small>{activeIsUnpinned && active?.id === perspective.id ? ui('currentNotPinned') : ''}{perspective.builtIn ? ui('defaultValue', { value: perspective.summary }) : perspective.summary}</small></span>
           {active?.id === perspective.id && <Check size={15} aria-hidden="true" />}
         </button>
       ))}
-      {!loading && visiblePerspectives.length === 0 && <div className={styles.empty}>No pinned Brains. Pin one in Manage.</div>}
-      {busy && <div className={styles.notice}>Changes apply to the next turn.</div>}
+      {!loading && visiblePerspectives.length === 0 && <div className={styles.empty}>{ui('noPinnedBrainsPinOneInManage')}</div>}
+      {busy && <div className={styles.notice}>{ui('changesApplyToTheNextTurn')}</div>}
       {error && <div className={styles.error} role="alert">{error}</div>}
       <div className={styles.pickerFooter}>
-        <button type="button" onClick={onManage}><Settings2 size={14} aria-hidden="true" />Manage</button>
+        <button type="button" onClick={onManage}><Settings2 size={14} aria-hidden="true" />{ui('manage')}</button>
       </div>
     </div>
   );

@@ -5,7 +5,8 @@
 // they did not, with a retry. Presentational: props in, callbacks out.
 
 import { Apple, Check, ExternalLink, Loader2, RotateCcw, TriangleAlert } from 'lucide-react';
-import { CopyCommand, DownloadRow, WINDOWS_PENDING } from './releaseParts';
+import { useTranslations } from 'next-intl';
+import { CopyCommand, DownloadRow, WINDOWS_PENDING_KEY } from './releaseParts';
 import styles from './releaseResult.module.css';
 import type { BuilderCloudBuild } from './types';
 
@@ -20,19 +21,21 @@ export function MacosCloudCard({ macos, busy, onOpenUrl, onRetry }: {
   onOpenUrl: (url: string) => void;
   onRetry: () => void;
 }) {
+  const ui = useTranslations('interfaceLabels');
+  const t = useTranslations('cortexBuilder');
   const state = macos.state;
-  const pending = state in WINDOWS_PENDING;
+  const pending = state in WINDOWS_PENDING_KEY;
   const badge = state === 'completed'
-    ? <span className={`${styles.badge} ${styles.badgeOk}`}><Check size={12} aria-hidden /> Ready</span>
+    ? <span className={`${styles.badge} ${styles.badgeOk}`}><Check size={12} aria-hidden /> {ui('ready')}</span>
     : pending
-      ? <span className={`${styles.badge} ${styles.badgeBusy}`}><Loader2 size={12} className={styles.spin} aria-hidden /> {WINDOWS_PENDING[state]}</span>
+      ? <span className={`${styles.badge} ${styles.badgeBusy}`}><Loader2 size={12} className={styles.spin} aria-hidden /> {t(WINDOWS_PENDING_KEY[state])}</span>
       : state === 'quota'
-        ? <span className={`${styles.badge} ${styles.badgeWarn}`}><TriangleAlert size={12} aria-hidden /> Skipped</span>
+        ? <span className={`${styles.badge} ${styles.badgeWarn}`}><TriangleAlert size={12} aria-hidden /> {ui('skipped')}</span>
         : state === 'failed'
-          ? <span className={`${styles.badge} ${styles.badgeError}`}><TriangleAlert size={12} aria-hidden /> Failed</span>
+          ? <span className={`${styles.badge} ${styles.badgeError}`}><TriangleAlert size={12} aria-hidden /> {ui('failed')}</span>
           : state === 'canceled'
-            ? <span className={styles.badge}>Cancelled</span>
-            : <span className={styles.badge}>Not built</span>;
+            ? <span className={styles.badge}>{ui('cancelled')}</span>
+            : <span className={styles.badge}>{ui('notBuilt')}</span>;
   const zips = ARCH_ZIPS
     .map((arch) => ({ ...arch, file: macos.assets.find((entry) => !/-win-/i.test(entry.name) && arch.pattern.test(entry.name)) }))
     .filter((arch) => arch.file);
@@ -43,7 +46,7 @@ export function MacosCloudCard({ macos, busy, onOpenUrl, onRetry }: {
         <span className={styles.platformIcon}><Apple size={18} aria-hidden /></span>
         <div className={styles.platformTitle}>
           <h4>macOS</h4>
-          <span>Apple Silicon + Intel · built on GitHub Actions</span>
+          <span>{ui('appleSiliconIntelBuiltOnGitHubActions')}</span>
         </div>
         {badge}
       </header>
@@ -55,26 +58,25 @@ export function MacosCloudCard({ macos, busy, onOpenUrl, onRetry }: {
               <DownloadRow key={arch.label} label={arch.label} hint={arch.hint} file={arch.file!} primary={index === 0} onOpenUrl={onOpenUrl} />
             ))}
           </div>
-          {macos.command ? <CopyCommand label="Install this version in Terminal" command={macos.command} /> : (
-            <p className={styles.note}>The release repository is private: download while signed in to GitHub.</p>
+          {macos.command ? <CopyCommand label={ui('installThisVersionInTerminal')} command={macos.command} /> : (
+            <p className={styles.note}>{ui('privateDownloadHint')}</p>
           )}
-          <p className={styles.note}>Built unsigned: macOS asks before the first open.</p>
+          <p className={styles.note}>{ui('builtUnsignedMacOSAsksBeforeTheFirstOpen')}</p>
         </>
       ) : (
         <div className={styles.waiting}>
           {pending ? <div className={styles.indeterminate} aria-hidden><span /></div> : null}
           <p className={state === 'failed' ? styles.detailError : styles.detail}>
-            {macos.detail || 'This release has no macOS build.'}
+            {macos.detail || ui('thisReleaseHasNoMacOSBuild')}
           </p>
           <div className={styles.actions}>
             {macos.runUrl ? (
               <button type="button" className={styles.linkButton} onClick={() => onOpenUrl(macos.runUrl!)}>
-                <ExternalLink size={13} aria-hidden /> View run on GitHub
-              </button>
+                <ExternalLink size={13} aria-hidden /> {ui('viewRunOnGitHub')} </button>
             ) : null}
             {!pending ? (
               <button type="button" className={styles.linkButton} disabled={busy} onClick={onRetry}>
-                <RotateCcw size={13} aria-hidden /> {state === 'quota' ? 'Try again' : state === 'canceled' ? 'Build macOS again' : macos.built ? 'Add to the release again' : 'Retry macOS build'}
+                <RotateCcw size={13} aria-hidden /> {state === 'quota' ? ui('tryAgain') : state === 'canceled' ? ui('buildMacOSAgain') : macos.built ? ui('addToTheReleaseAgain') : ui('retryMacOSBuild')}
               </button>
             ) : null}
           </div>

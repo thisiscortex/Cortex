@@ -9,7 +9,13 @@ const chrome = process.env.CORTEX_TEST_CHROME || ['/Applications/Google Chrome.a
 assert.ok(chrome, 'Set CORTEX_TEST_CHROME to a Chromium executable');
 let browser, server;
 try {
-  const build = await Bun.build({ entrypoints: ['scripts/antigravity-mcp/renderer.tsx'], outdir: scratch, target: 'browser', format: 'esm' });
+  const build = await Bun.build({
+    entrypoints: ['scripts/antigravity-mcp/renderer.tsx'],
+    outdir: scratch, target: 'browser', format: 'esm',
+    // This standalone browser fixture runs without Next's public env injection.
+    banner: 'globalThis.process ??= {env: {NODE_ENV: "development", NEXT_PUBLIC_APP_PRODUCT_ID: "cortex"}};',
+    define: { 'process.env.NEXT_PUBLIC_API_URL': '""' },
+  });
   assert.ok(build.success, build.logs.map(String).join('\n'));
   const css = build.outputs.find((output) => output.path.endsWith('.css'));
   fs.writeFileSync(path.join(scratch, 'globals.css'), fs.readFileSync('app/globals.css', 'utf8').replace(/^@import\s+['"]@xterm\/xterm\/css\/xterm\.css['"];?\s*/m, ''));
@@ -109,7 +115,7 @@ try {
     await page.setViewportSize({ width: 380, height: 800 });
     await page.evaluate(({theme, scale}) => { document.documentElement.classList.toggle('theme-light', theme === 'light'); document.documentElement.style.setProperty('--font-scale', String(scale)); window.mcpMenuHarness.render('antigravity', 'vi'); }, {theme, scale});
     await textarea.fill('/mcp');
-    await page.getByRole('option').filter({ hasText: /^\/mcpManage/ }).click();
+    await page.getByRole('option').filter({ hasText: /^\/mcpQuản lý máy chủ MCP/ }).click();
     const dialog = page.getByRole('dialog');
     await dialog.waitFor();
     await page.getByText('Windsor.ai', { exact: true }).waitFor();

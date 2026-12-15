@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useEffect, useMemo, useRef, useState, type ChangeEvent, type DragEvent, type KeyboardEvent, type MouseEvent } from 'react';
 import { Check, Copy, Eye, FilePenLine, FileImage, FileText, GripVertical, Layers3, List as ListIcon, LoaderCircle, Pin, PinOff, PlayCircle, Trash2, X } from 'lucide-react';
 import { PERSPECTIVE_CATEGORIES, type PerspectiveCategoryId, type PerspectiveManifest, type PerspectiveSummary, type YoutubeChannelScan, type YoutubeSourceResolution } from '@/lib/perspectives/types';
@@ -94,6 +95,7 @@ export function PerspectiveManager({
   onEditorChanged?: () => Promise<void>;
   onEditorRebuild?: (id: string, revision: number, sourceIds: string[]) => Promise<BrainBuildSnapshot>;
 }) {
+  const ui = useTranslations('interfaceLabels');
   const [editorTarget, setEditorTarget] = useState<PerspectiveSummary | null>(null);
   const [dismissedBuildIds, setDismissedBuildIds] = useState<ReadonlySet<string>>(() => new Set());
   const buildOperations = useMemo(() => (allBuildOperations ?? NO_BUILD_OPERATIONS).filter(operation => !dismissedBuildIds.has(operation.jobId)), [allBuildOperations, dismissedBuildIds]);
@@ -238,7 +240,7 @@ export function PerspectiveManager({
   };
 
   const avatarControl = (perspective: PerspectiveSummary) => (
-    <label className={styles.avatarEditButton} title={`Change avatar for ${perspective.name}`} aria-label={`Change avatar for ${perspective.name}`}>
+    <label className={styles.avatarEditButton} title={ui('changeAvatarForValue', { value: perspective.name })} aria-label={ui('changeAvatarForValue', { value: perspective.name })}>
       <PerspectiveMark perspective={perspective} />
       <span className={styles.avatarEditIcon} aria-hidden="true"><FileImage size={8} /></span>
       <input type="file" accept="image/jpeg,image/png,image/webp" onChange={(event) => void changeAvatar(event, perspective)} disabled={saving || working} />
@@ -247,9 +249,9 @@ export function PerspectiveManager({
 
   const categoryField = (
     <label className={styles.field}>
-      <span>Category</span>
+      <span>{ui('category')}</span>
       <select value={category} onChange={(event) => { setCategory(event.target.value as PerspectiveCategoryId); youtube.revokeConfirmation(); }}>
-        <option value="">Choose a category</option>
+        <option value="">{ui('chooseACategory')}</option>
         {PERSPECTIVE_CATEGORIES.map((categoryOption) => <option key={categoryOption.id} value={categoryOption.id}>{categoryOption.label}</option>)}
       </select>
     </label>
@@ -257,8 +259,8 @@ export function PerspectiveManager({
   const selectedCategoryLabel = PERSPECTIVE_CATEGORIES.find((categoryOption) => categoryOption.id === category)?.label || '';
 
   const editorActions = (perspective: PerspectiveSummary) => <>
-    <button type="button" className={styles.editorButton} aria-label={`${perspective.builtIn ? 'View files' : 'Open editor'} for ${perspective.name}`} title={`${perspective.builtIn ? 'View files' : 'Open editor'} for ${perspective.name}`} disabled={saving || working} onClick={() => setEditorTarget(perspective)}>{perspective.builtIn ? <Eye size={14} aria-hidden="true" /> : <FilePenLine size={14} aria-hidden="true" />}</button>
-    <button type="button" className={styles.editorButton} aria-label={`Clone ${perspective.name} to edit`} title={`Clone ${perspective.name} to edit`} disabled={saving || working} onClick={() => void cloneForEdit(perspective)}><Copy size={14} aria-hidden="true" /></button>
+    <button type="button" className={styles.editorButton} aria-label={ui('valueForOther', { value: perspective.builtIn ? ui('viewFiles') : ui('openEditor'), other: perspective.name })} title={ui('valueForOther', { value: perspective.builtIn ? ui('viewFiles') : ui('openEditor'), other: perspective.name })} disabled={saving || working} onClick={() => setEditorTarget(perspective)}>{perspective.builtIn ? <Eye size={14} aria-hidden="true" /> : <FilePenLine size={14} aria-hidden="true" />}</button>
+    <button type="button" className={styles.editorButton} aria-label={ui('cloneValueToEdit', { value: perspective.name })} title={ui('cloneValueToEdit', { value: perspective.name })} disabled={saving || working} onClick={() => void cloneForEdit(perspective)}><Copy size={14} aria-hidden="true" /></button>
   </>;
   async function cloneForEdit(perspective: PerspectiveSummary) {
     setWorking(true); setError(null);
@@ -280,8 +282,8 @@ export function PerspectiveManager({
       </button>
       <span className={styles.rowActions}>
         {editorActions(perspective)}
-        <button type="button" className={styles.pinButton} aria-label={`Pin ${perspective.name} to chat`} aria-pressed="false" onClick={() => void onTogglePin(perspective.id)} disabled={saving}><Pin size={14} /></button>
-        {!perspective.builtIn && <button type="button" className={styles.deleteButton} aria-label={`Delete ${perspective.name}`} onClick={() => { if (window.confirm(`Delete “${perspective.name}”?`)) void onDelete(perspective.id); }} disabled={saving}><Trash2 size={14} /></button>}
+        <button type="button" className={styles.pinButton} aria-label={ui('pinValueToChat', { value: perspective.name })} aria-pressed="false" onClick={() => void onTogglePin(perspective.id)} disabled={saving}><Pin size={14} /></button>
+        {!perspective.builtIn && <button type="button" className={styles.deleteButton} aria-label={ui('deleteValue', { value: perspective.name })} onClick={() => { if (window.confirm(ui('deleteConfirmation', { value: perspective.name }))) void onDelete(perspective.id); }} disabled={saving}><Trash2 size={14} /></button>}
       </span>
     </div>
   );
@@ -316,7 +318,7 @@ export function PerspectiveManager({
           ? { kind: input.kind, name, categories: [category], channelUrl: input.channelUrl, videoIds: input.videoIds }
           : { kind: input.kind, name, categories: [category], videoUrl: input.videoUrl, videoIds: input.videoIds });
       } else {
-        await onBuild({ kind: 'manual', name, categories: [category], sources: [{ title: name || 'Manual source', transcript: manualTranscript }] });
+        await onBuild({ kind: 'manual', name, categories: [category], sources: [{ title: name || ui('manualSource'), transcript: manualTranscript }] });
       }
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'Could not build this Brain.');
@@ -338,15 +340,15 @@ export function PerspectiveManager({
     <AppOverlay>
     <dialog ref={dialogRef} className={styles.dialog} aria-labelledby="perspective-manager-title" onCancel={(event) => { event.preventDefault(); onClose(); }} onMouseDown={closeFromBackdrop}>
       <div className={styles.dialogHeader}>
-        <div><h2 id="perspective-manager-title">Brains</h2><p>Teach the agent how someone approaches problems.</p></div>
-        <button className={styles.iconButton} type="button" onClick={onClose} aria-label="Close Brains"><X size={17} /></button>
+        <div><h2 id="perspective-manager-title">Brains</h2><p>{ui('teachTheAgentHowSomeoneApproachesProblems')}</p></div>
+        <button className={styles.iconButton} type="button" onClick={onClose} aria-label={ui('closeBrains')}><X size={17} /></button>
       </div>
       <div className={styles.dialogBody} onScroll={hideRowTooltip}>
         <section className={styles.savedSection} onScroll={hideRowTooltip}>
-          <h3>Pinned in chat</h3>
-          {loading && <div className={styles.empty} role="status" aria-live="polite">Loading Brains and session state…</div>}
+          <h3>{ui('pinnedInChat')}</h3>
+          {loading && <div className={styles.empty} role="status" aria-live="polite">{ui('loadingBrainsAndSessionState')}</div>}
           <button className={`${styles.savedRow} ${!active ? styles.selectedRow : ''}`} type="button" onClick={() => void onSelect(null)} disabled={saving}>
-            <span className={styles.monogram}>C</span><span className={styles.savedCopy}><strong>Normal</strong><small> · Standard agent reasoning</small></span>{!active && <Check size={15} />}
+            <span className={styles.monogram}>C</span><span className={styles.savedCopy}><strong>{ui('normal')}</strong><small> {ui('standardAgentReasoning')}</small></span>{!active && <Check size={15} />}
           </button>
           {visiblePinned.map((perspective) => (
             <div
@@ -355,7 +357,7 @@ export function PerspectiveManager({
               onDragOver={(event) => event.preventDefault()}
               onDrop={(event) => drop(event, perspective.id)}
             >
-              <button type="button" className={styles.dragHandle} aria-label={`Reorder ${perspective.name}. Use arrow keys or drag.`} disabled={saving || !!query.trim()} draggable={!saving && !query.trim()} onDragEnd={() => setDraggedId(null)} onDragStart={(event) => dragStart(event, perspective.id)} onKeyDown={(event) => moveWithKeyboard(event, perspective.id)}><GripVertical size={14} /></button>
+              <button type="button" className={styles.dragHandle} aria-label={ui('reorderValueUseArrowKeysOrDrag', { value: perspective.name })} disabled={saving || !!query.trim()} draggable={!saving && !query.trim()} onDragEnd={() => setDraggedId(null)} onDragStart={(event) => dragStart(event, perspective.id)} onKeyDown={(event) => moveWithKeyboard(event, perspective.id)}><GripVertical size={14} /></button>
               {avatarControl(perspective)}
               <button type="button" className={styles.savedSelect} onClick={() => void onSelect(perspective)} disabled={saving} aria-describedby={rowTooltip?.id === perspective.id ? 'perspective-row-tooltip' : undefined} onPointerEnter={(event) => showRowTooltip(event.currentTarget, perspective)} onPointerLeave={hideRowTooltip} onFocus={(event) => showRowTooltip(event.currentTarget, perspective)} onBlur={hideRowTooltip}>
                 {rowCopy(perspective)}
@@ -363,22 +365,22 @@ export function PerspectiveManager({
               </button>
               <span className={styles.rowActions}>
                 {editorActions(perspective)}
-                <button type="button" className={`${styles.pinButton} ${styles.pinnedButton}`} aria-label={`Unpin ${perspective.name} from chat`} aria-pressed="true" onClick={() => void onTogglePin(perspective.id)} disabled={saving}><PinOff size={14} /></button>
-                {!perspective.builtIn && <button type="button" className={styles.deleteButton} aria-label={`Delete ${perspective.name}`} onClick={() => { if (window.confirm(`Delete “${perspective.name}”?`)) void onDelete(perspective.id); }} disabled={saving}><Trash2 size={14} /></button>}
+                <button type="button" className={`${styles.pinButton} ${styles.pinnedButton}`} aria-label={ui('unpinValueFromChat', { value: perspective.name })} aria-pressed="true" onClick={() => void onTogglePin(perspective.id)} disabled={saving}><PinOff size={14} /></button>
+                {!perspective.builtIn && <button type="button" className={styles.deleteButton} aria-label={ui('deleteValue', { value: perspective.name })} onClick={() => { if (window.confirm(ui('deleteConfirmation', { value: perspective.name }))) void onDelete(perspective.id); }} disabled={saving}><Trash2 size={14} /></button>}
               </span>
             </div>
           ))}
-          {!loading && visiblePinned.length === 0 && <div className={styles.empty}>{query.trim() ? 'No pinned matches.' : 'Pin personas below to show them in chat.'}</div>}
+          {!loading && visiblePinned.length === 0 && <div className={styles.empty}>{query.trim() ? ui('noPinnedMatches') : ui('pinPersonasBelowToShowThemInChat')}</div>}
 
-          <div className={styles.libraryHeader}><h3>All Brains</h3><span>{loading ? 'Loading…' : perspectives.length}</span></div>
-          <input className={styles.librarySearch} value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search by name or expertise" aria-label="Search Brains" />
-          <div className={styles.libraryViewSwitch} role="group" aria-label="Brain library view">
-            <button type="button" aria-pressed={libraryView === 'list'} className={libraryView === 'list' ? styles.libraryViewActive : ''} disabled={saving} onClick={() => onViewChange('list')}><ListIcon size={13} />List</button>
-            <button type="button" aria-pressed={libraryView === 'categories'} className={libraryView === 'categories' ? styles.libraryViewActive : ''} disabled={saving} onClick={() => onViewChange('categories')}><Layers3 size={13} />Categories</button>
+          <div className={styles.libraryHeader}><h3>{ui('allBrains')}</h3><span>{loading ? ui('loading') : perspectives.length}</span></div>
+          <input className={styles.librarySearch} value={query} onChange={(event) => setQuery(event.target.value)} placeholder={ui('searchByNameOrExpertise')} aria-label={ui('searchBrains')} />
+          <div className={styles.libraryViewSwitch} role="group" aria-label={ui('brainLibraryView')}>
+            <button type="button" aria-pressed={libraryView === 'list'} className={libraryView === 'list' ? styles.libraryViewActive : ''} disabled={saving} onClick={() => onViewChange('list')}><ListIcon size={13} />{ui('list')}</button>
+            <button type="button" aria-pressed={libraryView === 'categories'} className={libraryView === 'categories' ? styles.libraryViewActive : ''} disabled={saving} onClick={() => onViewChange('categories')}><Layers3 size={13} />{ui('categories')}</button>
           </div>
           {libraryView === 'list' ? visibleAvailable.map((perspective) => availableRow(perspective)) : (
             <div className={styles.categoryStack}>
-              {[...categoryGroups, ...(uncategorized.length ? [{ id: 'uncategorized', label: 'Uncategorized', items: uncategorized }] : [])].map((group) => (
+              {[...categoryGroups, ...(uncategorized.length ? [{ id: 'uncategorized', label: ui('uncategorized'), items: uncategorized }] : [])].map((group) => (
                 <details className={styles.categoryGroup} key={group.id} open={query.trim() ? true : undefined}>
                   <summary><span>{group.label}</span><small>{group.items.length}</small></summary>
                   <div>{group.items.map((perspective) => availableRow(perspective, `${group.id}-${perspective.id}`))}</div>
@@ -386,29 +388,29 @@ export function PerspectiveManager({
               ))}
             </div>
           )}
-          {visibleAvailable.length === 0 && query.trim() && <div className={styles.empty}>No other Brains match “{query.trim()}”.</div>}
+          {visibleAvailable.length === 0 && query.trim() && <div className={styles.empty}>{ui('noOtherBrainsMatch')}{query.trim()}”.</div>}
         </section>
 
         <div className={styles.createPane}>
         <section className={styles.createSection}>
-          <h3>Create a Brain</h3>
+          <h3>{ui('createABrain')}</h3>
           <div className={styles.modeSwitch}>
             <button type="button" className={mode === 'youtube' ? styles.modeActive : ''} onClick={() => setMode('youtube')}><PlayCircle size={15} />YouTube</button>
-            <button type="button" className={mode === 'manual' ? styles.modeActive : ''} onClick={() => setMode('manual')}><FileText size={15} />File or transcript</button>
+            <button type="button" className={mode === 'manual' ? styles.modeActive : ''} onClick={() => setMode('manual')}><FileText size={15} />{ui('fileOrTranscript')}</button>
           </div>
-          <label className={styles.field}><span>Name <small>optional</small></span><input value={name} maxLength={100} onChange={(event) => setName(event.target.value)} placeholder="Use the channel or file name" /></label>
+          <label className={styles.field}><span>{ui('name')} <small>{ui('optionalHint')}</small></span><input value={name} maxLength={100} onChange={(event) => setName(event.target.value)} placeholder={ui('useTheChannelOrFileName')} /></label>
           {mode === 'youtube' ? (
             <YoutubeSourcePane state={youtube} category={category} categoryLabel={selectedCategoryLabel} categoryField={categoryField} />
           ) : (
             <>
               {categoryField}
-              <label className={styles.fileButton}><input type="file" accept=".txt,.md,.srt,.vtt,audio/*,video/*" onChange={(event) => void readFile(event)} /><FileText size={15} />Choose transcript, audio, or video</label>
+              <label className={styles.fileButton}><input type="file" accept=".txt,.md,.srt,.vtt,audio/*,video/*" onChange={(event) => void readFile(event)} /><FileText size={15} />{ui('chooseTranscriptAudioOrVideo')}</label>
               <label className={`${styles.field} ${manualTranscriptIncomplete ? styles.transcriptIncomplete : ''}`}>
-                <span>Transcript</span>
+                <span>{ui('transcript')}</span>
                 <textarea
                   value={manualTranscript}
                   onChange={(event) => setManualTranscript(event.target.value)}
-                  placeholder="Paste at least 200 characters…"
+                  placeholder={ui('pasteAtLeast200Characters')}
                   rows={7}
                   aria-describedby="brain-transcript-requirement"
                   aria-invalid={manualTranscriptIncomplete || undefined}
@@ -417,8 +419,8 @@ export function PerspectiveManager({
                   id="brain-transcript-requirement"
                   className={`${styles.transcriptRequirement} ${manualTranscriptIncomplete ? styles.transcriptWarning : manualTranscriptChars >= MIN_MANUAL_TRANSCRIPT_CHARS ? styles.transcriptReady : ''}`}
                 >
-                  <span>{manualTranscriptIncomplete ? `Add ${manualTranscriptRemaining} more ${manualTranscriptRemaining === 1 ? 'character' : 'characters'} to enable Build Brain.` : manualTranscriptChars >= MIN_MANUAL_TRANSCRIPT_CHARS ? 'Transcript is ready.' : 'Minimum 200 characters required.'}</span>
-                  <span>{manualTranscriptChars} / 200 min</span>
+                  <span>{manualTranscriptIncomplete ? ui('remainingTranscriptCharacters', { value: manualTranscriptRemaining }) : manualTranscriptChars >= MIN_MANUAL_TRANSCRIPT_CHARS ? ui('transcriptIsReady') : ui('minimum200CharactersRequired')}</span>
+                  <span>{manualTranscriptChars} {ui('transcriptMinimum')}</span>
                 </span>
               </label>
             </>
@@ -427,23 +429,23 @@ export function PerspectiveManager({
         </section>
         <div className={styles.createFooter}>
         {(submitting || buildOperations.length > 0) && <div className={styles.buildActivityDock} data-brain-build-activity>
-            {submitting && <div role="status" aria-live="polite">Starting Brain build…<BrainProgressBar label="Starting Brain build" /></div>}
-            {buildOperations.length > 0 && <section className={styles.buildOperations} aria-label="Brain builds">
-              <h3>Build activity</h3>
+            {submitting && <div role="status" aria-live="polite">{ui('startingBrainBuild')}<BrainProgressBar label={ui('brainStarting')} /></div>}
+            {buildOperations.length > 0 && <section className={styles.buildOperations} aria-label={ui('brainBuilds')}>
+              <h3>{ui('buildActivity')}</h3>
               {[...buildOperations].sort((a, b) => Number(b.status === 'queued' || b.status === 'running') - Number(a.status === 'queued' || a.status === 'running')).map(operation => {
                 const running = operation.status === 'queued' || operation.status === 'running';
                 return <div key={operation.jobId} className={styles.buildOperation}>
                   <BrainBuildProgress operation={operation} statusError={buildStatusError} />
-                  {running && onCancelBuild && <button type="button" disabled={buildPending} onClick={() => void onCancelBuild(operation.jobId).catch(() => {})}>Cancel build</button>}
-                  {!running && operation.status === 'completed' && operation.perspective && active?.id !== operation.perspective.id && <button type="button" disabled={saving} onClick={() => void onSelect(operation.perspective!)}>Use Brain</button>}
-                  {!running && <button type="button" onClick={() => setDismissedBuildIds(previous => new Set(previous).add(operation.jobId))}>Dismiss</button>}
+                  {running && onCancelBuild && <button type="button" disabled={buildPending} onClick={() => void onCancelBuild(operation.jobId).catch(() => {})}>{ui('cancelBuild')}</button>}
+                  {!running && operation.status === 'completed' && operation.perspective && active?.id !== operation.perspective.id && <button type="button" disabled={saving} onClick={() => void onSelect(operation.perspective!)}>{ui('useBrain')}</button>}
+                  {!running && <button type="button" onClick={() => setDismissedBuildIds(previous => new Set(previous).add(operation.jobId))}>{ui('dismiss')}</button>}
                 </div>;
               })}
             </section>}
         </div>}
         <div className={styles.createActions}>
-          <span>{working || saving || buildPending ? 'Saving Brain changes…' : mode === 'youtube' && youtube.source && !youtube.confirmed ? 'Review the sources, choose a category, then confirm.' : 'Identity is AI-simulated. Voice is never cloned.'}</span>
-          <button className={styles.primaryButton} type="button" disabled={loading || !canBuild || working || youtube.working || saving || buildPending || buildOperations.some(operation => operation.status === 'queued' || operation.status === 'running')} onClick={() => void build()}>{working || saving ? <LoaderCircle className={styles.spin} size={15} /> : null}Build Brain</button>
+          <span>{working || saving || buildPending ? ui('savingBrainChanges') : mode === 'youtube' && youtube.source && !youtube.confirmed ? ui('reviewTheSourcesChooseACategoryThenConfirm') : ui('identityIsAISimulatedVoiceIsNeverCloned')}</span>
+          <button className={styles.primaryButton} type="button" disabled={loading || !canBuild || working || youtube.working || saving || buildPending || buildOperations.some(operation => operation.status === 'queued' || operation.status === 'running')} onClick={() => void build()}>{working || saving ? <LoaderCircle className={styles.spin} size={15} /> : null}{ui('buildBrain')}</button>
         </div>
         </div>
         </div>

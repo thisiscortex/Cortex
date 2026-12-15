@@ -6,6 +6,7 @@
 // a finished release never reads as the end of the road.
 
 import { Check, ChevronRight, CircleAlert, Loader2, Rocket, ShieldCheck, SlidersHorizontal } from 'lucide-react';
+import { useTranslations } from 'next-intl';
 import styles from './nextRelease.module.css';
 import type { BuilderCandidate, BuilderPreflight } from './types';
 
@@ -27,6 +28,7 @@ interface Props {
 }
 
 export function NextReleasePanel({ candidate, publishedTag, preflight, options, checking, publishing, disabled, publishLockedReason, onRunCheck, onPublish, onChange }: Props) {
+  const t = useTranslations('cortexBuilder');
   // The candidate lags one refresh behind a release that just finished.
   const stale = Boolean(candidate && publishedTag && candidate.tag === publishedTag);
   const ready = candidate && !stale ? candidate : null;
@@ -36,10 +38,10 @@ export function NextReleasePanel({ candidate, publishedTag, preflight, options, 
   const advisories = check?.checks.filter((entry) => entry.ok && entry.advisory) || [];
 
   return (
-    <section className={styles.panel} aria-label="Next release">
+    <section className={styles.panel} aria-label={t('nrAria')}>
       <header className={styles.head}>
         <div className={styles.headText}>
-          <span className={styles.eyebrow}>{publishedTag || candidate?.latestTag ? 'Release a new version' : 'Your first release'}</span>
+          <span className={styles.eyebrow}>{publishedTag || candidate?.latestTag ? t('nrNewVersion') : t('nrFirstReleaseTitle')}</span>
           {ready ? (
             <h3 className={styles.title}>
               {ready.tag}
@@ -47,12 +49,12 @@ export function NextReleasePanel({ candidate, publishedTag, preflight, options, 
             </h3>
           ) : (
             <h3 className={`${styles.title} ${styles.titleMuted}`}>
-              <Loader2 size={16} className={styles.spin} aria-hidden /> Working out the next version…
+              <Loader2 size={16} className={styles.spin} aria-hidden /> {t('nrWorking')}
             </h3>
           )}
           {ready ? (
             <p className={styles.sub}>
-              {ready.latestTag ? `After ${ready.latestTag}` : 'First release'} · from {ready.repo}@<code>{ready.commit.slice(0, 7)}</code>
+              {ready.latestTag ? t('nrAfter', { tag: ready.latestTag }) : t('nrFirstRelease')} · {t('nrFrom')} {ready.repo}@<code>{ready.commit.slice(0, 7)}</code>
             </p>
           ) : null}
         </div>
@@ -61,15 +63,15 @@ export function NextReleasePanel({ candidate, publishedTag, preflight, options, 
           className={styles.change}
           onClick={onChange}
           disabled={disabled}
-          aria-label="Change version or options"
-          title="Change version or options"
+          aria-label={t('nrChangeAria')}
+          title={t('nrChangeAria')}
         >
           <SlidersHorizontal size={13} aria-hidden />
         </button>
       </header>
 
       {options.length ? (
-        <ul className={styles.options} aria-label="This release builds">
+        <ul className={styles.options} aria-label={t('nrBuildsAria')}>
           {options.map((option) => <li key={option}>{option}</li>)}
         </ul>
       ) : null}
@@ -78,35 +80,35 @@ export function NextReleasePanel({ candidate, publishedTag, preflight, options, 
         <li className={styles.step} data-state={check ? (check.ok ? 'done' : 'failed') : 'current'}>
           <span className={styles.stepNumber}>{check?.ok ? <Check size={13} strokeWidth={3} aria-hidden /> : '1'}</span>
           {/* The explanation is the title's tooltip; only a result earns a line. */}
-          <div className={styles.stepBody} title="Checks this Mac, the source checkout and the distribution repository. Nothing is built yet.">
-            <span className={styles.stepTitle}>Run the safety check</span>
+          <div className={styles.stepBody} title={t('nrCheckTitle')}>
+            <span className={styles.stepTitle}>{t('nrRunCheckTitle')}</span>
             {check ? (
               <span className={styles.stepHint}>
                 {check.ok
-                  ? `All ${check.checks.length} checks passed${advisories.length ? `, ${advisories.length} with a note` : ''}.`
-                  : `${failures.length} ${failures.length === 1 ? 'problem' : 'problems'} to fix before publishing.`}
+                  ? `${t('nrAllPassed', { n: check.checks.length })}${advisories.length ? t('nrPassedNotes', { m: advisories.length }) : ''}.`
+                  : t('nrProblems', { n: failures.length })}
               </span>
             ) : null}
           </div>
           <button type="button" className={styles.secondary} disabled={disabled || !ready} onClick={onRunCheck}>
             {checking ? <Loader2 size={14} className={styles.spin} aria-hidden /> : <ShieldCheck size={14} aria-hidden />}
-            {check ? 'Check again' : 'Run check'}
+            {check ? t('nrCheckAgain') : t('nrRunCheckBtn')}
           </button>
         </li>
         <li className={styles.step} data-state={check?.ok ? 'current' : 'todo'}>
           <span className={styles.stepNumber}>2</span>
-          <div className={styles.stepBody} title="Builds, uploads and publishes it. This takes a while; you can follow every platform here.">
-            <span className={styles.stepTitle}>Publish {ready?.tag || 'the release'}</span>
+          <div className={styles.stepBody} title={t('nrPublishTitle')}>
+            <span className={styles.stepTitle}>{ready?.tag ? t('nrPublishTag', { tag: ready.tag }) : t('nrPublishRelease')}</span>
           </div>
           <button
             type="button"
             className={styles.primary}
             disabled={disabled || !check?.ok || Boolean(publishLockedReason)}
-            title={publishLockedReason || (check?.ok ? undefined : 'Run the safety check first')}
+            title={publishLockedReason || (check?.ok ? undefined : t('nrRunFirst'))}
             onClick={onPublish}
           >
             {publishing ? <Loader2 size={14} className={styles.spin} aria-hidden /> : <Rocket size={14} aria-hidden />}
-            Publish {ready?.tag || ''}
+            {ready?.tag ? t('nrPublishTag', { tag: ready.tag }) : t('nrPublishBtn')}
           </button>
         </li>
       </ol>
@@ -124,7 +126,7 @@ export function NextReleasePanel({ candidate, publishedTag, preflight, options, 
       ) : null}
       {check?.ok ? (
         <details className={styles.all}>
-          <summary><ChevronRight size={13} aria-hidden /> Show all {check.checks.length} checks</summary>
+          <summary><ChevronRight size={13} aria-hidden /> {t('nrShowAll', { n: check.checks.length })}</summary>
           <div className={styles.checks}>
             {check.checks.map((entry) => (
               <div key={entry.name} className={styles.check} data-ok={entry.ok}>

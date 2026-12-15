@@ -8,6 +8,7 @@ import { VisualizeFollowUpContext } from './VisualizeFollowUpContext';
 import styles from './visualize.module.css';
 
 export default function VisualizeFrame({ id, stateKey, directive }: { id: string; stateKey: string; directive: VisualizeDirective }) {
+  const ui = useTranslations('interfaceLabels');
   const submitFollowUp = useContext(VisualizeFollowUpContext);
   const t = useTranslations('visualize');
   const [followUpError, setFollowUpError] = useState('');
@@ -70,7 +71,7 @@ export default function VisualizeFrame({ id, stateKey, directive }: { id: string
         const link = document.createElement('a'); link.href = data.href; link.target = '_blank'; link.rel = 'noopener noreferrer'; link.click();
       }
       if (data.type === 'scroll-to' && typeof data.top === 'number' && Number.isFinite(data.top) && data.top >= 0) frame.current?.scrollIntoView({block:'nearest'});
-      if (data.type === 'follow-up' && typeof data.prompt === 'string' && data.prompt.length <= 16000) setFollowUp({title: typeof data.title === 'string' ? data.title.slice(0,250) : 'Visualization follow-up', prompt:data.prompt});
+      if (data.type === 'follow-up' && typeof data.prompt === 'string' && data.prompt.length <= 16000) setFollowUp({title: typeof data.title === 'string' ? data.title.slice(0,250) : ui('visualizationFollowUp'), prompt:data.prompt});
     };
     channel.port1.start();
     frame.current?.contentWindow?.postMessage({type:'codex-visualization-initialize'}, '*', [channel.port2]);
@@ -88,7 +89,7 @@ export default function VisualizeFrame({ id, stateKey, directive }: { id: string
         window.open(url.toString(), '_blank', 'noopener');
       }}><Maximize2 size={14} aria-hidden="true" /></button>
     </div>
-    <iframe ref={frame} src={`/api/visualize/${id}?theme=${theme}&mode=${directive.mode}&fontSize=${fontSize}&stateKey=${encodeURIComponent(stateKey)}`} title={directive.title || directive.path.split(/[\\/]/).pop() || 'Visualization'} height={height} sandbox="allow-scripts" referrerPolicy="no-referrer" loading="lazy" onLoad={initialize} />
-    {followUp ? <div role="dialog" aria-modal="true" aria-label={followUp.title} className={styles.followUp}><strong>{followUp.title}</strong><pre>{followUp.prompt}</pre>{followUpError ? <p role="alert">{followUpError}</p> : null}{submitFollowUp ? <button type="button" onClick={() => { void submitFollowUp(followUp.prompt).then(() => setFollowUp(null)).catch(error => setFollowUpError(String(error.message))); }}>Continue in this conversation</button> : <p>Copy this prompt into this conversation to continue.</p>}<button type="button" onClick={() => { void navigator.clipboard.writeText(followUp.prompt); setFollowUp(null); }}>Copy prompt</button><button type="button" onClick={() => setFollowUp(null)}>Cancel</button></div> : null}
+    <iframe ref={frame} src={`/api/visualize/${id}?theme=${theme}&mode=${directive.mode}&fontSize=${fontSize}&stateKey=${encodeURIComponent(stateKey)}`} title={directive.title || directive.path.split(/[\\/]/).pop() || ui('visualization')} height={height} sandbox="allow-scripts" referrerPolicy="no-referrer" loading="lazy" onLoad={initialize} />
+    {followUp ? <div role="dialog" aria-modal="true" aria-label={followUp.title} className={styles.followUp}><strong>{followUp.title}</strong><pre>{followUp.prompt}</pre>{followUpError ? <p role="alert">{followUpError}</p> : null}{submitFollowUp ? <button type="button" onClick={() => { void submitFollowUp(followUp.prompt).then(() => setFollowUp(null)).catch(error => setFollowUpError(String(error.message))); }}>{ui('continueInThisConversation')}</button> : <p>Copy this prompt into this conversation to continue.</p>}<button type="button" onClick={() => { void navigator.clipboard.writeText(followUp.prompt); setFollowUp(null); }}>{ui('copyPrompt')}</button><button type="button" onClick={() => setFollowUp(null)}>{ui('cancel')}</button></div> : null}
   </div>;
 }

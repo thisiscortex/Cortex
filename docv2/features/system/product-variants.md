@@ -21,3 +21,9 @@ CommonJS and ES module exports. Verify the packaged macOS ASAR with
 The native macOS installer downloads the release script to a temporary file
 before execution. A failed or empty download returns an error to the installer
 window, and the temporary file is removed when the install command exits.
+
+W3I keeps its compact extension install dialog with the publisher, version,
+description and icon. The dialog reads the shared native locale and defaults
+to Cancel for blocked extensions. App alerts keep the originating app name
+in the title. Store compatibility prompts identify the active product while
+retaining the shared Cortex App API name.

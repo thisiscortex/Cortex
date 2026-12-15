@@ -205,16 +205,6 @@ function tradingViewMcpInstalled(): boolean {
     && fs.existsSync(path.join(root, ...dependency));
 }
 
-function tradingViewChromeInstalled(): boolean {
-  if (process.platform === 'darwin') {
-    const executable = 'Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
-    return ['/', os.homedir()].some((base) => fs.existsSync(path.join(base, executable)));
-  }
-  return process.platform === 'win32'
-    && [process.env.ProgramFiles, process.env['ProgramFiles(x86)'], process.env.LOCALAPPDATA]
-      .some((base) => !!base && fs.existsSync(path.join(base, 'Google', 'Chrome', 'Application', 'chrome.exe')));
-}
-
 function tradingViewDesktopDownloadUrl(): string | undefined {
   if (process.platform === 'darwin') {
     return 'https://tvd-packages.tradingview.com/stable/latest/darwin/TradingView.dmg';
@@ -453,10 +443,18 @@ function tradingViewDesktopInstalled(): boolean {
     : process.platform === 'win32'
       ? [
         path.join(process.env.LOCALAPPDATA || path.join(os.homedir(), 'AppData', 'Local'), 'Programs', 'TradingView', 'TradingView.exe'),
-        path.join(process.env.PROGRAMFILES || 'C:\\Program Files', 'TradingView', 'TradingView.exe'),
+        ...[process.env.PROGRAMFILES, process.env['PROGRAMFILES(X86)'], process.env.LOCALAPPDATA]
+          .filter((base): base is string => Boolean(base))
+          .map((base) => path.join(base, 'TradingView', 'TradingView.exe')),
       ]
       : ['/usr/bin/tradingview', '/opt/TradingView/tradingview'];
-  return candidates.some((candidate) => fs.existsSync(candidate));
+  if (candidates.some((candidate) => fs.existsSync(candidate))) return true;
+  if (process.platform !== 'win32') return false;
+  const result = spawnSync('powershell.exe', [
+    '-NoProfile', '-NonInteractive', '-Command',
+    "Get-AppxPackage -Name 'TradingView.Desktop' | Select-Object -First 1 -ExpandProperty InstallLocation",
+  ], { encoding: 'utf8', timeout: 3000, windowsHide: true });
+  return result.status === 0 && Boolean(result.stdout.trim());
 }
 
 function sanitizedEnvironment(): NodeJS.ProcessEnv {
@@ -734,14 +732,7 @@ export function getDopamineReadiness(): {
         ? `Pinned revision ${(install.tradingViewMcpRevision || 'unknown').slice(0, 12)} installed`
         : 'Install or repair the add-on to set up the pinned TradingView MCP.',
     },
-    tradingViewAdapterInstalled() ? {
-      id: 'tradingview-desktop', label: 'Google Chrome for TradingView', required: true,
-      state: tradingViewChromeInstalled() ? 'ok' : 'missing',
-      detail: 'Chart tools open TradingView in a dedicated Chrome profile.',
-      action: tradingViewChromeInstalled() ? undefined : {
-        kind: 'internal-browser', label: 'Get Google Chrome', target: 'https://www.google.com/chrome/',
-      },
-    } : {
+    {
       id: 'tradingview-desktop', label: 'TradingView Desktop', required: true,
       state: tradingViewDesktop ? 'ok' : 'missing',
       detail: tradingViewDesktop

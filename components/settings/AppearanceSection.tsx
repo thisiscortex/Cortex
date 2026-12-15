@@ -1,12 +1,12 @@
 'use client';
 
-import { useEffect, useState } from 'react';
-import { useTranslations } from 'next-intl';
+import { memo, useState } from 'react';
+import { useLocale, useTranslations } from 'next-intl';
 import { FONT_SCALE_OPTIONS } from '../font-scale';
 import { LanguagePickerDropdown } from '../LanguagePickerDropdown';
 import { normalizeLocale, type SupportedLocale } from '@/lib/i18n/config';
 
-export default function AppearanceSection({
+function AppearanceSection({
   fontScale,
   onChangeFontScale,
 }: {
@@ -14,38 +14,32 @@ export default function AppearanceSection({
   onChangeFontScale: (next: number) => void;
 }) {
   const t = useTranslations('settings');
-  const [currentLocale, setCurrentLocale] = useState<SupportedLocale>(() => {
-    if (typeof document !== 'undefined' && document.documentElement.lang) {
-      return normalizeLocale(document.documentElement.lang);
-    }
-    return 'en';
-  });
-  const [localeSaving, setLocaleSaving] = useState(false);
-
-  useEffect(() => {
-    fetch('/api/locale')
-      .then((r) => r.json())
-      .then((data) => {
-        if (data?.locale) {
-          setCurrentLocale(normalizeLocale(data.locale));
-        }
-      })
-      .catch(() => {});
-  }, []);
+  const locale = normalizeLocale(useLocale());
+  const [pendingLocale, setPendingLocale] = useState<SupportedLocale | null>(null);
 
   const switchLocale = async (nextLocale: SupportedLocale) => {
-    if (currentLocale === nextLocale || localeSaving) return;
-    setLocaleSaving(true);
-    setCurrentLocale(nextLocale);
+    if (locale === nextLocale || pendingLocale) return;
+    setPendingLocale(nextLocale);
     try {
-      await fetch('/api/locale', {
+      const response = await fetch('/api/locale', {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ locale: nextLocale }),
       });
+      if (!response.ok) throw new Error('Locale update failed');
+      try {
+        // Native menu/tray follow the same locale; refresh them before the
+        // reload. Absent outside Electron (web-only Next).
+        const bridge = window as unknown as {
+          claudeSessions?: { setLocale?: (locale: string) => Promise<unknown> };
+        };
+        await bridge.claudeSessions?.setLocale?.(nextLocale);
+      } catch {
+        // Non-fatal: the reload still applies the renderer locale.
+      }
       window.location.reload();
     } catch {
-      setLocaleSaving(false);
+      setPendingLocale(null);
     }
   };
 
@@ -73,12 +67,14 @@ export default function AppearanceSection({
       <div className="about-fontscale" role="group" aria-label={t('displayLanguageLabel')}>
         <span className="about-fontscale-label">{t('displayLanguageLabel')}</span>
         <LanguagePickerDropdown
-          currentLocale={currentLocale}
+          currentLocale={pendingLocale ?? locale}
           onSelectLocale={(next) => void switchLocale(next)}
-          disabled={localeSaving}
+          disabled={pendingLocale !== null}
           label={t('displayLanguageLabel')}
         />
       </div>
     </section>
   );
 }
+
+export default memo(AppearanceSection);

@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useState, type DragEvent, type ReactNode } from 'react';
 import type { EngineKind } from '@/lib/engines/types';
 import { pinnedProjectMoveBefore, type PinDropSide } from '@/lib/project-pin-order';
@@ -19,6 +20,7 @@ export function SidebarFolderDropTarget({ provider, folderId, pinSlug, enabled, 
   onMovePin?: (slug: string, before: string | null) => void;
   children: ReactNode;
 }) {
+  const ui = useTranslations('interfaceLabels');
   const [over, setOver] = useState(false);
   const [pinSide, setPinSide] = useState<PinDropSide | null>(null);
   const className = [styles.dropTarget, over ? styles.over : '', pinSide ? styles.pinDrop : '', pinSide === 'before' ? styles.pinDropBefore : pinSide === 'after' ? styles.pinDropAfter : ''].filter(Boolean).join(' ');
@@ -48,6 +50,6 @@ export function SidebarFolderDropTarget({ provider, folderId, pinSlug, enabled, 
       if (!moving || moving.provider !== provider) return;
       event.preventDefault(); event.stopPropagation();
       try { onMove(provider, moving.slug, moving.sessionId, folderId); }
-      catch (error) { window.alert(error instanceof Error ? error.message : 'Could not move the session.'); }
+      catch (error) { window.alert(error instanceof Error ? error.message : ui('couldNotMoveTheSession')); }
     }}>{children}</div>;
 }

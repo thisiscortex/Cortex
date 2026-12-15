@@ -1,5 +1,7 @@
 'use strict';
 
+const appLocale = require('./app-locale');
+
 /** Native-only actions: the pet renderer never receives a settings/close IPC. */
 function attachPetContextMenu({ window: win, Menu, closePet }) {
   if (!Menu) return () => {};
@@ -18,7 +20,7 @@ function attachPetContextMenu({ window: win, Menu, closePet }) {
     dismiss();
     const menu = Menu.buildFromTemplate([
       {
-        label: 'Close Pet',
+        label: appLocale.t('petClose'),
         click: () => { void closePet().catch(() => undefined); },
       },
     ]);

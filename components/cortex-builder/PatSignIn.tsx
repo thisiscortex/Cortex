@@ -6,6 +6,7 @@
 
 import { useState } from 'react';
 import { KeyRound, Loader2 } from 'lucide-react';
+import { useTranslations } from 'next-intl';
 import styles from './builder.module.css';
 
 interface PatSignInProps {
@@ -18,6 +19,8 @@ interface PatSignInProps {
 }
 
 export function PatSignIn({ busy, onStartBrowserFlow, onConnectToken, missingScopes = [] }: PatSignInProps) {
+  const ui = useTranslations('interfaceLabels');
+  const t = useTranslations('cortexBuilder');
   const [token, setToken] = useState('');
   const trimmed = token.trim();
 
@@ -26,8 +29,12 @@ export function PatSignIn({ busy, onStartBrowserFlow, onConnectToken, missingSco
       <div className={styles.notice}>
         <span>
           {missingScopes.length > 0
-            ? <>Your token is missing the <strong>{missingScopes.join(', ')}</strong> permission{missingScopes.length > 1 ? 's' : ''}. Create a new one:</>
-            : 'Cortex Builder uses a GitHub personal access token (classic, with the repo and workflow permissions, plus user to show your GitHub Actions minutes). Cortex opens GitHub in its built-in browser: sign in, and Cortex creates the token (30-day expiration), copies it and saves it for you.'}
+            ? t.rich('patMissingScopes', {
+              scopes: missingScopes.join(', '),
+              count: missingScopes.length,
+              strong: (chunks) => <strong>{chunks}</strong>,
+            })
+            : t('patIntro')}
         </span>
       </div>
       <div className={styles.row}>
@@ -38,17 +45,17 @@ export function PatSignIn({ busy, onStartBrowserFlow, onConnectToken, missingSco
           onClick={() => { void onStartBrowserFlow(); }}
         >
           {busy === 'Opening GitHub' ? <Loader2 className={styles.spinner} size={15} aria-hidden /> : <KeyRound size={15} aria-hidden />}
-          Create token on GitHub
+          {t('patCreateToken')}
         </button>
       </div>
       <details>
-        <summary className={styles.fallbackSummary}>Paste a token instead</summary>
+        <summary className={styles.fallbackSummary}>{t('patPasteInstead')}</summary>
         <div className={styles.row}>
           <input
             className={styles.input}
             type="password"
             autoComplete="off"
-            placeholder="ghp_… or github_pat_…"
+            placeholder={ui('ghpOrGithubPat')} /* token prefixes — intentionally untranslated */
             value={token}
             onChange={(event) => setToken(event.target.value)}
           />
@@ -58,7 +65,7 @@ export function PatSignIn({ busy, onStartBrowserFlow, onConnectToken, missingSco
             disabled={trimmed.length < 20 || busy !== null}
             onClick={() => { void Promise.resolve(onConnectToken(trimmed)).then(() => setToken('')); }}
           >
-            Use token
+            {t('patUseToken')}
           </button>
         </div>
       </details>

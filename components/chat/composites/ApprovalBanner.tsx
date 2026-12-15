@@ -22,6 +22,7 @@ export function ApprovalInline({
   availableDecisions?: readonly ApprovalUiDecision[];
   disabled?: boolean;
 }) {
+  const ui = useTranslations('interfaceLabels');
   const t = useTranslations('chat');
   const recognizedDecisions = availableDecisions?.filter((decision) => (
     decision === 'allow' || decision === 'allow_always' || decision === 'approve_all'
@@ -36,8 +37,8 @@ export function ApprovalInline({
       <div className="msg assistant approval-message" data-toast-avoid="">
         <div className="avatar"><span style={{ fontSize: 13 }}>?</span></div>
         <div className="msg-inner">
-          <div className="approval-card" role="group" aria-label="Cortex question">
-            <div className="approval-card-title">Cortex needs your input</div>
+          <div className="approval-card" role="group" aria-label={ui('cortexQuestion')}>
+            <div className="approval-card-title">{ui('cortexNeedsYourInput')}</div>
             <QuestionApprovalForm
               questions={approval.questions || []}
               onSubmit={(answers) => onDecision('allow', answers)}

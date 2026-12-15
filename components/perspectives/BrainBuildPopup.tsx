@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import type { BrainBuildSnapshot } from '@/lib/perspectives/jobs';
 import { AppOverlay } from '../NativeViewOcclusion';
@@ -65,6 +66,7 @@ export type BrainBuildNotification = BrainBuildSnapshot & { ownerUrl?: string; s
 export function BrainBuildPopup({ operations, statusError, onOpen, scopeKey, managerOpen }: {
   operations: BrainBuildNotification[]; statusError?: string | null; onOpen: (operation: BrainBuildNotification) => void; scopeKey: string; managerOpen: boolean;
 }) {
+  const ui = useTranslations('interfaceLabels');
   const [acknowledged, setAcknowledged] = useState<Set<string>>(new Set());
   // Include scope in acknowledgement keys so switching sessions cannot hide a new job.
   const youtube = operations.filter(operation => operation.inputKind === 'youtube' || operation.inputKind === 'youtube-video');
@@ -78,12 +80,12 @@ export function BrainBuildPopup({ operations, statusError, onOpen, scopeKey, man
   const acknowledge = (ids: string[]) => setAcknowledged(previous => new Set([...previous, ...ids.map(id => `${scopeKey}:${id}`)]));
   if (managerOpen || !rows.length) return null;
   return <AppOverlay occludesNativeView={occludes}>
-    <div ref={element} className={styles.popup} style={style} role="region" aria-label="Brain build progress" data-brain-build-popup>
+    <div ref={element} className={styles.popup} style={style} role="region" aria-label={ui('brainBuildProgress')} data-brain-build-popup>
       {rows.map(operation => <div key={operation.jobId} className={styles.item}>
         <BrainBuildProgress operation={operation} statusError={operation.statusError || statusError} />
         <div className={styles.actions}>
-          <button type="button" onClick={() => { if (!isActiveBrainBuild(operation)) acknowledge([operation.jobId]); onOpen(operation); }}>Open Brains</button>
-          {!isActiveBrainBuild(operation) && <button type="button" onClick={() => acknowledge([operation.jobId])} aria-label={`Dismiss ${operation.name || 'Brain build'} notification`}>Dismiss</button>}
+          <button type="button" onClick={() => { if (!isActiveBrainBuild(operation)) acknowledge([operation.jobId]); onOpen(operation); }}>{ui('openBrains')}</button>
+          {!isActiveBrainBuild(operation) && <button type="button" onClick={() => acknowledge([operation.jobId])} aria-label={ui('dismissValueNotification', { value: operation.name || 'Brain build' })}>{ui('dismiss')}</button>}
         </div>
       </div>)}
     </div>

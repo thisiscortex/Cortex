@@ -31,8 +31,9 @@ const Segments = ({ options, value, onChange }: { options: Option[]; value: unkn
   </span>;
 
 function Control({ field, value, onChange }: { field: Field; value: unknown; onChange: (value: string | number) => void }) {
+  const ui = useTranslations('interfaceLabels');
   if (field.control === 'checkbox') {
-    return <Segments value={value} onChange={onChange} options={[{ value: field.unchecked_value ?? '0', label: field.unchecked_label ?? 'No' }, { value: field.checked_value ?? '1', label: field.checked_label ?? 'Yes' }]} />;
+    return <Segments value={value} onChange={onChange} options={[{ value: field.unchecked_value ?? '0', label: field.unchecked_label ?? ui('no') }, { value: field.checked_value ?? '1', label: field.checked_label ?? ui('yes') }]} />;
   }
   if (field.control === 'select') {
     const options = field.options || [];

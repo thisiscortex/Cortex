@@ -24,6 +24,7 @@ export function MetaModelApiSetupModal({
   signInBusy: boolean;
   signInError: string;
 }) {
+  const ui = useTranslations('interfaceLabels');
   const t = useTranslations('sessionWorkspace');
   const appName = ACTIVE_PRODUCT_PROFILE.marketingName;
   const [installBusy, setInstallBusy] = useState(false);
@@ -179,11 +180,11 @@ export function MetaModelApiSetupModal({
               </details>
             </div>
           )}
-          <div className="mcp-detail-actions" role="group" aria-label="Meta access mode">
+          <div className="mcp-detail-actions" role="group" aria-label={ui('metaAccessMode')}>
             <button type="button" className={`mcp-btn${!subscription ? ' mcp-btn-primary' : ''}`}
-              aria-pressed={!subscription} disabled={busy !== null || locked} onClick={() => void setMode('api_key')}>API key</button>
+              aria-pressed={!subscription} disabled={busy !== null || locked} onClick={() => void setMode('api_key')}>{ui('apiKeyLabel')}</button>
             <button type="button" className={`mcp-btn${subscription ? ' mcp-btn-primary' : ''}`}
-              aria-pressed={subscription} disabled={busy !== null || locked} onClick={() => void setMode('subscription')}>Muse Code subscription</button>
+              aria-pressed={subscription} disabled={busy !== null || locked} onClick={() => void setMode('subscription')}>{ui('museCodeSubscription')}</button>
           </div>
           {subscription ? (
             <>
@@ -195,7 +196,7 @@ export function MetaModelApiSetupModal({
               </div></div></div>
               {!status?.muse?.installed && <MuseCodeInstallCard onInstalled={onChanged} onBusyChange={setInstallBusy} />}
               <details className="meta-model-api-technical-details">
-                <summary>Subscription and supported features</summary>
+                <summary>{ui('subscriptionAndSupportedFeatures')}</summary>
                 <p className="mcp-detail-desc">Use a Meta Account with an active Muse Code plan. A key saved in Muse Code takes priority over account sign-in; {appName} cannot verify its billing method. Your {appName} API key is kept separately.</p>
                 <p className="mcp-detail-desc">Subscription chats use Muse Code's tools. {appName} MCP tools, goals, manual compact, rename, and delete are not available for these chats yet.</p>
               </details>
@@ -242,11 +243,11 @@ export function MetaModelApiSetupModal({
           <div className="mcp-detail-actions">
             {subscription && <button type="button" className="mcp-btn mcp-btn-primary" onClick={onSignIn}
               disabled={busy !== null || locked || !status?.enabled || !status.muse?.installed}>
-              {signInBusy ? 'Waiting for sign-in…' : status?.muse?.connected ? 'Sign in with another Meta Account' : 'Sign in with Meta'}
+              {signInBusy ? ui('waitingForSignIn') : status?.muse?.connected ? ui('signInWithAnotherMetaAccount') : ui('signInWithMeta')}
             </button>}
-            {!subscription && !environmentManaged && <button type="button" className="mcp-btn mcp-btn-primary" onClick={() => void save()} disabled={busy !== null || !apiKey.trim()}>{busy === 'save' ? 'Saving…' : 'Save key'}</button>}
-            <button type="button" className="mcp-btn" onClick={() => void test()} disabled={busy !== null || locked || (!subscription && !status?.configured)}>{busy === 'test' ? 'Checking…' : 'Check connection'}</button>
-            {!subscription && !environmentManaged && status?.configured && <button type="button" className="mcp-btn mcp-btn-danger" onClick={() => void remove()} disabled={busy !== null}>{busy === 'delete' ? 'Removing…' : 'Remove key'}</button>}
+            {!subscription && !environmentManaged && <button type="button" className="mcp-btn mcp-btn-primary" onClick={() => void save()} disabled={busy !== null || !apiKey.trim()}>{busy === 'save' ? ui('saving') : ui('saveKey')}</button>}
+            <button type="button" className="mcp-btn" onClick={() => void test()} disabled={busy !== null || locked || (!subscription && !status?.configured)}>{busy === 'test' ? ui('checking') : ui('checkConnection')}</button>
+            {!subscription && !environmentManaged && status?.configured && <button type="button" className="mcp-btn mcp-btn-danger" onClick={() => void remove()} disabled={busy !== null}>{busy === 'delete' ? ui('removing') : ui('removeKey')}</button>}
           </div>
         </div>
       </div>
