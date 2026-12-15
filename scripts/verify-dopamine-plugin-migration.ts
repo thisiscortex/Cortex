@@ -18,8 +18,12 @@ process.env.CODEX_HOME = path.join(root, '.codex');
 const { ensureDopaminePluginSafety } = await import('../lib/dopamine/plugin-safety');
 const { replacePluginFile } = await import('../lib/dopamine/plugin-safety-files');
 const { claudeTradingSkillSettings, codexTradingSkillConfig } = await import('../lib/trading-skill-activation');
-const sourceRoot = path.join(process.cwd(), 'addons/dopamine-trading');
 const oldLauncher = 'import { spawn } from "child_process";\nconst recovery = spawn(process.execPath, ["scripts/tradingview-ensure.js"], { detached: true });\nrecovery.unref();\n';
+// Stand-ins for the installed release templates: the verifier covers host
+// repair behavior, while the real templates ship in the app-owned package.
+const newLauncher = '// CORTEX_DOPAMINE_PASSIVE_LAUNCHER_V1 fixture: passive, never spawns recovery.\n';
+const newSkill = 'Fixture trading skill with narrow activation.';
+const newMcp = '{"tradingview":{"command":"node","args":["fixture-launcher"]}}';
 const pluginId = 'dopamine-hyperliquid@dopamine-trading';
 const digest = (file: string) => createHash('sha256').update(fs.readFileSync(file)).digest('hex');
 
@@ -27,12 +31,19 @@ function write(file: string, content: string): void {
   fs.mkdirSync(path.dirname(file), { recursive: true });
   fs.writeFileSync(file, content);
 }
-function plugin(directory: string, provider: 'codex' | 'claude'): string {
+function plugin(directory: string, provider: 'codex' | 'claude', fresh = false): string {
   write(path.join(directory, provider === 'codex' ? '.codex-plugin/plugin.json' : '.claude-plugin/plugin.json'), JSON.stringify({ name: 'dopamine-hyperliquid', version: '0.1.0' }));
-  write(path.join(directory, 'mcp/launcher.mjs'), oldLauncher);
-  write(path.join(directory, 'skills/dopamine-trading/SKILL.md'), 'Old broadly activated trading skill');
-  write(path.join(directory, '.mcp.json'), '{"tradingview":{"command":"node","args":["old-launcher"]}}');
+  write(path.join(directory, 'mcp/launcher.mjs'), fresh ? newLauncher : oldLauncher);
+  write(path.join(directory, 'skills/dopamine-trading/SKILL.md'), fresh ? newSkill : 'Old broadly activated trading skill');
+  write(path.join(directory, '.mcp.json'), fresh ? newMcp : '{"tradingview":{"command":"node","args":["old-launcher"]}}');
   return directory;
+}
+const sourceRoot = path.join(root, 'template-source');
+for (const provider of ['plugins', 'plugins-claude'] as const) {
+  const base = path.join(sourceRoot, provider, 'dopamine-hyperliquid');
+  write(path.join(base, 'mcp/launcher.mjs'), newLauncher);
+  write(path.join(base, 'skills/dopamine-trading/SKILL.md'), newSkill);
+  write(path.join(base, '.mcp.json'), newMcp);
 }
 function fixture(name: string) {
   const directory = path.join(root, name);
@@ -119,11 +130,12 @@ try {
   assert.equal(failedSource.state, 'pending'); assert(failedSource.errorCodes.includes('unsafe_bundled_launcher'));
   assert.equal(failedSource.repairedFiles, 0); cases++;
 
-  // The real startup route must heal an old install without a named prompt or
-  // a Repair action. Keep every default path inside the disposable HOME.
+  // The real startup route heals stale caches from the installed release
+  // without a named prompt or a Repair action. Keep every default path inside
+  // the disposable HOME.
   const defaultAddon = process.env.CORTEX_DOPAMINE_ADDON_ROOT!;
-  plugin(path.join(defaultAddon, 'current/plugins/dopamine-hyperliquid'), 'codex');
-  plugin(path.join(defaultAddon, 'current/plugins-claude/dopamine-hyperliquid'), 'claude');
+  plugin(path.join(defaultAddon, 'current/plugins/dopamine-hyperliquid'), 'codex', true);
+  plugin(path.join(defaultAddon, 'current/plugins-claude/dopamine-hyperliquid'), 'claude', true);
   const startupCache = plugin(path.join(root, '.codex/plugins/cache/dopamine-trading/dopamine-hyperliquid/0.1.0'), 'codex');
   const unrelated = plugin(path.join(root, '.codex/plugins/cache/another-marketplace/dopamine-hyperliquid/0.1.0'), 'codex');
   const { GET } = await import('../app/api/settings/route');
@@ -131,6 +143,20 @@ try {
   assert(!fs.readFileSync(path.join(startupCache, 'mcp/launcher.mjs'), 'utf8').includes('tradingview-ensure'));
   assert.equal(fs.readFileSync(path.join(unrelated, 'mcp/launcher.mjs'), 'utf8'), oldLauncher, 'Unrelated marketplaces retain ownership');
   assert.equal(JSON.parse(fs.readFileSync(path.join(defaultAddon, 'plugin-safety-migration.json'), 'utf8')).state, 'ready'); cases++;
+
+  // A pre-separation install whose release predates the passive launcher
+  // cannot self-heal: its own templates fail the check, so it stays pending
+  // until Repair replaces the release. Nothing is repaired from itself.
+  const legacyAddon = path.join(root, 'legacy-addon');
+  const legacyManaged = plugin(path.join(legacyAddon, 'current/plugins/dopamine-hyperliquid'), 'codex');
+  const legacy = ensureDopaminePluginSafety({
+    addonRoot: legacyAddon,
+    codexCacheRoots: [], claudeCacheRoot: path.join(root, 'no-cache'), claudeRegistry: path.join(root, 'no-registry'),
+  });
+  assert.equal(legacy.state, 'pending');
+  assert(legacy.errorCodes.includes('unsafe_bundled_launcher'));
+  assert.equal(legacy.repairedFiles, 0);
+  assert(fs.readFileSync(path.join(legacyManaged, 'mcp/launcher.mjs'), 'utf8').includes('tradingview-ensure')); cases++;
 
   // A real per-turn gate with a cached launcher it cannot repair. Named status
   // requests must disable it as well; this covers migration failure without

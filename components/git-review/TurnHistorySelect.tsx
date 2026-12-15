@@ -1,14 +1,15 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import type { TurnBaseline } from './types';
 import { formatReviewDateTime } from './helpers';
 
-function turnLabel(turn: TurnBaseline): string {
+function turnLabel(turn: TurnBaseline, ui: ReturnType<typeof useTranslations<'interfaceLabels'>>): string {
   const parts = [formatReviewDateTime(turn.createdAt)];
-  if (turn.state) parts.push(turn.undoneAt ? 'undone' : turn.state);
-  if (turn.summary) parts.push(`${turn.summary.files} file${turn.summary.files === 1 ? '' : 's'}`);
+  if (turn.state) parts.push(turn.undoneAt ? ui('undone') : turn.state);
+  if (turn.summary) parts.push(ui('fileCount', { n: turn.summary.files }));
   if (turn.promptExcerpt?.trim()) parts.push(turn.promptExcerpt.trim().replace(/\s+/g, ' ').slice(0, 72));
-  else if (turn.legacy) parts.push('legacy live comparison');
+  else if (turn.legacy) parts.push(ui('legacyComparison'));
   else parts.push(turn.branch);
   return parts.filter(Boolean).join(' · ');
 }
@@ -28,21 +29,22 @@ export default function TurnHistorySelect({
   onChange: (baselineId: string) => void;
   onLoadMore: () => void;
 }) {
+  const ui = useTranslations('interfaceLabels');
   return (
     <div className="change-branch-controls">
       <select
         className="change-turn-select"
-        aria-label="Select immutable turn snapshot"
+        aria-label={ui('selectImmutableTurnSnapshot')}
         value={value}
         onChange={(event) => onChange(event.target.value)}
       >
         {turns.map((turn) => (
-          <option key={turn.baselineId} value={turn.baselineId}>{turnLabel(turn)}</option>
+          <option key={turn.baselineId} value={turn.baselineId}>{turnLabel(turn, ui)}</option>
         ))}
       </select>
       {hasMore ? (
         <button type="button" className="change-branch-new" disabled={loadingMore} onClick={onLoadMore}>
-          {loadingMore ? 'Loading…' : 'Older turns'}
+          {loadingMore ? ui('loading') : ui('olderTurns')}
         </button>
       ) : null}
     </div>

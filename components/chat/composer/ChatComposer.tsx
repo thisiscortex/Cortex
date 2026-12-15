@@ -373,6 +373,8 @@ export function ChatInput({
   onRealtimeBrowserOpened?: () => void;
   onRealtimeVoiceUiInput?: (input: RealtimeVoiceUiInput) => void;
 }) {
+  const command = useTranslations('chatCommands');
+  const ui = useTranslations('interfaceLabels');
   const t = useTranslations('chat');
   const tSelection = useTranslations('chatSelection');
   const tDisk = useTranslations('diskWarning');
@@ -2503,7 +2505,7 @@ export function ChatInput({
     const result = await onPermissionModeChange?.(next, { resetPermissions });
     if (!result?.restartRequired || !codexRealtimeRef.current) return;
     const restart = window.confirm(
-      'Restart voice to apply permissions?\n\nThe current call keeps its existing sandbox until it reconnects.',
+      t('restartVoicePermissions'),
     );
     if (!restart) return;
     await stopLiveVoice({ preserveComposerSelection: true });
@@ -2994,7 +2996,7 @@ export function ChatInput({
                   className="attachment-remove"
                   onClick={() => removeFile(f.id)}
                   disabled={busy || attachmentsDisabled}
-                  aria-label={`Remove ${f.file.name}`}
+                  aria-label={ui('removeValue', { value: f.file.name })}
                 >
                   <X size={12} strokeWidth={2.4} aria-hidden="true" />
                 </button>
@@ -3042,16 +3044,16 @@ export function ChatInput({
                 onClick={() => acceptSlashSuggestion(cmd)}
               >
                 <span className="slash-menu-name">/{highlightMatch(cmd.name, slashTyped || '')}</span>
-                {cmd.description && <span className="slash-menu-hint">{cmd.description}</span>}
+                {cmd.description && <span className="slash-menu-hint">{cmd.kind === 'command' && command.has(cmd.name) ? command(cmd.name) : cmd.description}</span>}
                 {cmd.kind === 'skill' && (
                   <span className="slash-menu-badge">
                     {cmd.source === 'system'
-                      ? 'System'
+                      ? ui('system')
                       : cmd.source === 'project'
-                        ? 'Project'
+                        ? ui('project')
                         : cmd.source === 'app'
-                          ? 'App'
-                          : 'Personal'}
+                          ? ui('app')
+                          : ui('personal')}
                   </span>
                 )}
               </button>
@@ -3082,7 +3084,7 @@ export function ChatInput({
                   <ShieldAlert className="mention-menu-icon" size={15} aria-hidden="true" />
                   <span>
                     {t('macosBlockedAccessTo')} <strong>{cwdBasename(mentionError.path || composerCwd)}</strong>
-                    {' — grant access in Settings'}
+                    {ui('grantAccessInSettings')}
                   </span>
                 </button>
               ) : (
@@ -3090,14 +3092,14 @@ export function ChatInput({
                   <ShieldAlert className="mention-menu-icon" size={15} aria-hidden="true" />
                   <span>
                     {mentionError.code === 'permission_denied'
-                      ? `Access to ${cwdBasename(mentionError.path || composerCwd)} was denied`
+                      ? t('folderDenied', { folder: cwdBasename(mentionError.path || composerCwd) })
                       : mentionError.code === 'not_found'
-                        ? 'The working directory no longer exists'
+                        ? t('folderMissing')
                         : mentionError.code === 'not_a_directory'
-                          ? 'The working directory is not a folder'
+                          ? t('folderInvalid')
                           : mentionError.code === 'timeout'
-                            ? 'The folder took too long to list'
-                            : 'Could not list project files'}
+                            ? t('folderTimeout')
+                            : t('folderListFailed')}
                   </span>
                 </div>
               )
@@ -3161,7 +3163,7 @@ export function ChatInput({
               onDoubleClick={onHandleDoubleClick}
               role="separator"
               aria-orientation="horizontal"
-              aria-label="Resize message input"
+              aria-label={ui('resizeMessageInput')}
             />
             {leadingCommand && (
               // Mirror of the textarea's text sitting behind it (textarea glyphs are
@@ -3177,7 +3179,7 @@ export function ChatInput({
             <textarea
               ref={textareaRef}
               value={text}
-              placeholder={(textDisabled && disabledNotice) || visibleSuggestion || (submitMode === 'steer' ? 'Steer response…' : 'Message…')}
+              placeholder={(textDisabled && disabledNotice) || visibleSuggestion || (submitMode === 'steer' ? ui('steerResponse') : ui('message'))}
               className={visibleSuggestion ? suggestionStyles.withHint : undefined}
               aria-describedby={visibleSuggestion ? suggestionHintId : undefined}
               disabled={textDisabled}
@@ -3402,14 +3404,14 @@ export function ChatInput({
                       disabled={liveVoiceInstalling || localVoiceRepairStarting}
                       onClick={() => void installLiveVoice()}
                     >
-                      {liveVoiceInstalling ? 'Installing speech model…' : 'Install speech model'}
+                      {liveVoiceInstalling ? ui('installingSpeechModel') : ui('installSpeechModel')}
                     </button>
                   )}
                   {liveVoiceError.installCommand && (
                     <>
                       <code>{liveVoiceError.installCommand}</code>
                       <button type="button" onClick={() => void copyLiveVoiceInstallCommand()}>
-                        {liveVoiceCommandCopied ? 'Copied' : liveVoiceError.canAutoInstall === false ? 'Copy setup link' : 'Copy command'}
+                        {liveVoiceCommandCopied ? ui('copied') : liveVoiceError.canAutoInstall === false ? ui('copySetupLink') : ui('copyCommand')}
                       </button>
                     </>
                   )}

@@ -948,8 +948,11 @@ assert(aiTraderMain.includes('createTradingViewMcpClient') && aiTraderMain.inclu
 assert(aiTraderMain.includes('captureChartsFromMcp') && browserMain.includes('aiTraderNativeHandlers.captureChartsFromMcp'), 'AI Trader MCP chart capture does not use TradingView Desktop.');
 assert(aiTraderMain.includes('attachTradingViewCaptures(baseRequest, captures.captures, {') && aiTraderMain.includes("case 'analyze'"), 'Restored one-shot analysis does not bind TradingView MCP captures to a fresh snapshot.');
 assert(
-  dopamineInstaller.includes('extractBundledDopamineRelease') && dopamineInstaller.includes('install-runtime.cjs'),
-  'Cortex must delegate Dopamine setup to the app-owned release installer.',
+  dopamineInstaller.includes('install-runtime.cjs')
+    && dopamineInstaller.includes('ResolvedAppPackage')
+    && !dopamineInstaller.includes('extractBundledDopamineRelease')
+    && !dopamineInstaller.includes('addons/dopamine-trading'),
+  'Cortex must delegate Dopamine setup to the registry-resolved app-owned release, not a vendored bundle.',
 );
 const tradingViewTestUtils = require(path.join(root, 'electron', 'tradingview-mcp-client.js')).__testUtils as {
   captureFilename(index: number, timestamp?: number, id?: string): string;

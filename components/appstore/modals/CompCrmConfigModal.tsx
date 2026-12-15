@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import { useTranslations } from 'next-intl';
 import { AppOverlay } from '../../NativeViewOcclusion';
 import FixableErrorBlock from '../../FixableErrorBlock';
 import { COMP_CRM_PRODUCT_ID } from '@/lib/appstore';
@@ -37,6 +38,7 @@ export default function CompCrmConfigModal({
   onChanged: () => Promise<unknown> | void;
   capturedValues?: Record<string, string>;
 }) {
+  const t = useTranslations('appstore');
   const [config, setConfig] = useState<CompCrmConfigView | null>(null);
   const [draft, setDraft] = useState<Record<string, string>>({});
   const [models, setModels] = useState<Array<{ value: string; label: string; contextWindow?: number; reasoningLevels?: string[]; defaultReasoning?: string }>>([]);
@@ -54,7 +56,7 @@ export default function CompCrmConfigModal({
       const query = provider ? `?catalog=1&provider=${encodeURIComponent(provider)}` : '?catalog=1';
       const response = await fetch(`/api/appstore/crm-config${query}`, { cache: 'no-store' });
       const data = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(data.error || 'Could not load CRM configuration.');
+      if (!response.ok) throw new Error(data.error || t('errCrmLoad'));
       const next = data.config as CompCrmConfigView;
       const nextModels = Array.isArray(data.modelCatalog?.models) ? data.modelCatalog.models : [];
       setModels(nextModels);
@@ -80,9 +82,9 @@ export default function CompCrmConfigModal({
       });
       setAcceptDisclosure(!!next.disclosureAcceptedAt);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'Could not load CRM configuration.');
+      setError(cause instanceof Error ? cause.message : t('errCrmLoad'));
     } finally { setBusy(null); }
-  }, [capturedValues]);
+  }, [capturedValues, t]);
 
   useEffect(() => { void load(); }, [load]);
 
@@ -106,7 +108,7 @@ export default function CompCrmConfigModal({
       }),
     });
     const data = await response.json().catch(() => ({}));
-    if (!response.ok) throw new Error(data.error || 'Could not save CRM configuration.');
+    if (!response.ok) throw new Error(data.error || t('errCrmSave'));
     setConfig(data.config);
     setDraft((previous) => ({ ...previous, googleClientSecret: '', microsoftClientSecret: '' }));
     return data as { config: CompCrmConfigView; restartRequired?: boolean };
@@ -117,7 +119,7 @@ export default function CompCrmConfigModal({
       method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ action: 'test-model' }),
     });
     const data = await response.json().catch(() => ({}));
-    if (!response.ok) throw new Error(data.error || 'CRM model test failed.');
+    if (!response.ok) throw new Error(data.error || t('errCrmTest'));
     setConfig(data.config);
     return data as { config: CompCrmConfigView; modelTest: { provider: string; model: string } };
   };
@@ -126,18 +128,16 @@ export default function CompCrmConfigModal({
     setBusy(restart ? 'restart' : 'save'); setError(null); setNotice(null);
     try {
       const data = await persistDraft();
-      setNotice(data.restartRequired
-        ? 'CRM configuration saved. Restart the runtime to apply it; secrets remain stored owner-only.'
-        : 'CRM configuration saved. Secrets remain stored owner-only.');
+      setNotice(data.restartRequired ? t('crmSavedRestart') : t('crmSaved'));
       if (restart) {
         const restarted = await fetch('/api/appstore/crm-config', {
           method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ action: 'restart' }),
         });
         const payload = await restarted.json().catch(() => ({}));
-        if (!restarted.ok) throw new Error(payload.error || 'CRM restart failed.');
-        setNotice('CRM configuration saved and runtime restarted.');
+        if (!restarted.ok) throw new Error(payload.error || t('errCrmRestart'));
+        setNotice(t('crmSavedRestarted'));
       }
-    } catch (cause) { setError(cause instanceof Error ? cause.message : 'Could not save CRM configuration.'); }
+    } catch (cause) { setError(cause instanceof Error ? cause.message : t('errCrmSave')); }
     finally { setBusy(null); }
   };
 
@@ -149,11 +149,11 @@ export default function CompCrmConfigModal({
         body: JSON.stringify({ [`clear${kind}ClientSecret`]: true }),
       });
       const data = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(data.error || 'Could not clear OAuth secret.');
+      if (!response.ok) throw new Error(data.error || t('errCrmClearSecret'));
       setConfig(data.config);
       setDraft((previous) => ({ ...previous, [`${kind.toLowerCase()}ClientSecret`]: '' }));
-      setNotice(`${kind} OAuth secret cleared.`);
-    } catch (cause) { setError(cause instanceof Error ? cause.message : 'Could not clear OAuth secret.'); }
+      setNotice(t('crmSecretCleared', { kind }));
+    } catch (cause) { setError(cause instanceof Error ? cause.message : t('errCrmClearSecret')); }
     finally { setBusy(null); }
   };
 
@@ -173,16 +173,16 @@ export default function CompCrmConfigModal({
     setBusy(`capture-${provider}`); setError(null); setNotice(null);
     try {
       const startSetup = window.claudeSessions?.crm?.startOauthSetup;
-      if (!startSetup) throw new Error('CRM OAuth setup requires the Cortex desktop app.');
+      if (!startSetup) throw new Error(t('errCrmDesktopSetup'));
       await startSetup({
         provider,
         apiPort: Number(draft.apiPort),
         mode,
         confirmed: mode === 'auto-create',
       });
-      setNotice('Complete the provider steps in the Cortex CRM setup window. Captured values will return here for review before Save.');
+      setNotice(t('crmCaptureNotice'));
       if (mode === 'auto-create') setOauthSetupReview(null);
-    } catch (cause) { setError(cause instanceof Error ? cause.message : 'Could not capture CRM OAuth values.'); }
+    } catch (cause) { setError(cause instanceof Error ? cause.message : t('errCrmCapture')); }
     finally { setBusy(null); }
   };
 
@@ -190,8 +190,8 @@ export default function CompCrmConfigModal({
     setBusy('test-model'); setError(null); setNotice(null);
     try {
       const data = await testSavedModel();
-      setNotice(`CRM model test passed with ${data.modelTest.provider} · ${data.modelTest.model}.`);
-    } catch (cause) { setError(cause instanceof Error ? cause.message : 'CRM model test failed.'); }
+      setNotice(t('crmTestPassed', { provider: data.modelTest.provider, model: data.modelTest.model }));
+    } catch (cause) { setError(cause instanceof Error ? cause.message : t('errCrmTest')); }
     finally { setBusy(null); }
   };
 
@@ -199,29 +199,29 @@ export default function CompCrmConfigModal({
     setBusy('open'); setError(null); setNotice(null);
     try {
       if (!draft.model) {
-        throw new Error('Choose a live Cortex model before opening CRM.');
+        throw new Error(t('errCrmChooseModel'));
       }
       if (!acceptDisclosure && !config?.disclosureAcceptedAt) {
-        throw new Error('Review and accept the CRM provider disclosure before opening CRM.');
+        throw new Error(t('errCrmDisclosure'));
       }
       const saved = await persistDraft();
       let ready = saved.config;
       if (!ready.oauthReady) {
-        throw new Error('Enter ALLOWED_SIGN_IN and save either the Google or Microsoft OAuth credential pair before opening CRM.');
+        throw new Error(t('errCrmOauthPair'));
       }
-      if (!ready.modelConfigured) throw new Error('Choose a live Cortex model before opening CRM.');
+      if (!ready.modelConfigured) throw new Error(t('errCrmChooseModel'));
       if (!ready.disclosureAcceptedAt) {
-        throw new Error('Review and accept the CRM provider disclosure before opening CRM.');
+        throw new Error(t('errCrmDisclosure'));
       }
       if (!ready.modelTestReady) ready = (await testSavedModel()).config;
-      if (!ready.modelReady) throw new Error('The saved Cortex model is not ready for CRM.');
+      if (!ready.modelReady) throw new Error(t('errCrmModelNotReady'));
       const openNativeWindow = window.claudeSessions?.crm?.open;
-      if (!openNativeWindow) throw new Error('Comp AI CRM requires the Cortex desktop app.');
+      if (!openNativeWindow) throw new Error(t('errCrmDesktopOpen'));
       const desktopStatus = await openNativeWindow();
-      if (!desktopStatus.open) throw new Error('Could not open the Comp AI CRM desktop window.');
-      setNotice('CRM configuration saved, model verified, and opened in its desktop window.');
+      if (!desktopStatus.open) throw new Error(t('errCrmOpenWindow'));
+      setNotice(t('crmOpenedDesktop'));
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'Could not open Comp AI CRM.');
+      setError(cause instanceof Error ? cause.message : t('errCrmOpen'));
     } finally { setBusy(null); }
   };
 
@@ -233,10 +233,10 @@ export default function CompCrmConfigModal({
         body: JSON.stringify({ productId: COMP_CRM_PRODUCT_ID, action: 'purge', confirmation: purgeConfirmation }),
       });
       const data = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(data.error || 'Could not start CRM purge.');
+      if (!response.ok) throw new Error(data.error || t('errCrmPurgeStart'));
       await onChanged();
       onClose();
-    } catch (cause) { setError(cause instanceof Error ? cause.message : 'Could not purge CRM data.'); }
+    } catch (cause) { setError(cause instanceof Error ? cause.message : t('errCrmPurge')); }
     finally { setBusy(null); }
   };
 
@@ -252,59 +252,59 @@ export default function CompCrmConfigModal({
 
   return (
     <AppOverlay className="webhook-modal-overlay" onClick={onClose} role="presentation">
-      <div className="webhook-modal callbot-config-modal" onClick={(event) => event.stopPropagation()} role="dialog" aria-modal="true" aria-label="Configure Comp AI CRM">
+      <div className="webhook-modal callbot-config-modal" onClick={(event) => event.stopPropagation()} role="dialog" aria-modal="true" aria-label={t('crmConfigureAria')}>
         <div className="webhook-modal-head">
-          <div><div className="webhook-modal-title">Configure</div><div className="webhook-modal-subtitle">Comp AI CRM · managed locally by Cortex</div></div>
-          <button className="webhook-modal-close" onClick={onClose} type="button" aria-label="Close"><X size={15} /></button>
+          <div><div className="webhook-modal-title">{t('crmConfigureTitle')}</div><div className="webhook-modal-subtitle">{t('crmConfigureSub')}</div></div>
+          <button className="webhook-modal-close" onClick={onClose} type="button" aria-label={t('crmCloseAria')}><X size={15} /></button>
         </div>
         <div className="callbot-config-body">
-          {busy === 'load' || !config ? <div className="appstore-loading">Loading CRM configuration…</div> : (
+          {busy === 'load' || !config ? <div className="appstore-loading">{t('crmLoading')}</div> : (
             <>
               <div className="callbot-config-group">
-                <div className="callbot-config-group-head"><strong>Sign-in and OAuth</strong><span>{config.oauthReady ? 'Ready' : 'Configuration required'}</span></div>
-                <p className="callbot-config-help">The Cortex CRM setup window can create the provider app, fill the exact callback and capture the credential pair. It uses the documented provider-safe audience default and pauses instead of guessing organization or tenant ownership. Captured values stay in this draft until you review and save them; ALLOWED_SIGN_IN is filled only when exactly one signed-in email is visible.</p>
+                <div className="callbot-config-group-head"><strong>{t('crmSignInHead')}</strong><span>{config.oauthReady ? t('crmReady') : t('crmConfigRequired')}</span></div>
+                <p className="callbot-config-help">{t('crmOauthHelp')}</p>
                 {field('ALLOWED_SIGN_IN', 'allowedSignIn', 'text', 'you@company.com,you@gmail.com')}
-                <div className="callbot-config-group-head"><span>Google · callback <span className="callbot-config-mono">http://localhost:{draft.apiPort || '4401'}/api/auth/callback/google</span></span><button className="appstore-btn ghost" type="button" disabled={busy !== null} onClick={() => setOauthSetupReview('google')}><Download size={13} />Set up automatically</button></div>
+                <div className="callbot-config-group-head"><span>Google · callback <span className="callbot-config-mono">http://localhost:{draft.apiPort || '4401'}/api/auth/callback/google</span></span><button className="appstore-btn ghost" type="button" disabled={busy !== null} onClick={() => setOauthSetupReview('google')}><Download size={13} />{t('crmSetupAuto')}</button></div>
                 {oauthSetupReview === 'google' && <div className="callbot-config-help" role="note">
-                  <strong>Review Google changes</strong><br />Cortex will create or use the project and Web client named “Cortex Comp AI CRM”, enable only Gmail API and Google Calendar API, and set the callback shown above. It prefers an enabled Internal audience and otherwise uses enabled External testing; it still pauses for organization or folder ownership choices.
-                  <div className="callbot-config-group-head"><button className="appstore-btn ghost" type="button" disabled={busy !== null} onClick={() => setOauthSetupReview(null)}>Cancel</button><button className="appstore-btn install" type="button" disabled={busy !== null} onClick={() => void captureOauth('google', 'auto-create')}>{busy === 'capture-google' ? 'Starting…' : 'Create and capture'}</button></div>
+                  <strong>{t('crmReviewGoogle')}</strong><br />{t('crmReviewGoogleBody')}
+                  <div className="callbot-config-group-head"><button className="appstore-btn ghost" type="button" disabled={busy !== null} onClick={() => setOauthSetupReview(null)}>{t('crmCancel')}</button><button className="appstore-btn install" type="button" disabled={busy !== null} onClick={() => void captureOauth('google', 'auto-create')}>{busy === 'capture-google' ? t('starting') : t('crmCreateCapture')}</button></div>
                 </div>}
-                <button className="appstore-btn ghost" type="button" disabled={busy !== null} onClick={() => void captureOauth('google', 'capture-existing')}>Capture an existing Google client</button>
-                {field('Google client ID', 'googleClientId')}
-                {field('Google client secret', 'googleClientSecret', 'password', config.googleClientSecret.configured ? `Saved · ends in ${config.googleClientSecret.suffix}` : '')}
-                {config.googleClientSecret.configured && <button className="appstore-btn ghost" type="button" onClick={() => void clearSecret('Google')}>Clear Google secret</button>}
-                <div className="callbot-config-group-head"><span>Microsoft · callback <span className="callbot-config-mono">http://localhost:{draft.apiPort || '4401'}/api/auth/callback/microsoft</span></span><button className="appstore-btn ghost" type="button" disabled={busy !== null} onClick={() => setOauthSetupReview('microsoft')}><Download size={13} />Set up automatically</button></div>
+                <button className="appstore-btn ghost" type="button" disabled={busy !== null} onClick={() => void captureOauth('google', 'capture-existing')}>{t('crmCaptureGoogle')}</button>
+                {field(t('crmGoogleId'), 'googleClientId')}
+                {field(t('crmGoogleSecret'), 'googleClientSecret', 'password', config.googleClientSecret.configured ? t('crmSavedEndsIn', { suffix: config.googleClientSecret.suffix }) : '')}
+                {config.googleClientSecret.configured && <button className="appstore-btn ghost" type="button" onClick={() => void clearSecret('Google')}>{t('crmClearGoogle')}</button>}
+                <div className="callbot-config-group-head"><span>Microsoft · callback <span className="callbot-config-mono">http://localhost:{draft.apiPort || '4401'}/api/auth/callback/microsoft</span></span><button className="appstore-btn ghost" type="button" disabled={busy !== null} onClick={() => setOauthSetupReview('microsoft')}><Download size={13} />{t('crmSetupAuto')}</button></div>
                 {oauthSetupReview === 'microsoft' && <div className="callbot-config-help" role="note">
-                  <strong>Review Microsoft changes</strong><br />Cortex will create or reuse the single-tenant app “Cortex Comp AI CRM”, set the Web callback shown above and create one new six-month client secret without deleting existing secrets. CRM requests delegated Mail.Read when you sign in; Cortex will not grant admin consent or bypass tenant policy.
-                  <div className="callbot-config-group-head"><button className="appstore-btn ghost" type="button" disabled={busy !== null} onClick={() => setOauthSetupReview(null)}>Cancel</button><button className="appstore-btn install" type="button" disabled={busy !== null} onClick={() => void captureOauth('microsoft', 'auto-create')}>{busy === 'capture-microsoft' ? 'Starting…' : 'Register and capture'}</button></div>
+                  <strong>{t('crmReviewMs')}</strong><br />{t('crmReviewMsBody')}
+                  <div className="callbot-config-group-head"><button className="appstore-btn ghost" type="button" disabled={busy !== null} onClick={() => setOauthSetupReview(null)}>{t('crmCancel')}</button><button className="appstore-btn install" type="button" disabled={busy !== null} onClick={() => void captureOauth('microsoft', 'auto-create')}>{busy === 'capture-microsoft' ? t('starting') : t('crmRegisterCapture')}</button></div>
                 </div>}
-                <button className="appstore-btn ghost" type="button" disabled={busy !== null} onClick={() => void captureOauth('microsoft', 'capture-existing')}>Capture an existing Microsoft app</button>
-                {field('Microsoft client ID', 'microsoftClientId')}
-                {field('Microsoft client secret', 'microsoftClientSecret', 'password', config.microsoftClientSecret.configured ? `Saved · ends in ${config.microsoftClientSecret.suffix}` : '')}
-                {config.microsoftClientSecret.configured && <button className="appstore-btn ghost" type="button" onClick={() => void clearSecret('Microsoft')}>Clear Microsoft secret</button>}
-                {field('Microsoft tenant', 'microsoftTenantId')}
+                <button className="appstore-btn ghost" type="button" disabled={busy !== null} onClick={() => void captureOauth('microsoft', 'capture-existing')}>{t('crmCaptureMs')}</button>
+                {field(t('crmMsId'), 'microsoftClientId')}
+                {field(t('crmMsSecret'), 'microsoftClientSecret', 'password', config.microsoftClientSecret.configured ? t('crmSavedEndsIn', { suffix: config.microsoftClientSecret.suffix }) : '')}
+                {config.microsoftClientSecret.configured && <button className="appstore-btn ghost" type="button" onClick={() => void clearSecret('Microsoft')}>{t('crmClearMs')}</button>}
+                {field(t('crmMsTenant'), 'microsoftTenantId')}
               </div>
               <div className="callbot-config-group">
-                <div className="callbot-config-group-head"><strong>Agent model</strong><span>Managed by Cortex</span></div>
-                <label className="callbot-config-field"><span className="control-label">Provider</span><select value={draft.provider} onChange={(event) => { setDraft((previous) => ({ ...previous, provider: event.target.value, model: '' })); void load(event.target.value); }}><option value="claude">Claude</option><option value="codex">Codex</option><option value="grok">Grok</option></select></label>
-                <label className="callbot-config-field"><span className="control-label">Live model</span><select value={draft.model} onChange={(event) => setDraft((previous) => {
+                <div className="callbot-config-group-head"><strong>{t('crmAgentModel')}</strong><span>{t('crmManagedBy')}</span></div>
+                <label className="callbot-config-field"><span className="control-label">{t('crmProvider')}</span><select value={draft.provider} onChange={(event) => { setDraft((previous) => ({ ...previous, provider: event.target.value, model: '' })); void load(event.target.value); }}><option value="claude">Claude</option><option value="codex">Codex</option><option value="grok">Grok</option></select></label>
+                <label className="callbot-config-field"><span className="control-label">{t('crmLiveModel')}</span><select value={draft.model} onChange={(event) => setDraft((previous) => {
                   const selected = models.find((model) => model.value === event.target.value);
                   const levels = selected?.reasoningLevels || [];
                   return { ...previous, model: event.target.value, reasoning: levels.includes(previous.reasoning) ? previous.reasoning : (levels[0] || previous.reasoning) };
-                })}><option value="">Select a live provider model</option>{models.map((model) => <option key={model.value} value={model.value}>{model.label}</option>)}</select></label>
-                <label className="callbot-config-field"><span className="control-label">Reasoning</span><select value={draft.reasoning} onChange={(event) => setDraft((previous) => ({ ...previous, reasoning: event.target.value }))}>{reasoningOptions.map((value) => <option key={value} value={value}>{value}</option>)}</select></label>
-                <div className="callbot-config-group-head"><span>{config.modelTestReady && config.modelTestedAt ? `Tested ${new Date(config.modelTestedAt).toLocaleString()}` : 'Saved model must pass a live test'}</span><button className="appstore-btn ghost" type="button" disabled={busy !== null || !config.modelConfigured || draft.provider !== config.provider || draft.model !== config.model || draft.reasoning !== config.reasoning} onClick={() => void testModel()}>{busy === 'test-model' ? 'Testing…' : 'Test saved model'}</button></div>
-                <label className="callbot-config-field"><span className="control-label"><input type="checkbox" checked={acceptDisclosure} disabled={!!config.disclosureAcceptedAt} onChange={(event) => setAcceptDisclosure(event.target.checked)} /> I understand CRM content may be sent to the selected provider through Cortex.</span></label>
+                })}><option value="">{t('crmSelectModel')}</option>{models.map((model) => <option key={model.value} value={model.value}>{model.label}</option>)}</select></label>
+                <label className="callbot-config-field"><span className="control-label">{t('crmReasoning')}</span><select value={draft.reasoning} onChange={(event) => setDraft((previous) => ({ ...previous, reasoning: event.target.value }))}>{reasoningOptions.map((value) => <option key={value} value={value}>{value}</option>)}</select></label>
+                <div className="callbot-config-group-head"><span>{config.modelTestReady && config.modelTestedAt ? t('crmTestedAt', { date: new Date(config.modelTestedAt).toLocaleString() }) : t('crmMustTest')}</span><button className="appstore-btn ghost" type="button" disabled={busy !== null || !config.modelConfigured || draft.provider !== config.provider || draft.model !== config.model || draft.reasoning !== config.reasoning} onClick={() => void testModel()}>{busy === 'test-model' ? t('crmTesting') : t('crmTestSaved')}</button></div>
+                <label className="callbot-config-field"><span className="control-label"><input type="checkbox" checked={acceptDisclosure} disabled={!!config.disclosureAcceptedAt} onChange={(event) => setAcceptDisclosure(event.target.checked)} /> {t('crmDisclosureCheck')}</span></label>
               </div>
               <div className="callbot-config-group">
-                <div className="callbot-config-group-head"><strong>Advanced ports</strong><span>Loopback only</span></div>
+                <div className="callbot-config-group-head"><strong>{t('crmPortsHead')}</strong><span>{t('crmLoopback')}</span></div>
                 {field('Web', 'appPort', 'number')}{field('API / OAuth callback', 'apiPort', 'number')}{field('Eve agent', 'agentPort', 'number')}{field('Postgres', 'postgresPort', 'number')}
               </div>
               <div className="callbot-config-group">
-                <div className="callbot-config-group-head"><strong>Purge data</strong><span>Permanent</span></div>
-                <p className="callbot-config-help">Deactivate preserves source, secrets, and the Cortex-managed database. Purge removes the complete managed CRM root.</p>
+                <div className="callbot-config-group-head"><strong>{t('crmPurgeHead')}</strong><span>{t('crmPermanent')}</span></div>
+                <p className="callbot-config-help">{t('crmPurgeHelp')}</p>
                 <input value={purgeConfirmation} onChange={(event) => setPurgeConfirmation(event.target.value)} placeholder="PURGE COMP AI CRM DATA" />
-                <button className="appstore-btn ghost" type="button" disabled={busy !== null || purgeConfirmation !== 'PURGE COMP AI CRM DATA'} onClick={() => void purge()}>Purge CRM data</button>
+                <button className="appstore-btn ghost" type="button" disabled={busy !== null || purgeConfirmation !== 'PURGE COMP AI CRM DATA'} onClick={() => void purge()}>{t('crmPurgeBtn')}</button>
               </div>
             </>
           )}
@@ -314,7 +314,7 @@ export default function CompCrmConfigModal({
             <div className="postiz-config-sticky-error" role="alert" aria-live="assertive">
               <FixableErrorBlock
                 message={error}
-                context={{ message: error, operation: 'Configure Comp AI CRM' }}
+                context={{ message: error, operation: t('crmConfigureAria') }}
                 compact
               />
             </div>
@@ -326,9 +326,9 @@ export default function CompCrmConfigModal({
             </span>
           )}
           <div className="webhook-modal-actions" style={{ gap: 8 }}>
-            <button className="appstore-btn ghost" type="button" onClick={() => void saveTestAndOpen()} disabled={busy !== null}>{busy === 'open' ? 'Opening…' : busy === 'load' ? 'Loading models…' : 'Save, test & open'}</button>
-            <button className="appstore-btn ghost" type="button" onClick={() => void save(true)} disabled={busy !== null}>Save & restart</button>
-            <button className="appstore-btn install" type="button" onClick={() => void save(false)} disabled={busy !== null}>{busy === 'save' ? 'Saving…' : 'Save'}</button>
+            <button className="appstore-btn ghost" type="button" onClick={() => void saveTestAndOpen()} disabled={busy !== null}>{busy === 'open' ? t('crmOpening') : busy === 'load' ? t('crmLoadingModels') : t('crmSaveTestOpen')}</button>
+            <button className="appstore-btn ghost" type="button" onClick={() => void save(true)} disabled={busy !== null}>{t('crmSaveRestart')}</button>
+            <button className="appstore-btn install" type="button" onClick={() => void save(false)} disabled={busy !== null}>{busy === 'save' ? t('crmSaving') : t('crmSave')}</button>
           </div>
         </div>
       </div>

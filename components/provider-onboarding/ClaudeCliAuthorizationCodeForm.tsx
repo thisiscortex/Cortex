@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, type FormEvent } from 'react';
+import { useTranslations } from 'next-intl';
 import { Check, LoaderCircle } from 'lucide-react';
 
 export default function ClaudeCliAuthorizationCodeForm({
@@ -10,6 +11,7 @@ export default function ClaudeCliAuthorizationCodeForm({
   busy: boolean;
   onSubmit: (code: string) => Promise<void>;
 }) {
+  const t = useTranslations('providerOnboarding');
   const [code, setCode] = useState('');
   const submit = (event: FormEvent) => {
     event.preventDefault();
@@ -20,8 +22,8 @@ export default function ClaudeCliAuthorizationCodeForm({
     <form className="cli-login-code-form" onSubmit={submit}>
       <input
         type="text"
-        aria-label="Claude authorization code"
-        placeholder="Paste authorization code"
+        aria-label={t('claudeCodeAria')}
+        placeholder={t('pasteAuthCode')}
         value={code}
         onChange={(event) => setCode(event.target.value)}
         disabled={busy}
@@ -30,7 +32,7 @@ export default function ClaudeCliAuthorizationCodeForm({
       />
       <button type="submit" disabled={busy || !code.trim()}>
         {busy ? <LoaderCircle size={14} className="cli-login-spin" /> : <Check size={14} />}
-        Submit code
+        {t('submitCode')}
       </button>
     </form>
   );

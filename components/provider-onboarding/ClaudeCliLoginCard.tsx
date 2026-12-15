@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useTranslations } from 'next-intl';
 import { LoaderCircle, LogIn } from 'lucide-react';
 import { openExternalUrl } from '@/lib/browser-actions';
 import type { ClaudeCliLoginBrowserMode } from '@/lib/claude-cli-login-browser';
@@ -45,6 +46,7 @@ export default function ClaudeCliLoginCard({
   onCloseInternalBrowser: () => Promise<void>;
   onLoggedIn: () => void;
 }) {
+  const t = useTranslations('providerOnboarding');
   const [sessionId, setSessionId] = useState<string | null>(null);
   const [status, setStatus] = useState<'idle' | 'starting' | 'running' | 'done' | 'error'>('idle');
   const [loginUrl, setLoginUrl] = useState<string | null>(null);
@@ -91,15 +93,15 @@ export default function ClaudeCliLoginCard({
         body: JSON.stringify({ action: 'start' }),
       });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok || data.error) throw new Error(data.error || 'Could not start Claude CLI login');
+      if (!res.ok || data.error) throw new Error(data.error || t('errClaudeLoginStart'));
       applySnapshot(data);
     } catch (e) {
       setStatus('error');
-      setOutput(e instanceof Error ? e.message : 'Could not start Claude CLI login');
+      setOutput(e instanceof Error ? e.message : t('errClaudeLoginStart'));
     } finally {
       setBusy(false);
     }
-  }, [applySnapshot]);
+  }, [applySnapshot, t]);
 
   useEffect(() => {
     if (!autoStart || autoStartedRef.current) return;
@@ -159,16 +161,16 @@ export default function ClaudeCliLoginCard({
         body: JSON.stringify({ action: 'input', id: sessionId, input: nextCode }),
       });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok || data.error) throw new Error(data.error || 'Could not submit login code');
+      if (!res.ok || data.error) throw new Error(data.error || t('errClaudeSubmitCode'));
       applySnapshot(data);
       await closeInternalBrowser().catch(() => { });
     } catch (e) {
       submittedCodeRef.current = null;
-      setOutput((prev) => `${prev}\n${e instanceof Error ? e.message : 'Could not submit login code'}`.trim());
+      setOutput((prev) => `${prev}\n${e instanceof Error ? e.message : t('errClaudeSubmitCode')}`.trim());
     } finally {
       setBusy(false);
     }
-  }, [applySnapshot, closeInternalBrowser, sessionId]);
+  }, [applySnapshot, closeInternalBrowser, sessionId, t]);
 
   useEffect(() => {
     if (status !== 'done' || finishedRef.current) return;
@@ -190,7 +192,7 @@ export default function ClaudeCliLoginCard({
         const detected = claudeCliAuthCodeFromBrowserSnapshot(data);
         if (detected) {
           if (submittedCodeRef.current === detected) return;
-          setOutput((prev) => `${prev}\nDetected Claude authorization code; submitting automatically...`.trim());
+          setOutput((prev) => `${prev}\n${t('claudeDetectedCode')}`.trim());
           await submitCode(detected);
           return;
         }
@@ -230,7 +232,7 @@ export default function ClaudeCliLoginCard({
         ) {
           autoRetryCountRef.current += 1;
           popupUnhealthyAtRef.current = null;
-          setOutput((prev) => `${prev}\nSign-in popup did not complete — retrying automatically...`.trim());
+          setOutput((prev) => `${prev}\n${t('claudePopupRetry')}`.trim());
           await fetch('/api/claude-cli/login', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
@@ -253,7 +255,7 @@ export default function ClaudeCliLoginCard({
       cancelled = true;
       window.clearInterval(id);
     };
-  }, [browserMode, closeInternalBrowser, sessionId, status, start, submitCode]);
+  }, [browserMode, closeInternalBrowser, sessionId, status, start, submitCode, t]);
 
   const inProgress = status === 'running' || status === 'starting';
 
@@ -263,11 +265,11 @@ export default function ClaudeCliLoginCard({
         <LogIn size={15} />
       </div>
       <div className="cli-login-body">
-        <div className="cli-login-title">Sign in to Claude</div>
+        <div className="cli-login-title">{t('claudeLoginTitle')}</div>
         <div className="cli-login-hint">
           {browserMode === 'external'
-            ? 'Complete sign-in in your browser, then paste the authorization code below.'
-            : 'Connect your account to start chatting.'}
+            ? t('claudeHintExternal')
+            : t('connectToChat')}
         </div>
         <div className="cli-login-actions">
           <button
@@ -279,17 +281,17 @@ export default function ClaudeCliLoginCard({
             disabled={busy || inProgress}
           >
             {inProgress ? <LoaderCircle size={14} className="cli-login-spin" /> : <LogIn size={14} />}
-            {inProgress ? 'Signing in…' : 'Sign in to Claude'}
+            {inProgress ? t('claudeSigningIn') : t('claudeLoginTitle')}
           </button>
           {browserMode === 'external' && inProgress && (
-            <CliLoginRestartButton busy={busy} label="Restart sign-in" onRestart={restart} />
+            <CliLoginRestartButton busy={busy} label={t('restartSignIn')} onRestart={restart} />
           )}
         </div>
         {browserMode === 'external' && sessionId && status === 'running' && (
           <ClaudeCliAuthorizationCodeForm key={sessionId} busy={busy} onSubmit={submitCode} />
         )}
         {status === 'error' && (
-          <div className="cli-login-error">{output || 'Could not start Claude login. Try again.'}</div>
+          <div className="cli-login-error">{output || t('errClaudeLoginRetry')}</div>
         )}
       </div>
     </div>

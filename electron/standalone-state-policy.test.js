@@ -21,6 +21,17 @@ function writeFixture(root, relative, contents = 'fixture') {
   return target;
 }
 
+test('standalone accepts only reviewed native locale catalogs in messages', (t) => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'cortex-standalone-locales-'));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  for (const locale of ['en', 'vi', 'fr']) writeFixture(root, `messages/${locale}.json`, '{}');
+  assert.doesNotThrow(() => assertNoForbiddenStandaloneState(root));
+  writeFixture(root, 'messages/private.json');
+  writeFixture(root, 'messages/backup/en.json');
+  assert.deepEqual(findForbiddenStandaloneState(root), ['messages/backup', 'messages/private.json']);
+  assert.throws(() => assertNoForbiddenStandaloneState(root), /messages\/private\.json/);
+});
+
 test('standalone path policy is root-aware and keeps reviewed source assets', () => {
   for (const relative of [
     '.env',
@@ -49,7 +60,6 @@ test('standalone path policy is root-aware and keeps reviewed source assets', ()
     'app-install-result.json',
     'app-install-result.json.fixture.tmp',
     'tsconfig.next-dev-3100.json',
-    'addons/dopamine-hyperliquid/data/execution.env',
     'obsidian/Knowledge Graph/Entities/Person/private.md',
     'whatsapp-autoreply/AGENTS.md',
     'whatsapp-autoreply/companies/acme/ledger.csv',

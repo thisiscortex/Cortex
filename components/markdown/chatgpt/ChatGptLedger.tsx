@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 
 /** ChatGPT's personal-finance widgets (Ledger*): transactions, holdings, spending and recurring payments, drawn from resolved state. */
@@ -15,6 +16,7 @@ const tone = (direction: unknown, color: unknown) => direction === 'up' ? 'right
 const money = (item: State, hidden: boolean) => str(hidden ? item.masked_amount_label ?? item.amount_label : item.amount_label ?? item.amount_value);
 
 function Transactions({ items, hidden }: { items: State[]; hidden: boolean }) {
+  const ui = useTranslations('interfaceLabels');
   const [all, setAll] = useState(false);
   return <span className="cortex-gpt-study">
     {(all ? items : items.slice(0, 8)).map((item, at) => <span key={str(item.id ?? item.transaction_id) || at} className="cortex-gpt-study-row">
@@ -22,12 +24,13 @@ function Transactions({ items, hidden }: { items: State[]; hidden: boolean }) {
         {str(item.display_name ?? item.merchant_name)}<small> {[item.category_label, item.date_label, item.pending ? item.pending_label ?? 'Pending' : ''].map(str).filter(Boolean).join(' · ')}</small></span>
       <strong data-result={tone(undefined, item.amount_color)}>{money(item, hidden)}</strong>
     </span>)}
-    {items.length > 8 ? <button type="button" className="cortex-gpt-control" onClick={() => setAll(!all)}>{all ? 'Show less' : `Show ${items.length - 8} more`}</button> : null}
+    {items.length > 8 ? <button type="button" className="cortex-gpt-control" onClick={() => setAll(!all)}>{all ? ui('showLess') : ui('showValueMore', { value: items.length - 8 })}</button> : null}
   </span>;
 }
 
 function Holdings({ items }: { items: State[] }) {
-  return <table><thead><tr><th>Symbol</th><th>Price</th><th>Day</th></tr></thead><tbody>{items.map((item, at) => <tr key={str(item.id) || at}>
+  const ui = useTranslations('interfaceLabels');
+  return <table><thead><tr><th>Symbol</th><th>{ui('price')}</th><th>Day</th></tr></thead><tbody>{items.map((item, at) => <tr key={str(item.id) || at}>
     <td><strong>{str(item.ticker)}</strong> <small>{str(item.name)}</small></td><td>{str(item.price_label)}</td>
     <td data-result={tone(item.day_change_percent_direction, item.day_change_percent_color)}>{[item.day_change_value_label, item.day_change_percent_label].map(str).filter(Boolean).join(' ')}</td></tr>)}</tbody></table>;
 }

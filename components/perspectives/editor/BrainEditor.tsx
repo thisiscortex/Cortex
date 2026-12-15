@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { PerspectiveManifest } from '@/lib/perspectives/types';
 import type { BrainBuildSnapshot } from '@/lib/perspectives/jobs';
@@ -15,6 +16,7 @@ export function BrainEditor({ id, onClose, onChanged, renderAvatar, externalBusy
   externalBusy?: boolean; externalError?: string | null;
   onRebuild?: (id: string, revision: number, sourceIds: string[]) => Promise<BrainBuildSnapshot>;
 }) {
+  const ui = useTranslations('interfaceLabels');
   const [renaming, setRenaming] = useState(false);
   const editor = useBrainEditor(id, onChanged, onClose, renaming);
   const dialog = useRef<HTMLDialogElement>(null);
@@ -40,32 +42,32 @@ export function BrainEditor({ id, onClose, onChanged, renderAvatar, externalBusy
   }
   return <AppOverlay><dialog ref={dialog} className={styles.dialog} aria-labelledby="brain-editor-title" onCancel={event => { event.preventDefault(); close(); }}>
     <header ref={header} className={styles.header}>
-      <button type="button" disabled={busy} onClick={close}>Back to Brains</button>
-      <h2 id="brain-editor-title">{profile?.name || 'Brain editor'}</h2>
-      <button type="button" aria-label="Close Brain editor" disabled={busy} onClick={close}>×</button>
+      <button type="button" disabled={busy} onClick={close}>{ui('backToBrains')}</button>
+      <h2 id="brain-editor-title">{profile?.name || ui('brainEditor')}</h2>
+      <button type="button" aria-label={ui('closeBrainEditor')} disabled={busy} onClick={close}>×</button>
     </header>
     {profile && <div className={styles.details}>
       <fieldset disabled={busy || editor.dirty || renaming}>{renderAvatar(profile)}</fieldset>
-      <span>{profile.builtIn ? 'Default · Read only' : 'Custom Brain'} · Revision {profile.revision}</span>
-      {!profile.builtIn && !renaming && <button type="button" disabled={busy || editor.dirty} onClick={() => { setName(profile.name); setRenaming(true); }}>Rename</button>}
-      <button type="button" disabled={busy || editor.dirty || renaming} onClick={() => void editor.clone()}>{profile.builtIn ? 'Clone to edit' : 'Clone Brain'}</button>
+      <span>{profile.builtIn ? ui('defaultReadOnly') : ui('customBrain')} {ui('revision')} {profile.revision}</span>
+      {!profile.builtIn && !renaming && <button type="button" disabled={busy || editor.dirty} onClick={() => { setName(profile.name); setRenaming(true); }}>{ui('rename')}</button>}
+      <button type="button" disabled={busy || editor.dirty || renaming} onClick={() => void editor.clone()}>{profile.builtIn ? ui('cloneToEdit') : ui('cloneBrain')}</button>
       {renaming && <form onSubmit={event => { event.preventDefault(); void editor.rename(name).then(saved => { if (saved) setRenaming(false); }); }}>
-        <label>Brain name<input aria-label="Brain name" maxLength={100} value={name} disabled={busy} onChange={event => setName(event.target.value)} /></label>
-        <button disabled={busy || !name.trim()} type="submit">Save name</button><button type="button" onClick={() => setRenaming(false)}>Cancel rename</button>
+        <label>{ui('brainName')}<input aria-label={ui('brainName')} maxLength={100} value={name} disabled={busy} onChange={event => setName(event.target.value)} /></label>
+        <button disabled={busy || !name.trim()} type="submit">{ui('saveName')}</button><button type="button" onClick={() => setRenaming(false)}>{ui('cancelRename')}</button>
       </form>}
-      {editor.dirty && <small>Save or discard file edits before changing Brain details.</small>}
+      {editor.dirty && <small>{ui('saveBeforeEditHint')}</small>}
     </div>}
-    {(editor.error || externalError) && <div className={styles.error} role="alert">{editor.error || externalError}{editor.conflict && <button type="button" disabled={busy} onClick={editor.reload}>Reload latest version</button>}</div>}
-    {editor.busy && <div className={styles.empty} role="status">Reading or saving Brain files…</div>}
+    {(editor.error || externalError) && <div className={styles.error} role="alert">{editor.error || externalError}{editor.conflict && <button type="button" disabled={busy} onClick={editor.reload}>{ui('reloadLatestVersion')}</button>}</div>}
+    {editor.busy && <div className={styles.empty} role="status">{ui('readingOrSavingBrainFiles')}</div>}
     <div className={styles.body}>
-      <nav className={styles.files} aria-label="Brain files">{editor.snapshot?.files.map(file => <button key={file.id} type="button" aria-current={editor.fileId === file.id ? 'page' : undefined} disabled={busy || renaming} onClick={() => editor.openFile(file.id)}><strong>{file.title || file.name}</strong><small>{file.title ? `${file.name} · ` : ''}{file.writable ? 'Editable' : 'Read only'} · {file.bytes.toLocaleString()} bytes</small></button>)}</nav>
+      <nav className={styles.files} aria-label={ui('brainFiles')}>{editor.snapshot?.files.map(file => <button key={file.id} type="button" aria-current={editor.fileId === file.id ? 'page' : undefined} disabled={busy || renaming} onClick={() => editor.openFile(file.id)}><strong>{file.title || file.name}</strong><small>{file.title ? `${file.name} · ` : ''}{file.writable ? ui('editable') : ui('readOnly')} · {file.bytes.toLocaleString()} {ui('bytes')}</small></button>)}</nav>
       <BrainEditorFilePane key={editor.fileId} file={editor.file} text={editor.draft} dirty={editor.dirty} busy={busy || renaming} onChange={editor.setDraft} onSave={editor.save} />
     </div>
-    {editor.snapshot?.sourcesEdited && <div className={styles.note} role="status">Transcript saved. Rebuild to regenerate reasoning; current sessions keep their selected revision.</div>}
+    {editor.snapshot?.sourcesEdited && <div className={styles.note} role="status">{ui('transcriptSavedHint')}</div>}
     {profile && !profile.builtIn && <BrainEditorRebuild files={editor.snapshot!.files} disabled={busy || editor.dirty || renaming} onRebuild={onRebuild ? sources => onRebuild(editor.id, profile.revision, sources) : undefined} />}
-    {editor.pending && <section ref={dirtyChoices} className={styles.dirtyGuard} aria-label="Unsaved Brain file changes" role="alert">
-      <strong>This file has unsaved changes.</strong><span>Save it, discard the changes, or stay here.</span>
-      <div><button type="button" disabled={busy} onClick={() => void editor.resolvePending('save')}>Save file and continue</button><button type="button" disabled={busy} onClick={() => void editor.resolvePending('discard')}>Discard changes</button><button type="button" disabled={busy} onClick={() => void editor.resolvePending('stay')}>Stay</button></div>
+    {editor.pending && <section ref={dirtyChoices} className={styles.dirtyGuard} aria-label={ui('unsavedBrainFileChanges')} role="alert">
+      <strong>{ui('thisFileHasUnsavedChanges')}</strong><span>{ui('saveItDiscardTheChangesOrStayHere')}</span>
+      <div><button type="button" disabled={busy} onClick={() => void editor.resolvePending('save')}>{ui('saveFileAndContinue')}</button><button type="button" disabled={busy} onClick={() => void editor.resolvePending('discard')}>{ui('discardChanges')}</button><button type="button" disabled={busy} onClick={() => void editor.resolvePending('stay')}>{ui('stay')}</button></div>
     </section>}
   </dialog></AppOverlay>;
 }

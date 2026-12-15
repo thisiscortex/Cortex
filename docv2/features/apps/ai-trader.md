@@ -17,14 +17,15 @@ Never use real funds as an automated fixture.
 Dopamine Trading owns its runtime installer, tests, and release package in
 `thisiscortex/cortex-app-dopamine-trading`. Its installer verifies the
 TradingView adapter revision and dependencies, then provisions them using
-managed uv. Chart actions use a dedicated Chrome profile for OHLCV, panes,
-layouts, and tabs. Multi-pane and saved layout availability depend on the
-TradingView account in that profile.
+managed uv. Starting with Dopamine 0.1.6, chart actions open TradingView Desktop
+with a managed Desktop profile for OHLCV, panes, layouts, and tabs. Saved layouts
+and account-dependent pane options use the account signed in to that instance.
 
 Cortex App API 1.24 resolves Dopamine releases through the signed registry
 and retains host-side staging, Repair, provider registration, and the existing
-data directory. Offline and rollout installs can extract the checksum-pinned
-app release under `addons/dopamine-trading/`. That directory also carries the
-six offline plugin repair templates for legacy installations. Registry installs
-record their own verified plugin template hashes, so provider repair follows
-the installed release.
+data directory. No vendored release remains in this repository: installs,
+repairs, and updates require a registry package (or a developer checkout),
+and plugin repair templates always come from the installed release. Registry
+installs record their own verified plugin template hashes. A pre-separation
+install whose release predates the passive launcher stays pending until
+Repair replaces it.

@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useTranslations } from 'next-intl';
 import { Copy, ExternalLink, LoaderCircle, LogIn } from 'lucide-react';
 import { copyTextToClipboard, openExternalUrl } from '@/lib/browser-actions';
 
@@ -9,6 +10,7 @@ export default function GrokCliLoginCard({ autoStart = false, onOpenInternalBrow
   onOpenInternalBrowser?: (url: string) => Promise<void>;
   onLoggedIn: () => void;
 }) {
+  const t = useTranslations('providerOnboarding');
   const [sessionId, setSessionId] = useState<string | null>(null);
   const [status, setStatus] = useState<'idle' | 'starting' | 'running' | 'done' | 'error'>('idle');
   const [loginUrl, setLoginUrl] = useState<string | null>(null);
@@ -36,14 +38,14 @@ export default function GrokCliLoginCard({ autoStart = false, onOpenInternalBrow
         method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'start' }),
       });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok || data.error) throw new Error(data.error || 'Could not start Grok sign-in');
+      if (!res.ok || data.error) throw new Error(data.error || t('errGrokStart'));
       applySnapshot(data);
     } catch (error) {
-      setStatus('error'); setOutput(error instanceof Error ? error.message : 'Could not start Grok sign-in');
+      setStatus('error'); setOutput(error instanceof Error ? error.message : t('errGrokStart'));
     } finally {
       setBusy(false);
     }
-  }, [applySnapshot]);
+  }, [applySnapshot, t]);
 
   useEffect(() => {
     if (!autoStart || autoStartedRef.current) return;
@@ -81,23 +83,23 @@ export default function GrokCliLoginCard({ autoStart = false, onOpenInternalBrow
     <div className="cli-login-card" role="status">
       <div className="cli-login-icon" aria-hidden="true"><LogIn size={15} /></div>
       <div className="cli-login-body">
-        <div className="cli-login-title">Sign in to Grok Build</div>
+        <div className="cli-login-title">{t('grokLoginTitle')}</div>
         <div className="cli-login-hint">
-          {loginUrl ? 'Open the xAI device page and complete sign-in with your Grok account.' : 'Connect your Grok account to use Grok Build in Cortex.'}
+          {loginUrl ? t('grokLoginHintUrl') : t('grokLoginHint')}
         </div>
         {userCode && (
-          <button type="button" className="cli-login-code" onClick={() => copyTextToClipboard(userCode)} title="Copy code">
+          <button type="button" className="cli-login-code" onClick={() => copyTextToClipboard(userCode)} title={t('copyCode')}>
             <span className="cli-login-code-value">{userCode}</span><Copy size={14} />
           </button>
         )}
         <div className="cli-login-actions">
           <button type="button" onClick={start} disabled={busy || inProgress}>
             {inProgress ? <LoaderCircle size={14} className="cli-login-spin" /> : <LogIn size={14} />}
-            {inProgress ? 'Waiting for sign-in…' : 'Sign in to Grok'}
+            {inProgress ? t('waitingSignIn') : t('grokSignInBtn')}
           </button>
-          {loginUrl && <button type="button" onClick={() => (onOpenInternalBrowser ? onOpenInternalBrowser(loginUrl) : openExternalUrl(loginUrl))}><ExternalLink size={14} /> Open browser</button>}
+          {loginUrl && <button type="button" onClick={() => (onOpenInternalBrowser ? onOpenInternalBrowser(loginUrl) : openExternalUrl(loginUrl))}><ExternalLink size={14} /> {t('openBrowser')}</button>}
         </div>
-        {status === 'error' && <div className="cli-login-error">{outputTail || 'Could not complete Grok sign-in.'}</div>}
+        {status === 'error' && <div className="cli-login-error">{outputTail || t('errGrokComplete')}</div>}
         {inProgress && outputTail && <div className="cli-login-output">{outputTail}</div>}
       </div>
     </div>

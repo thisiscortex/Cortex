@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useEffect, useRef, useState } from 'react';
 import { DecisionPreview } from './DecisionPreview';
 import { HyperliquidConnection } from './HyperliquidConnection';
@@ -32,13 +33,15 @@ const DEFAULT_RISK: RiskPolicy = {
 };
 
 export default function AiTraderApp() {
+  const ui = useTranslations('interfaceLabels');
   const { state, reload } = useAiTraderBridge();
-  if (state.phase === 'loading') return <main className={styles.center}><div className={styles.spinner} /><p>Starting private AI Trader runtime…</p></main>;
-  if (state.phase === 'error') return <main className={styles.center}><h1>AI Trader unavailable</h1><p>{state.message}</p><button className={styles.primaryButton} onClick={() => void reload()}>Retry</button></main>;
+  if (state.phase === 'loading') return <main className={styles.center}><div className={styles.spinner} /><p>{ui('startingPrivateAITraderRuntime')}</p></main>;
+  if (state.phase === 'error') return <main className={styles.center}><h1>{ui('traderUnavailable')}</h1><p>{state.message}</p><button className={styles.primaryButton} onClick={() => void reload()}>{ui('retry')}</button></main>;
   return <ReadyApp key={state.requestId} initial={state.value} />;
 }
 
 function ReadyApp({ initial }: { initial: Awaited<ReturnType<NonNullable<Window['cortexAiTrader']>['getBootstrap']>> }) {
+  const ui = useTranslations('interfaceLabels');
   const bridge = window.cortexAiTrader!;
   const [config, setConfig] = useState<AiTraderConfig>(initial.config);
   const [providers, setProviders] = useState<ProviderReadiness[]>(initial.providers);
@@ -170,14 +173,14 @@ function ReadyApp({ initial }: { initial: Awaited<ReturnType<NonNullable<Window[
   return (
     <main className={styles.app}>
       <header className={styles.header}>
-        <div><span className={styles.eyebrow}>Cortex native app</span><h1>AI Trader</h1><p>One-shot provider analysis. Deterministic Hyperliquid execution.</p></div>
+        <div><span className={styles.eyebrow}>{ui('cortexNativeApp')}</span><h1>AI Trader</h1><p>{ui('analysisModeHint')}</p></div>
         <div className={styles.headerActions}>
           <span className={connection.network === 'testnet' ? styles.readyBadge : styles.warningBadge}>{connection.network}</span>
-          <span className={executionAvailable && config.executionMode === 'confirm_each_trade' ? styles.warningBadge : styles.mutedBadge}>{executionAvailable ? config.executionMode.replaceAll('_', ' ') : 'execution gated'}</span>
-          {inferenceBusy && <button className={styles.dangerButton} onClick={() => void stopInference()}>Stop</button>}
+          <span className={executionAvailable && config.executionMode === 'confirm_each_trade' ? styles.warningBadge : styles.mutedBadge}>{executionAvailable ? config.executionMode.replaceAll('_', ' ') : ui('executionGated')}</span>
+          {inferenceBusy && <button className={styles.dangerButton} onClick={() => void stopInference()}>{ui('stop')}</button>}
         </div>
       </header>
-      {error && <div className={styles.errorBanner}><span>{error}</span><button onClick={() => setError(null)}>Dismiss</button></div>}
+      {error && <div className={styles.errorBanner}><span>{error}</span><button onClick={() => setError(null)}>{ui('dismiss')}</button></div>}
       <div className={styles.layout}>
         <div className={styles.column}>
           <ProviderPanel
@@ -218,7 +221,7 @@ function ReadyApp({ initial }: { initial: Awaited<ReturnType<NonNullable<Window[
             })()}
             onExecute={() => {
               if (!prepared) return;
-              const acknowledgement = window.prompt(`This submits REAL ${prepared.network.toUpperCase()} orders from plan ${prepared.planDigest}. Type EXECUTE_REAL_TRADES to continue.`);
+              const acknowledgement = window.prompt(ui('realOrderConfirmation', { value: prepared.network.toUpperCase(), other: prepared.planDigest }));
               if (acknowledgement !== 'EXECUTE_REAL_TRADES') return;
               void (async () => {
                 const next = await run('execute', async () => ({

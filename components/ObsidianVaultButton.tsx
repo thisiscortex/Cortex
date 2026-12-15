@@ -63,6 +63,7 @@ export function installProgressPercent(phase: string, percent?: number | null): 
 }
 
 export default function ObsidianVaultButton({ vaultDir }: { vaultDir: string }) {
+  const ui = useTranslations('interfaceLabels');
   const t = useTranslations('obsidian');
   const [openError, setOpenError] = useState<string | null>(null);
   // null = unknown (not yet checked, or plain-browser context).
@@ -146,7 +147,7 @@ export default function ObsidianVaultButton({ vaultDir }: { vaultDir: string }) 
     return (
       <div className="appstore-install-progress obsidian-vault-progress">
         <div className="appstore-progress-head">
-          <span>{installPercent >= 100 ? 'Finishing up…' : installLabel(installPhase, t)}</span>
+          <span>{installPercent >= 100 ? ui('finishingUp') : installLabel(installPhase, t)}</span>
           <span className="appstore-progress-pct">{Math.round(installPercent)}%</span>
         </div>
         <div
@@ -168,7 +169,7 @@ export default function ObsidianVaultButton({ vaultDir }: { vaultDir: string }) 
       {needsInstall ? (
         <button type="button" className="appstore-btn install" onClick={installObsidian}>
           <Download size={13} strokeWidth={2.4} aria-hidden="true" />
-          Install Obsidian
+          {ui('installObsidian')}
         </button>
       ) : (
         <button type="button" className="appstore-btn ghost" onClick={openObsidian} disabled={opening}>

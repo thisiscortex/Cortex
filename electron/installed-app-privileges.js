@@ -1,6 +1,7 @@
 'use strict';
 
 const fs = require('node:fs');
+const appLocale = require('./app-locale');
 const os = require('node:os');
 const path = require('node:path');
 const { spawn } = require('node:child_process');
@@ -104,10 +105,10 @@ function createInstalledAppPrivileges({
     if (record.grant.noPromptActions.includes(action)) return;
     const options = {
       type: action === 'files.delete' || action === 'process.run' ? 'warning' : 'question',
-      buttons: ['Allow once', 'Deny'], defaultId: 1, cancelId: 1,
-      title: `${record.title} requests ${action}`,
-      message: `${record.title} requests ${action}`,
-      detail: `${redacted(detail)}\n\nSnapshot: ${record.snapshotHash.slice(0, 12)}…`,
+      buttons: [appLocale.t('btnAllowOnce'), appLocale.t('btnDeny')], defaultId: 1, cancelId: 1,
+      title: appLocale.t('privTitle', { app: record.title, action }),
+      message: appLocale.t('privTitle', { app: record.title, action }),
+      detail: `${redacted(detail)}\n\n${appLocale.t('privSnapshot', { hash: record.snapshotHash.slice(0, 12) })}`,
     };
     const answer = binding.window && !binding.window.isDestroyed()
       ? await dialog.showMessageBox(binding.window, options)
@@ -174,8 +175,8 @@ function createInstalledAppPrivileges({
       const tray = new Tray(iconImage(record));
       tray.setToolTip(record.title);
       tray.setContextMenu(Menu.buildFromTemplate([
-        { label: `Open ${record.title}`, click: () => { if (!binding.window.isDestroyed()) { binding.window.show(); binding.window.focus(); } else void openApp(record.id); } },
-        { label: 'Close', click: () => binding.window.close() },
+        { label: appLocale.t('trayOpenApp', { app: record.title }), click: () => { if (!binding.window.isDestroyed()) { binding.window.show(); binding.window.focus(); } else void openApp(record.id); } },
+        { label: appLocale.t('windowClose'), click: () => binding.window.close() },
       ]));
       tray.on('click', () => { if (!binding.window.isDestroyed()) { binding.window.show(); binding.window.focus(); } else void openApp(record.id); });
       trays.set(record.id, tray);

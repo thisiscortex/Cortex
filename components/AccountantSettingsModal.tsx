@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
 import {
   Building2,
@@ -231,6 +232,7 @@ export default function AccountantSettingsModal({
   accountLabel?: string;
   initialView?: 'companies' | 'google' | 'skill';
 }) {
+  const ui = useTranslations('interfaceLabels');
   const [snapshot, setSnapshot] = useState<AccountantSnapshot>(EMPTY_SNAPSHOT);
   const [activeView, setActiveView] = useState<'companies' | 'google' | 'skill'>('companies');
   const [draft, setDraft] = useState<CompanyDraft>(() => draftForGroup());
@@ -495,7 +497,7 @@ export default function AccountantSettingsModal({
   };
 
   const remove = async () => {
-    if (!originalGroupId || !window.confirm(`Remove ${draft.companyName || 'this company'} from the accountant?`)) return;
+    if (!originalGroupId || !window.confirm(ui('removeValueFromTheAccountant', { value: draft.companyName || ui('thisCompany') }))) return;
     setDeleting(true);
     setError(null);
     try {
@@ -569,7 +571,7 @@ export default function AccountantSettingsModal({
   };
 
   const disconnectGoogleSheets = async () => {
-    if (!window.confirm('Disconnect Google Sheets sync?')) return;
+    if (!window.confirm(ui('disconnectGoogleSheetsSync'))) return;
     setSheetDisconnecting(true);
     setSheetMessage(null);
     try {
@@ -662,7 +664,7 @@ export default function AccountantSettingsModal({
               WhatsApp Accountant
             </div>
             <div className="accountant-settings-subtitle">
-              {accountLabel} · {snapshot.companies.length} configured · {snapshot.groups.length} {snapshot.groups.length === 1 ? 'group' : 'groups'} found
+              {accountLabel} · {ui('accountantTotals', { companies: snapshot.companies.length, groups: snapshot.groups.length })}
             </div>
           </div>
           <div className="accountant-settings-head-actions">
@@ -670,8 +672,8 @@ export default function AccountantSettingsModal({
               type="button"
               className="accountant-icon-btn"
               onClick={onClose}
-              title="Close"
-              aria-label="Close accountant settings"
+              title={ui('close')}
+              aria-label={ui('closeAccountantSettings')}
             >
               <X size={16} strokeWidth={2.3} aria-hidden="true" />
             </button>
@@ -679,15 +681,15 @@ export default function AccountantSettingsModal({
         </header>
         {refreshingGroups && (
           <div className={polishStyles.modalProgress}>
-            <WhatsAppProgressBar label="Fetching WhatsApp groups" progress={null} />
+            <WhatsAppProgressBar label={ui('fetchingWhatsAppGroups')} progress={null} />
           </div>
         )}
 
         <div className="accountant-settings-body">
-          <aside className="accountant-company-nav" aria-label="WhatsApp groups">
+          <aside className="accountant-company-nav" aria-label={ui('whatsAppGroups')}>
             <div className="accountant-company-nav-head">
-              <span>Companies</span>
-              <button type="button" onClick={startNew} title="Add company" aria-label="Add company">
+              <span>{ui('companies')}</span>
+              <button type="button" onClick={startNew} title={ui('addCompany')} aria-label={ui('addCompany')}>
                 <Plus size={15} strokeWidth={2.4} aria-hidden="true" />
               </button>
             </div>
@@ -708,7 +710,7 @@ export default function AccountantSettingsModal({
                   </span>
                   <span className="accountant-company-copy">
                     <strong>{group.name}</strong>
-                    <small>{group.configured ? 'Configured' : 'Available'}</small>
+                    <small>{group.configured ? ui('configured') : ui('available')}</small>
                   </span>
                   {group.configured && <Check size={14} strokeWidth={2.5} aria-hidden="true" />}
                 </button>
@@ -719,8 +721,8 @@ export default function AccountantSettingsModal({
                     <Plus size={15} strokeWidth={2.2} />
                   </span>
                   <span className="accountant-company-copy">
-                    <strong>New company</strong>
-                    <small>Not saved</small>
+                    <strong>{ui('newCompany')}</strong>
+                    <small>{ui('notSaved')}</small>
                   </span>
                 </button>
               )}
@@ -739,7 +741,7 @@ export default function AccountantSettingsModal({
               </span>
               <span className="accountant-company-copy">
                 <strong>Google Sheets</strong>
-                <small>{snapshot.googleSheets.configured ? 'Connected' : 'Not connected'}</small>
+                <small>{snapshot.googleSheets.configured ? ui('connected') : ui('notConnected')}</small>
               </span>
               {snapshot.googleSheets.configured && <Check size={14} strokeWidth={2.5} aria-hidden="true" />}
             </button>
@@ -756,8 +758,8 @@ export default function AccountantSettingsModal({
                 <FileText size={15} strokeWidth={2.2} />
               </span>
               <span className="accountant-company-copy">
-                <strong>Accountant instructions</strong>
-                <small>{skillDirty ? 'Unsaved changes' : 'Shared across accounts'}</small>
+                <strong>{ui('accountantInstructions')}</strong>
+                <small>{skillDirty ? ui('unsavedChanges') : ui('sharedAcrossAccounts')}</small>
               </span>
               {skillDirty ? null : <Check size={14} strokeWidth={2.5} aria-hidden="true" />}
             </button>
@@ -771,20 +773,20 @@ export default function AccountantSettingsModal({
                   <span>{snapshot.companies.length} company configuration rows</span>
                 </div>
                 <span className={`accountant-config-state${snapshot.googleSheets.configured ? ' configured' : ''}`}>
-                  {snapshot.googleSheets.configured ? 'Connected' : 'Not connected'}
+                  {snapshot.googleSheets.configured ? ui('connected') : ui('notConnected')}
                 </span>
               </div>
 
               <div className={`accountant-google-access${snapshot.googleSheets.connectorConnected ? ' connected' : ''}`}>
                 <div className="accountant-google-access-main">
                   <div>
-                    <span>Google account</span>
+                    <span>{ui('googleAccount2')}</span>
                   </div>
                   <span className={`accountant-connector-state${snapshot.googleSheets.connectorConnected ? ' connected' : ''}`}>
                     {snapshot.googleSheets.connectorConnected
                       ? <Check size={13} strokeWidth={2.5} aria-hidden="true" />
                       : <Plug size={13} strokeWidth={2.2} aria-hidden="true" />}
-                    {snapshot.googleSheets.connectorConnected ? 'Connected' : 'Required'}
+                    {snapshot.googleSheets.connectorConnected ? ui('connected') : 'Required'}
                   </span>
                 </div>
                 <small>
@@ -799,7 +801,7 @@ export default function AccountantSettingsModal({
 
               <div className="accountant-form-grid">
                 <label className="accountant-field wide">
-                  <span>Google Sheet URL</span>
+                  <span>{ui('googleSheetURL')}</span>
                   <input
                     type="url"
                     value={sheetUrl}
@@ -810,7 +812,7 @@ export default function AccountantSettingsModal({
                 </label>
 
                 <label className="accountant-field wide">
-                  <span>Configuration tab</span>
+                  <span>{ui('configurationTab')}</span>
                   <input
                     value={sheetName}
                     onChange={(event) => setSheetName(event.target.value)}
@@ -868,7 +870,7 @@ export default function AccountantSettingsModal({
                       rel="noreferrer"
                     >
                       <ExternalLink size={14} strokeWidth={2.2} aria-hidden="true" />
-                      Open report
+                      {ui('openReport')}
                     </a>
                   </div>
                 );
@@ -890,7 +892,7 @@ export default function AccountantSettingsModal({
                       disabled={sheetDisconnecting || sheetSaving || sheetSyncing || receiptSyncing}
                     >
                       <Unlink size={14} strokeWidth={2.2} aria-hidden="true" />
-                      {sheetDisconnecting ? 'Disconnecting…' : 'Disconnect'}
+                      {sheetDisconnecting ? ui('disconnecting') : ui('disconnect')}
                     </button>
                     <span className="accountant-form-action-spacer" />
                     <a
@@ -900,7 +902,7 @@ export default function AccountantSettingsModal({
                       rel="noreferrer"
                     >
                       <ExternalLink size={14} strokeWidth={2.2} aria-hidden="true" />
-                      Open Sheet
+                      {ui('openSheet')}
                     </a>
                     {snapshot.googleDrive.rootFolderUrl && (
                       <a
@@ -910,7 +912,7 @@ export default function AccountantSettingsModal({
                         rel="noreferrer"
                       >
                         <ExternalLink size={14} strokeWidth={2.2} aria-hidden="true" />
-                        Open receipts
+                        {ui('openReceipts')}
                       </a>
                     )}
                     <button
@@ -920,7 +922,7 @@ export default function AccountantSettingsModal({
                       disabled={sheetSyncing || sheetSaving || sheetDisconnecting || receiptSyncing}
                     >
                       <RefreshCw size={14} strokeWidth={2.2} aria-hidden="true" />
-                      {sheetSyncing ? 'Syncing…' : 'Sync now'}
+                      {sheetSyncing ? ui('syncing') : ui('syncNow')}
                     </button>
                     <button
                       type="button"
@@ -929,7 +931,7 @@ export default function AccountantSettingsModal({
                       disabled={receiptSyncing || sheetSaving || sheetSyncing || sheetDisconnecting}
                     >
                       <CloudUpload size={14} strokeWidth={2.2} aria-hidden="true" />
-                      {receiptSyncing ? 'Uploading…' : 'Sync receipts'}
+                      {receiptSyncing ? ui('uploading') : ui('syncReceipts')}
                     </button>
                   </>
                 )}
@@ -939,7 +941,7 @@ export default function AccountantSettingsModal({
                   disabled={sheetSaving || sheetSyncing || sheetDisconnecting || receiptSyncing}
                 >
                   <CloudUpload size={15} strokeWidth={2.3} aria-hidden="true" />
-                  {sheetSaving ? 'Connecting…' : snapshot.googleSheets.configured ? 'Save & sync' : 'Connect & sync'}
+                  {sheetSaving ? ui('connecting') : snapshot.googleSheets.configured ? ui('saveSync') : ui('connectSync')}
                 </button>
               </div>
             </form>
@@ -947,16 +949,16 @@ export default function AccountantSettingsModal({
             <form className="accountant-company-form accountant-skill-form" onSubmit={saveSkill}>
               <div className="accountant-form-heading">
                 <div>
-                  <h2>Accountant instructions</h2>
+                  <h2>{ui('accountantInstructions')}</h2>
                   <span>Shared policy across WhatsApp accounts</span>
                 </div>
                 <span className={`accountant-config-state${skillDirty ? '' : ' configured'}`}>
-                  {skillDirty ? 'Unsaved' : 'Saved'}
+                  {skillDirty ? 'Unsaved' : ui('saved')}
                 </span>
               </div>
 
               <label className="accountant-field wide accountant-skill-editor">
-                <span>Markdown instructions</span>
+                <span>{ui('markdownInstructions')}</span>
                 <textarea
                   value={skillContent}
                   onChange={(event) => setSkillContent(event.target.value)}
@@ -990,11 +992,11 @@ export default function AccountantSettingsModal({
                   disabled={skillLoading || skillSaving}
                 >
                   <RefreshCw size={14} strokeWidth={2.2} aria-hidden="true" />
-                  {skillLoading ? 'Loading…' : 'Reload'}
+                  {skillLoading ? ui('loading') : ui('reload')}
                 </button>
                 <button type="submit" className="accountant-save-btn" disabled={skillLoading || skillSaving || !skillDirty}>
                   <Save size={15} strokeWidth={2.3} aria-hidden="true" />
-                  {skillSaving ? 'Saving…' : 'Save instructions'}
+                  {skillSaving ? ui('saving') : ui('saveInstructions')}
                 </button>
               </div>
             </form>
@@ -1006,18 +1008,18 @@ export default function AccountantSettingsModal({
                 <span>{configured ? 'Active configuration' : 'New accountant workspace'}</span>
               </div>
               <span className={`accountant-config-state${configured ? ' configured' : ''}`}>
-                {configured ? 'Configured' : 'Draft'}
+                {configured ? ui('configured') : ui('draft')}
               </span>
             </div>
 
             <div className="accountant-form-grid">
               <label className="accountant-field wide">
-                <span>WhatsApp group</span>
+                <span>{ui('whatsAppGroup')}</span>
                 <select
                   value={draft.groupId}
                   onChange={(event) => changeGroup(event.target.value)}
                 >
-                  <option value="">Select a WhatsApp group</option>
+                  <option value="">{ui('selectAWhatsAppGroup')}</option>
                   {groupOptions.map((group) => (
                     <option key={group.groupId} value={group.groupId}>{group.name}</option>
                   ))}
@@ -1025,7 +1027,7 @@ export default function AccountantSettingsModal({
               </label>
 
               <label className="accountant-field">
-                <span>Company name</span>
+                <span>{ui('companyName')}</span>
                 <input
                   value={draft.companyName}
                   onChange={(event) => {
@@ -1042,7 +1044,7 @@ export default function AccountantSettingsModal({
               </label>
 
               <label className="accountant-field">
-                <span>Agent provider</span>
+                <span>{ui('agentProvider')}</span>
                 <select
                   value={draft.provider}
                   onChange={(event) => setDraft((current) => ({ ...current, provider: event.target.value as CompanyProvider }))}
@@ -1054,7 +1056,7 @@ export default function AccountantSettingsModal({
               </label>
 
               <label className="accountant-field">
-                <span>Reply language</span>
+                <span>{ui('replyLanguage')}</span>
                 <select
                   value={draft.language}
                   onChange={(event) => setDraft((current) => ({ ...current, language: event.target.value }))}
@@ -1069,7 +1071,7 @@ export default function AccountantSettingsModal({
               </label>
 
               <label className="accountant-field">
-                <span>Reminder schedule</span>
+                <span>{ui('reminderSchedule')}</span>
                 <span className="accountant-select-with-icon">
                   <Clock size={14} strokeWidth={2.1} aria-hidden="true" />
                   <select
@@ -1082,14 +1084,14 @@ export default function AccountantSettingsModal({
                     {REMINDER_OPTIONS.map((option) => (
                       <option key={option.value} value={option.value}>{option.label}</option>
                     ))}
-                    <option value="__custom__">Custom cron</option>
+                    <option value="__custom__">{ui('customCron')}</option>
                   </select>
                 </span>
               </label>
 
               {!scheduleIsPreset && (
                 <label className="accountant-field wide">
-                  <span>Custom cron</span>
+                  <span>{ui('customCron')}</span>
                   <input
                     value={draft.reminderCron}
                     onChange={(event) => setDraft((current) => ({ ...current, reminderCron: event.target.value }))}
@@ -1129,13 +1131,13 @@ export default function AccountantSettingsModal({
                     disabled={loading || refreshingGroups}
                   >
                     <RefreshCw size={14} strokeWidth={2.2} className={refreshingGroups ? 'spin' : ''} aria-hidden="true" />
-                    {refreshingGroups ? 'Fetching…' : 'Fetch groups'}
+                    {refreshingGroups ? ui('fetching') : ui('fetchGroups')}
                   </button>
                 </div>
               )}
 
               <label className="accountant-field wide">
-                <span>Additional employee phone numbers</span>
+                <span>{ui('additionalEmployeePhoneNumbers')}</span>
                 <AccountantPhoneChips
                   phones={employeePhonesFromText(draft.employeeText)}
                   onChange={(phones) => {
@@ -1149,7 +1151,7 @@ export default function AccountantSettingsModal({
               </label>
 
               <label className="accountant-field wide accountant-mention-toggle">
-                <span>Reply when bot is mentioned</span>
+                <span>{ui('replyWhenBotIsMentioned')}</span>
                 <input
                   type="checkbox"
                   checked={draft.respondToMentions}
@@ -1158,7 +1160,7 @@ export default function AccountantSettingsModal({
               </label>
 
               <label className="accountant-field wide">
-                <span>Report format / existing report link</span>
+                <span>{ui('reportFormatExistingReportLink')}</span>
                 <input
                   type="url"
                   value={draft.reportTemplateUrl}
@@ -1169,7 +1171,7 @@ export default function AccountantSettingsModal({
               </label>
 
               <label className="accountant-field wide">
-                <span>Reminder message</span>
+                <span>{ui('reminderMessage')}</span>
                 <textarea
                   value={draft.reminderPrompt}
                   onChange={(event) => setDraft((current) => ({ ...current, reminderPrompt: event.target.value }))}
@@ -1196,12 +1198,12 @@ export default function AccountantSettingsModal({
                   disabled={deleting || saving}
                 >
                   <Trash2 size={14} strokeWidth={2.2} aria-hidden="true" />
-                  {deleting ? 'Removing…' : 'Remove'}
+                  {deleting ? ui('removing') : ui('remove')}
                 </button>
               )}
               <button type="submit" className="accountant-save-btn" disabled={saving || deleting}>
                 <Save size={15} strokeWidth={2.3} aria-hidden="true" />
-                {saving ? 'Saving…' : 'Save company'}
+                {saving ? ui('saving') : ui('saveCompany')}
               </button>
             </div>
           </form>

@@ -30,6 +30,7 @@ export default function ModelDeleteControl({
   consumerLabel: (consumer: ModelConsumer) => string;
   onDelete: (key: string, force: boolean) => Promise<ModelDeleteOutcome>;
 }) {
+  const ui = useTranslations('interfaceLabels');
   const t = useTranslations('models');
   const [phase, setPhase] = useState<Phase>({ step: 'idle' });
   const sharedBytes = model.locations
@@ -55,7 +56,7 @@ export default function ModelDeleteControl({
       <div className={styles.deleteActions}>
         {(phase.step === 'confirm' || phase.step === 'confirm-force') && (
           <button type="button" className={styles.ghostButton} onClick={() => setPhase({ step: 'idle' })}>
-            Cancel
+            {ui('cancel')}
           </button>
         )}
         <button

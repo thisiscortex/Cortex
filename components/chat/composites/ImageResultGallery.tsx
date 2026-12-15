@@ -16,6 +16,7 @@ function previewHref(url: string): string {
  * a thumbnail rail to pick among the rest. A single image shows alone.
  */
 export function ImageResultGallery({ images }: { images: MessageImage[] }) {
+  const ui = useTranslations('interfaceLabels');
   const t = useTranslations('chat');
   const [selected, setSelected] = useState(0);
   const [previewOpen, setPreviewOpen] = useState(false);
@@ -38,8 +39,8 @@ export function ImageResultGallery({ images }: { images: MessageImage[] }) {
         <button
           type="button"
           className={styles.stage}
-          title={`Preview ${current.name}`}
-          aria-label={`Preview ${current.name}`}
+          title={ui('previewValue', { value: current.name })}
+          aria-label={ui('previewValue', { value: current.name })}
           onClick={() => setPreviewOpen(true)}
           onContextMenu={(event) => onImageContextMenu(event, current, previewHref(current.url))}
         >

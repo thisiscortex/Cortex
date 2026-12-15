@@ -104,11 +104,10 @@ try {
   assert.equal(Object.prototype.hasOwnProperty.call(headlessSettings, 'fastMode'), false);
   assert.equal(fs.readFileSync(providerSettingsFile, 'utf8'), providerSettingsBefore,
     'Cortex turns must never mutate provider-global Claude settings');
-  for (const provider of ['plugins', 'plugins-claude']) {
-    const skill = fs.readFileSync(path.join('addons/dopamine-trading', provider, 'dopamine-hyperliquid/skills/dopamine-trading/SKILL.md'), 'utf8');
-    assert.match(skill, /Use only when the current user message explicitly names/);
-    if (provider === 'plugins-claude') assert.match(skill, /disable-model-invocation: true/);
-  }
+  // The skill-side half of the activation contract (explicit naming,
+  // model-invocation gating) ships in the app-owned release and is covered by
+  // the app repo's own ladder. This verifier owns the host half: prompt
+  // matching plus per-turn plugin enable/disable.
   console.log('Trading skill activation passed: 37 real-runner turns; Fast On/Off, headless omission, new/resume, Default/Plan/Full, hooks/plugins, hidden memory, explicit activation and subsequent deactivation.');
 } finally {
   removeVerifierTempDir(root);

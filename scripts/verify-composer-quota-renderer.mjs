@@ -10,7 +10,13 @@ assert(chrome, 'Set CORTEX_TEST_CHROME to a Chromium executable.');
 let browser;
 let server;
 try {
-  const result = await Bun.build({ entrypoints: ['scripts/composer-quota/renderer.tsx'], outdir: scratch, target: 'browser', format: 'esm' });
+  const result = await Bun.build({
+    entrypoints: ['scripts/composer-quota/renderer.tsx'],
+    outdir: scratch, target: 'browser', format: 'esm',
+    // This standalone browser fixture runs without Next's public env injection.
+    banner: 'globalThis.process ??= {env: {NODE_ENV: "development", NEXT_PUBLIC_APP_PRODUCT_ID: "cortex"}};',
+    define: { 'process.env.NEXT_PUBLIC_API_URL': '""' },
+  });
   assert.equal(result.success, true, result.logs.map(String).join('\n'));
   const css = result.outputs.find((output) => output.path.endsWith('.css'));
   assert(css, 'Quota CSS module was not emitted');

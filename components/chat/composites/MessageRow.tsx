@@ -113,7 +113,7 @@ function MessageRowView({
   liveTool?: boolean;
   turnModels?: string[];
   animateArrival?: boolean;
-  onReviewChanges?: (baselineId: string) => void;
+  onReviewChanges?: (baselineId: string, filePath?: string) => void;
   onUndoChanges?: (baselineId: string) => Promise<void> | void;
   onExport?: () => void;
   forkAction?: ReactNode;
@@ -123,6 +123,7 @@ function MessageRowView({
   historyKey?: string;
   turnStartedAt?: string | number;
 }) {
+  const ui = useTranslations('interfaceLabels');
   useFilePreviewChips();
   const models = useStableHistoryArray(turnModels || []);
   const visibleText = useMemo(() => visibleMessageText(msg), [msg]);
@@ -170,7 +171,7 @@ function MessageRowView({
     <div className={`msg ${msg.role}${animateArrival ? ' message-send-arrival' : ''}`} data-message-index={messageIndex} data-history-key={historyKey} data-entry-key={replyEntryKey(msg, historyKey)}>
       <VoiceAvatar voice={!!msg.voice} role={msg.role === 'user' ? 'user' : 'assistant'}>
       {msg.role === 'user' ? (
-        <div className="avatar" aria-label={msg.voice ? 'Spoken user message' : undefined}>
+        <div className="avatar" aria-label={msg.voice ? ui('spokenUserMessage') : undefined}>
           {msg.voice
             ? <Mic size={14} strokeWidth={2.2} aria-hidden="true" />
             : <User size={14} strokeWidth={2.2} aria-hidden="true" />}
@@ -209,7 +210,7 @@ function AssistantTurnRowView({
 }: {
   messages: ChatMessage[];
   brand: AssistantBrand;
-  onReviewChanges?: (baselineId: string) => void;
+  onReviewChanges?: (baselineId: string, filePath?: string) => void;
   onUndoChanges?: (baselineId: string) => Promise<void> | void;
   showModel?: boolean;
   onExport?: () => void;
@@ -285,7 +286,7 @@ function VoiceAssistantTurnRowView({
   messages: ChatMessage[];
   brand: AssistantBrand;
   active?: boolean;
-  onReviewChanges?: (baselineId: string) => void;
+  onReviewChanges?: (baselineId: string, filePath?: string) => void;
   onUndoChanges?: (baselineId: string) => Promise<void> | void;
   showModel?: boolean;
   onExport?: () => void;

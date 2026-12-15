@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
 import ChatGptChart from './ChatGptChart';
 
@@ -22,7 +23,8 @@ function useNow(on: boolean, ms = 1000) {
 }
 
 function More({ count, expanded, toggle }: { count: number; expanded: boolean; toggle: () => void }) {
-  return <button type="button" className="cortex-gpt-control" onClick={toggle}>{expanded ? 'Show less' : `Show ${count} more`}</button>;
+  const ui = useTranslations('interfaceLabels');
+  return <button type="button" className="cortex-gpt-control" onClick={toggle}>{expanded ? ui('showLess') : ui('showValueMore', { value: count })}</button>;
 }
 
 function Checklist({ state }: { state: State }) {
@@ -44,6 +46,7 @@ function ChecklistSection({ section }: { section: State }) {
 }
 
 function Stopwatch({ state }: { state: State }) {
+  const ui = useTranslations('interfaceLabels');
   const [base, setBase] = useState(num(state.elapsedBaseMs, -1) >= 0 ? num(state.elapsedBaseMs) : num(state.start_time) * 1000);
   const [running, setRunning] = useState(state.running ?? state.auto_start === true);
   const [startedAt, setStartedAt] = useState<number | null>(running ? Date.now() : null);
@@ -56,14 +59,15 @@ function Stopwatch({ state }: { state: State }) {
   return <span className="cortex-gpt-tool">
     <strong className="cortex-gpt-digits">{pad((elapsed / 60000) % 100)}:{pad((elapsed / 1000) % 60)}.{pad((elapsed % 1000) / 10)}</strong>
     <span className="cortex-gpt-study-row">
-      <button type="button" className="cortex-gpt-control" onClick={toggle} aria-label={running ? 'Pause' : 'Start'}>{running ? '⏸' : '▶'}</button>
-      <button type="button" className="cortex-gpt-control" disabled={!running && base === 0} aria-label="Reset" onClick={() => { setBase(0); setRunning(false); setStartedAt(null); }}>↺</button>
+      <button type="button" className="cortex-gpt-control" onClick={toggle} aria-label={running ? ui('pause') : ui('start')}>{running ? '⏸' : '▶'}</button>
+      <button type="button" className="cortex-gpt-control" disabled={!running && base === 0} aria-label={ui('reset')} onClick={() => { setBase(0); setRunning(false); setStartedAt(null); }}>↺</button>
     </span>
   </span>;
 }
 
 const clock = (ms: number) => `${Math.trunc(ms / 60000)}:${pad((ms / 1000) % 60)}`;
 function Timer({ state }: { state: State }) {
+  const ui = useTranslations('interfaceLabels');
   const initial = num(state.initialMs, -1) >= 0 ? num(state.initialMs) : num(state.start_time) * 1000;
   const [left, setLeft] = useState(num(state.remainingMs, -1) >= 0 ? num(state.remainingMs) : num(state.start_time) * 1000);
   const [running, setRunning] = useState(state.running ?? state.auto_start === true);
@@ -77,8 +81,8 @@ function Timer({ state }: { state: State }) {
   return <span className="cortex-gpt-tool" data-result={complete ? 'right' : undefined}>
     <strong className="cortex-gpt-digits">{complete ? str(state.done_label, 'Done') : clock(remaining)}</strong>
     <span className="cortex-gpt-study-row">
-      {!complete ? <button type="button" className="cortex-gpt-control" aria-label={running ? 'Pause' : 'Start'} onClick={() => { setLeft(remaining); setStartedAt(running ? null : Date.now()); setRunning(!running); }}>{running ? '⏸' : '▶'}</button> : null}
-      <button type="button" className="cortex-gpt-control" aria-label="Reset" disabled={initial === remaining} onClick={() => { setLeft(initial); setRunning(false); setComplete(false); setStartedAt(null); }}>↺</button>
+      {!complete ? <button type="button" className="cortex-gpt-control" aria-label={running ? ui('pause') : ui('start')} onClick={() => { setLeft(remaining); setStartedAt(running ? null : Date.now()); setRunning(!running); }}>{running ? '⏸' : '▶'}</button> : null}
+      <button type="button" className="cortex-gpt-control" aria-label={ui('reset')} disabled={initial === remaining} onClick={() => { setLeft(initial); setRunning(false); setComplete(false); setStartedAt(null); }}>↺</button>
     </span>
   </span>;
 }

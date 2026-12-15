@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useContext, type ReactNode } from 'react';
 import { Download, ExternalLink, Image as ImageIcon } from 'lucide-react';
 import { useAppStore } from '@/lib/stores/app-store';
@@ -16,6 +17,7 @@ import {
 export interface MarkdownLinkProps { href?: string; children?: ReactNode; image?: boolean; alt?: string }
 
 export default function MarkdownLink({ href = '', children, image, alt }: MarkdownLinkProps) {
+  const ui = useTranslations('interfaceLabels');
   const cwd = useContext(MarkdownPathContext);
   const projectRoot = useContext(MarkdownProjectPathContext) || cwd;
   useAppStore((state) => state.filePreviewExtensions);
@@ -30,7 +32,7 @@ export default function MarkdownLink({ href = '', children, image, alt }: Markdo
     return <>
       {sandbox ? <FileTarget target={{ path: sandbox.path }} className="chat-file-path">{label}</FileTarget> : null}
       <a className="chat-file-open chat-download" href={target} download={filename}>
-        <Download size={12} aria-hidden="true" /><span>{sandbox ? 'Download' : label || `Download ${filename}`}</span>
+        <Download size={12} aria-hidden="true" /><span>{sandbox ? ui('download') : label || ui('downloadValue', { value: filename })}</span>
       </a>
     </>;
   }
@@ -43,9 +45,9 @@ export default function MarkdownLink({ href = '', children, image, alt }: Markdo
     return local ? <FileTarget target={local} as="span" openOnClick={false}>{video}</FileTarget> : video;
   }
   if (src && image) {
-    const picture = <img className="msg-image" src={src} alt={alt || 'image'} loading="lazy" />;
+    const picture = <img className="msg-image" src={src} alt={alt || ui('image')} loading="lazy" />;
     return local
-      ? <FileTarget target={local} className="chat-image-link" title={alt || `Open ${local.path}`}>{picture}</FileTarget>
+      ? <FileTarget target={local} className="chat-image-link" title={alt || ui('openValue', { value: local.path })}>{picture}</FileTarget>
       : <a href={src} target="_blank" rel="noreferrer" title={alt || href}>{picture}</a>;
   }
   if (src && isImage) return local
@@ -55,10 +57,10 @@ export default function MarkdownLink({ href = '', children, image, alt }: Markdo
   if (!local || image) return <>{label}</>;
   return <>
     <FileTarget target={local} className="chat-file-path">{label}</FileTarget>
-    {HTML_PATH.test(local.path) ? <><button type="button" className="chat-file-open" title={`Open ${local.path}`} aria-label={`Open ${local.path}`} onClick={() => openHtmlPreview(local.path)}>
-      <ExternalLink size={12} aria-hidden="true" /><span>Open HTML</span>
-    </button><InstallAsAppButton path={local.path} compact /></> : filePreviewExtensionOf(local.path) ? <button type="button" className="chat-file-open" title={`Preview ${local.path}`} aria-label={`Preview ${local.path}`} onClick={() => openFilePreview(local.path)}>
-      <ExternalLink size={12} aria-hidden="true" /><span>Open preview</span>
+    {HTML_PATH.test(local.path) ? <><button type="button" className="chat-file-open" title={ui('openValue', { value: local.path })} aria-label={ui('openValue', { value: local.path })} onClick={() => openHtmlPreview(local.path)}>
+      <ExternalLink size={12} aria-hidden="true" /><span>{ui('openHTML')}</span>
+    </button><InstallAsAppButton path={local.path} compact /></> : filePreviewExtensionOf(local.path) ? <button type="button" className="chat-file-open" title={ui('previewValue', { value: local.path })} aria-label={ui('previewValue', { value: local.path })} onClick={() => openFilePreview(local.path)}>
+      <ExternalLink size={12} aria-hidden="true" /><span>{ui('openPreview')}</span>
     </button> : null}
   </>;
 }

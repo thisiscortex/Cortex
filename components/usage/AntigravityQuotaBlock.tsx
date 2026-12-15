@@ -12,6 +12,7 @@ export default function AntigravityQuotaBlock({ quota, now }: {
   quota: UsageQuotaResponse['antigravity'];
   now: number;
 }) {
+  const ui = useTranslations('interfaceLabels');
   const t = useTranslations('usage');
   if (quota && 'unavailable' in quota && quota.notInstalled) return null;
   const available = quota && !('unavailable' in quota) ? quota : null;
@@ -21,12 +22,12 @@ export default function AntigravityQuotaBlock({ quota, now }: {
   return (
     <div className="usage-quota-block" data-antigravity-quota>
       <div className="usage-quota-head">
-        <span className="usage-provider-pill antigravity" title={available ? `As of ${new Date(available.asOf).toLocaleString()}` : undefined}>Antigravity</span>
+        <span className="usage-provider-pill antigravity" title={available ? ui('asOfValue', { value: new Date(available.asOf).toLocaleString() }) : undefined}>Antigravity</span>
         {status && <span>{status}</span>}
       </div>
       {live ? available!.additionalLimits!.map((bucket) => (
         <div key={bucket.limitId} className={styles.bucket}>
-          <div className={styles.bucketTitle} title={`As of ${new Date(bucket.timestamp).toLocaleString()}`}>
+          <div className={styles.bucketTitle} title={ui('asOfValue', { value: new Date(bucket.timestamp).toLocaleString() })}>
             {bucket.limitName || bucket.limitId}
             {available!.stale && ` · ${formatTime(available!.asOf)}`}
           </div>

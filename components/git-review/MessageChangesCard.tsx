@@ -20,9 +20,10 @@ export default function MessageChangesCard({
   onUndo,
 }: {
   changes: MessageChangeSummary;
-  onReview?: (baselineId: string) => void;
+  onReview?: (baselineId: string, filePath?: string) => void;
   onUndo?: (baselineId: string) => Promise<void> | void;
 }) {
+  const ui = useTranslations('interfaceLabels');
   const t = useTranslations('chat');
   const tCommon = useTranslations('common');
   const { undoDisabled } = useContext(ChangeReviewActionsContext);
@@ -118,7 +119,7 @@ export default function MessageChangesCard({
               aria-busy={undoing || undefined}
               data-change-action="undo"
             >
-              {undoing ? 'Undoing...' : changes.undone ? 'Undone' : 'Undo'}
+              {undoing ? ui('undoing') : changes.undone ? ui('undone') : ui('undo')}
             </button>
           )}
           {onReview && (
@@ -145,32 +146,36 @@ export default function MessageChangesCard({
       </div>
       {undoError ? <div className="message-change-error" role="alert">{undoError}</div> : null}
       <div className="message-change-files" id={filesId}>
-        {visibleFiles.map((file) => (
-          <button
-            key={`${file.status}:${file.path}`}
-            type="button"
-            className={`message-change-file status-${changeStatusClass(file.status)}`}
-            title={file.oldPath ? `${file.oldPath} -> ${file.path}` : file.path}
-            onClick={() => previewFile(file.path)}
-            onContextMenu={(event) => openFileContextMenu(event, file.path)}
-            onKeyDown={(event) => openFileContextMenuFromKeyboard(event, file.path)}
-            aria-haspopup="menu"
-            data-change-action={`file:${file.status}:${file.path}`}
-          >
-            <span className={`message-change-file-status status-${changeStatusClass(file.status)}`}>
-              {changeStatusLabel(file.status)}
-            </span>
-            <span className="message-change-path">{file.path}</span>
-            <span className="message-change-file-stat">
-              {file.binary ? 'bin' : (
-                <>
-                  <span className="message-change-add">+{file.additions}</span>
-                  <span className="message-change-del">-{file.deletions}</span>
-                </>
-              )}
-            </span>
-          </button>
-        ))}
+        {visibleFiles.map((file) => {
+          const deleted = changeStatusClass(file.status) === 'd';
+          return (
+            <button
+              key={`${file.status}:${file.path}`}
+              type="button"
+              className={`message-change-file status-${changeStatusClass(file.status)}`}
+              title={file.oldPath ? `${file.oldPath} -> ${file.path}` : file.path}
+              disabled={deleted && !onReview}
+              onClick={() => deleted ? onReview?.(changes.baselineId, file.path) : previewFile(file.path)}
+              onContextMenu={!deleted ? (event) => openFileContextMenu(event, file.path) : undefined}
+              onKeyDown={!deleted ? (event) => openFileContextMenuFromKeyboard(event, file.path) : undefined}
+              aria-haspopup={!deleted ? 'menu' : undefined}
+              data-change-action={`file:${file.status}:${file.path}`}
+            >
+              <span className={`message-change-file-status status-${changeStatusClass(file.status)}`}>
+                {changeStatusLabel(file.status)}
+              </span>
+              <span className="message-change-path">{file.path}</span>
+              <span className="message-change-file-stat">
+                {file.binary ? ui('bin') : (
+                  <>
+                    <span className="message-change-add">+{file.additions}</span>
+                    <span className="message-change-del">-{file.deletions}</span>
+                  </>
+                )}
+              </span>
+            </button>
+          );
+        })}
         {hiddenCount > 0 && (
           <button
             type="button"
@@ -180,7 +185,7 @@ export default function MessageChangesCard({
             aria-controls={filesId}
             data-change-action="expand"
           >
-            {t('show')} {hiddenCount} {t('more')} {hiddenCount === 1 ? 'file' : 'files'}
+            {t('show')} {hiddenCount} {t('more')} {hiddenCount === 1 ? ui('file') : ui('files')}
             <ChevronDown size={13} strokeWidth={2.3} aria-hidden="true" />
           </button>
         )}

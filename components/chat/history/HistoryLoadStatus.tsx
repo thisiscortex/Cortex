@@ -21,14 +21,16 @@ export function HistoryLoadStatus({
     : t('loadingEarlierHistory');
 
   return (
-    <div className={styles.status} role="status" aria-live="polite" aria-atomic="true">
-      {loading ? <span className={styles.spinner} aria-hidden="true" /> : null}
-      <span>{progress?.status === 'limited' ? t('largeTurnLoadPaused', { count: progress.entriesLoaded }) : message}</span>
-      {!loading && progress?.status === 'limited' && onContinue ? (
-        <button className={styles.button} type="button" onClick={() => { void onContinue(); }}>
-          {t('continueLoadingHistory')}
-        </button>
-      ) : null}
+    <div className={styles.slot}>
+      <div className={styles.status} role="status" aria-live="polite" aria-atomic="true">
+        {loading ? <span className={styles.spinner} aria-hidden="true" /> : null}
+        <span>{progress?.status === 'limited' ? t('largeTurnLoadPaused', { count: progress.entriesLoaded }) : message}</span>
+        {!loading && progress?.status === 'limited' && onContinue ? (
+          <button className={styles.button} type="button" onClick={() => { void onContinue(); }}>
+            {t('continueLoadingHistory')}
+          </button>
+        ) : null}
+      </div>
     </div>
   );
 }

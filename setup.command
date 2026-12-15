@@ -471,11 +471,11 @@ write_config() {
   return 0
 }
 
-# Never write config on a CI build machine: the project dir there is the
-# runner's throwaway checkout, and `next build` bundles the project .env into
-# the standalone server output — baking the runner's path into the shipped app.
-if [ -n "${CI:-}" ] || [ "${CORTEX_BUILDER_RELEASE:-}" = "1" ]; then
-  ok "non-install build — skipped config files (paths would be a temporary checkout)"
+# package.json sets SETUP_SKIP_INSTALL for postinstall, including local
+# release builds without CI or Builder flags. Only explicit setup may
+# bind the packaged app to a directory or replace the checkout's .env.
+if [ -n "${SETUP_SKIP_INSTALL:-}" ] || [ -n "${CI:-}" ] || [ "${CORTEX_BUILDER_RELEASE:-}" = "1" ]; then
+  ok "skipped config files during dependency installation or build"
 else
   write_config > "$CONFIG" \
     && ok "wrote $CONFIG → $PROJECT_DIR" \

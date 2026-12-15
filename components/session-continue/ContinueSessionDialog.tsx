@@ -38,6 +38,7 @@ export function ContinueSessionDialog({ source, onClose, onPrepared }: {
   readonly onClose: () => void;
   readonly onPrepared: (continuation: PreparedContinuation) => void;
 }) {
+  const ui = useTranslations('interfaceLabels');
   const t = useTranslations('sessionContinue');
   const [targetProvider, setTargetProvider] = useState<EngineKind>(source.provider);
   const [busy, setBusy] = useState(false);
@@ -72,7 +73,7 @@ export function ContinueSessionDialog({ source, onClose, onPrepared }: {
         <button ref={closeRef} type="button" onClick={onClose} disabled={busy} aria-label={t('closeContinueDialog')}>×</button>
       </header>
       <label>
-        Provider
+        {ui('provider')}
         <select value={targetProvider} onChange={(event) => setTargetProvider(event.target.value as EngineKind)} disabled={busy}>
           {ENGINE_KINDS.map((provider) => <option key={provider} value={provider}>{providerLabel(provider)}</option>)}
         </select>
@@ -82,7 +83,7 @@ export function ContinueSessionDialog({ source, onClose, onPrepared }: {
       <footer>
         <button type="button" onClick={onClose} disabled={busy}>{t('cancel')}</button>
         <button type="button" className={styles.primary} onClick={() => void prepare()} disabled={busy}>
-          {busy ? 'Preparing…' : 'Open new session'}
+          {busy ? ui('preparing') : ui('openNewSession')}
         </button>
       </footer>
     </section>

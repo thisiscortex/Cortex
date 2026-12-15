@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
 import type { BrainEditorFileDescriptor } from '@/lib/perspectives/editor';
 import type { BrainBuildSnapshot } from '@/lib/perspectives/jobs';
@@ -9,6 +10,7 @@ export function BrainEditorRebuild({ files, disabled, onRebuild }: {
   files: BrainEditorFileDescriptor[]; disabled: boolean;
   onRebuild?: (sourceIds: string[]) => Promise<BrainBuildSnapshot>;
 }) {
+  const ui = useTranslations('interfaceLabels');
   const sources = files.filter(file => file.kind === 'transcript' && file.sourceId);
   const [open, setOpen] = useState(false);
   const [selected, setSelected] = useState<string[]>([]);
@@ -24,19 +26,19 @@ export function BrainEditorRebuild({ files, disabled, onRebuild }: {
     catch (cause) { setError(cause instanceof Error ? cause.message : 'Could not start rebuild.'); }
     finally { setBusy(false); }
   }
-  return <section className={styles.rebuild} aria-label="Rebuild Brain from sources">
-    <button type="button" disabled={disabled || !sources.length || !onRebuild} aria-expanded={open} onClick={() => setOpen(value => !value)}>Rebuild from sources</button>
+  return <section className={styles.rebuild} aria-label={ui('rebuildBrainFromSources')}>
+    <button type="button" disabled={disabled || !sources.length || !onRebuild} aria-expanded={open} onClick={() => setOpen(value => !value)}>{ui('rebuildFromSources')}</button>
     {open && <>
-      <p>Creates a new Brain from saved transcripts. It does not replace or select this Brain.</p>
-      <div className={styles.sourceActions}><button type="button" onClick={() => setSelected([])} disabled={busy}>Clear selection</button><span>{selected.length} / 20 sources · {chars.toLocaleString()} / 180,000 characters</span></div>
+      <p>{ui('newBrainHint')}</p>
+      <div className={styles.sourceActions}><button type="button" onClick={() => setSelected([])} disabled={busy}>{ui('clearSelection')}</button><span>{selected.length} {ui('sourceLimit')} {chars.toLocaleString()} {ui('characterLimit')}</span></div>
       <div className={styles.sources}>{sources.map(file => <label key={file.id}>
         <input type="checkbox" checked={selected.includes(file.sourceId!)} disabled={busy || (!selected.includes(file.sourceId!) && selected.length >= 20)} onChange={event => setSelected(current => event.target.checked ? [...current, file.sourceId!] : current.filter(id => id !== file.sourceId))} />
-        <span>{file.title || file.sourceId || file.name}<small>{file.name} · {(file.chars ?? 0).toLocaleString()} characters</small></span>
+        <span>{file.title || file.sourceId || file.name}<small>{file.name} · {(file.chars ?? 0).toLocaleString()} {ui('characters')}</small></span>
       </label>)}</div>
-      <button type="button" disabled={disabled || busy || !selected.length || selected.length > 20 || chars > 180000} onClick={() => void start()}>Start rebuild</button>
-      {!selected.length && <small>Select saved sources explicitly.</small>}
-      {chars > 180000 && <p role="alert">Select at most 180,000 source characters.</p>}
-      {operation && <p role="status">Rebuild queued. Track it in Build activity; use the result explicitly when complete.</p>}
+      <button type="button" disabled={disabled || busy || !selected.length || selected.length > 20 || chars > 180000} onClick={() => void start()}>{ui('startRebuild')}</button>
+      {!selected.length && <small>{ui('selectSavedSourcesExplicitly')}</small>}
+      {chars > 180000 && <p role="alert">{ui('selectAtMost180000SourceCharacters')}</p>}
+      {operation && <p role="status">{ui('rebuildQueuedHint')}</p>}
       {error && <p role="alert">{error}</p>}
     </>}
   </section>;

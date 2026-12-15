@@ -240,6 +240,7 @@ export default function McpManagerModal({
   // Starts the mcp-creator conversation; the "My MCPs" popup hides its create button without it.
   onCreateUserMcp?: () => void;
 }) {
+  const ui = useTranslations('interfaceLabels');
   const t = useTranslations('mcpManager');
   const supportsDirectory = provider === 'claude';
 
@@ -912,7 +913,7 @@ export default function McpManagerModal({
                 setNotice(null);
               }}
             >
-              <Plug size={16} /> Plugins
+              <Plug size={16} /> {ui('plugins')}
             </button>
           </aside>
 
@@ -1012,7 +1013,7 @@ export default function McpManagerModal({
               </div>
               {tab !== 'plugins' && (
                 <button type="button" className="mcp-btn mcp-btn-sm" onClick={() => { setError(null); setShowAdd(true); }}>
-                  <Plus size={15} /> Add manually
+                  <Plus size={15} /> {ui('addManually')}
                 </button>
               )}
             </div>
@@ -1021,7 +1022,7 @@ export default function McpManagerModal({
               {showInitialLoading ? (
                 <div className="mcp-empty mcp-loading-state">
                   <RefreshCw size={15} className="mcp-spin" />
-                  Loading…
+                  {ui('loading')}
                 </div>
               ) : tab === 'plugins' ? (
                 pluginLoadError && pluginItems.length === 0 ? null
@@ -1071,19 +1072,19 @@ export default function McpManagerModal({
             </div>
             <div className="mcp-confirm-actions">
               <button type="button" className="mcp-btn" onClick={() => setConfirmPlugin(null)} disabled={busy}>
-                Cancel
+                {ui('cancel')}
               </button>
               {confirmPlugin.disabled ? (
                 <button type="button" className="mcp-btn mcp-btn-primary" onClick={() => managePluginNow(confirmPlugin.pluginId, 'enable')} disabled={busy}>
-                  Enable
+                  {ui('enable')}
                 </button>
               ) : (
                 <button type="button" className="mcp-btn" onClick={() => managePluginNow(confirmPlugin.pluginId, 'disable')} disabled={busy}>
-                  Disable
+                  {ui('disable')}
                 </button>
               )}
               <button type="button" className="mcp-btn mcp-btn-danger" onClick={() => managePluginNow(confirmPlugin.pluginId, 'uninstall')} disabled={busy}>
-                {busy ? 'Working…' : 'Uninstall'}
+                {busy ? ui('working') : ui('uninstall')}
               </button>
             </div>
           </div>
@@ -1142,6 +1143,7 @@ function DirectoryDetail({
   /** An external page (claude.ai, Claude Desktop) opens beside Cortex: the manager steps aside. */
   onOpenExternal: () => void;
 }) {
+  const ui = useTranslations('interfaceLabels');
   const t = useTranslations('mcpManager');
   // Local (stdio) directory entries have no CLI-installable command (their code
   // lives inside a Desktop Extension bundle). Instead of a manual command form,
@@ -1150,7 +1152,7 @@ function DirectoryDetail({
   return (
     <div className="mcp-detail">
       <button type="button" className="mcp-back" onClick={onBack}>
-        <ChevronLeft size={16} /> Back
+        <ChevronLeft size={16} /> {ui('back')}
       </button>
       <div className="mcp-detail-head">
         <ServerIcon entry={entry} />
@@ -1162,16 +1164,16 @@ function DirectoryDetail({
           <div className="mcp-detail-actions">
             {installedServer.status === 'needs_auth' && (
               <button type="button" className="mcp-btn mcp-btn-primary" onClick={onSignIn} disabled={busy}>
-                {busy ? 'Working…' : 'Sign in'}
+                {busy ? ui('working') : ui('signIn')}
               </button>
             )}
             {installedServer.managedBy === 'claude.ai' ? (
               <a className="mcp-btn" href={entry.directoryUrl || 'https://claude.ai/directory'} target="_blank" rel="noreferrer" onClick={onOpenExternal}>
-                Manage on claude.ai <ExternalLink size={13} />
+                {ui('manageOnClaudeAi')} <ExternalLink size={13} />
               </a>
             ) : (
               <button type="button" className="mcp-btn mcp-btn-danger" onClick={onDisconnect} disabled={busy}>
-                {busy ? 'Working…' : 'Disconnect'}
+                {busy ? ui('working') : ui('disconnect')}
               </button>
             )}
           </div>
@@ -1184,20 +1186,20 @@ function DirectoryDetail({
               rel="noreferrer"
               onClick={onOpenExternal}
             >
-              Manage in Claude Desktop <ExternalLink size={13} />
+              {ui('manageInClaudeDesktop')} <ExternalLink size={13} />
             </a>
           ) : (
             <button type="button" className="mcp-btn mcp-btn-primary" onClick={onConnectDesktop} disabled={busy}>
-              {busy ? 'Waiting…' : 'Get in Claude Desktop'} <ExternalLink size={13} />
+              {busy ? ui('waiting') : ui('getInClaudeDesktop')} <ExternalLink size={13} />
             </button>
           )
         ) : entry.brokered ? (
           <button type="button" className="mcp-btn mcp-btn-primary" onClick={onConnectBrokered} disabled={busy}>
-            {busy ? 'Waiting…' : 'Connect on claude.ai'} <ExternalLink size={13} />
+            {busy ? ui('waiting') : ui('connectOnClaudeAi')} <ExternalLink size={13} />
           </button>
         ) : (
           <button type="button" className="mcp-btn mcp-btn-primary" onClick={onConnect} disabled={busy}>
-            {busy ? 'Connecting…' : 'Connect'}
+            {busy ? ui('connecting') : ui('connect')}
           </button>
         )}
       </div>
@@ -1223,7 +1225,7 @@ function DirectoryDetail({
         {entry.kind === 'local' && <span>{t("localStdio")}</span>}
         {entry.directoryUrl && (
           <a href={entry.directoryUrl} target="_blank" rel="noreferrer" className="mcp-detail-link">
-            Directory page <ExternalLink size={12} />
+            {ui('directoryPage')} <ExternalLink size={12} />
           </a>
         )}
       </div>
@@ -1293,11 +1295,12 @@ function InstalledDetail({
   onDisconnect: () => void;
   onManagePlugin: (disabled: boolean) => void;
 }) {
+  const ui = useTranslations('interfaceLabels');
   const t = useTranslations('mcpManager');
   return (
     <div className="mcp-detail">
       <button type="button" className="mcp-back" onClick={onBack}>
-        <ChevronLeft size={16} /> Back
+        <ChevronLeft size={16} /> {ui('back')}
       </button>
       <div className="mcp-detail-head">
         <div className="mcp-icon mcp-icon-fallback">{server.name.slice(0, 1).toUpperCase()}</div>
@@ -1307,11 +1310,11 @@ function InstalledDetail({
         </div>
         {server.removable ? (
           <button type="button" className="mcp-btn mcp-btn-danger" onClick={onDisconnect} disabled={busy}>
-            {busy ? 'Working…' : 'Disconnect'}
+            {busy ? ui('working') : ui('disconnect')}
           </button>
         ) : server.pluginId ? (
           <button type="button" className="mcp-btn" onClick={() => onManagePlugin(server.status === 'disabled')} disabled={busy}>
-            Manage plugin
+            {ui('managePlugin')}
           </button>
         ) : server.managedBy === 'claude.ai' ? (
           <span className="mcp-plugin-tag" title={t("syncedTooltip")}>{t("claudeAiChip")}</span>
@@ -1352,11 +1355,12 @@ function PluginDetail({
   onDisable: () => void;
   onUninstall: () => void;
 }) {
+  const ui = useTranslations('interfaceLabels');
   const t = useTranslations('mcpManager');
   return (
     <div className="mcp-detail">
       <button type="button" className="mcp-back" onClick={onBack}>
-        <ChevronLeft size={16} /> Back
+        <ChevronLeft size={16} /> {ui('back')}
       </button>
       <div className="mcp-detail-head">
         <PluginIcon plugin={plugin} />
@@ -1367,32 +1371,32 @@ function PluginDetail({
         <div className="mcp-detail-actions">
           {!plugin.installed ? (
             <button type="button" className="mcp-btn mcp-btn-primary" onClick={onInstall} disabled={busy}>
-              {busy ? 'Connecting…' : plugin.authPolicy === 'ON_INSTALL' && plugin.appUrl ? 'Connect' : 'Install'}
+              {busy ? ui('connecting') : plugin.authPolicy === 'ON_INSTALL' && plugin.appUrl ? ui('connect') : ui('install')}
             </button>
           ) : provider === 'claude' ? (
             <>
               {plugin.enabled ? (
                 <button type="button" className="mcp-btn" onClick={onDisable} disabled={busy}>
-                  Disable
+                  {ui('disable')}
                 </button>
               ) : (
                 <button type="button" className="mcp-btn mcp-btn-primary" onClick={onEnable} disabled={busy}>
-                  Enable
+                  {ui('enable')}
                 </button>
               )}
               <button type="button" className="mcp-btn mcp-btn-danger" onClick={onUninstall} disabled={busy}>
-                {busy ? 'Working…' : 'Uninstall'}
+                {busy ? ui('working') : ui('uninstall')}
               </button>
             </>
           ) : (
             <>
               {pluginNeedsAuth(plugin) && plugin.appUrl && (
                 <button type="button" className="mcp-btn mcp-btn-primary" onClick={onSignIn} disabled={busy}>
-                  Connect
+                  {ui('connect')}
                 </button>
               )}
               <button type="button" className="mcp-btn mcp-btn-danger" onClick={onUninstall} disabled={busy}>
-                {busy ? 'Removing…' : 'Remove'}
+                {busy ? ui('removing') : ui('remove')}
               </button>
             </>
           )}
@@ -1428,11 +1432,11 @@ function PluginDetail({
                   {provider === 'meta' && plugin.authPolicy === 'ON_INSTALL' && !!plugin.appUrl
                     ? 'Sign-in unavailable here'
                     : pluginAuthCheckFailed(plugin)
-                    ? 'Could not verify'
+                    ? ui('couldNotVerify')
                     : pluginNeedsAuth(plugin)
                       ? 'Sign-in required'
                       : plugin.appConnected === true
-                        ? 'Connected'
+                        ? ui('connected')
                         : humanizePolicy(plugin.authPolicy)}
                 </div>
                 <div className="mcp-policy-note">
@@ -1451,7 +1455,7 @@ function PluginDetail({
       )}
       {provider === 'codex' && pluginNeedsAuth(plugin) && (
         <div className="mcp-notice">
-          Connect {plugin.displayName || plugin.name} in ChatGPT. This status refreshes from ChatGPT's installed apps list.
+          {ui('connect')} {plugin.displayName || plugin.name} in ChatGPT. This status refreshes from ChatGPT's installed apps list.
         </div>
       )}
       {provider === 'codex' && pluginAuthCheckFailed(plugin) && (
@@ -1486,6 +1490,7 @@ function AddServerForm({
   onAdded: (servers: McpServer[]) => void;
   onError: (message: string | null) => void;
 }) {
+  const ui = useTranslations('interfaceLabels');
   const t = useTranslations('mcpManager');
   const [name, setName] = useState('');
   const [transport, setTransport] = useState<McpTransport>('stdio');
@@ -1530,7 +1535,7 @@ function AddServerForm({
   return (
     <div className="mcp-form">
       <button type="button" className="mcp-back" onClick={onCancel}>
-        <ChevronLeft size={16} /> Back
+        <ChevronLeft size={16} /> {ui('back')}
       </button>
       <label className="mcp-field">
         <span>{t("nameLabel")}</span>
@@ -1562,10 +1567,10 @@ function AddServerForm({
       )}
       <div className="mcp-form-actions">
         <button type="button" className="mcp-btn" onClick={onCancel} disabled={submitting}>
-          Cancel
+          {ui('cancel')}
         </button>
         <button type="button" className="mcp-btn mcp-btn-primary" onClick={submit} disabled={submitting || !name.trim()}>
-          {submitting ? 'Adding…' : 'Add'}
+          {submitting ? ui('adding') : ui('add')}
         </button>
       </div>
     </div>

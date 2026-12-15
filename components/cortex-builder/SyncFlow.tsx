@@ -28,6 +28,7 @@ interface SyncFlowProps {
 }
 
 export function SyncFlow({ sourceName, branch, commit, dirtyFiles, repository, lastSynced, state, firstSyncRequired = false }: SyncFlowProps) {
+  const ui = useTranslations('interfaceLabels');
   const t = useTranslations('cortexBuilder');
   const synced = state === 'synced';
   const diverged = state === 'diverged';
@@ -48,7 +49,7 @@ export function SyncFlow({ sourceName, branch, commit, dirtyFiles, repository, l
           <span className={styles.flowIcon}><FolderCode size={22} aria-hidden /></span>
           <span className={styles.syncNodeTitle}>{sourceName}</span>
           <span className={styles.syncNodeMeta}>
-            <GitBranch size={12} aria-hidden /> {branch || 'detached'}
+            <GitBranch size={12} aria-hidden /> {branch || ui('detached')}
             {commit ? <><span aria-hidden>·</span><GitCommitHorizontal size={12} aria-hidden /> {commit.slice(0, 7)}</> : null}
           </span>
           <span className={`${styles.chip} ${dirtyFiles ? styles.chipWarn : styles.chipOk}`}>

@@ -381,12 +381,10 @@ export class SourceForkError extends Error {
 }
 
 /** Fork flow: forks (or adopts an existing fork of) the official repository
- *  as the user's source repository, and stars the official repository unless
- *  the user opted out. Forks of a public repository are always public. */
+ *  as the user's source repository. Starring happens at connect time. Forks of a public repository are always public. */
 export async function ensureSourceFork(
   target: BuilderTarget = activeBuilderTarget(),
-  { star = true }: { star?: boolean } = {},
-): Promise<{ repo: Repository; created: boolean; star: { starred: boolean; error?: string } | null }> {
+): Promise<{ repo: Repository; created: boolean }> {
   const state = builderState();
   const user = await authenticatedUser();
   const official = officialRepository(target);
@@ -439,7 +437,7 @@ export async function ensureSourceFork(
   }
   const repo = repositoryShape(raw);
   state.repositoryCache = [repo, ...state.repositoryCache.filter((item) => item.fullName !== repo.fullName)];
-  return { repo, created, star: star ? await starOfficialRepository(target) : null };
+  return { repo, created };
 }
 
 export async function distributionTagList(target: BuilderTarget = activeBuilderTarget()): Promise<string[]> {

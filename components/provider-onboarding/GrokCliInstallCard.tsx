@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useTranslations } from 'next-intl';
 import { Download, LoaderCircle, RefreshCw } from 'lucide-react';
 import type { GrokCliStatus } from '../local-llm/types';
 
@@ -15,6 +16,7 @@ export default function GrokCliInstallCard({
   onInstalled: () => void;
   onRefresh: () => void;
 }) {
+  const t = useTranslations('providerOnboarding');
   const [sessionId, setSessionId] = useState<string | null>(null);
   const [installStatus, setInstallStatus] = useState<'idle' | 'starting' | 'running' | 'done' | 'error'>('idle');
   const [output, setOutput] = useState('');
@@ -36,14 +38,14 @@ export default function GrokCliInstallCard({
         method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'start' }),
       });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok || data.error) throw new Error(data.error || 'Could not start the Grok installer');
+      if (!res.ok || data.error) throw new Error(data.error || t('errGrokInstallStart'));
       applySnapshot(data);
       if (data.auth?.installed === true) onInstalled();
     } catch (error) {
       setInstallStatus('error');
-      setOutput(error instanceof Error ? error.message : 'Could not start the Grok installer');
+      setOutput(error instanceof Error ? error.message : t('errGrokInstallStart'));
     }
-  }, [applySnapshot, onInstalled]);
+  }, [applySnapshot, onInstalled, t]);
 
   useEffect(() => {
     if (!sessionId || (installStatus !== 'running' && installStatus !== 'starting')) return;
@@ -69,17 +71,17 @@ export default function GrokCliInstallCard({
     <div className="cli-login-card" role="status">
       <div className="cli-login-icon" aria-hidden="true"><Download size={15} /></div>
       <div className="cli-login-body">
-        <div className="cli-login-title">Install Grok Build</div>
+        <div className="cli-login-title">{t('grokInstallTitle')}</div>
         <div className="cli-login-hint">
-          {inProgress ? 'Installing Grok Build with the official xAI installer.' : status?.error || 'Install the Grok CLI, then sign in with your Grok account.'}
+          {inProgress ? t('grokInstallingHint') : status?.error || t('grokInstallHint')}
         </div>
         <div className="cli-login-actions">
           <button type="button" onClick={start} disabled={inProgress}>
             {inProgress ? <LoaderCircle size={14} className="cli-login-spin" /> : <Download size={14} />}
-            {inProgress ? 'Installing…' : 'Install Grok CLI'}
+            {inProgress ? t('installing') : t('grokInstallBtn')}
           </button>
           <button type="button" onClick={onRefresh} disabled={checking}>
-            {checking ? <LoaderCircle size={14} className="cli-login-spin" /> : <RefreshCw size={14} />} Recheck
+            {checking ? <LoaderCircle size={14} className="cli-login-spin" /> : <RefreshCw size={14} />} {t('recheck')}
           </button>
         </div>
         {outputTail && <div className={installStatus === 'error' ? 'cli-login-error' : 'cli-login-output'}>{outputTail}</div>}

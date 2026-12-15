@@ -157,6 +157,7 @@ export default function BotControl({
   activeLocalSession: ActiveLocalSession | null;
   accountRefreshSignal: number;
 }) {
+  const ui = useTranslations('interfaceLabels');
   const t = useTranslations('botControl');
   const whatsappAccounts = useWhatsAppAccounts();
   const [botState, setBotState] = useState<BotState>('stopped');
@@ -779,7 +780,7 @@ export default function BotControl({
               Open WhatsApp › Settings › Linked Devices › Link a Device
             </div>
             {qrDataUrl
-              ? <img src={qrDataUrl} alt="WhatsApp QR code" className="qr-image" />
+              ? <img src={qrDataUrl} alt={ui('whatsAppQRCode')} className="qr-image" />
               : <div className="qr-placeholder">{t("generatingQr")}</div>
             }
             <button className="qr-dismiss" onClick={() => setShowQr(false)}>{t("dismiss")}</button>
@@ -935,7 +936,7 @@ export default function BotControl({
                 </div>
                 <div className="webhook-modal-actions">
                   <button className="webhook-copy-btn" onClick={copyResumeCurl} type="button">
-                    {copyState === 'copied' ? 'Copied' : 'Copy'}
+                    {copyState === 'copied' ? ui('copied') : ui('copy')}
                   </button>
                 </div>
               </>
@@ -1032,7 +1033,7 @@ export default function BotControl({
                     <WhatsAppAccountSection
                       key={whatsappAccounts.selectedId}
                       accountId={whatsappAccounts.selectedId}
-                      label={whatsappAccounts.selected?.label || 'Personal'}
+                      label={whatsappAccounts.selected?.label || ui('personal')}
                       linkedNumber={whatsappAccounts.selected?.linkedNumber || null}
                       linked={whatsappLinked}
                       onChanged={() => pollBotRef.current()}
@@ -1079,7 +1080,7 @@ export default function BotControl({
                     onBlur={savePersona}
                   />
                   <div className="whatsapp-persona-status">
-                    {personaSaving ? 'Saving…' : personaSaved ? 'Saved' : ''}
+                    {personaSaving ? ui('saving') : personaSaved ? ui('saved') : ''}
                   </div>
                 </div>
               )}
@@ -1118,7 +1119,7 @@ export default function BotControl({
                 stateAction={botState === 'qr' ? (
                   <button className="qr-show-btn" onClick={() => setShowQr(true)}>
                     <QrCode size={13} strokeWidth={2.3} aria-hidden="true" />
-                    Show QR
+                    {ui('showQR')}
                   </button>
                 ) : null}
                 actions={(
@@ -1138,7 +1139,7 @@ export default function BotControl({
                       className="bot-logs-btn"
                       onClick={openBotSettings}
                       type="button"
-                      title="WhatsApp bot settings"
+                      title={ui('whatsAppBotSettings')}
                       aria-label={t("whatsappBotSettings")}
                     >
                       <Settings size={14} strokeWidth={2.2} aria-hidden="true" />
@@ -1176,7 +1177,7 @@ export default function BotControl({
                 <div className="control-state" data-active={PROVIDERS.some((item) => remoteResume[item]) ? 'true' : undefined}>
                   {accountsLoading && <span className="tiny-spinner" aria-hidden="true" />}
                   <span className="control-state-text">
-                    {PROVIDERS.some((item) => remoteResume[item]) ? 'Subscriber active' : 'Subscriber off'}
+                    {PROVIDERS.some((item) => remoteResume[item]) ? ui('subscriberActive') : ui('subscriberOff')}
                   </span>
                 </div>
               </div>
@@ -1239,8 +1240,8 @@ export default function BotControl({
                       if (accountsLoading) {
                         return (
                           <>
-                            <div className="webhook-field-loading"><span className="tiny-spinner" aria-hidden="true" /> Claude: checking…</div>
-                            <div className="webhook-field-loading"><span className="tiny-spinner" aria-hidden="true" /> Codex: checking…</div>
+                            <div className="webhook-field-loading"><span className="tiny-spinner" aria-hidden="true" /> {ui('claudeChecking')}</div>
+                            <div className="webhook-field-loading"><span className="tiny-spinner" aria-hidden="true" /> {ui('codexChecking')}</div>
                           </>
                         );
                       }
@@ -1267,7 +1268,7 @@ export default function BotControl({
                           onClick={() => openClaudeDesktopAction(resumeAction)}
                         >
                           <ExternalLink size={13} strokeWidth={2.3} />
-                          {resumeAction.actionLabel || 'Download Claude'}
+                          {resumeAction.actionLabel || ui('downloadClaude')}
                         </button>
                         <button
                           type="button"
@@ -1276,7 +1277,7 @@ export default function BotControl({
                           disabled={savingResume}
                         >
                           <RefreshCw size={13} strokeWidth={2.3} />
-                          Recheck
+                          {ui('recheck')}
                         </button>
                       </div>
                     )}

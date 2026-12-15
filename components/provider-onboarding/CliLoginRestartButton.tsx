@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { useTranslations } from 'next-intl';
 import { RefreshCw } from 'lucide-react';
 
 const RESTART_COOLDOWN_SECONDS = 6;
@@ -16,6 +17,7 @@ export default function CliLoginRestartButton({
   label: string;
   onRestart: () => Promise<void>;
 }) {
+  const t = useTranslations('providerOnboarding');
   const [cooldownLeft, setCooldownLeft] = useState(0);
 
   useEffect(() => {
@@ -33,8 +35,8 @@ export default function CliLoginRestartButton({
         void onRestart();
       }}
       disabled={busy || cooldownLeft > 0}
-      title={cooldownLeft > 0 ? `Wait ${cooldownLeft}s before trying again` : label}
-      aria-label={cooldownLeft > 0 ? `${label} (available in ${cooldownLeft} seconds)` : label}
+      title={cooldownLeft > 0 ? t('waitCooldown', { s: cooldownLeft }) : label}
+      aria-label={cooldownLeft > 0 ? t('cooldownAvailable', { label, s: cooldownLeft }) : label}
     >
       {cooldownLeft > 0 ? (
         <span className="cli-login-regen-count">{cooldownLeft}</span>

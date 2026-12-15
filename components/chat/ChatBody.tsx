@@ -272,7 +272,7 @@ function ChatBodyView({
   /** Explicit active-tail wait state. Undefined preserves legacy streaming semantics. */
   waiting?: boolean;
   responding?: boolean;
-  onReviewChanges?: (baselineId: string) => void;
+  onReviewChanges?: (baselineId: string, filePath?: string) => void;
   onUndoChanges?: (baselineId: string) => Promise<void> | void;
   onExportTurn?: (turnIndex: number, userTimestamp?: string | number) => void;
   onForkTurn?: (cutoff: SessionForkMessageCutoff) => void;

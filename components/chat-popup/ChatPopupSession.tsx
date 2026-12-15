@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
 import { X } from 'lucide-react';
 import ChatView from '@/components/ChatView';
@@ -22,6 +23,7 @@ import { recoverSessionOpen } from '@/components/session-workspace/recoverSessio
 import { useChatLockSurfaceFocus } from '@/components/chat-lock/useChatLockSurfaceFocus';
 
 export function ChatPopupSession({ target }: { target: ChatPopupTarget }) {
+  const ui = useTranslations('interfaceLabels');
   useChatLockSurfaceFocus(target, () => { void getChatPopupWindowBridge()?.close().catch(() => {}); });
   const controls = usePopupControls(target);
   const [macro, setMacro] = useState<ActionMacroRecording | null>(null);
@@ -109,11 +111,11 @@ export function ChatPopupSession({ target }: { target: ChatPopupTarget }) {
         headerActions={(
           <>
           {session.error ? (
-            <button type="button" className="browser-quick-btn" onClick={() => { void session.refresh(); }} aria-label="Reload conversation history" title="Retry loading saved history">
-              Reload history
+            <button type="button" className="browser-quick-btn" onClick={() => { void session.refresh(); }} aria-label={ui('reloadConversationHistory')} title={ui('retryLoadingSavedHistory')}>
+              {ui('reloadHistory')}
             </button>
           ) : null}
-          <button type="button" className="browser-quick-btn" onClick={() => { void getChatPopupWindowBridge()?.close(); }} aria-label="Close popup" title="Close popup">
+          <button type="button" className="browser-quick-btn" onClick={() => { void getChatPopupWindowBridge()?.close(); }} aria-label={ui('closePopup')} title={ui('closePopup')}>
             <X className="quick-icon" size={17} strokeWidth={2.3} aria-hidden="true" />
           </button>
           </>

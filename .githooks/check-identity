@@ -1,0 +1,50 @@
+#!/bin/sh
+# Shared identity check: only @thisiscortex.com emails may commit or push.
+ALLOWED_DOMAIN="thisiscortex.com"
+
+is_allowed() {
+  case "$1" in
+    ?*@"$ALLOWED_DOMAIN") return 0 ;;
+    *) return 1 ;;
+  esac
+}
+
+fail() {
+  echo "✖ $1" >&2
+  echo "  Only @$ALLOWED_DOMAIN emails may commit or push to this repository." >&2
+  echo "  Fix with: git config user.email \"you@$ALLOWED_DOMAIN\"" >&2
+  echo "  (if already committed: git commit --amend --reset-author --no-edit)" >&2
+  exit 1
+}
+
+# check_current: validate the identity git would use for the next commit.
+check_current() {
+  author=$(git var GIT_AUTHOR_IDENT 2>/dev/null | sed -n 's/.*<\(.*\)>.*/\1/p')
+  committer=$(git var GIT_COMMITTER_IDENT 2>/dev/null | sed -n 's/.*<\(.*\)>.*/\1/p')
+  is_allowed "$author" || fail "Author email '${author:-<unset>}' is not allowed."
+  is_allowed "$committer" || fail "Committer email '${committer:-<unset>}' is not allowed."
+}
+
+# check_push <remote>: validate every commit about to be pushed (reads pre-push stdin).
+check_push() {
+  remote="$1"
+  zero=0000000000000000000000000000000000000000
+  while read -r _ local_sha _ remote_sha; do
+    [ "$local_sha" = "$zero" ] && continue # branch deletion
+    if [ "$remote_sha" = "$zero" ]; then
+      range="$local_sha --not --remotes=$remote"
+    else
+      range="$remote_sha..$local_sha"
+    fi
+    # shellcheck disable=SC2086
+    bad=$(git log --format='%h %ae %ce' $range 2>/dev/null | while read -r sha a c; do
+      if ! is_allowed "$a" || ! is_allowed "$c"; then echo "  $sha author=$a committer=$c"; fi
+    done)
+    if [ -n "$bad" ]; then
+      echo "✖ Push blocked: commits with non-@$ALLOWED_DOMAIN emails:" >&2
+      echo "$bad" >&2
+      echo "  Rewrite them (e.g. git rebase -r --exec 'git commit --amend --reset-author --no-edit' <base>) and push again." >&2
+      exit 1
+    fi
+  done
+}

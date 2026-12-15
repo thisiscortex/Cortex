@@ -5,6 +5,7 @@
 // published; thisiscortex stores it as a pending submission for the team to
 // review (lib/builder/app-submission.ts). Shown once a release exists.
 
+import { useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
 import { BadgeCheck, CheckCircle2, CircleSlash, Clock3, Loader2, RefreshCw, Send, Store, TriangleAlert, XCircle } from 'lucide-react';
 import styles from './submitToStore.module.css';
@@ -117,6 +118,7 @@ function priceLabel(price: number | null): string {
 }
 
 export function SubmitToStorePanel({ targetId, targetName, published, job, releasePrivate, disabled }: Props) {
+  const ui = useTranslations('interfaceLabels');
   const [submission, setSubmission] = useState<BuilderAppSubmission | null>(null);
   const [loaded, setLoaded] = useState(false);
   const [open, setOpen] = useState(false);
@@ -195,22 +197,22 @@ export function SubmitToStorePanel({ targetId, targetName, published, job, relea
   const showStatus = Boolean(submission && view && !open);
 
   return (
-    <section className={styles.panel} aria-label="Submit to the Cortex App Store">
+    <section className={styles.panel} aria-label={ui('submitToTheCortexAppStore')}>
       <header className={styles.head}>
         <span className={styles.mark}><Store size={18} aria-hidden /></span>
         <div className={styles.headText}>
           <span className={styles.eyebrow}>Cortex App Store</span>
-          <h3 className={styles.title}>{showStatus ? view!.title : `Submit ${published.tag} to thisiscortex`}</h3>
+          <h3 className={styles.title}>{showStatus ? view!.title : ui('submitValueToThisiscortex', { value: published.tag })}</h3>
           <p className={styles.sub}>
-            {showStatus ? view!.sub : 'Send your app for review. Once approved, the Cortex team lists it in the App Store for everyone.'}
+            {showStatus ? view!.sub : ui('submitReviewHint')}
           </p>
         </div>
         {!open ? (
           <button type="button" className={submission ? styles.secondary : styles.primary} disabled={disabled} onClick={startForm}>
-            {!submission ? <><Send size={14} aria-hidden /> Submit app</>
-              : submission.status === 'canceled' ? <>Submit again</>
-              : submission.status === 'approved' || submission.status === 'published' ? <>Update listing</>
-              : <>Edit and resubmit</>}
+            {!submission ? <><Send size={14} aria-hidden /> {ui('submitApp')}</>
+              : submission.status === 'canceled' ? <>{ui('submitAgain')}</>
+              : submission.status === 'approved' || submission.status === 'published' ? <>{ui('updateListing')}</>
+              : <>{ui('editAndResubmit')}</>}
           </button>
         ) : null}
       </header>
@@ -222,46 +224,45 @@ export function SubmitToStorePanel({ targetId, targetName, published, job, relea
             <strong>{submission.appName}</strong> · {priceLabel(submission.priceUsd)} · {submission.tag}
             <span className={styles.statusBadge}>{view.badge}</span>
             {submission.reviewNotes ? (
-              <span className={styles.notes}><span className={styles.notesLabel}>Review notes</span>{submission.reviewNotes}</span>
+              <span className={styles.notes}><span className={styles.notesLabel}>{ui('reviewNotes')}</span>{submission.reviewNotes}</span>
             ) : null}
             <span className={styles.statusMeta}>
-              Sent {new Date(submission.submittedAt).toLocaleString()} · we reply to {submission.contactEmail}
-              {submission.tag === published.tag ? '' : ` · submitted for ${submission.tag}`}
+              {ui('sent')} {new Date(submission.submittedAt).toLocaleString()} {ui('weReplyTo')} {submission.contactEmail}
+              {submission.tag === published.tag ? '' : ui('submittedForValue', { value: submission.tag })}
             </span>
           </div>
-          <button type="button" className={styles.recheck} disabled={checking} onClick={checkStatus} title="Check the review status now">
-            <RefreshCw size={13} className={checking ? styles.spin : undefined} aria-hidden /> Check status
-          </button>
+          <button type="button" className={styles.recheck} disabled={checking} onClick={checkStatus} title={ui('checkTheReviewStatusNow')}>
+            <RefreshCw size={13} className={checking ? styles.spin : undefined} aria-hidden /> {ui('checkStatus')} </button>
         </div>
       ) : null}
 
       {open ? (
         <form className={styles.form} onSubmit={submit}>
           <label className={styles.field}>
-            <span className={styles.label}>App name</span>
+            <span className={styles.label}>{ui('appName')}</span>
             <input value={form.appName} maxLength={60} required onChange={(e) => set('appName', e.target.value)} />
           </label>
 
           <label className={styles.field}>
-            <span className={styles.label}>Description</span>
+            <span className={styles.label}>{ui('description')}</span>
             <textarea
               value={form.description}
               rows={4}
               minLength={20}
               maxLength={2000}
               required
-              placeholder="What the app does and who it is for."
+              placeholder={ui('whatTheAppDoesAndWhoItIsFor')}
               onChange={(e) => set('description', e.target.value)}
             />
             <span className={styles.counter}>{form.description.trim().length} / 2000</span>
           </label>
 
           <fieldset className={styles.field}>
-            <legend className={styles.label}>Price</legend>
+            <legend className={styles.label}>{ui('price')}</legend>
             <div className={styles.priceRow}>
-              <div className={styles.segment} role="radiogroup" aria-label="Price">
-                <button type="button" role="radio" aria-checked={form.free} data-on={form.free} onClick={() => set('free', true)}>Free</button>
-                <button type="button" role="radio" aria-checked={!form.free} data-on={!form.free} onClick={() => set('free', false)}>Paid</button>
+              <div className={styles.segment} role="radiogroup" aria-label={ui('price')}>
+                <button type="button" role="radio" aria-checked={form.free} data-on={form.free} onClick={() => set('free', true)}>{ui('free')}</button>
+                <button type="button" role="radio" aria-checked={!form.free} data-on={!form.free} onClick={() => set('free', false)}>{ui('paid')}</button>
               </div>
               {!form.free ? (
                 <label className={styles.amount}>
@@ -273,7 +274,7 @@ export function SubmitToStorePanel({ targetId, targetName, published, job, relea
                     max={999}
                     step={0.01}
                     required
-                    aria-label="Price in US dollars"
+                    aria-label={ui('priceInUSDollars')}
                     placeholder="9.99"
                     value={form.priceUsd}
                     onChange={(e) => set('priceUsd', e.target.value)}
@@ -285,38 +286,37 @@ export function SubmitToStorePanel({ targetId, targetName, published, job, relea
           </fieldset>
 
           <div className={styles.field}>
-            <span className={styles.label}>Installer download links</span>
+            <span className={styles.label}>{ui('installerDownloadLinks')}</span>
             <label className={styles.linkField}>
               <span className={styles.linkName}>macOS</span>
               <input type="url" value={form.macDownloadUrl} placeholder={`https://github.com/${published.repo}/releases/…`} onChange={(e) => set('macDownloadUrl', e.target.value)} />
             </label>
             <label className={styles.linkField}>
               <span className={styles.linkName}>Windows</span>
-              <input type="url" value={form.windowsDownloadUrl} placeholder="Optional" onChange={(e) => set('windowsDownloadUrl', e.target.value)} />
+              <input type="url" value={form.windowsDownloadUrl} placeholder={ui('optional')} onChange={(e) => set('windowsDownloadUrl', e.target.value)} />
             </label>
             <span className={styles.hint}>
-              Filled in from your release; these always download the newest version.
-              {releasePrivate ? ' Your release repository is private, so make it public before the listing goes live.' : ''}
+              {ui('latestDownloadHint')} {releasePrivate ? ui('privateListingHint') : ''}
             </span>
           </div>
 
           <label className={styles.field}>
-            <span className={styles.label}>Contact email</span>
+            <span className={styles.label}>{ui('contactEmail')}</span>
             <input type="email" value={form.contactEmail} maxLength={254} required placeholder="you@example.com" onChange={(e) => set('contactEmail', e.target.value)} />
-            <span className={styles.hint}>We email you when the review is done.</span>
+            <span className={styles.hint}>{ui('weEmailYouWhenTheReviewIsDone')}</span>
           </label>
 
           {error ? <p className={styles.error}><TriangleAlert size={14} aria-hidden /> {error}</p> : null}
 
           {submission && submission.status !== 'canceled' ? (
-            <p className={styles.hint}>Resubmitting replaces your current submission ({view?.badge.toLowerCase()}); it starts a new review.</p>
+            <p className={styles.hint}>{ui('resubmittingReplacesYourCurrentSubmission')}{view?.badge.toLowerCase()}{ui('itStartsANewReview')}</p>
           ) : null}
 
           <div className={styles.actions}>
-            <button type="button" className={styles.ghost} disabled={sending} onClick={() => setOpen(false)}>Cancel</button>
+            <button type="button" className={styles.ghost} disabled={sending} onClick={() => setOpen(false)}>{ui('cancel')}</button>
             <button type="submit" className={styles.primary} disabled={sending || disabled}>
               {sending ? <Loader2 size={14} className={styles.spin} aria-hidden /> : <CheckCircle2 size={14} aria-hidden />}
-              {submission && submission.status !== 'canceled' ? 'Resubmit for review' : 'Submit for review'}
+              {submission && submission.status !== 'canceled' ? ui('resubmitForReview') : ui('submitForReview')}
             </button>
           </div>
         </form>

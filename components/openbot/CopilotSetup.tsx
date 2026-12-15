@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { IconCheck, IconRefresh } from '@tabler/icons-react';
 
@@ -28,6 +29,7 @@ import { cn } from './lib/cn';
  * screen with no progress on it reads as a screen that is stuck.
  */
 export function CopilotSetup({ config, onChanged }: { config: ConfigView; onChanged: () => Promise<void> }) {
+  const ui = useTranslations('interfaceLabels');
   const {
     busy, chooseProject, connect, connectApi, connecting, message,
     op, projects, running, runOp, saveExistingKey, setConnect,
@@ -65,7 +67,7 @@ export function CopilotSetup({ config, onChanged }: { config: ConfigView; onChan
     }
   };
 
-  const useCortexInstead = async () => {
+  const switchToCortex = async () => {
     await api('/api/appstore/openbot-config', { method: 'PUT', body: JSON.stringify({ surface: 'cortex' }) });
     await onChanged();
   };
@@ -95,7 +97,7 @@ export function CopilotSetup({ config, onChanged }: { config: ConfigView; onChan
         says so. Same idiom as PageRows elsewhere in this dashboard.
       */}
       <div className="mt-8 overflow-hidden rounded-xl border border-border bg-card">
-      <Step done={signedIn} index={1} title="Sign in to CopilotKit">
+      <Step done={signedIn} index={1} title={ui('signInToCopilotKit')}>
         {signedIn ? (
           <p className="text-muted-foreground text-sm">Connected. Nothing to copy — the keys were saved for you.</p>
         ) : (
@@ -106,11 +108,11 @@ export function CopilotSetup({ config, onChanged }: { config: ConfigView; onChan
             <div className="mt-3 flex flex-wrap items-center gap-2">
               <Button disabled={connecting || busy} onClick={() => void connectApi('connect')} size="sm">
                 {connecting ? <IconRefresh className="animate-spin" /> : null}
-                {connecting ? 'Waiting for the browser…' : 'Connect CopilotKit'}
+                {connecting ? ui('waitingForTheBrowser') : ui('connectCopilotKit')}
               </Button>
               {connecting ? (
                 <Button className="text-muted-foreground" onClick={() => void connectApi('cancel')} size="sm" variant="ghost">
-                  Cancel
+                  {ui('cancel')}
                 </Button>
               ) : null}
               {/* The popup is opened automatically; this is for a browser that
@@ -122,7 +124,7 @@ export function CopilotSetup({ config, onChanged }: { config: ConfigView; onChan
                   rel="noreferrer"
                   target="_blank"
                 >
-                  Open the sign-in page
+                  {ui('openTheSignInPage')}
                 </a>
               ) : null}
             </div>
@@ -157,12 +159,12 @@ export function CopilotSetup({ config, onChanged }: { config: ConfigView; onChan
                 rel="noreferrer"
                 target="_blank"
               >
-                API Keys page
+                {ui('apiKeysPage')}
               </a>.
             </p>
             <div className="mt-3 flex gap-2">
               <Input
-                aria-label="An existing CopilotKit runtime key"
+                aria-label={ui('anExistingCopilotKitRuntimeKey')}
                 autoComplete="off"
                 className="min-w-0 flex-1"
                 onChange={(event) => setExistingKey(event.target.value)}
@@ -175,14 +177,14 @@ export function CopilotSetup({ config, onChanged }: { config: ConfigView; onChan
                 onClick={() => { void saveExistingKey(existingKey); setExistingKey(''); }}
                 size="sm"
               >
-                Use this key
+                {ui('useThisKey')}
               </Button>
             </div>
             <div className="mt-3 flex flex-wrap items-center gap-2">
               <Button disabled={busy} onClick={() => void connectApi('connect', true)} size="sm" variant="outline">
-                Issue a new key anyway
+                {ui('issueANewKeyAnyway')}
               </Button>
-              <Button onClick={() => setConnect(null)} size="sm" variant="ghost">Keep what I have</Button>
+              <Button onClick={() => setConnect(null)} size="sm" variant="ghost">{ui('keepWhatIHave')}</Button>
             </div>
           </div>
         ) : null}
@@ -211,7 +213,7 @@ export function CopilotSetup({ config, onChanged }: { config: ConfigView; onChan
                             size="sm"
                             variant="outline"
                           >
-                            Use this
+                            {ui('useThis')}
                           </Button>
                         </ItemActions>
                       </Item>
@@ -233,13 +235,13 @@ export function CopilotSetup({ config, onChanged }: { config: ConfigView; onChan
               }}
             >
               <Input
-                aria-label="New CopilotKit project name"
+                aria-label={ui('newCopilotKitProjectName')}
                 className="min-w-0 flex-1"
                 onChange={(event) => setNewProject(event.target.value)}
-                placeholder={projects && projects.length > 0 ? 'Or create a new one — name it' : 'Name it — my-bots, work, anything'}
+                placeholder={projects && projects.length > 0 ? ui('orCreateANewOneNameIt') : ui('nameItMyBotsWorkAnything')}
                 value={newProject}
               />
-              <Button disabled={busy || !newProject.trim()} size="sm" type="submit">Create</Button>
+              <Button disabled={busy || !newProject.trim()} size="sm" type="submit">{ui('create')}</Button>
             </form>
           </div>
         ) : null}
@@ -247,7 +249,7 @@ export function CopilotSetup({ config, onChanged }: { config: ConfigView; onChan
 
       <Separator />
 
-      <Step done={turnedOn} index={2} pending={!signedIn} title="Turn it on">
+      <Step done={turnedOn} index={2} pending={!signedIn} title={ui('turnItOn')}>
         <p className="text-muted-foreground text-sm">
           {signedIn
             ? 'Builds OpenBot the first time, which takes a few minutes. After that it starts in seconds.'
@@ -255,7 +257,7 @@ export function CopilotSetup({ config, onChanged }: { config: ConfigView; onChan
         </p>
         <div className="mt-3 flex flex-wrap items-center gap-2">
           <Button disabled={!signedIn || busy || running} onClick={() => void runOp('intelligence-up')} size="sm">
-            {running ? `${op?.phase ?? 'Building'} · ${op?.progress ?? 0}%` : turnedOn ? 'Start again' : 'Turn it on'}
+            {running ? `${op?.phase ?? 'Building'} · ${op?.progress ?? 0}%` : turnedOn ? ui('startAgain') : ui('turnItOn')}
           </Button>
           {running ? <IconRefresh className="size-4 animate-spin text-muted-foreground" /> : null}
         </div>
@@ -272,7 +274,7 @@ export function CopilotSetup({ config, onChanged }: { config: ConfigView; onChan
             A coworker that thinks with your own CLI is already set up. No model key needed.
           </p>
           <Button className="mt-3" disabled={entering} onClick={() => void enterApp()} size="sm">
-            {entering ? 'Opening…' : 'Open OpenBot'}
+            {entering ? ui('opening') : ui('openOpenBot')}
           </Button>
         </div>
       ) : null}
@@ -291,8 +293,8 @@ export function CopilotSetup({ config, onChanged }: { config: ConfigView; onChan
       */}
       <p className="mt-8 text-center text-muted-foreground text-xs">
         Not now?{' '}
-        <button className="text-primary underline underline-offset-4" onClick={() => void useCortexInstead()} type="button">
-          Use Cortex OpenBot instead
+        <button className="text-primary underline underline-offset-4" onClick={() => void switchToCortex()} type="button">
+          {ui('useCortexOpenBotInstead')}
         </button>{' '}
         — your bots are the same either way.
       </p>

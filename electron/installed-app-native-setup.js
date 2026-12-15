@@ -12,7 +12,7 @@
 const os = require('node:os');
 const { spawn } = require('node:child_process');
 
-const LOCALES = new Set(['en', 'fr']);
+const LOCALES = new Set(['en', 'fr', 'vi']);
 const CONSENT_MS = 30 * 60 * 1000;
 const MAX_LINES = 40;
 const MAX_OUTPUT = 8 * 1024 * 1024;
@@ -42,6 +42,18 @@ const TEXT = {
     install: { confirm: 'Installer l’app', update: 'Installer la mise à jour', title: (app, _rt, updating) => `${updating ? 'Mettre à jour' : 'Installer'} « ${app} » ?`, message: (rt, updating) => `${updating ? 'Mettre à jour' : 'Installer'} cette app ${rt} locale vérifiée ?`, summary: 'Cortex ferme l’app, remplace le build et la rouvre. En cas d’échec, la version précédente est restaurée.' },
     run: { confirm: 'Préparer et lancer', title: (app, rt) => `Lancer « ${app} » comme app ${rt} native ?`, message: 'Exécuter cette révision exacte comme code natif ?', summary: 'Le code natif s’exécute avec votre compte et peut accéder à l’ordinateur hors des ponts Cortex. Cortex garde sa sortie et l’arrête sur demande.' },
   },
+  vi: {
+    failure: { build: (rt) => `Không build được app ${rt} cục bộ. App đã cài không bị thay đổi.`, install: 'Không cài đặt được app native. Đã khôi phục phiên bản trước.' },
+    cancel: 'Hủy',
+    chain: 'Chạy nốt các bước còn lại cho đúng revision này mà không hỏi lại',
+    chainNote: 'Nếu tích vào ô này, Cortex sẽ cài đặt dependencies đã khóa, build app và cài đặt cho đúng revision này mà không hỏi lại. Mọi thay đổi source sẽ hỏi lại.',
+    technical: 'Chi tiết kỹ thuật',
+    prepare: { confirm: 'Tin tưởng & chuẩn bị', title: (app, rt) => `Chuẩn bị app ${rt} “${app}”?`, message: 'Tin tưởng đúng revision source này?', summary: 'Cortex sao chép source của app vào workspace riêng. Bước này không chạy code project.' },
+    dependencies: { confirm: 'Cài đặt dependencies', title: (app, rt) => `Cài đặt dependencies ${rt} cho “${app}”?`, message: 'Cài đặt đúng những gì lockfile đã khóa?', summary: 'Cortex tải các package lockfile đã khóa, tắt install scripts. Có thể mất vài phút.' },
+    build: { confirm: 'Build app cục bộ', title: (app, rt) => `Build “${app}” thành app ${rt} cục bộ?`, message: 'Build đúng revision này trên máy?', summary: 'Lệnh build của project chạy trên máy, sau đó Cortex kiểm tra và ký kết quả cục bộ. Không phát hành gì.' },
+    install: { confirm: 'Cài đặt app cục bộ', update: 'Cài đặt bản cập nhật', title: (app, _rt, updating) => `${updating ? 'Cập nhật' : 'Cài đặt'} “${app}”?`, message: (rt, updating) => `${updating ? 'Cập nhật' : 'Cài đặt'} app ${rt} cục bộ đã kiểm chứng này?`, summary: 'Cortex đóng app, thay build mới và mở lại. Nếu lỗi, phiên bản trước được khôi phục.' },
+    run: { confirm: 'Chuẩn bị & chạy', title: (app, rt) => `Chạy “${app}” như app ${rt} native?`, message: 'Chạy đúng revision này như code native?', summary: 'Code native chạy với tài khoản của bạn và có thể chạm tới máy ngoài các bridge của Cortex. Cortex giữ output và dừng khi được yêu cầu.' },
+  },
 };
 
 /** The renderer may only name a locale and ask for a chained run. */
@@ -62,11 +74,13 @@ function nativeSetupDialog({ kind, locale, appTitle, runtimeName, updating = fal
   const windowsSummary = {
     en: 'The project’s build command runs here. Cortex checks a Windows .exe and its runtime files. This local build is unsigned. Nothing is published.',
     fr: 'La commande de build s’exécute ici. Cortex vérifie le .exe Windows et son runtime. Ce build local n’est pas signé. Rien n’est publié.',
+    vi: 'Lệnh build của project chạy tại đây. Cortex kiểm tra file .exe Windows và runtime của nó. Build cục bộ này chưa ký. Không phát hành gì.',
   };
   const summary = kind === 'build' && runtimeName === 'Electron' && process.platform === 'win32' ? windowsSummary[LOCALES.has(locale) ? locale : 'en'] : step.summary;
   const rustSetup = {
     en: 'If Rust/Cargo 1.92.0 is missing, Cortex downloads a verified installer and installs it in its own data folder. No system PATH change or administrator access.',
     fr: 'Si Rust/Cargo 1.92.0 manque, Cortex télécharge un programme vérifié et l’installe dans son propre dossier, sans modifier le PATH système ni demander de droits administrateur.',
+    vi: 'Nếu thiếu Rust/Cargo 1.92.0, Cortex tải trình cài đặt đã kiểm chứng và cài vào thư mục dữ liệu riêng, không đổi PATH hệ thống hay cần quyền quản trị.',
   };
   const detail = [summary, (kind === 'dependencies' || (kind === 'prepare' && chain)) && runtimeName === 'Tauri' && process.platform === 'win32' ? rustSetup[LOCALES.has(locale) ? locale : 'en'] : null, chain ? text.chainNote : null, `${text.technical}:\n${technical}`].filter(Boolean).join('\n\n');
   return {

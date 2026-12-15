@@ -70,6 +70,19 @@ const publicDir = path.join(root, 'public');
 if (existsSync(publicDir)) {
   cpSync(publicDir, path.join(standalone, 'public'), { recursive: true });
 }
+
+// Electron main reads its own `native` strings from the same bundles the
+// renderer uses (see electron/app-locale.js). Next inlines imported JSON into
+// server chunks at build time, so ship the raw files for the main process.
+const standaloneMessagesDir = path.join(standalone, 'messages');
+mkdirSync(standaloneMessagesDir, { recursive: true });
+for (const bundle of ['en.json', 'vi.json', 'fr.json']) {
+  const source = path.join(root, 'messages', bundle);
+  if (!existsSync(source)) {
+    throw new Error(`Message bundle missing from the checkout: messages/${bundle}`);
+  }
+  copyFileSync(source, path.join(standaloneMessagesDir, bundle));
+}
 for (const sound of ['chime.wav', 'pulse.wav', 'bell.wav']) {
   if (!existsSync(path.join(standalone, 'public', 'sounds', sound))) {
     throw new Error(`Notification sound was not copied into standalone public/: ${sound}`);

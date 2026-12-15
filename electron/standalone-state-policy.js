@@ -112,13 +112,12 @@ const FORBIDDEN_STANDALONE_ROOT_ENTRIES = Object.freeze([
 ]);
 
 // These are mutable subtrees below otherwise legitimate source roots. Keep the
-// match path-aware so, for example, the checked-in Obsidian configuration and
-// bundled Dopamine source remain packageable.
+// match path-aware so, for example, the checked-in Obsidian configuration
+// remains packageable.
 const FORBIDDEN_STANDALONE_SUBTREES = Object.freeze([
   // Next build caches are trace inputs only; shipping them inflated v1.0.216
   // standalone output by more than 3 GiB without adding runtime behavior.
   '.next/cache',
-  'addons/dopamine-hyperliquid',
   // Local app/runtime checkouts are replaceable caches, never release input.
   'addons/w3i-hedge-fund',
   // Rust build output can contain thousands of generated files. Tracing it
@@ -130,11 +129,17 @@ const FORBIDDEN_STANDALONE_SUBTREES = Object.freeze([
   'telegram-autoreply',
 ]);
 
-// Only reviewed, tracked source files are allowed in these two mixed roots.
-// Everything else is development-agent state or private Accountant data. This
+// Only reviewed, tracked source files are allowed in these roots. This
 // allowlist makes future files fail closed without banning `.claude` or every
 // JSON/CSV file in the application.
 const SCOPED_STANDALONE_SOURCE_ALLOWLISTS = Object.freeze({
+  // Native Electron menus read these catalogs from the packaged standalone tree.
+  messages: Object.freeze([
+    'messages',
+    'messages/en.json',
+    'messages/vi.json',
+    'messages/fr.json',
+  ]),
   '.claude': Object.freeze([
     '.claude',
     '.claude/launch.json',
@@ -167,7 +172,6 @@ const STANDALONE_OUTPUT_FILE_TRACING_EXCLUDES = Object.freeze([
   '.subscriber-codex-*',
   '.claude/settings.local.json*',
   '.claude/worktrees/**',
-  'addons/dopamine-hyperliquid/**',
   'obsidian/Knowledge Graph/**',
   'telegram-autoreply/**',
   'whatsapp-autoreply/AGENTS.md',

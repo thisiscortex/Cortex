@@ -48,6 +48,7 @@ const PROVIDER_LABELS: Record<EngineKind, string> = {
 };
 
 export default function ChatHudShell({ initialTarget }: { initialTarget: ChatHudTarget | null }) {
+  const ui = useTranslations('interfaceLabels');
   const t = useTranslations('chatHud');
 
   const { target, close, retarget } = useChatHudHandoff(initialTarget);
@@ -396,9 +397,9 @@ export default function ChatHudShell({ initialTarget }: { initialTarget: ChatHud
             type="button"
             className="chat-hud-transcript"
             onClick={() => setTranscriptPinned((prev) => !prev)}
-            aria-label={transcriptPinned ? 'Hide messages' : 'Show messages'}
+            aria-label={transcriptPinned ? ui('hideMessages') : ui('showMessages')}
             aria-pressed={transcriptPinned}
-            title={transcriptPinned ? 'Hide messages' : 'Show messages'}
+            title={transcriptPinned ? ui('hideMessages') : ui('showMessages')}
           >
             <svg viewBox="0 0 16 16" aria-hidden="true" className="chat-hud-transcript-glyph">
               <path d="M2.5 4.5h11M2.5 8h11M2.5 11.5h7" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
@@ -435,7 +436,7 @@ export default function ChatHudShell({ initialTarget }: { initialTarget: ChatHud
                     data-provider={provider}
                     aria-current={isCurrent}
                     disabled={metaUnavailable}
-                    title={metaUnavailable ? 'Connect Meta in the main window first' : undefined}
+                    title={metaUnavailable ? ui('connectMetaInTheMainWindowFirst') : undefined}
                     onClick={() => {
                       setSwitcherOpen(false);
                       if (isCurrent || metaUnavailable) return;
@@ -444,7 +445,7 @@ export default function ChatHudShell({ initialTarget }: { initialTarget: ChatHud
                   >
                     <span className="chat-hud-switch-item-dot" aria-hidden="true" />
                     <span className="chat-hud-switch-item-label">
-                      {PROVIDER_LABELS[provider]}{metaUnavailable ? ' · connect in main window' : ''}
+                      {PROVIDER_LABELS[provider]}{metaUnavailable ? ui('connectInMainWindow') : ''}
                     </span>
                     {isCurrent && (
                       <svg className="chat-hud-switch-item-check" viewBox="0 0 16 16" aria-hidden="true">
@@ -463,7 +464,7 @@ export default function ChatHudShell({ initialTarget }: { initialTarget: ChatHud
       </div>
       <ChatView
         surface="chat-hud"
-        title={title || (target.draft ? `New ${PROVIDER_LABELS[target.provider]} chat` : target.slug)}
+        title={title || (target.draft ? ui('newValueChat', { value: PROVIDER_LABELS[target.provider] }) : target.slug)}
         meta={target.provider}
         source={chatHudSourceForProvider(target.provider)}
         assistantBrand={chatHudAssistantBrandForProvider(target.provider)}

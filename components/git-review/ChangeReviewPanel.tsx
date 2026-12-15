@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useEffect, useMemo, useState } from 'react';
 import type { GitReviewData, TurnBaseline } from './types';
 import { fileStatusClass, fileStatusLabel, mergeTurnBaselines, parseUnifiedDiff, shortPath } from './helpers';
@@ -25,14 +26,17 @@ export default function ChangeReviewPanel({
   turnBaseline,
   refreshToken,
   focusBaselineId,
+  focusFile,
   focusToken,
 }: {
   reviewUrl: string;
   turnBaseline?: TurnBaseline;
   refreshToken: number;
   focusBaselineId?: string;
+  focusFile?: string;
   focusToken?: number;
 }) {
+  const ui = useTranslations('interfaceLabels');
   const [scope, setScope] = useState<'git' | 'turn'>('git');
   const [view, setView] = useState<'inline' | 'split'>('split');
   const [selectedFile, setSelectedFile] = useState<string | undefined>();
@@ -57,10 +61,6 @@ export default function ChangeReviewPanel({
     freshnessToken: `${refreshToken}:${branchActionToken}`,
     enabled: scope === 'git' || !!activeTurnId,
   });
-
-  useEffect(() => {
-    setSelectedFile(undefined);
-  }, [reviewUrl, scope, activeTurnId]);
 
   useEffect(() => {
     setTurnOptions(turnBaseline ? [turnBaseline] : []);
@@ -89,8 +89,8 @@ export default function ChangeReviewPanel({
     }
     setSelectedTurnId(focusBaselineId);
     setScope('turn');
-    setSelectedFile(undefined);
-  }, [focusBaselineId, focusToken, reviewUrl]);
+    setSelectedFile(focusFile);
+  }, [focusBaselineId, focusFile, focusToken, reviewUrl]);
 
   useEffect(() => {
     if (!data || !Array.isArray(data.turnBaselines)) return;
@@ -157,13 +157,16 @@ export default function ChangeReviewPanel({
   };
 
   return (
-    <section className="change-review-panel" aria-label="Changes review">
+    <section className="change-review-panel" aria-label={ui('changesReview')}>
       <div className="change-review-topbar">
-        <div className="change-review-tabs" role="tablist" aria-label="Change scope">
+        <div className="change-review-tabs" role="tablist" aria-label={ui('changeScope')}>
           <button
             type="button"
             className={scope === 'git' ? 'active' : ''}
-            onClick={() => setScope('git')}
+            onClick={() => {
+              if (scope !== 'git') setSelectedFile(undefined);
+              setScope('git');
+            }}
           >
             Git
           </button>
@@ -172,12 +175,13 @@ export default function ChangeReviewPanel({
             className={scope === 'turn' ? 'active' : ''}
             onClick={() => {
               if (!selectedTurnId && turnOptions[0]) setSelectedTurnId(turnOptions[0].baselineId);
+              if (scope !== 'turn') setSelectedFile(undefined);
               setScope('turn');
             }}
             disabled={!canSelectTurn}
-            title={canSelectTurn ? 'Changes since a selected turn started' : 'Send a local turn to capture turn changes'}
+            title={canSelectTurn ? ui('changesSinceASelectedTurnStarted') : ui('sendALocalTurnToCaptureTurnChanges')}
           >
-            Turn
+            {ui('turn')}
           </button>
         </div>
         {scope === 'turn' && turnOptions.length > 0 && (
@@ -207,28 +211,28 @@ export default function ChangeReviewPanel({
             <span>Loading selected turn...</span>
           ) : null}
         </div>
-        <div className="change-review-view-toggle" role="tablist" aria-label="Diff view">
+        <div className="change-review-view-toggle" role="tablist" aria-label={ui('diffView')}>
           <button
             type="button"
             className={view === 'inline' ? 'active' : ''}
             onClick={() => setView('inline')}
           >
-            Inline
+            {ui('inline')}
           </button>
           <button
             type="button"
             className={view === 'split' ? 'active' : ''}
             onClick={() => setView('split')}
           >
-            Split
+            {ui('split')}
           </button>
         </div>
         <button
           type="button"
           className="change-review-close"
           onClick={() => requestCloseGitReviewPanel()}
-          aria-label="Close changes"
-          title="Close changes"
+          aria-label={ui('closeChanges')}
+          title={ui('closeChanges')}
           data-git-review-close
         >
           <X size={16} strokeWidth={2.2} aria-hidden="true" />
@@ -243,14 +247,14 @@ export default function ChangeReviewPanel({
         <div className="change-review-empty">{error || branchError}</div>
       ) : (
         <div className="change-review-body">
-          <aside className="change-file-list" aria-label="Changed files">
+          <aside className="change-file-list" aria-label={ui('changedFiles')}>
             <div className="change-summary">
               {loading && !data
                 ? 'Loading changes...'
                 : data
                   ? (
                     <>
-                      <span>{data.summary.files} file{data.summary.files === 1 ? '' : 's'} changed</span>
+                      <span>{data.summary.files} {ui('file')}{data.summary.files === 1 ? '' : 's'} changed</span>
                       <span className="change-summary-add">+{data.summary.additions}</span>
                       <span className="change-summary-del">-{data.summary.deletions}</span>
                     </>
@@ -271,7 +275,7 @@ export default function ChangeReviewPanel({
                   </span>
                   <span className="change-file-path">{file.path}</span>
                   <span className="change-file-stat">
-                    {file.binary ? 'bin' : (
+                    {file.binary ? ui('bin') : (
                       <>
                         <span className="change-stat-add">+{file.additions}</span>
                         <span className="change-stat-del">-{file.deletions}</span>

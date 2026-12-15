@@ -1,3 +1,4 @@
+import { useTranslations } from 'next-intl';
 import type { GoalUiState } from './goalUiState';
 import { Target } from 'lucide-react';
 
@@ -6,23 +7,24 @@ export interface GoalLoopControlsProps {
 }
 
 export function GoalLoopControls({ goal }: GoalLoopControlsProps) {
+  const ui = useTranslations('interfaceLabels');
   if (!goal) return null;
 
   return (
     <span
       className={`goal-badge goal-badge-${goal.status}`}
       title={[
-        goal.condition ? `Condition: ${goal.condition}` : null,
-        goal.reason ? `Last check: ${goal.reason}` : null,
-        typeof goal.turns === 'number' ? `Turns evaluated: ${goal.turns}` : null,
+        goal.condition ? ui('goalCondition', { value: goal.condition }) : null,
+        goal.reason ? ui('goalLast', { value: goal.reason }) : null,
+        typeof goal.turns === 'number' ? ui('goalTurns', { value: goal.turns }) : null,
       ].filter(Boolean).join('\n')}
     >
       <Target className="quick-icon" size={13} strokeWidth={2.3} aria-hidden="true" />
       {goal.status === 'achieved'
-        ? 'Goal achieved'
+        ? ui('goalAchieved')
         : goal.status === 'paused'
-          ? 'Goal paused'
-          : 'Goal active'}
+          ? ui('goalPaused')
+          : ui('goalActive')}
     </span>
   );
 }

@@ -5,6 +5,7 @@
 
 import { useState } from 'react';
 import { Check, Copy, Download, Link2 } from 'lucide-react';
+import { useTranslations } from 'next-intl';
 import { copyText } from './clipboard';
 import styles from './releaseResult.module.css';
 
@@ -32,28 +33,39 @@ export function formatSize(bytes: number): string {
   return mb >= 1 ? `${mb >= 100 ? Math.round(mb) : mb.toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`;
 }
 
-export function relativeTime(at: number | null): string {
-  if (!at) return '';
-  const minutes = Math.round((Date.now() - at) / 60_000);
-  if (minutes < 1) return 'just now';
-  if (minutes < 60) return `${minutes} min ago`;
-  const hours = Math.round(minutes / 60);
-  return hours < 24 ? `${hours} h ago` : new Date(at).toLocaleDateString();
+export interface ReleaseTimeStrings {
+  justNow: string;
+  minAgo: (n: number) => string;
+  hourAgo: (n: number) => string;
 }
 
-export function elapsed(since: number | null | undefined, now = Date.now()): string {
+export function relativeTime(at: number | null, s: ReleaseTimeStrings): string {
+  if (!at) return '';
+  const minutes = Math.round((Date.now() - at) / 60_000);
+  if (minutes < 1) return s.justNow;
+  if (minutes < 60) return s.minAgo(minutes);
+  const hours = Math.round(minutes / 60);
+  return hours < 24 ? s.hourAgo(hours) : new Date(at).toLocaleDateString();
+}
+
+export interface ElapsedStrings {
+  minSec: (m: number, s: string) => string;
+  sec: (s: number) => string;
+}
+
+export function elapsed(since: number | null | undefined, s: ElapsedStrings, now = Date.now()): string {
   if (!since) return '';
   const seconds = Math.max(0, Math.round((now - since) / 1000));
   const minutes = Math.floor(seconds / 60);
-  return minutes ? `${minutes} min ${String(seconds % 60).padStart(2, '0')} s` : `${seconds} s`;
+  return minutes ? s.minSec(minutes, String(seconds % 60).padStart(2, '0')) : s.sec(seconds);
 }
 
-/** Badge text of a Windows build that is still going. */
-export const WINDOWS_PENDING: Record<string, string> = {
-  dispatching: 'Starting',
-  queued: 'Queued',
-  running: 'Building',
-  publishing: 'Uploading',
+/** Badge text of a Windows build that is still going, keyed into `cortexBuilder` messages. */
+export const WINDOWS_PENDING_KEY: Record<string, 'winStarting' | 'winQueued' | 'winBuilding' | 'winUploading'> = {
+  dispatching: 'winStarting',
+  queued: 'winQueued',
+  running: 'winBuilding',
+  publishing: 'winUploading',
 };
 
 export function WindowsMark({ size = 18 }: { size?: number }) {
@@ -81,6 +93,7 @@ function useCopied(): [boolean, (text: string) => void] {
 }
 
 export function CopyCommand({ label, command }: { label: string; command: string }) {
+  const t = useTranslations('cortexBuilder');
   const [copied, copy] = useCopied();
   return (
     <div className={styles.command}>
@@ -88,7 +101,7 @@ export function CopyCommand({ label, command }: { label: string; command: string
         <span className={styles.commandLabel}>{label}</span>
         <button type="button" className={styles.copy} onClick={() => copy(command)}>
           {copied ? <Check size={13} aria-hidden /> : <Copy size={13} aria-hidden />}
-          {copied ? 'Copied' : 'Copy'}
+          {copied ? t('rpCopied') : t('rpCopy')}
         </button>
       </div>
       <code className={styles.commandText}>{command}</code>
@@ -103,6 +116,7 @@ export function DownloadRow({ label, hint, file, primary, onOpenUrl }: {
   primary?: boolean;
   onOpenUrl: (url: string) => void;
 }) {
+  const t = useTranslations('cortexBuilder');
   const [copied, copy] = useCopied();
   return (
     <div className={styles.download}>
@@ -119,19 +133,19 @@ export function DownloadRow({ label, hint, file, primary, onOpenUrl }: {
           type="button"
           className={styles.linkCopy}
           onClick={() => copy(file.url)}
-          aria-label={`Copy download link for ${file.name}`}
-          title={copied ? 'Link copied' : 'Copy download link'}
+          aria-label={t('rpCopyLinkAria', { name: file.name })}
+          title={copied ? t('rpLinkCopied') : t('rpCopyLinkTitle')}
         >
           {copied ? <Check size={14} aria-hidden /> : <Link2 size={14} aria-hidden />}
-          {copied ? 'Copied' : 'Copy link'}
+          {copied ? t('rpCopied') : t('rpCopyLink')}
         </button>
         <button
           type="button"
           className={`${styles.downloadButton} ${primary ? styles.downloadPrimary : ''}`}
           onClick={() => onOpenUrl(file.url)}
-          aria-label={`Download ${file.name}`}
+          aria-label={t('rpDownloadAria', { name: file.name })}
         >
-          <Download size={14} aria-hidden /> Download
+          <Download size={14} aria-hidden /> {t('rpDownload')}
         </button>
       </div>
     </div>

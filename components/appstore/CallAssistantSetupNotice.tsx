@@ -1,10 +1,12 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useTranslations } from 'next-intl';
 import { normalizeCallAssistantSetupStatus, type CallAssistantSetupStatus } from './callAssistantSetupStatus';
 import styles from './call-assistant-setup.module.css';
 
 export default function CallAssistantSetupNotice({ installed, busy }: { installed: boolean; busy: boolean }) {
+  const t = useTranslations('appstore');
   const [status, setStatus] = useState<CallAssistantSetupStatus | null>(null);
   const [checking, setChecking] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -25,18 +27,18 @@ export default function CallAssistantSetupNotice({ installed, busy }: { installe
       const response = await fetch(`/api/appstore/install?productId=call-assistant${fresh ? '&recheckReboot=1' : ''}`, {
         cache: 'no-store', signal: controller.signal,
       });
-      if (!response.ok) throw new Error('Could not verify Call Assistant setup.');
+      if (!response.ok) throw new Error(t('errCallVerify'));
       const next = normalizeCallAssistantSetupStatus(await response.json());
       if (!controller.signal.aborted) setStatus(next);
     } catch (failure) {
       if (!controller.signal.aborted) {
         setStatus(null);
-        setError(failure instanceof Error ? failure.message : 'Could not verify Call Assistant setup.');
+        setError(failure instanceof Error ? failure.message : t('errCallVerify'));
       }
     } finally {
       if (!controller.signal.aborted) setChecking(false);
     }
-  }, []);
+  }, [t]);
 
   useEffect(() => {
     alive.current = true;
@@ -47,17 +49,17 @@ export default function CallAssistantSetupNotice({ installed, busy }: { installe
   // Cortex's existing no-argument restart bridge remains separate from Windows reboot instructions.
   const restartForCallAssistant = async () => {
     const restart = window.claudeSessions?.callAssistant?.restart;
-    if (!restart) { setRestartProblem('Quit and reopen Cortex to finish enabling calling.'); return; }
+    if (!restart) { setRestartProblem(t('callQuitReopen')); return; }
     setRestarting(true);
     try {
       const result = await restart();
       if (alive.current) setRestartProblem(result?.reason === 'dev_launcher'
-        ? 'Restart the development launcher to finish enabling calling.'
+        ? t('callRestartDev')
         : result?.reason === 'windows_packaged'
-          ? 'Packaged Windows calling remains disabled until the signed Phone Link audio route is certified.'
-          : 'Quit and reopen Cortex to finish enabling calling.');
+          ? t('callWinPackaged')
+          : t('callQuitReopen'));
     } catch {
-      if (alive.current) setRestartProblem('Quit and reopen Cortex to finish enabling calling.');
+      if (alive.current) setRestartProblem(t('callQuitReopen'));
     } finally { if (alive.current) setRestarting(false); }
   };
 
@@ -67,10 +69,10 @@ export default function CallAssistantSetupNotice({ installed, busy }: { installe
   return (
     <div className={`appstore-card-desc ${styles.notice}`} role={reboot?.required || error ? 'alert' : 'status'}>
       <strong className={styles.title}>
-        {error ? 'Setup status unavailable' : checking ? 'Checking reboot status…'
-          : reboot?.status === 'pending' ? 'Restart Windows required'
-            : reboot?.status === 'unknown' ? 'Windows reboot could not be verified'
-              : reboot?.status === 'verified' ? 'Windows reboot confirmed' : 'Restart Cortex required'}
+        {error ? t('callSetupUnavailable') : checking ? t('callCheckingReboot')
+          : reboot?.status === 'pending' ? t('callRestartWin')
+            : reboot?.status === 'unknown' ? t('callRebootUnknown')
+              : reboot?.status === 'verified' ? t('callRebootConfirmed') : t('callRestartCortexReq')}
       </strong>
       <span>{error || reboot?.message || status?.restartMessage}</span>
       {reboot?.message && status?.restartMessage && !reboot.required ? <span>{status.restartMessage}</span> : null}
@@ -78,12 +80,12 @@ export default function CallAssistantSetupNotice({ installed, busy }: { installe
       <div className={styles.actions}>
         {reboot?.status !== 'not_required' || error ? (
           <button type="button" className="appstore-btn ghost" disabled={checking} onClick={() => void check(true)}>
-            {checking ? 'Checking…' : 'Check reboot status'}
+            {checking ? t('licenseEntryChecking') : t('callCheckReboot')}
           </button>
         ) : null}
         {status?.restartRequired && !reboot?.required && !error ? (
           <button type="button" className="appstore-btn ghost" disabled={restarting || checking} onClick={() => void restartForCallAssistant()}>
-            {restarting ? 'Restarting…' : 'Restart Cortex'}
+            {restarting ? t('restarting') : t('callRestartCortex')}
           </button>
         ) : null}
       </div>

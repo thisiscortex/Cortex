@@ -6,20 +6,26 @@ const WORKBENCH_TAB_SHORTCUTS = Object.freeze(Array.from({ length: 9 }, (_, inde
   command: Object.freeze({ action: 'activate', index }),
 })));
 
-function createWorkbenchWindowMenu({ platform = process.platform, onShortcut }) {
+function createWorkbenchWindowMenu({ platform = process.platform, onShortcut, labels = {} }) {
   if (typeof onShortcut !== 'function') throw new TypeError('onShortcut is required');
+  // Optional translated labels from Electron main (electron/app-locale.js).
+  // Defaults stay English so headless/unit callers need no i18n setup.
+  const windowLabel = typeof labels.window === 'string' ? labels.window : 'Window';
+  const closeLabel = typeof labels.close === 'string' ? labels.close : 'Close';
+  const switchTabLabel = typeof labels.switchTab === 'string' ? labels.switchTab : 'Switch Workbench Tab';
+  const tabLabel = typeof labels.tab === 'function' ? labels.tab : ((index) => `Workbench Tab ${index}`);
   return {
-    label: 'Window',
+    label: windowLabel,
     submenu: [
-      { label: 'Close', accelerator: 'CmdOrCtrl+W', click: () => onShortcut({ action: 'close' }) },
+      { label: closeLabel, accelerator: 'CmdOrCtrl+W', click: () => onShortcut({ action: 'close' }) },
       { type: 'separator' },
       { role: 'minimize' },
       { role: 'zoom' },
       { type: 'separator' },
       {
-        label: 'Switch Workbench Tab',
-        submenu: WORKBENCH_TAB_SHORTCUTS.map((item) => ({
-          label: item.label,
+        label: switchTabLabel,
+        submenu: WORKBENCH_TAB_SHORTCUTS.map((item, shortcutIndex) => ({
+          label: tabLabel(shortcutIndex + 1),
           accelerator: item.accelerator,
           click: () => onShortcut(item.command),
         })),

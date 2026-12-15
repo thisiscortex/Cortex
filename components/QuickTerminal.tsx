@@ -124,6 +124,7 @@ const wheelDeltaInLines = (event: WheelEvent, rows: number): number => {
 };
 
 export default function QuickTerminal({ onEmpty, owner, cwd }: QuickTerminalProps) {
+  const ui = useTranslations('interfaceLabels');
   const t = useTranslations('terminal');
   const { onTerminalContextMenu, terminalContextMenu } = useTerminalContextMenu();
   const [tabs, setTabs] = useState<TerminalSession[]>([]);
@@ -453,12 +454,12 @@ export default function QuickTerminal({ onEmpty, owner, cwd }: QuickTerminalProp
               title={`${tab.shell}\n${tab.cwd}`}
             >
               <span>{tab.title}</span>
-              <span className="terminal-pid">{tab.exited ? 'done' : tab.pid}</span>
+              <span className="terminal-pid">{tab.exited ? ui('done') : tab.pid}</span>
               <span
                 className="terminal-close"
                 role="button"
                 tabIndex={0}
-                aria-label={`Close terminal ${tab.title}`}
+                aria-label={ui('closeTerminalValue', { value: tab.title })}
                 onClick={(event) => {
                   event.stopPropagation();
                   void closeTab(tab.id);

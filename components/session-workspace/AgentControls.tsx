@@ -12,9 +12,7 @@ import { FastModeControl } from './FastModeControl';
 import { ComposerMenuGroup } from '../chat/composer/ComposerMenuGroup';
 import type { LocalLlmStatus, LocalProviderChoice, LocalRuntimeDiscovery } from '../local-llm/types';
 
-function reasoningLabel(level: ReasoningLevel): string {
-  return level === 'xhigh' ? 'Extra high' : level.charAt(0).toUpperCase() + level.slice(1);
-}
+const effortKeys = { none: 'effortNone', low: 'effortLow', medium: 'effortMedium', high: 'effortHigh', xhigh: 'effortXhigh', max: 'effortMax' } as const;
 export function AgentControls({
   provider,
   disabled,
@@ -44,6 +42,7 @@ export function AgentControls({
   onUseLocalRuntime?: (runtime: LocalRuntimeDiscovery) => void | Promise<void>;
   onOpenLocalSettings?: () => void;
 }) {
+  const ui = useTranslations('interfaceLabels');
   const t = useTranslations('sessionWorkspace');
   const [localMenuOpen, setLocalMenuOpen] = useState(false);
   const localMenuRef = useRef<HTMLDivElement | null>(null);
@@ -56,9 +55,10 @@ export function AgentControls({
     ? selected.description || ''
     : '';
   const modelDescriptionId = metaModelDescription ? 'active-meta-model-description' : undefined;
+  const reasoningLabel = (level: ReasoningLevel) => ui(effortKeys[level]);
   const modelTitle = provider === 'kimi'
-    ? 'Model. Changing Kimi here also updates your global ~/.kimi/config.toml default model.'
-    : 'Model';
+    ? ui('kimiModel')
+    : ui('model');
   const localProviders = provider === 'local'
     ? localInstalledProviderChoices(localStatus, selected.value)
     : [];
@@ -112,7 +112,7 @@ export function AgentControls({
             disabled={disabled || (!hasModels && localProviders.length === 0)}
             aria-haspopup="menu"
             aria-expanded={localMenuOpen}
-            title={selected.value || selected.label || 'Local LLM'}
+            title={selected.value || selected.label || ui('localLLM')}
           >
             <span>{localTagLabel}</span>
             <ChevronDown size={13} strokeWidth={2.3} aria-hidden="true" />
@@ -134,7 +134,7 @@ export function AgentControls({
                     <span>{choice.label}</span>
                     <small>{choice.models.length}</small>
                   </button>
-                  <div className="agent-chat-local-models" role="list" aria-label={`${choice.label} installed models`}>
+                  <div className="agent-chat-local-models" role="list" aria-label={ui('valueInstalledModels', { value: choice.label })}>
                     {choice.models.length ? choice.models.map((installedModel) => (
                       <button
                         key={installedModel}
@@ -163,7 +163,7 @@ export function AgentControls({
           value={hasModels ? model : ''}
           onChange={onModelChange}
           disabled={disabled}
-          emptyLabel={provider === 'meta' ? 'No Meta models available' : 'No local models'}
+          emptyLabel={provider === 'meta' ? ui('noMetaModelsAvailable') : ui('noLocalModels')}
           title={hasModels ? `${selected.label}\n${modelTitle}${metaModelDescription ? `\n${metaModelDescription}` : ''}` : modelTitle}
           describedBy={modelDescriptionId}
         />

@@ -17,6 +17,7 @@ export function ActionMacroButton({
   onClearAttached?: () => void;
   onEnableComputerControl?: () => void;
 }) {
+  const ui = useTranslations('interfaceLabels');
   const t = useTranslations('sessionWorkspace');
   const [recording, setRecording] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -281,7 +282,7 @@ export function ActionMacroButton({
 
   const deleteSelected = useCallback(async () => {
     if (!selectedName || deleteBusy) return;
-    const ok = window.confirm(`Delete macro "${selectedName}"?`);
+    const ok = window.confirm(ui('deleteMacroValue', { value: selectedName }));
     if (!ok) return;
     setDeleteBusy(true);
     try {
@@ -302,7 +303,7 @@ export function ActionMacroButton({
     } finally {
       setDeleteBusy(false);
     }
-  }, [attachedName, deleteBusy, onClearAttached, selectedName, showNotice]);
+  }, [ui, attachedName, deleteBusy, onClearAttached, selectedName, showNotice]);
 
   const minutes = Math.floor(elapsedMs / 60000);
   const seconds = Math.floor((elapsedMs % 60000) / 1000);

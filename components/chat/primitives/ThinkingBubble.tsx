@@ -36,6 +36,7 @@ export function GoalStatusBubble({
   brand: AssistantBrand;
   onDisableAutoContinue?: () => void;
 }) {
+  const ui = useTranslations('interfaceLabels');
   const t = useTranslations('chat');
   const checking = info.status === 'checking';
   const Icon = info.status === 'achieved'
@@ -78,7 +79,7 @@ export function GoalStatusBubble({
                   if (!event.currentTarget.checked) onDisableAutoContinue();
                 }}
               />
-              <span>Continue automatically when usage resets</span>
+              <span>{ui('continueAutomaticallyWhenUsageResets')}</span>
             </label>
           )}
         </div>

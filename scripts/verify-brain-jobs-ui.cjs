@@ -11,7 +11,16 @@ if (!process.versions.electron) {
   fs.writeFileSync(entry, `
     import React from ${JSON.stringify(require.resolve('react'))};
     import {flushSync} from ${JSON.stringify(require.resolve('react-dom'))};
-    import {createRoot} from ${JSON.stringify(require.resolve('react-dom/client'))};
+    import {createRoot as createReactRoot} from ${JSON.stringify(require.resolve('react-dom/client'))};
+    import {NextIntlClientProvider} from 'next-intl';
+    import messages from ${JSON.stringify(path.join(repo, 'messages/en.json'))};
+    function createRoot(element) {
+      const root = createReactRoot(element);
+      return {
+        render: children => root.render(<NextIntlClientProvider locale="en" messages={messages} timeZone="UTC">{children}</NextIntlClientProvider>),
+        unmount: () => root.unmount(),
+      };
+    }
     import {useBrainBuilds} from ${JSON.stringify(path.join(repo, 'components/perspectives/useBrainBuilds.ts'))};
     import {PerspectiveManager} from ${JSON.stringify(path.join(repo, 'components/perspectives/PerspectiveManager.tsx'))};
     import {BrainBuildObserver} from ${JSON.stringify(path.join(repo, 'components/perspectives/BrainBuildObserver.tsx'))};

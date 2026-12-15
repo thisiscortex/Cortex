@@ -264,8 +264,9 @@ function RecordCard({
 }
 
 function RetentionBar({ value }: { value: number }) {
+  const ui = useTranslations('interfaceLabels');
   return (
-    <span style={styles.bar} title={`Retention ${(value * 100).toFixed(0)}%`}>
+    <span style={styles.bar} title={ui('retentionValue', { value: (value * 100).toFixed(0) })}>
       <span style={{ ...styles.barFill, width: `${Math.round(Math.min(1, Math.max(0, value)) * 100)}%` }} />
     </span>
   );

@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { AiTraderMonitorSnapshot } from '@/lib/ai-trader-monitor';
 import styles from './ai-trader-monitor.module.css';
@@ -8,6 +9,7 @@ type MonitorResponse = { snapshot: AiTraderMonitorSnapshot; writtenAt: string | 
 type Freshness = { kind: 'live' | 'stale' | 'starting' | 'not_connected'; label: string };
 
 export default function AiTraderMonitorPage() {
+  const ui = useTranslations('interfaceLabels');
   const [data, setData] = useState<MonitorResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -47,18 +49,18 @@ export default function AiTraderMonitorPage() {
         <header className={styles.header}>
           <div className={styles.brand}>
             <p>AI TRADER <span>//</span> HYPERLIQUID</p>
-            <h1>Account monitor</h1>
+            <h1>{ui('accountMonitor')}</h1>
             <div className={styles.identityLine}>
-              <span>{snapshot?.address || 'ACCOUNT NOT CONNECTED'}</span>
-              <span>{snapshot?.network || 'mainnet'}</span>
-              <span>{snapshot ? humanize(snapshot.accountMode) : 'account state'}</span>
-              <span className={styles.readOnly}>READ ONLY</span>
+              <span>{snapshot?.address || ui('accountDisconnected')}</span>
+              <span>{snapshot?.network || ui('mainnet')}</span>
+              <span>{snapshot ? humanize(snapshot.accountMode) : ui('accountState')}</span>
+              <span className={styles.readOnly}>{ui('monitorReadOnly')}</span>
             </div>
           </div>
           <div className={styles.headerActions}>
             <span className={`${styles.status} ${styles[freshness.kind]}`} aria-live="polite"><i />{freshness.label}</span>
             <button type="button" className={styles.refresh} onClick={() => void refresh()} disabled={loading}>
-              {loading ? 'REFRESHING' : 'REFRESH'}
+              {loading ? ui('monitorRefreshing') : ui('monitorRefresh')}
             </button>
           </div>
         </header>
@@ -66,51 +68,51 @@ export default function AiTraderMonitorPage() {
         {error ? <div className={styles.error} role="alert">{error}</div> : null}
 
         {!snapshot ? (
-          <section className={styles.empty}><p>Loading AI Trader’s Hyperliquid account…</p></section>
+          <section className={styles.empty}><p>{ui('loadingAITraderSHyperliquidAccount')}</p></section>
         ) : !snapshot.configured ? (
           <section className={styles.empty}>
-            <p className={styles.emptyKicker}>AI TRADER ACCOUNT</p>
-            <h2>Connect Hyperliquid in AI Trader</h2>
-            <p>This monitor reads only the account configured in AI Trader. It is separate from Dopamine Trading and has no trading controls.</p>
+            <p className={styles.emptyKicker}>{ui('traderAccount')}</p>
+            <h2>{ui('connectHyperliquidInAITrader')}</h2>
+            <p>{ui('monitorScopeHint')}</p>
           </section>
         ) : (
           <>
-            <section className={styles.metrics} aria-label="Account totals">
-              <Metric label="Account equity" value={money(snapshot.balance?.total)} />
-              <Metric label="Available" value={money(snapshot.balance?.free)} />
-              <Metric label="Margin used" value={money(snapshot.balance?.used)} />
-              <Metric label="Unrealized PnL" value={signedMoney(unrealizedPnl)} tone={unrealizedPnl} />
-              <Metric label="Open positions" value={String(snapshot.positions.length)} />
-              <Metric label="Open orders" value={String(snapshot.openOrders.length)} />
+            <section className={styles.metrics} aria-label={ui('accountTotals')}>
+              <Metric label={ui('accountEquity')} value={money(snapshot.balance?.total)} />
+              <Metric label={ui('available')} value={money(snapshot.balance?.free)} />
+              <Metric label={ui('marginUsed')} value={money(snapshot.balance?.used)} />
+              <Metric label={ui('unrealizedPnL')} value={signedMoney(unrealizedPnl)} tone={unrealizedPnl} />
+              <Metric label={ui('openPositions')} value={String(snapshot.positions.length)} />
+              <Metric label={ui('openOrders')} value={String(snapshot.openOrders.length)} />
             </section>
 
             <section className={styles.overviewGrid}>
               <article className={styles.panel}>
-                <PanelTitle title="Account state" note={snapshot.balanceSource === 'spotClearinghouseState' ? 'UNIFIED COLLATERAL' : 'PERPETUAL ACCOUNT'} />
+                <PanelTitle title={ui('accountStateHeading')} note={snapshot.balanceSource === 'spotClearinghouseState' ? 'UNIFIED COLLATERAL' : 'PERPETUAL ACCOUNT'} />
                 <dl className={styles.stateList}>
-                  <div><dt>Collateral</dt><dd>{money(snapshot.collateral?.total, snapshot.collateral?.token || 'USDC')}</dd></div>
-                  <div><dt>Collateral available</dt><dd>{money(snapshot.collateral?.available, snapshot.collateral?.token || 'USDC')}</dd></div>
-                  <div><dt>HTTP account refresh</dt><dd>{formatDate(snapshot.lastRefreshedAt)}</dd></div>
-                  <div><dt>WebSocket update</dt><dd>{formatDate(snapshot.socket.lastMessageAt)}</dd></div>
-                  <div><dt>Closed fills synced</dt><dd>{formatDate(snapshot.lastFillsUpdatedAt)}</dd></div>
-                  <div><dt>Socket</dt><dd className={styles.socketValue}>{humanize(snapshot.socket.phase)}</dd></div>
+                  <div><dt>{ui('collateral')}</dt><dd>{money(snapshot.collateral?.total, snapshot.collateral?.token || 'USDC')}</dd></div>
+                  <div><dt>{ui('collateralAvailable')}</dt><dd>{money(snapshot.collateral?.available, snapshot.collateral?.token || 'USDC')}</dd></div>
+                  <div><dt>{ui('httpAccountRefresh')}</dt><dd>{formatDate(snapshot.lastRefreshedAt)}</dd></div>
+                  <div><dt>{ui('webSocketUpdate')}</dt><dd>{formatDate(snapshot.socket.lastMessageAt)}</dd></div>
+                  <div><dt>{ui('closedFillsSynced')}</dt><dd>{formatDate(snapshot.lastFillsUpdatedAt)}</dd></div>
+                  <div><dt>{ui('socket')}</dt><dd className={styles.socketValue}>{humanize(snapshot.socket.phase)}</dd></div>
                 </dl>
               </article>
               <article className={`${styles.panel} ${styles.equityPanel}`}>
-                <PanelTitle title="Equity history" note="24H · 60S SAMPLES" />
+                <PanelTitle title={ui('equityHistory')} note="24H · 60S SAMPLES" />
                 <EquityChart history={snapshot.equityHistory} />
               </article>
             </section>
 
             <section className={styles.panel}>
-              <PanelTitle title="Open positions" note={`${snapshot.positions.length} ACTIVE`} />
+              <PanelTitle title={ui('openPositions')} note={`${snapshot.positions.length} ACTIVE`} />
               {snapshot.positions.length ? (
                 <div className={styles.tableWrap}>
                   <table>
-                    <thead><tr><th>Market</th><th>Side</th><th>Size</th><th>Entry</th><th>Mark</th><th>Notional</th><th>Leverage</th><th>Unrealized PnL</th><th>ROE</th><th>Liquidation</th></tr></thead>
+                    <thead><tr><th>{ui('market')}</th><th>{ui('side')}</th><th>{ui('size')}</th><th>{ui('entry')}</th><th>{ui('mark')}</th><th>{ui('notional')}</th><th>{ui('leverage')}</th><th>{ui('unrealizedPnL')}</th><th>{ui('roe')}</th><th>{ui('liquidation')}</th></tr></thead>
                     <tbody>{snapshot.positions.map((position) => (
                       <tr key={`${position.symbol}:${position.side}`}>
-                        <td><strong>{compactSymbol(position.symbol)}</strong><small>{position.marginMode || (position.isolated ? 'isolated' : 'cross')}</small></td>
+                        <td><strong>{compactSymbol(position.symbol)}</strong><small>{position.marginMode || (position.isolated ? ui('isolated') : ui('cross'))}</small></td>
                         <td><SideBadge side={position.side} /></td>
                         <td>{number(position.contracts)}</td>
                         <td>{money(position.entryPrice)}</td>
@@ -124,38 +126,38 @@ export default function AiTraderMonitorPage() {
                     ))}</tbody>
                   </table>
                 </div>
-              ) : <EmptyRow>No open positions.</EmptyRow>}
+              ) : <EmptyRow>{ui('noOpenPositions')}</EmptyRow>}
             </section>
 
             <section className={styles.panel}>
-              <PanelTitle title="Open orders" note={`${snapshot.openOrders.length} PENDING`} />
+              <PanelTitle title={ui('openOrders')} note={`${snapshot.openOrders.length} PENDING`} />
               {snapshot.openOrders.length ? (
                 <div className={styles.tableWrap}>
                   <table>
-                    <thead><tr><th>Market</th><th>Side</th><th>Type</th><th>Amount</th><th>Price</th><th>Filled</th><th>Reduce only</th><th>Created</th></tr></thead>
+                    <thead><tr><th>{ui('market')}</th><th>{ui('side')}</th><th>{ui('type')}</th><th>{ui('amount')}</th><th>{ui('price')}</th><th>{ui('filled')}</th><th>{ui('reduceOnly')}</th><th>{ui('created')}</th></tr></thead>
                     <tbody>{snapshot.openOrders.map((order) => (
                       <tr key={order.id}>
                         <td><strong>{compactSymbol(order.symbol)}</strong><small>#{order.id}</small></td>
                         <td><SideBadge side={order.side === 'sell' ? 'short' : 'long'} /></td>
                         <td>{humanize(order.type)}</td><td>{number(order.amount)}</td><td>{money(order.price)}</td><td>{number(order.filled)}</td>
-                        <td>{order.reduceOnly ? 'YES' : '—'}</td><td>{age(order.timestamp)}</td>
+                        <td>{order.reduceOnly ? ui('monitorYes') : '—'}</td><td>{age(order.timestamp)}</td>
                       </tr>
                     ))}</tbody>
                   </table>
                 </div>
-              ) : <EmptyRow>No open orders.</EmptyRow>}
+              ) : <EmptyRow>{ui('noOpenOrders')}</EmptyRow>}
             </section>
 
             <section className={styles.lowerGrid}>
               <article className={styles.panel}>
-                <PanelTitle title="Recent closed fills" note={snapshot.lastFillsUpdatedAt ? `SYNCED ${age(snapshot.lastFillsUpdatedAt)}` : 'NO FILL SYNC YET'} />
+                <PanelTitle title={ui('recentClosedFills')} note={snapshot.lastFillsUpdatedAt ? `SYNCED ${age(snapshot.lastFillsUpdatedAt)}` : 'NO FILL SYNC YET'} />
                 {snapshot.recentClosedFills.length ? (
                   <div className={styles.tableWrap}>
                     <table>
-                      <thead><tr><th>Market</th><th>Side</th><th>Size</th><th>Price</th><th>Net PnL</th><th>Closed</th></tr></thead>
+                      <thead><tr><th>{ui('market')}</th><th>{ui('side')}</th><th>{ui('size')}</th><th>{ui('price')}</th><th>{ui('netPnL')}</th><th>{ui('closed')}</th></tr></thead>
                       <tbody>{snapshot.recentClosedFills.map((fill) => (
                         <tr key={fill.id}>
-                          <td><strong>{compactSymbol(fill.symbol)}</strong><small>fee {money(fill.fee)}</small></td>
+                          <td><strong>{compactSymbol(fill.symbol)}</strong><small>{ui('fee')} {money(fill.fee)}</small></td>
                           <td><SideBadge side={fill.side === 'sell' ? 'short' : 'long'} /></td>
                           <td>{number(fill.amount)}</td><td>{money(fill.price)}</td>
                           <td className={toneClass(fill.netPnl)}>{signedMoney(fill.netPnl)}</td><td>{age(fill.timestamp)}</td>
@@ -163,14 +165,14 @@ export default function AiTraderMonitorPage() {
                       ))}</tbody>
                     </table>
                   </div>
-                ) : <EmptyRow>Closed fills will appear after AI Trader syncs the account.</EmptyRow>}
+                ) : <EmptyRow>{ui('closedFillsHint')}</EmptyRow>}
               </article>
               <article className={styles.panel}>
-                <PanelTitle title="Coin performance" note="NET OF FEES" />
+                <PanelTitle title={ui('coinPerformance')} note="NET OF FEES" />
                 {snapshot.coinStats.length ? (
                   <div className={styles.tableWrap}>
                     <table>
-                      <thead><tr><th>Market</th><th>Trades</th><th>W / L</th><th>Win rate</th><th>Net PnL</th></tr></thead>
+                      <thead><tr><th>{ui('market')}</th><th>{ui('trades')}</th><th>{ui('wL')}</th><th>{ui('winRate')}</th><th>{ui('netPnL')}</th></tr></thead>
                       <tbody>{snapshot.coinStats.map((stat) => (
                         <tr key={stat.symbol}>
                           <td><strong>{compactSymbol(stat.symbol)}</strong></td><td>{stat.trades}</td><td>{stat.wins} / {stat.losses}</td>
@@ -179,14 +181,14 @@ export default function AiTraderMonitorPage() {
                       ))}</tbody>
                     </table>
                   </div>
-                ) : <EmptyRow>Coin statistics appear when closed fills are available.</EmptyRow>}
+                ) : <EmptyRow>{ui('coinPerformanceHint')}</EmptyRow>}
               </article>
             </section>
           </>
         )}
         <footer className={styles.footer}>
-          <span>AI TRADER ACCOUNT ONLY · NO TRADING CONTROLS</span>
-          <span>{snapshot?.lastError ? `RUNTIME NOTE: ${snapshot.lastError}` : 'Equity history begins when the AI Trader runtime starts and retains up to 24 hours.'}</span>
+          <span>{ui('monitorDisclaimer')}</span>
+          <span>{snapshot?.lastError ? ui('runtimeNote', { value: snapshot.lastError }) : ui('equityHistoryHint')}</span>
         </footer>
       </div>
     </main>
@@ -208,12 +210,13 @@ function SideBadge({ side }: { side: 'long' | 'short' }) {
 function EmptyRow({ children }: { children: React.ReactNode }) { return <div className={styles.none}>{children}</div>; }
 
 function EquityChart({ history }: { history: AiTraderMonitorSnapshot['equityHistory'] }) {
+  const ui = useTranslations('interfaceLabels');
   const chart = useMemo(() => chartPoints(history), [history]);
-  if (!chart) return <div className={styles.chartEmpty}>Building the 24-hour equity curve. Samples are recorded once per minute while AI Trader is running.</div>;
+  if (!chart) return <div className={styles.chartEmpty}>{ui('equitySamplingHint')}</div>;
   return (
     <div className={styles.chart}>
-      <div className={styles.chartStats}><span>START <strong>{money(chart.first)}</strong></span><span>NOW <strong>{money(chart.last)}</strong></span><span className={toneClass(chart.last - chart.first)}>{signedMoney(chart.last - chart.first)}</span></div>
-      <svg viewBox="0 0 640 172" preserveAspectRatio="none" role="img" aria-label="Account equity history">
+      <div className={styles.chartStats}><span>{ui('chartStart')} <strong>{money(chart.first)}</strong></span><span>{ui('chartNow')} <strong>{money(chart.last)}</strong></span><span className={toneClass(chart.last - chart.first)}>{signedMoney(chart.last - chart.first)}</span></div>
+      <svg viewBox="0 0 640 172" preserveAspectRatio="none" role="img" aria-label={ui('accountEquityHistory')}>
         <defs><linearGradient id="equityFill" x1="0" x2="0" y1="0" y2="1"><stop offset="0%" stopColor="#31f58c" stopOpacity=".28" /><stop offset="100%" stopColor="#31f58c" stopOpacity="0" /></linearGradient></defs>
         <path className={styles.chartGrid} d="M0 28H640M0 86H640M0 144H640" />
         <path className={styles.chartArea} d={chart.area} />

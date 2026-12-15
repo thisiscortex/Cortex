@@ -109,13 +109,14 @@ import {
 } from './w3iNativeAppAdapters';
 
 function InstallLog({ lines }: { lines: string[] }) {
+  const t = useTranslations('appstore.store');
   const ref = useRef<HTMLPreElement>(null);
   useEffect(() => {
     const el = ref.current;
     if (el) el.scrollTop = el.scrollHeight;
   }, [lines]);
   return (
-    <pre className="appstore-install-log" ref={ref} aria-label="Install log">
+    <pre className="appstore-install-log" ref={ref} aria-label={t('installLogAria')}>
       {lines.join('\n')}
     </pre>
   );
@@ -171,13 +172,15 @@ const OPERATION_LABEL_KEY: Record<AppStoreOpVerb, 'installing' | 'updating' | 'r
   Opening: 'opening',
 };
 
-const APP_STORE_OP_NOUNS: Record<AppStoreOpVerb, string> = {
-  Repairing: 'repair',
-  Installing: 'install',
-  Uninstalling: 'uninstall',
-  Deactivating: 'deactivate',
-  Updating: 'update',
-  Opening: 'open',
+// Fallback error text when an operation fails without a server message,
+// keyed into the `appstore.store` messages like the labels above.
+const OPERATION_ERROR_KEY: Record<AppStoreOpVerb, 'errOpInstall' | 'errOpUpdate' | 'errOpUninstall' | 'errOpDeactivate' | 'errOpRepair' | 'errOpOpen'> = {
+  Installing: 'errOpInstall',
+  Updating: 'errOpUpdate',
+  Uninstalling: 'errOpUninstall',
+  Deactivating: 'errOpDeactivate',
+  Repairing: 'errOpRepair',
+  Opening: 'errOpOpen',
 };
 
 const APP_SIZE_POLL_INTERVAL_MS = 250;
@@ -436,7 +439,7 @@ export default function AppStorePanel({
     try {
       await onSkoolOutreachChange(!skoolOutreachEnabled);
     } catch (toggleError) {
-      setError({ productId: SKOOL_PRODUCT_ID, message: toggleError instanceof Error ? toggleError.message : 'Could not update Skool outreach.' });
+      setError({ productId: SKOOL_PRODUCT_ID, message: toggleError instanceof Error ? toggleError.message : t('errSkoolOutreach') });
     } finally {
       setSkoolOutreachBusy(false);
     }
@@ -574,7 +577,7 @@ export default function AppStorePanel({
     try {
       const res = await fetch(`/api/appstore/subscription${force ? '?refresh=1' : ''}`, { cache: 'no-store' });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data.error || 'Could not check the Whop subscription.');
+      if (!res.ok) throw new Error(data.error || t('errWhopCheck'));
       const next = data as AppStoreSubscription;
       // A status the server could not verify arrives as a normal 200. Treat it
       // like the network-failure path below: surface the error, but keep the
@@ -586,7 +589,7 @@ export default function AppStorePanel({
               ...cached,
               subscribed: false,
               authoritative: false,
-              error: next.error || 'Could not check the Whop subscription.',
+              error: next.error || t('errWhopCheck'),
             }
           : next;
         subscriptionRef.current = degraded;
@@ -608,7 +611,7 @@ export default function AppStorePanel({
         manageUrl: null,
         checkedAt: new Date().toISOString(),
         authoritative: false,
-        error: error instanceof Error ? error.message : 'Could not check the Whop subscription.',
+        error: error instanceof Error ? error.message : t('errWhopCheck'),
       };
       if (aliveRef.current) {
         const cached = subscriptionRef.current;
@@ -622,7 +625,7 @@ export default function AppStorePanel({
     } finally {
       if (aliveRef.current) setSubscriptionLoading(false);
     }
-  }, []);
+  }, [t]);
 
   const restore = useAppStoreRestore({ onOpenBrowser: onOpenInternalBrowser });
 
@@ -680,10 +683,10 @@ export default function AppStorePanel({
       .catch((e) => {
         if (controller.signal.aborted || !aliveRef.current) return;
         setCatalog(BUNDLED_APP_STORE_PRODUCTS);
-        setCatalogError(e instanceof Error ? e.message : 'Could not load the App Store.');
+        setCatalogError(e instanceof Error ? e.message : t('errLoadStore'));
       });
     return () => controller.abort();
-  }, [reloadTick]);
+  }, [t, reloadTick]);
 
   const refreshAiTraderStatus = useCallback(async () => {
     const readStatus = window.claudeSessions?.aiTrader?.status;
@@ -737,7 +740,7 @@ export default function AppStorePanel({
     }).then(async (res) => {
       if (!res.ok) {
         const d = await res.json().catch(() => ({}));
-        throw new Error(d.error || 'Request failed');
+        throw new Error(d.error || t('errRequestFailed'));
       }
     });
 
@@ -818,11 +821,11 @@ export default function AppStorePanel({
   };
 
   const runBuilderAddonInstall = async (product: StoreProduct) => {
-    updateOperation(product.id, { phase: 'Enabling Cortex Builder', progress: 10 });
+    updateOperation(product.id, { phase: t('phaseEnableBuilder'), progress: 10 });
     await patchInstalled(product, true);
     try {
       updateOperation(product.id, {
-        phase: 'Downloading Cortex source and installing packages',
+        phase: t('phaseDownloadSource'),
         progress: 25,
       });
       const response = await fetch('/api/builder/workspace', {
@@ -831,9 +834,9 @@ export default function AppStorePanel({
         body: JSON.stringify({ action: 'repair' }),
       });
       const payload = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(payload.error || 'Could not prepare the Cortex source workspace');
+      if (!response.ok) throw new Error(payload.error || t('errPrepareSource'));
       if (Array.isArray(payload.log)) updateOperation(product.id, { log: payload.log.slice(-40) });
-      updateOperation(product.id, { phase: 'Cortex source and packages are ready', progress: 100 });
+      updateOperation(product.id, { phase: t('phaseSourceReady'), progress: 100 });
     } catch (error) {
       await patchInstalled(product, false).catch(() => undefined);
       throw error;
@@ -891,7 +894,7 @@ export default function AppStorePanel({
       if (aliveRef.current) {
         setError({
           productId: product.id,
-          message: e instanceof Error ? e.message : `Could not ${APP_STORE_OP_NOUNS[verb]} ${product.name}`,
+          message: e instanceof Error ? e.message : t(OPERATION_ERROR_KEY[verb], { name: product.name }),
           ...(verb === 'Uninstalling' ? { retry: 'uninstall' as const } : {}),
         });
       }
@@ -920,16 +923,16 @@ export default function AppStorePanel({
       && typeof probe.dockerError === 'string'
       && probe.dockerError.startsWith('Docker is installed, but the Docker engine is not running')
     ) {
-      onPhase?.('Starting Docker Desktop…');
+      onPhase?.(t('phaseStartDocker'));
       const launchRes = await fetch('/api/appstore/postiz-docker', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ action: 'launch' }),
       });
       const launchData = await launchRes.json().catch(() => ({}));
-      if (!launchRes.ok) throw new Error(launchData.error || 'Could not start Docker Desktop');
+      if (!launchRes.ok) throw new Error(launchData.error || t('errStartDocker'));
 
-      onPhase?.('Waiting for Docker Desktop to finish starting…');
+      onPhase?.(t('phaseWaitDocker'));
       const deadline = Date.now() + 120_000;
       let ready = false;
       while (Date.now() < deadline) {
@@ -941,7 +944,7 @@ export default function AppStorePanel({
         if (pollData?.dockerReady) { ready = true; break; }
       }
       if (!ready) {
-        throw new Error('Docker Desktop is taking longer than expected to start. Try again once it finishes starting.');
+        throw new Error(t('errDockerSlow'));
       }
     }
   };
@@ -1024,7 +1027,7 @@ export default function AppStorePanel({
       if (aliveRef.current) setOfferCheckoutBusy(false);
     } catch (checkoutError) {
       if (aliveRef.current) {
-        setOfferCheckoutError(checkoutError instanceof Error ? checkoutError.message : 'Could not start Whop checkout.');
+        setOfferCheckoutError(checkoutError instanceof Error ? checkoutError.message : t('errWhopCheckout'));
         setOfferCheckoutBusy(false);
       }
     }
@@ -1064,7 +1067,7 @@ export default function AppStorePanel({
     // channels, scheduled posts and uploads all go with it — so this one asks
     // first. See startPostizUninstall in lib/postiz-installer.ts.
     if (product.id === POSTIZ_PRODUCT_ID && !window.confirm(
-      'Uninstall Postiz and erase its data?\n\nIts database is deleted: the admin account, connected social channels, scheduled posts and uploaded media cannot be recovered. Your saved provider credentials (postiz.local.env) are kept.',
+      t('postizUninstallConfirm'),
     )) return;
     trackAnalyticsEvent('app_uninstall_click', { product_id: product.id });
     if (product.installer === 'script') {
@@ -1088,7 +1091,7 @@ export default function AppStorePanel({
         return;
       }
       beginOperation(product.id, 'Uninstalling');
-      updateOperation(product.id, { phase: 'Waiting for confirmation', progress: 20 });
+      updateOperation(product.id, { phase: t('phaseWaitConfirm'), progress: 20 });
       setError((current) => (current?.productId === product.id ? null : current));
       try {
         const status = await removeNativeApp();
@@ -1125,7 +1128,7 @@ export default function AppStorePanel({
       if (aliveRef.current) {
         setError({
           productId: product.id,
-          message: e instanceof Error ? e.message : 'Could not uninstall',
+          message: e instanceof Error ? e.message : t('errUninstall'),
         });
       }
     } finally {
@@ -1145,14 +1148,14 @@ export default function AppStorePanel({
       });
       if (!res.ok) {
         const data = await res.json().catch(() => ({}));
-        throw new Error(data.error || 'Could not open CallBot');
+        throw new Error(data.error || t('errOpenCallbot'));
       }
       onAppOpened();
     } catch (e) {
       if (aliveRef.current) {
         setError({
           productId: CALLBOT_PRODUCT_ID,
-          message: e instanceof Error ? e.message : 'Could not open CallBot',
+          message: e instanceof Error ? e.message : t('errOpenCallbot'),
         });
       }
     } finally {
@@ -1164,7 +1167,7 @@ export default function AppStorePanel({
     if (installedProducts[DOPAMINE_HYPERLIQUID_PRODUCT_ID] !== true) {
       setError({
         productId: sourceProductId,
-        message: 'Install Dopamine Trading to use the shared web monitor.',
+        message: t('errNeedDopamine'),
       });
       return;
     }
@@ -1183,20 +1186,20 @@ export default function AppStorePanel({
       // the form opens with a hint instead of a red error and "Ask Cortex".
       if (data?.code === 'dopamine_public_address_required') {
         if (aliveRef.current) {
-          setDopamineConfigNotice('Add your public Hyperliquid address to open the monitor.');
+          setDopamineConfigNotice(t('dopAddAddress'));
           setDopamineConfigureOpen(true);
         }
         return;
       }
       if (!res.ok || typeof data.openUrl !== 'string') {
-        throw new Error(data.error || 'Could not start the Hyperliquid monitor');
+        throw new Error(data.error || t('errStartMonitor'));
       }
       await onOpenInternalBrowser(data.openUrl);
     } catch (e) {
       if (aliveRef.current) {
         setError({
           productId: sourceProductId,
-          message: e instanceof Error ? e.message : 'Could not open the Hyperliquid monitor',
+          message: e instanceof Error ? e.message : t('errOpenMonitor'),
         });
         setDopamineConfigureOpen(true);
       }
@@ -1219,14 +1222,14 @@ export default function AppStorePanel({
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok || typeof data.openUrl !== 'string') {
-        throw new Error(data.error || 'Could not start Postiz');
+        throw new Error(data.error || t('errStartPostiz'));
       }
       await onOpenInternalBrowser(data.openUrl);
     } catch (e) {
       if (aliveRef.current) {
         setError({
           productId: POSTIZ_PRODUCT_ID,
-          message: e instanceof Error ? e.message : 'Could not open Postiz',
+          message: e instanceof Error ? e.message : t('errOpenPostiz'),
         });
       }
     } finally {
@@ -1240,9 +1243,9 @@ export default function AppStorePanel({
     setError(null);
     try {
       const openNativeWindow = window.claudeSessions?.crm?.open;
-      if (!openNativeWindow) throw new Error('Comp AI CRM requires the Cortex desktop app.');
+      if (!openNativeWindow) throw new Error(t('errCrmDesktop'));
       const status = await openNativeWindow();
-      if (!status.open) throw new Error('Could not open the Comp AI CRM desktop window.');
+      if (!status.open) throw new Error(t('errOpenCrm'));
       onAppOpened();
     } catch (e) {
       if (aliveRef.current) {
@@ -1276,14 +1279,14 @@ export default function AppStorePanel({
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok || typeof data.openUrl !== 'string') {
-        throw new Error(data.error || 'Could not start Crucix');
+        throw new Error(data.error || t('errStartCrucix'));
       }
       await onOpenInternalBrowser(data.openUrl);
     } catch (e) {
       if (aliveRef.current) {
         setError({
           productId: CRUCIX_PRODUCT_ID,
-          message: e instanceof Error ? e.message : 'Could not open Crucix',
+          message: e instanceof Error ? e.message : t('errOpenCrucix'),
         });
       }
     } finally {
@@ -1309,16 +1312,16 @@ export default function AppStorePanel({
     setError(null);
     try {
       const openNativeWindow = window.claudeSessions?.openbot?.open;
-      if (!openNativeWindow) throw new Error('The OpenBot dashboard requires the Cortex desktop app.');
+      if (!openNativeWindow) throw new Error(t('errOpenbotDesktop'));
       const status = await openNativeWindow(surface ? { surface } : undefined);
-      if (!status.open) throw new Error('Could not open the OpenBot window.');
+      if (!status.open) throw new Error(t('errOpenOpenbotWin'));
       // The settings gear routes here too; only the Open button leaves the store.
       if (!surface) onAppOpened();
     } catch (e) {
       if (aliveRef.current) {
         setError({
           productId: OPENBOT_PRODUCT_ID,
-          message: e instanceof Error ? e.message : 'Could not open OpenBot',
+          message: e instanceof Error ? e.message : t('errOpenOpenbot'),
         });
       }
     } finally {
@@ -1332,7 +1335,7 @@ export default function AppStorePanel({
     setError(null);
     try {
       const open = window.claudeSessions?.appstore?.openSurface;
-      if (!open) throw new Error('App surfaces require the Cortex desktop app.');
+      if (!open) throw new Error(t('errSurfacesDesktop'));
       await open({ appId: product.id, surface });
       if (surface === 'window') onAppOpened();
     } catch (e) {
@@ -1369,7 +1372,7 @@ export default function AppStorePanel({
     if (!openNativeApp) {
       setError({
         productId: AI_TRADER_PRODUCT_ID,
-        message: 'AI Trader requires the Cortex desktop app.',
+        message: t('errTraderDesktop'),
       });
       return;
     }
@@ -1383,7 +1386,7 @@ export default function AppStorePanel({
       if (aliveRef.current) {
         setError({
           productId: AI_TRADER_PRODUCT_ID,
-          message: e instanceof Error ? e.message : 'Could not open AI Trader',
+          message: e instanceof Error ? e.message : t('errOpenTrader'),
         });
       }
     } finally {
@@ -1421,7 +1424,7 @@ export default function AppStorePanel({
     if (!openNativeWindow) {
       setError({
         productId: WHATSAPP_AUTOREPLY_PRODUCT_ID,
-        message: 'The Accountant window requires the Cortex desktop app.',
+        message: t('errAccountantDesktop'),
       });
       return;
     }
@@ -1434,7 +1437,7 @@ export default function AppStorePanel({
       if (aliveRef.current) {
         setError({
           productId: WHATSAPP_AUTOREPLY_PRODUCT_ID,
-          message: openError instanceof Error ? openError.message : 'Could not open Cortex Accountant.',
+          message: openError instanceof Error ? openError.message : t('errOpenAccountant'),
         });
       }
     } finally {
@@ -1448,7 +1451,7 @@ export default function AppStorePanel({
     if (!openMonitor) {
       setError({
         productId: AI_TRADER_PRODUCT_ID,
-        message: 'AI Trader monitoring requires the Cortex desktop app.',
+        message: t('errTraderMonitorDesktop'),
       });
       return;
     }
@@ -1456,14 +1459,14 @@ export default function AppStorePanel({
     setError(null);
     try {
       const status = await openMonitor();
-      if (typeof status.monitorUrl !== 'string') throw new Error('Could not open the AI Trader account monitor');
+      if (typeof status.monitorUrl !== 'string') throw new Error(t('errOpenTraderMonitor'));
       if (aliveRef.current) setAiTraderStatus(status);
       await onOpenInternalBrowser(status.monitorUrl);
     } catch (e) {
       if (aliveRef.current) {
         setError({
           productId: AI_TRADER_PRODUCT_ID,
-          message: e instanceof Error ? e.message : 'Could not open the AI Trader account monitor',
+          message: e instanceof Error ? e.message : t('errOpenTraderMonitor'),
         });
       }
     } finally {
@@ -1642,7 +1645,7 @@ export default function AppStorePanel({
     const busy = operation !== null || opening || openingMonitor || isOpeningAiTrader || isOpeningAiTraderMonitor || isOpeningW3iNativeApp || isOpeningAccountant || isOpeningPostiz || isOpeningCrm || isOpeningCrucix || isOpeningOpenbot || isOpeningDeclaredSurface;
     const showingProgress = operation?.showProgress === true;
     const shownProgress = operation?.progress ?? 0;
-    const shownPhase = operation?.phase || `${operation?.verb ?? 'Installing'}…`;
+    const shownPhase = operation?.phase || t(OPERATION_LABEL_KEY[operation?.verb ?? 'Installing']);
     const shownLog = operation?.log ?? [];
     const updateInfo = mergeUpdateInfo(updates[product.id] ?? null, installedVersions[product.id], product.latestVersion);
     // Only a product the registry actually carries has a version to show.
@@ -1758,8 +1761,8 @@ export default function AppStorePanel({
     const callbotBlocked = product.id === CALLBOT_PRODUCT_ID && callbotRequirement?.ok === false;
     return {
       label: callbotBlocked && callbotRequirement
-        ? (callbotRequirement.remedy === 'install-xcode' ? 'Needs Xcode'
-          : callbotRequirement.minimum ? `Needs macOS ${callbotRequirement.minimum}` : 'Not supported')
+        ? (callbotRequirement.remedy === 'install-xcode' ? t('needsXcode')
+          : callbotRequirement.minimum ? t('needsMacos', { minimum: callbotRequirement.minimum }) : t('notSupported'))
         : t('get'),
       tone: 'get',
       disabled: busy || !!unsupportedReason || callbotBlocked,
@@ -1787,9 +1790,7 @@ export default function AppStorePanel({
         )}
         {product.id === SKOOL_PRODUCT_ID && installed ? (
           <div className="appstore-card-desc" id="skool-outreach-disclosure">
-            {skoolOutreachEnabled
-              ? 'Outreach is enabled: Cortex may send capped first chat requests and messages to real Skool members after the level gate, target preview, quiet-hour, block-list, and ledger checks pass.'
-              : 'Outreach is off. Roster export, enrichment, group briefs, and drafts remain available, but Cortex cannot queue or send first messages.'}
+            {skoolOutreachEnabled ? t('skoolOutreachOn') : t('skoolOutreachOff')}
           </div>
         ) : null}
         {product.id === CALLBOT_PRODUCT_ID && callbotRequirement && !callbotRequirement.ok ? (
@@ -1806,7 +1807,7 @@ export default function AppStorePanel({
                   }}
                 >
                   <ExternalLink size={13} strokeWidth={2.2} aria-hidden="true" />
-                  Get Xcode
+                  {t('getXcode')}
                 </button>
               )}
             </div>
@@ -1814,14 +1815,14 @@ export default function AppStorePanel({
         ) : null}
         {product.id === CALLBOT_PRODUCT_ID && callbotBuilderChannel ? (
           <div className="appstore-card-desc">
-            Install source: {callbotBuilderChannel.owner}/{callbotBuilderChannel.repo}@{callbotBuilderChannel.tag}
+            {t('callbotInstallSource', { owner: callbotBuilderChannel.owner, repo: callbotBuilderChannel.repo, tag: callbotBuilderChannel.tag })}
           </div>
         ) : null}
         {product.id === CALL_ASSISTANT_PRODUCT_ID ? <CallAssistantSetupNotice installed={installed} busy={busy} /> : null}
         {showingProgress ? (
           <div className="appstore-install-progress">
             <div className="appstore-progress-head">
-              <span>{shownProgress >= 100 ? 'Finishing up…' : shownPhase}</span>
+              <span>{shownProgress >= 100 ? t('finishingUp') : shownPhase}</span>
               <span className="appstore-progress-pct">{Math.round(shownProgress)}%</span>
             </div>
             <div className="appstore-progress-track" role="progressbar" aria-valuenow={Math.round(shownProgress)} aria-valuemin={0} aria-valuemax={100}>
@@ -1834,14 +1835,14 @@ export default function AppStorePanel({
             {comingSoon ? (
               <span className="appstore-status soon">
                 <Clock size={13} strokeWidth={2.2} />
-                Coming soon
+                {t('statusSoon')}
               </span>
             ) : installed ? (
               <>
                 <span className="appstore-status-group">
                   <span className="appstore-status ok">
                     <Check size={13} strokeWidth={2.6} />
-                    Installed
+                    {t('statusInstalled')}
                   </span>
                   {/* One chip tells the whole version story, including
                       where an update would take it. The button then only
@@ -1851,8 +1852,8 @@ export default function AppStorePanel({
                     <span
                       className={`appstore-version${updateReady ? ' upgradable' : ''}`}
                       title={updateReady && updateInfo?.availableVersion
-                        ? `Running ${shownVersion}, ${updateInfo.availableVersion} available`
-                        : `Running version ${shownVersion}`}
+                        ? t('versionUpdateTitle', { current: shownVersion, available: updateInfo.availableVersion })
+                        : t('versionTitle', { version: shownVersion })}
                     >
                       {shownVersion}
                       {updateReady && updateInfo?.availableVersion && (
@@ -1873,8 +1874,8 @@ export default function AppStorePanel({
                       className="appstore-btn icon"
                       disabled={busy || isCheckingUpdate}
                       onClick={() => void checkForUpdate(product)}
-                      aria-label={`Check ${product.name} for updates`}
-                      title={isCheckingUpdate ? 'Checking…' : 'Check for updates'}
+                      aria-label={t('checkUpdatesAria', { name: product.name })}
+                      title={isCheckingUpdate ? t('checking') : t('checkForUpdates')}
                     >
                       <RefreshCw size={14} strokeWidth={2.2} className={isCheckingUpdate ? 'spinning' : undefined} />
                     </button>
@@ -1885,8 +1886,8 @@ export default function AppStorePanel({
                       className="appstore-btn icon"
                       disabled={busy}
                       onClick={() => setConfigureOpen(true)}
-                      aria-label="Configure Callbot"
-                      title="Configure"
+                      aria-label={t('configureCallbotAria')}
+                      title={t('configure')}
                     >
                       <Settings size={14} strokeWidth={2.2} />
                     </button>
@@ -1897,8 +1898,8 @@ export default function AppStorePanel({
                       className="appstore-btn icon"
                       disabled={busy}
                       onClick={() => setDopamineConfigureOpen(true)}
-                      aria-label="Configure Dopamine Trading"
-                      title="Configure monitor"
+                      aria-label={t('configureDopamineAria')}
+                      title={t('configureMonitor')}
                     >
                       <Settings size={14} strokeWidth={2.2} />
                     </button>
@@ -1909,8 +1910,8 @@ export default function AppStorePanel({
                       className="appstore-btn icon"
                       disabled={busy}
                       onClick={openAiTrader}
-                      aria-label="Configure AI Trader"
-                      title="Configure"
+                      aria-label={t('configureAiTraderAria')}
+                      title={t('configure')}
                     >
                       <Settings size={14} strokeWidth={2.2} />
                     </button>
@@ -1921,8 +1922,8 @@ export default function AppStorePanel({
                       className="appstore-btn icon"
                       disabled={busy}
                       onClick={openAccountant}
-                      aria-label="Open Cortex Accountant"
-                      title="Open Accountant"
+                      aria-label={t('openAccountantAria')}
+                      title={t('openAccountant')}
                     >
                       <Landmark size={14} strokeWidth={2.2} />
                     </button>
@@ -1933,8 +1934,8 @@ export default function AppStorePanel({
                       className="appstore-btn icon"
                       disabled={busy}
                       onClick={() => setPostizConfigureOpen(true)}
-                      aria-label="Configure Postiz"
-                      title="Configure API key"
+                      aria-label={t('configurePostizAria')}
+                      title={t('configureApiKey')}
                     >
                       <Settings size={14} strokeWidth={2.2} />
                     </button>
@@ -1945,8 +1946,8 @@ export default function AppStorePanel({
                       className="appstore-btn icon"
                       disabled={busy}
                       onClick={() => setCrmConfigureOpen(true)}
-                      aria-label="Configure Comp AI CRM"
-                      title="Configure OAuth, model, and ports"
+                      aria-label={t('configureCrmAria')}
+                      title={t('configureCrmTitle')}
                     >
                       <Settings size={14} strokeWidth={2.2} />
                     </button>
@@ -1957,8 +1958,8 @@ export default function AppStorePanel({
                       className="appstore-btn icon"
                       disabled={busy}
                       onClick={() => setCrucixConfigureOpen(true)}
-                      aria-label="Configure Crucix"
-                      title="Source keys and event skills"
+                      aria-label={t('configureCrucixAria')}
+                      title={t('crucixTitle')}
                     >
                       <Settings size={14} strokeWidth={2.2} />
                     </button>
@@ -1969,8 +1970,8 @@ export default function AppStorePanel({
                       className="appstore-btn icon"
                       disabled={busy}
                       onClick={() => void openOpenbot('dashboard')}
-                      aria-label="OpenBot settings"
-                      title="Ports, bot limit, keys and the CLI coworker endpoint"
+                      aria-label={t('openbotSettingsAria')}
+                      title={t('openbotTitle')}
                     >
                       <Settings size={14} strokeWidth={2.2} />
                     </button>
@@ -1981,8 +1982,8 @@ export default function AppStorePanel({
                       className="appstore-btn icon"
                       disabled={busy}
                       onClick={() => void openDeclaredSurface(product, 'settings')}
-                      aria-label={`Open ${product.name} settings`}
-                      title="Configure"
+                      aria-label={t('openSurfaceSettingsAria', { name: product.name })}
+                      title={t('configure')}
                     >
                       <Settings size={14} strokeWidth={2.2} />
                     </button>
@@ -1995,7 +1996,7 @@ export default function AppStorePanel({
                       onClick={() => void toggleSkoolOutreach()}
                       aria-describedby="skool-outreach-disclosure"
                     >
-                      {skoolOutreachBusy ? 'Saving…' : skoolOutreachEnabled ? 'Pause outreach' : 'Enable outreach'}
+                      {skoolOutreachBusy ? t('saving') : skoolOutreachEnabled ? t('skoolPauseOutreach') : t('skoolEnableOutreach')}
                     </button>
                   )}
                 </span>
@@ -2009,7 +2010,7 @@ export default function AppStorePanel({
                         onClick={() => void openDopamineMonitor(DOPAMINE_HYPERLIQUID_PRODUCT_ID)}
                       >
                         <ExternalLink size={14} strokeWidth={2.2} />
-                        {openingMonitor ? 'Starting…' : 'Open monitor'}
+                        {openingMonitor ? t('starting') : t('openMonitor')}
                       </button>
                       <button
                         type="button"
@@ -2017,13 +2018,13 @@ export default function AppStorePanel({
                         disabled={busy}
                         onClick={() => install(product)}
                       >
-                        Repair
+                        {t('repair')}
                       </button>
                     </>
                   )}
                   {product.id === AI_TRADER_PRODUCT_ID && (
                     <>
-                      <button type="button" className="appstore-btn ghost" disabled={busy} onClick={() => void withProgress(product, 'Repairing', () => runAppPluginInstall(product, 'repair'))}>Repair</button>
+                      <button type="button" className="appstore-btn ghost" disabled={busy} onClick={() => void withProgress(product, 'Repairing', () => runAppPluginInstall(product, 'repair'))}>{t('repair')}</button>
                       <button
                         type="button"
                         className="appstore-btn ghost"
@@ -2031,7 +2032,7 @@ export default function AppStorePanel({
                         onClick={() => void openAiTraderMonitor()}
                       >
                         <ExternalLink size={14} strokeWidth={2.2} />
-                        {isOpeningAiTraderMonitor ? 'Starting…' : 'Open monitor'}
+                        {isOpeningAiTraderMonitor ? t('starting') : t('openMonitor')}
                       </button>
                     </>
                   )}
@@ -2041,8 +2042,8 @@ export default function AppStorePanel({
                     disabled={busy}
                     onClick={() => uninstall(product)}
                   >
-                    {operation !== null && operation.verb !== 'Opening' ? 'Removing…'
-                      : product.id === COMP_CRM_PRODUCT_ID ? 'Deactivate' : 'Uninstall'}
+                    {operation !== null && operation.verb !== 'Opening' ? t('removing')
+                      : product.id === COMP_CRM_PRODUCT_ID ? t('deactivate') : t('uninstall')}
                   </button>
                 </span>
               </>

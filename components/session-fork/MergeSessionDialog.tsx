@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useEffect, useRef, useState } from 'react';
 import { AppOverlay } from '../NativeViewOcclusion';
 import type { ForkLineageUi, Provider } from '../session-workspace/types';
@@ -12,6 +13,7 @@ export function MergeSessionDialog({ lineage, childProvider, onClose, onMerged }
   readonly onClose: () => void;
   readonly onMerged: () => void;
 }) {
+  const ui = useTranslations('interfaceLabels');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const cancelRef = useRef<HTMLButtonElement>(null);
@@ -47,16 +49,16 @@ export function MergeSessionDialog({ lineage, childProvider, onClose, onMerged }
           <h2 id="merge-session-title">Merge into parent</h2>
           <p>{lineage.source.title}</p>
         </div>
-        <button type="button" onClick={onClose} disabled={busy} aria-label="Close merge dialog">×</button>
+        <button type="button" onClick={onClose} disabled={busy} aria-label={ui('closeMergeDialog')}>×</button>
       </header>
       <p className={styles.note}>
         The new turns in this {child} conversation (since the fork, or since the last merge) will be shared with the {parent} parent on your next message there. Files are already shared — both sessions use the same folder. Tools and commands are not re-run.
       </p>
       {error ? <p className={styles.error} role="alert">{error}</p> : null}
       <footer>
-        <button ref={cancelRef} type="button" onClick={onClose} disabled={busy}>Cancel</button>
+        <button ref={cancelRef} type="button" onClick={onClose} disabled={busy}>{ui('cancel')}</button>
         <button type="button" className={styles.primary} onClick={() => void merge()} disabled={busy}>
-          {busy ? 'Merging…' : `Merge into ${parent}`}
+          {busy ? ui('merging') : ui('mergeIntoValue', { value: parent })}
         </button>
       </footer>
     </section>

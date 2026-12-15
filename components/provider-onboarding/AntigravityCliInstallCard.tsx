@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useTranslations } from 'next-intl';
 import { Download, LoaderCircle, RefreshCw } from 'lucide-react';
 import type { AntigravityCliStatus } from '../local-llm/types';
 
@@ -15,6 +16,7 @@ export default function AntigravityCliInstallCard({
   onInstalled: () => void;
   onRefresh: () => void;
 }) {
+  const t = useTranslations('providerOnboarding');
   const [sessionId, setSessionId] = useState<string | null>(null);
   const [installStatus, setInstallStatus] = useState<'idle' | 'starting' | 'running' | 'done' | 'error'>('idle');
   const [output, setOutput] = useState('');
@@ -40,16 +42,16 @@ export default function AntigravityCliInstallCard({
         body: JSON.stringify({ action: 'start' }),
       });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok || data.error) throw new Error(data.error || 'Could not start Antigravity CLI installer');
+      if (!res.ok || data.error) throw new Error(data.error || t('errAgyInstallStart'));
       applySnapshot(data);
       if (data.auth?.installed === true) onInstalled();
     } catch (e) {
       setInstallStatus('error');
-      setOutput(e instanceof Error ? e.message : 'Could not start Antigravity CLI installer');
+      setOutput(e instanceof Error ? e.message : t('errAgyInstallStart'));
     } finally {
       setBusy(false);
     }
-  }, [applySnapshot, onInstalled]);
+  }, [applySnapshot, onInstalled, t]);
 
   useEffect(() => {
     if (!sessionId || (installStatus !== 'running' && installStatus !== 'starting')) return;
@@ -85,20 +87,20 @@ export default function AntigravityCliInstallCard({
         <Download size={15} />
       </div>
       <div className="cli-login-body">
-        <div className="cli-login-title">Install Antigravity CLI</div>
+        <div className="cli-login-title">{t('agyInstallTitle')}</div>
         <div className="cli-login-hint">
           {inProgress
-            ? 'Installing agy with the official Antigravity CLI installer.'
-            : status?.error || 'Install the agy CLI, then sign in with Google.'}
+            ? t('agyInstallingHint')
+            : status?.error || t('agyInstallHint')}
         </div>
         <div className="cli-login-actions">
           <button type="button" onClick={startInstall} disabled={busy || inProgress}>
             {inProgress ? <LoaderCircle size={14} className="cli-login-spin" /> : <Download size={14} />}
-            {inProgress ? 'Installing…' : 'Install agy CLI'}
+            {inProgress ? t('installing') : t('agyInstallBtn')}
           </button>
           <button type="button" onClick={onRefresh} disabled={checking}>
             {checking ? <LoaderCircle size={14} className="cli-login-spin" /> : <RefreshCw size={14} />}
-            Recheck
+            {t('recheck')}
           </button>
         </div>
         {outputTail && (

@@ -255,8 +255,8 @@ export function LiveVoiceAudioControls({
   compact?: boolean;
 }) {
   const t = useTranslations('chat');
-  const inputLabel = inputMuted ? 'Unmute microphone' : 'Mute microphone';
-  const outputLabel = outputMuted ? 'Undeafen voice' : 'Deafen voice';
+  const inputLabel = inputMuted ? t('unmuteMic') : t('muteMic');
+  const outputLabel = outputMuted ? t('unmuteVoice') : t('muteVoice');
   return (
     <div className={`live-voice-audio-controls${compact ? ' compact' : ''}`} role="group" aria-label={t('liveVoiceAudioControls')}>
       <button

@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 
 /** Sports tables and scoreboards drawn from the state ChatGPT resolves (shapes read from the ChatGPT app's own component sources). */
@@ -56,6 +57,7 @@ function Scoreboard({ state }: { state: State }) {
 
 /** Soccer and football fixtures: two sides with score, status and kick-off. */
 function Fixtures({ state }: { state: State }) {
+  const ui = useTranslations('interfaceLabels');
   const games = list(state.games ?? list(state.boxscores).map(item => item.game ?? item));
   const [expanded, setExpanded] = useState(false);
   const side = (team: State | undefined) => team ? <span className="cortex-gpt-study-row">
@@ -70,7 +72,7 @@ function Fixtures({ state }: { state: State }) {
       {side(game.home)}{side(game.away)}
       <small>{[game.status_label, game.compact_scheduled_date_text, game.scheduled_time_text, game.venue].map(item => str(item)).filter(Boolean).join(' · ')}</small>
     </span>)}
-    {games.length > 4 ? <button type="button" className="cortex-gpt-control" onClick={() => setExpanded(!expanded)}>{expanded ? 'Show less' : `Show ${games.length - 4} more`}</button> : null}
+    {games.length > 4 ? <button type="button" className="cortex-gpt-control" onClick={() => setExpanded(!expanded)}>{expanded ? ui('showLess') : ui('showValueMore', { value: games.length - 4 })}</button> : null}
   </span>;
 }
 
@@ -158,6 +160,7 @@ function Cricket({ state }: { state: State }) {
 
 /** Flight search: each offer with price, times, stops and its legs; booking links stay links. */
 function Flights({ state }: { state: State }) {
+  const ui = useTranslations('interfaceLabels');
   const items = list(state.items);
   const [open, setOpen] = useState<number | null>(null);
   const [all, setAll] = useState(false);
@@ -168,11 +171,11 @@ function Flights({ state }: { state: State }) {
       <strong>{flat(item.time_range ?? item.times)} {item.route ? <small>{flat(item.route)}</small> : null}</strong>
       <small>{[item.duration ?? item.outbound_duration, item.stops ?? item.outbound_stops, item.price_caption, item.fare_label].map(flat).filter(Boolean).join(' · ')}</small>
       {list(item.badges).length ? <span className="cortex-gpt-row">{list(item.badges).map((badge, index) => <span key={index} className="cortex-gpt-chip">{flat(badge)}</span>)}</span> : null}
-      {list(item.legs).length ? <button type="button" className="cortex-gpt-control" aria-pressed={open === at} onClick={() => setOpen(open === at ? null : at)}>{str(state.labels?.details) || 'Details'}</button> : null}
+      {list(item.legs).length ? <button type="button" className="cortex-gpt-control" aria-pressed={open === at} onClick={() => setOpen(open === at ? null : at)}>{str(state.labels?.details) || ui('details')}</button> : null}
       {open === at ? list(item.legs).flatMap(leg => list(leg.segments)).map((segment, index) => <small key={index}>{[segment.departure_airport_code, segment.departure_time, '→', segment.arrival_airport_code, segment.arrival_time, segment.airline, segment.flight_number, segment.duration].map(flat).filter(Boolean).join(' ')}</small>) : null}
       {Object.values(item.booking_urls ?? {}).slice(0, 3).map((url, index) => typeof url === 'string' && /^https?:\/\//.test(url) ? <a key={index} href={url} target="_blank" rel="noreferrer noopener">{(item.booking_sites?.[index] && flat(item.booking_sites[index])) || url.replace(/^https?:\/\//, '').split('/')[0]}</a> : null)}
     </span>)}
-    {items.length > 5 ? <button type="button" className="cortex-gpt-control" onClick={() => setAll(!all)}>{all ? 'Show less' : `Show ${items.length - 5} more`}</button> : null}
+    {items.length > 5 ? <button type="button" className="cortex-gpt-control" onClick={() => setAll(!all)}>{all ? ui('showLess') : ui('showValueMore', { value: items.length - 5 })}</button> : null}
   </span>;
 }
 

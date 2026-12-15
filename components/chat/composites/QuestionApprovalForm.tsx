@@ -1,3 +1,4 @@
+import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import type { AskQuestion } from '@/lib/types';
 import { Check } from 'lucide-react';
@@ -11,6 +12,7 @@ export function QuestionApprovalForm({
   onSubmit: (answers: Record<string, string[]>) => void;
   onSkip: () => void;
 }) {
+  const ui = useTranslations('interfaceLabels');
   const [selected, setSelected] = useState<Record<string, string[]>>({});
   const choicesFor = (index: number) => selected[String(index)] || [];
   const allAnswered = questions.length > 0 && questions.every((_, index) => choicesFor(index).length > 0);
@@ -32,11 +34,11 @@ export function QuestionApprovalForm({
   };
 
   if (!questions.length) {
-    return <button type="button" className="approval-secondary" onClick={onSkip}>Dismiss</button>;
+    return <button type="button" className="approval-secondary" onClick={onSkip}>{ui('dismiss')}</button>;
   }
 
   return (
-    <div role="group" aria-label="Answer the assistant's question">
+    <div role="group" aria-label={ui('answerTheAssistantSQuestion')}>
       {questions.map((question, questionIndex) => {
         const choices = choicesFor(questionIndex);
         return (
@@ -67,8 +69,8 @@ export function QuestionApprovalForm({
         );
       })}
       <div className="approval-actions">
-        <button type="button" className="approval-secondary" onClick={onSkip}>Skip</button>
-        <button type="button" className="approval-primary" disabled={!allAnswered} onClick={submit}>Send answer</button>
+        <button type="button" className="approval-secondary" onClick={onSkip}>{ui('skip')}</button>
+        <button type="button" className="approval-primary" disabled={!allAnswered} onClick={submit}>{ui('sendAnswer')}</button>
       </div>
     </div>
   );

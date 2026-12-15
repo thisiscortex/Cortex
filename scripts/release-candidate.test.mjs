@@ -1,3 +1,6 @@
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
 import { spawnSync } from 'node:child_process';
@@ -268,4 +271,52 @@ test('--make-latest false publishes without taking the Latest badge from the oth
   assert.equal(release.make_latest, 'false');
   assert.equal(gh.state.latestId, 99, 'Latest must stay with the other product');
   await assert.rejects(run(gh, [...finalizeArgs(id, 'macos'), '--make-latest', 'maybe']), /make-latest must be true or false/);
+});
+
+test('local release dependency install leaves installed and checkout config alone', (t) => {
+  const read = name => fs.readFileSync(new URL('../' + name, import.meta.url), 'utf8');
+  const cwd = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'cortex-setup-')));
+  t.after(() => fs.rmSync(cwd, { recursive: true, force: true }));
+  const installed = path.join(cwd, 'installed.env');
+  const local = path.join(cwd, '.env');
+  const windows = process.platform === 'win32';
+  const script = windows ? 'setup.ps1' : 'setup.command';
+  // Run the actual lifecycle command and config block without installing Python or voice dependencies.
+  const setup = read(script);
+  const start = setup.indexOf(windows ? "Step 'App config'" : 'step "App config"');
+  const end = setup.indexOf(windows ? "Step 'Other prerequisites'" : 'step "Other prerequisites"');
+  assert.ok(start >= 0 && end > start);
+  const header = windows
+    ? '$CONFIG_FILE = $env:CORTEX_INSTALL_CONFIG\nfunction Step {}\nfunction Ok {}\nfunction Warn { throw "config failed" }'
+    : 'CONFIG="$CORTEX_INSTALL_CONFIG"\nstep() { :; }; ok() { :; }; warn() { exit 1; }';
+  const marker = windows ? 'Set-Content ran yes' : 'echo yes > ran';
+  fs.writeFileSync(path.join(cwd, script), [header, setup.slice(start, end), marker].join('\n'));
+  const { postinstall } = JSON.parse(read('package.json')).scripts;
+  fs.writeFileSync(path.join(cwd, 'package.json'), JSON.stringify({ name: 'setup-test', scripts: { postinstall } }));
+  const env = { ...process.env, HOME: cwd, USERPROFILE: cwd, CORTEX_INSTALL_CONFIG: installed,
+    SOCKET_SHARED_SECRET: 'fixture', SOCKET_SERVER_URL: 'http://localhost' };
+  for (const key of ['SETUP_SKIP_INSTALL', 'CI', 'CORTEX_BUILDER_RELEASE']) delete env[key];
+  function run(command, args) {
+    const result = spawnSync(command, args, { cwd, env, encoding: 'utf8' });
+    assert.equal(result.status, 0, result.error?.message || result.stderr);
+    fs.unlinkSync(path.join(cwd, 'ran')); // fail if lifecycle scripts were skipped
+  }
+  for (const exists of [false, true]) {
+    if (exists) {
+      fs.writeFileSync(installed, 'CORTEX_PROJECT_DIR="original"\n');
+      fs.writeFileSync(local, 'CUSTOM_SETTING=keep\n');
+    }
+    run('bun', ['install', '--frozen-lockfile']);
+    if (exists) {
+      assert.equal(fs.readFileSync(installed, 'utf8'), 'CORTEX_PROJECT_DIR="original"\n');
+      assert.equal(fs.readFileSync(local, 'utf8'), 'CUSTOM_SETTING=keep\n');
+    } else {
+      assert.ok(!fs.existsSync(installed) && !fs.existsSync(local));
+    }
+  }
+  if (windows) run('powershell', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', script]);
+  else run('bash', [script]);
+  for (const file of [installed, local]) {
+    assert.ok(fs.readFileSync(file, 'utf8').includes('CORTEX_PROJECT_DIR="' + cwd + '"'));
+  }
 });

@@ -31,6 +31,7 @@ export default function MediaPreviewModal({
   item: MediaPreviewItem | null;
   onClose: () => void;
 }) {
+  const ui = useTranslations('interfaceLabels');
   const t = useTranslations('mediaPreview');
   const [mounted, setMounted] = useState(false);
   const [imageState, setImageState] = useState<{
@@ -85,7 +86,7 @@ export default function MediaPreviewModal({
       className="media-preview-backdrop"
       role="dialog"
       aria-modal="true"
-      aria-label={`Preview ${item.name}`}
+      aria-label={ui('previewValue', { value: item.name })}
       onClick={onClose}
     >
       <div className="media-preview-panel" onClick={(event) => event.stopPropagation()}>
@@ -146,7 +147,7 @@ export default function MediaPreviewModal({
             href={item.href}
             download={item.name}
             title={t("download")}
-            aria-label={`Download ${item.name}`}
+            aria-label={ui('downloadValue', { value: item.name })}
           >
             <Download size={16} strokeWidth={1.8} aria-hidden="true" />
           </a>
@@ -203,7 +204,7 @@ export default function MediaPreviewModal({
               ) : null}
               <a className="media-preview-download-btn" href={item.href} download={item.name}>
                 <Download size={15} strokeWidth={1.8} aria-hidden="true" />
-                Download
+                {ui('download')}
               </a>
             </div>
           )}

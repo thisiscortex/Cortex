@@ -5,6 +5,7 @@
 
 import { useEffect, useRef } from 'react';
 import { Check, Copy, Loader2, Rocket } from 'lucide-react';
+import { useTranslations } from 'next-intl';
 import styles from './builder.module.css';
 import type { BuilderGhSession, BuilderStatus } from './types';
 
@@ -29,6 +30,7 @@ function DeviceCode({ session, copied, onOpenUrl, onCopy }: {
   onOpenUrl: (url: string) => Promise<void>;
   onCopy: (code: string) => Promise<void>;
 }) {
+  const t = useTranslations('cortexBuilder');
   return (
     <div className={styles.section}>
       <div className={styles.codeRow}>
@@ -37,24 +39,25 @@ function DeviceCode({ session, copied, onOpenUrl, onCopy }: {
           type="button"
           className={`${styles.iconButton} ${styles.codeCopy}${copied ? ` ${styles.copied}` : ''}`}
           onClick={() => { void onCopy(session.userCode!); }}
-          aria-label={copied ? 'Code copied' : 'Copy the GitHub sign-in code'}
-          title={copied ? 'Copied' : 'Copy code'}
+          aria-label={copied ? t('ghCodeCopied') : t('ghCopyCodeAria')}
+          title={copied ? t('ghCopied') : t('ghCopyCode')}
         >
           {copied ? <Check size={16} strokeWidth={3} aria-hidden /> : <Copy size={16} aria-hidden />}
         </button>
         <button type="button" className={styles.button} onClick={() => { void onOpenUrl(session.verificationUri!); }}>
-          Open github.com/login/device
+          {t('ghOpenDevice')}
         </button>
       </div>
       <div className={styles.notice}>
         <Loader2 className={styles.spinner} size={15} aria-hidden />
-        <span>Enter this code on GitHub to finish signing in.</span>
+        <span>{t('ghEnterCode')}</span>
       </div>
     </div>
   );
 }
 
 export function GhSignIn({ status, mode, busy, copied, onAction, onOpenUrl, onCopy }: GhSignInProps) {
+  const t = useTranslations('cortexBuilder');
   const { github } = status;
   const session = status.auth.ghSession;
   const openedFor = useRef<string | null>(null);
@@ -74,7 +77,7 @@ export function GhSignIn({ status, mode, busy, copied, onAction, onOpenUrl, onCo
         <div className={styles.section}>
           <div className={styles.notice}>
             <Loader2 className={styles.spinner} size={15} aria-hidden />
-            <span>Installing the GitHub CLI with Homebrew…</span>
+            <span>{t('ghInstallingCli')}</span>
           </div>
           {session.outputTail ? <pre className={styles.ghOutput}>{session.outputTail}</pre> : null}
         </div>
@@ -87,13 +90,13 @@ export function GhSignIn({ status, mode, busy, copied, onAction, onOpenUrl, onCo
         ) : (
           <div className={styles.notice}>
             <Loader2 className={styles.spinner} size={15} aria-hidden />
-            <span>Starting GitHub sign-in…</span>
+            <span>{t('ghStarting')}</span>
           </div>
         )}
         {session.outputTail ? <pre className={styles.ghOutput}>{session.outputTail}</pre> : null}
         <div className={styles.row}>
           <button type="button" className={`${styles.button} ${styles.ghost}`} onClick={() => { void onAction('Cancelling', 'gh-login-cancel'); }}>
-            Cancel
+            {t('ghCancel')}
           </button>
         </div>
       </div>
@@ -113,15 +116,18 @@ export function GhSignIn({ status, mode, busy, copied, onAction, onOpenUrl, onCo
       <div className={styles.section}>
         <div className={styles.notice}>
           <span>
-            The GitHub login is missing the <strong>{status.auth.missingScopes.join(', ')}</strong> permission
-            {status.auth.missingScopes.length > 1 ? 's' : ''}
-            {status.auth.missingScopes.includes('workflow') ? ' (needed to sync release workflows)' : ''}.
+            {t.rich('ghMissingScopes', {
+              scopes: status.auth.missingScopes.join(', '),
+              count: status.auth.missingScopes.length,
+              workflow: status.auth.missingScopes.includes('workflow') ? t('ghWorkflowNote') : '',
+              strong: (chunks) => <strong>{chunks}</strong>,
+            })}
           </span>
         </div>
         {failureNotice}
         <div className={styles.row}>
           <button type="button" className={`${styles.button} ${styles.primary}`} disabled={busy !== null} onClick={() => { void onAction('Starting GitHub sign-in', 'gh-refresh-scopes'); }}>
-            Grant permissions
+            {t('ghGrant')}
           </button>
         </div>
       </div>
@@ -133,19 +139,18 @@ export function GhSignIn({ status, mode, busy, copied, onAction, onOpenUrl, onCo
       <div className={styles.section}>
         <div className={styles.notice}>
           <span>
-            Cortex Builder uses the GitHub CLI (<code>gh</code>) to sign in and work with your repositories.
-            It is not installed on this Mac.
+            {t('ghCliIntroA')}<code>gh</code>{t('ghCliIntroB')}
           </span>
         </div>
         {failureNotice}
         <div className={styles.row}>
           {github.brewInstalled ? (
             <button type="button" className={`${styles.button} ${styles.primary}`} disabled={busy !== null} onClick={() => { void onAction('Installing the GitHub CLI', 'gh-install'); }}>
-              Install GitHub CLI
+              {t('ghInstallCli')}
             </button>
           ) : null}
           <button type="button" className={`${styles.button}${github.brewInstalled ? ` ${styles.ghost}` : ` ${styles.primary}`}`} onClick={() => { void onOpenUrl(GH_INSTALL_URL); }}>
-            Get GitHub CLI
+            {t('ghGetCli')}
           </button>
         </div>
       </div>
@@ -157,7 +162,7 @@ export function GhSignIn({ status, mode, busy, copied, onAction, onOpenUrl, onCo
       {github.loggedIn ? (
         <div className={styles.notice}>
           <Check size={15} aria-hidden />
-          <span>The GitHub CLI is already signed in on this Mac. Builder can use that login.</span>
+          <span>{t('ghAlreadyIn')}</span>
         </div>
       ) : null}
       {failureNotice}
@@ -165,7 +170,7 @@ export function GhSignIn({ status, mode, busy, copied, onAction, onOpenUrl, onCo
         {github.loggedIn ? (
           <button type="button" className={`${styles.button} ${styles.primary}`} disabled={busy !== null} onClick={() => { void onAction('Connecting GitHub', 'gh-use-existing'); }}>
             <Rocket size={15} aria-hidden />
-            Use the existing GitHub login
+            {t('ghUseExisting')}
           </button>
         ) : null}
         <button
@@ -174,7 +179,7 @@ export function GhSignIn({ status, mode, busy, copied, onAction, onOpenUrl, onCo
           disabled={busy !== null}
           onClick={() => { void onAction('Starting GitHub sign-in', 'gh-login-start'); }}
         >
-          {github.loggedIn ? 'Sign in with another account' : <><Rocket size={15} aria-hidden />Sign in with GitHub</>}
+          {github.loggedIn ? t('ghSignInAnother') : <><Rocket size={15} aria-hidden />{t('ghSignIn')}</>}
         </button>
       </div>
     </div>

@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   IconActivity,
@@ -122,6 +123,7 @@ declare global {
  * A button that reports its own failure beats a status line that is a guess.
  */
 function EnterAppBar() {
+  const ui = useTranslations('interfaceLabels');
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const [electron, setElectron] = useState(false);
@@ -148,7 +150,7 @@ function EnterAppBar() {
         {problem ?? 'Its channels and chat are one click away. Your bots below are the same either way.'}
       </p>
       <Button disabled={busy} onClick={() => void enter()} size="sm">
-        {busy ? 'Opening…' : 'Open OpenBot'}
+        {busy ? ui('opening') : ui('openOpenBot')}
       </Button>
     </div>
   );
@@ -177,6 +179,7 @@ function uptimeOf(startedAt?: string): string {
 }
 
 export default function OpenbotApp() {
+  const ui = useTranslations('interfaceLabels');
   const [config, setConfig] = useState<ConfigView | null>(null);
   const [health, setHealth] = useState<{ status: string; docker: boolean } | null>(null);
   const [computers, setComputers] = useState<Computer[]>([]);
@@ -350,8 +353,8 @@ export default function OpenbotApp() {
       */
       <div className="openbot-root flex min-h-screen w-full flex-col items-center justify-center">
         <PageShell
-          description="Install it from the Cortex App Store. It needs Docker, and builds its bot image the first time it runs."
-          title="OpenBot is not installed"
+          description={ui('openBotInstallHint')}
+          title={ui('openBotIsNotInstalled')}
         >
           {null}
         </PageShell>
@@ -419,12 +422,12 @@ export default function OpenbotApp() {
           <span className="px-2 font-semibold text-[14px] tracking-tighter">OpenBot</span>
           <span
             className="text-muted-foreground text-xs"
-            title={health ? `${running.length} of ${config?.containerCap ?? 5} bots running` : 'Not connected'}
+            title={health ? ui('runningBots', { value: running.length, other: config?.containerCap ?? 5 }) : ui('notConnected')}
           >
             {health ? `${running.length}/${config?.containerCap ?? 5}` : 'offline'}
           </span>
           <Button
-            aria-label={stackUp ? 'Stop OpenBot' : 'Start OpenBot'}
+            aria-label={stackUp ? ui('stopOpenBot') : ui('startOpenBot')}
             className={cn(
               'ml-auto',
               stackUp
@@ -441,18 +444,18 @@ export default function OpenbotApp() {
               stackBusy
                 ? `${stackOp?.phase ?? 'Working'}… ${stackOp?.progress ?? 0}%`
                 : stackUp
-                  ? 'Running — click to stop OpenBot'
-                  : 'Stopped — click to start OpenBot'
+                  ? ui('runningClickToStopOpenBot')
+                  : ui('stoppedClickToStartOpenBot')
             }
             variant="ghost"
           >
             {stackBusy ? <IconRefresh className="animate-spin" /> : <IconPower />}
           </Button>
           {stackOp?.state === 'error' ? (
-            <span className="text-destructive text-xs" title={stackOp.error ?? undefined}>failed</span>
+            <span className="text-destructive text-xs" title={stackOp.error ?? undefined}>{ui('failedStatus')}</span>
           ) : null}
           <Button
-            aria-label="Start a bot"
+            aria-label={ui('startABot')}
             onClick={() => { setSelected(null); setView('bots'); }}
             size="icon-sm"
             variant="ghost"
@@ -465,9 +468,9 @@ export default function OpenbotApp() {
           <div className="flex flex-col gap-px p-2">
             <InputGroup className="h-9 rounded-lg bg-background text-sm">
               <InputGroupInput
-                aria-label="Search bots"
+                aria-label={ui('searchBots')}
                 onChange={(event) => setSearch(event.target.value)}
-                placeholder="Search..."
+                placeholder={ui('botSearch')}
                 value={search}
               />
               <InputGroupAddon>
@@ -520,14 +523,14 @@ export default function OpenbotApp() {
                     <span className="flex flex-row items-center justify-between gap-2">
                       <span className="truncate text-[14px] tracking-[-1%]">{computer.botId}</span>
                       <span className="shrink-0 text-[12px] text-muted-foreground/70">
-                        {computer.status === 'running' ? uptimeOf(computer.startedAt) : 'stopped'}
+                        {computer.status === 'running' ? uptimeOf(computer.startedAt) : ui('stoppedStatus')}
                       </span>
                     </span>
                     <span className="mt-px flex h-4 items-center gap-1.5">
                       <span className="min-w-0 flex-1 truncate text-[12px] text-muted-foreground leading-4">
                         {computer.status === 'running'
-                          ? `Its own browser, files and logins · port ${computer.port ?? '—'}`
-                          : 'Not running'}
+                          ? ui('itsOwnBrowserFilesAndLoginsPortValue', { value: computer.port ?? '—' })
+                          : ui('notRunning')}
                       </span>
                     </span>
                   </span>
@@ -539,9 +542,9 @@ export default function OpenbotApp() {
 
         <div className="flex flex-col gap-px border-border border-t p-2">
           {([
-            { id: 'bots' as const, label: 'All bots', icon: IconRobot },
-            { id: 'activity' as const, label: 'Activity', icon: IconActivity },
-            { id: 'boundaries' as const, label: 'Boundaries', icon: IconShieldLock },
+            { id: 'bots' as const, label: ui('allBots'), icon: IconRobot },
+            { id: 'activity' as const, label: ui('activity'), icon: IconActivity },
+            { id: 'boundaries' as const, label: ui('boundaries'), icon: IconShieldLock },
           ]).map(({ id, label, icon: Icon }) => (
             /*
              * Upstream's footer row: 40px tall, the icon centred in a 28px box
@@ -573,7 +576,7 @@ export default function OpenbotApp() {
             <span className="flex size-[28px] items-center justify-center">
               <IconSettings />
             </span>
-            <span className="text-sm tracking-tight">Settings</span>
+            <span className="text-sm tracking-tight">{ui('settings')}</span>
           </Button>
         </div>
       </aside>
@@ -628,6 +631,7 @@ export default function OpenbotApp() {
  * one.
  */
 function BotStage({ botId, askAboutBot }: { botId: string; askAboutBot: ((botId: string) => void) | null }) {
+  const ui = useTranslations('interfaceLabels');
   const [pane, setPane] = useState<'screen' | 'workspace' | 'activity'>('screen');
 
   return (
@@ -638,9 +642,9 @@ function BotStage({ botId, askAboutBot }: { botId: string; askAboutBot: ((botId:
         </span>
         <span className="mr-3 font-medium text-sm">{botId}</span>
         {([
-          { id: 'screen' as const, label: 'Live screen', icon: IconDeviceDesktop },
-          { id: 'workspace' as const, label: 'Workspace', icon: IconFolder },
-          { id: 'activity' as const, label: 'Activity', icon: IconActivity },
+          { id: 'screen' as const, label: ui('liveScreen'), icon: IconDeviceDesktop },
+          { id: 'workspace' as const, label: ui('workspace'), icon: IconFolder },
+          { id: 'activity' as const, label: ui('activity'), icon: IconActivity },
         ]).map(({ id, label, icon: Icon }) => (
           <Button
             key={id}
@@ -681,6 +685,7 @@ function BotsPage({
   askAboutBot: ((botId: string) => void) | null;
   refreshing: boolean;
 }) {
+  const ui = useTranslations('interfaceLabels');
   const [busy, setBusy] = useState<string | null>(null);
   const [confirming, setConfirming] = useState<string | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
@@ -709,7 +714,7 @@ function BotsPage({
       */}
       <div className="flex flex-col items-center pb-2 text-center">
         <h2 className="text-center font-medium text-muted-foreground text-sm uppercase tracking-tight">OpenBot</h2>
-        <h1 className="mt-1.5 text-center font-bold text-2xl tracking-tight">Start a bot</h1>
+        <h1 className="mt-1.5 text-center font-bold text-2xl tracking-tight">{ui('startABot')}</h1>
         <form
           className="mt-8 w-full max-w-2xl"
           onSubmit={(event) => {
@@ -721,14 +726,14 @@ function BotsPage({
         >
           <div className="relative">
             <Input
-              aria-label="A name for the bot"
+              aria-label={ui('aNameForTheBot')}
               className="h-24 items-start rounded-xl bg-card px-4 pt-4 pb-12 text-base"
               onChange={(event) => setNewBotId(event.target.value)}
-              placeholder="Name it — research-bot, inbox-bot, anything"
+              placeholder={ui('nameItResearchBotInboxBotAnything')}
               value={newBotId}
             />
             <Button
-              aria-label="Start this bot"
+              aria-label={ui('startThisBot')}
               className="absolute right-3 bottom-3"
               disabled={!newBotId.trim() || busy !== null}
               size="icon-sm"
@@ -755,7 +760,7 @@ function BotsPage({
         <div className="flex items-center justify-between gap-2">
           <h2 className="font-bold text-lg">Your bots</h2>
           <Button disabled={refreshing} onClick={() => void onChanged()} size="sm" variant="ghost">
-            <IconRefresh className={refreshing ? 'animate-spin' : ''} /> Refresh
+            <IconRefresh className={refreshing ? 'animate-spin' : ''} /> {ui('refresh')}
           </Button>
         </div>
         {computers.length > 0 ? (
@@ -778,8 +783,8 @@ function BotsPage({
                   <span className="line-clamp-1 font-medium text-sm">{computer.botId}</span>
                   <span className="line-clamp-3 text-foreground/80 text-xs">
                     {computer.status === 'running'
-                      ? `Running · started ${new Date(computer.startedAt ?? '').toLocaleTimeString()}`
-                      : 'Not running'}
+                      ? ui('runningStartedValue', { value: new Date(computer.startedAt ?? '').toLocaleTimeString() })
+                      : ui('notRunning')}
                   </span>
                 </span>
               </button>
@@ -788,7 +793,7 @@ function BotsPage({
         ) : null}
       </section>
 
-      <PageSection title="Manage your bots">
+      <PageSection title={ui('manageYourBots')}>
         {computers.length === 0 ? (
           <PageEmpty>No bots yet. Start one above and it appears here.</PageEmpty>
         ) : (
@@ -807,11 +812,11 @@ function BotsPage({
                   </ItemContent>
                   <ItemActions>
                     <Button disabled={busy === computer.botId} onClick={() => onWatch(computer.botId)} size="sm" variant="outline">
-                      Watch
+                      {ui('watch')}
                     </Button>
                     {askAboutBot ? (
                       <Button onClick={() => askAboutBot(computer.botId)} size="sm" variant="outline">
-                        Ask
+                        {ui('ask')}
                       </Button>
                     ) : null}
                     <Button
@@ -820,10 +825,10 @@ function BotsPage({
                       size="sm"
                       variant="outline"
                     >
-                      {busy === computer.botId ? 'Working…' : 'Stop browser'}
+                      {busy === computer.botId ? ui('working') : ui('stopBrowser')}
                     </Button>
                     <Button disabled={busy === computer.botId} onClick={() => setConfirming(computer.botId)} size="sm" variant="outline">
-                      Reset
+                      {ui('reset')}
                     </Button>
                   </ItemActions>
                 </Item>
@@ -844,29 +849,29 @@ function BotsPage({
       <Dialog onOpenChange={(open) => { if (!open) setConfirming(null); }} open={confirming !== null}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Reset {confirming ?? ''}&rsquo;s computer?</DialogTitle>
+            <DialogTitle>{ui('reset')} {confirming ?? ''}&rsquo;s computer?</DialogTitle>
             <DialogDescription>
               Its profile and its workspace are deleted, so the bot is signed out of every service it
               had logged into and loses every file it made. This cannot be undone.
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
-            <Button onClick={() => setConfirming(null)} size="sm" variant="ghost">Cancel</Button>
+            <Button onClick={() => setConfirming(null)} size="sm" variant="ghost">{ui('cancel')}</Button>
             <Button
               disabled={busy === confirming}
               onClick={() => { if (confirming) void run(confirming, 'reset'); }}
               size="sm"
               variant="destructive"
             >
-              {busy === confirming ? 'Resetting…' : 'Reset it'}
+              {busy === confirming ? ui('resetting') : ui('resetIt')}
             </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
 
       <p className="mt-6 text-muted-foreground text-sm">
-        <strong>Stop browser</strong> closes the browser and keeps its logins: the next thing the bot
-        does starts it again where it left off. <strong>Reset</strong> deletes the profile and the
+        <strong>{ui('stopBrowser')}</strong> closes the browser and keeps its logins: the next thing the bot
+        does starts it again where it left off. <strong>{ui('reset')}</strong> deletes the profile and the
         workspace. Both are recorded in Activity. The power button in the sidebar (and the same button
         on a connection error) does the same for every bot at once, plus the supervisor that runs
         them; starting it again brings the supervisor back, and each bot resumes the next time
@@ -879,6 +884,7 @@ function BotsPage({
 // ── Live screen ───────────────────────────────────────────────────────────
 
 function ScreenPage({ botId, askAboutBot }: { botId: string | null; askAboutBot: ((botId: string) => void) | null }) {
+  const ui = useTranslations('interfaceLabels');
   const [streamUrl, setStreamUrl] = useState<string | null>(null);
   const [control, setControl] = useState<ControlState>({});
   const [problem, setProblem] = useState<string | null>(null);
@@ -1023,7 +1029,7 @@ function ScreenPage({ botId, askAboutBot }: { botId: string | null; askAboutBot:
   }, [botId]);
 
   if (!botId) {
-    return <PageShell title="Live screen" width="wide"><PageEmpty>Start a bot first.</PageEmpty></PageShell>;
+    return <PageShell title={ui('liveScreen')} width="wide"><PageEmpty>Start a bot first.</PageEmpty></PageShell>;
   }
 
   return (
@@ -1031,19 +1037,19 @@ function ScreenPage({ botId, askAboutBot }: { botId: string | null; askAboutBot:
       action={
         <div className="flex gap-2">
           {askAboutBot ? (
-            <Button onClick={() => askAboutBot(botId)} size="sm" variant="outline">Chat</Button>
+            <Button onClick={() => askAboutBot(botId)} size="sm" variant="outline">{ui('chat')}</Button>
           ) : null}
           {driving ? (
-            <Button disabled={busy} onClick={() => void command('release')} size="sm" variant="outline">Give back control</Button>
+            <Button disabled={busy} onClick={() => void command('release')} size="sm" variant="outline">{ui('giveBackControl')}</Button>
           ) : (
-            <Button disabled={busy} onClick={() => void command('take')} size="sm">Take control</Button>
+            <Button disabled={busy} onClick={() => void command('take')} size="sm">{ui('takeControl')}</Button>
           )}
         </div>
       }
       description={
         driving
-          ? "You're in control: click and type on the screen below. The bot's own actions are refused until you give control back — they are not queued up to run afterwards. Opening a page takes control for a moment and gives it back."
-          : `What ${botId} is looking at, live. Frames only: nothing on the page it opened runs in this window.`
+          ? ui('controlHint')
+          : ui('livePreviewHint', { value: botId })
       }
       title={botId}
       width="wide"
@@ -1065,7 +1071,7 @@ function ScreenPage({ botId, askAboutBot }: { botId: string | null; askAboutBot:
           }}
         >
           <label className="text-sm" htmlFor="openbot-secret">
-            This bot needs {control.secretWanted}. It goes straight to the page — only its length is recorded.
+            {ui('thisBotNeeds')} {control.secretWanted}{ui('secretLengthHint')}
           </label>
           <div className="mt-2 flex gap-2">
             <Input
@@ -1076,7 +1082,7 @@ function ScreenPage({ botId, askAboutBot }: { botId: string | null; askAboutBot:
               type="password"
               value={secret}
             />
-            <Button disabled={busy || !secret} size="sm" type="submit">Send</Button>
+            <Button disabled={busy || !secret} size="sm" type="submit">{ui('send')}</Button>
           </div>
         </form>
       ) : null}
@@ -1092,7 +1098,7 @@ function ScreenPage({ botId, askAboutBot }: { botId: string | null; askAboutBot:
         onSubmit={(event) => { event.preventDefault(); void open(address); }}
       >
         <Input
-          aria-label="Open a page in this bot's browser"
+          aria-label={ui('openAPageInThisBotSBrowser')}
           className="min-w-0 flex-1 font-mono text-xs"
           onChange={(event) => setAddress(event.target.value)}
           // Enter is handled outright rather than left to the form's implicit
@@ -1107,11 +1113,11 @@ function ScreenPage({ botId, askAboutBot }: { botId: string | null; askAboutBot:
             void open(address);
           }}
           // Never the raw `chrome-error:` URL: it is not somewhere to go back to.
-          placeholder={blank ? 'Type a site — example.com' : pageUrl ?? ''}
+          placeholder={blank ? ui('typeASiteExampleCom') : pageUrl ?? ''}
           value={address}
         />
         <Button disabled={opening || !address.trim()} size="sm" type="submit">
-          {opening ? 'Opening…' : 'Open'}
+          {opening ? ui('opening') : ui('open')}
         </Button>
       </form>
       {!blank ? (
@@ -1124,7 +1130,7 @@ function ScreenPage({ botId, askAboutBot }: { botId: string | null; askAboutBot:
           <div className="absolute inset-0 flex items-center justify-center bg-background p-6">
             <div className="flex flex-col items-center gap-2 text-center">
               <IconRefresh className="animate-spin text-muted-foreground" />
-              <p className="font-medium text-sm">Starting {botId}&rsquo;s browser…</p>
+              <p className="font-medium text-sm">{ui('startingStatus')} {botId}&rsquo;s browser…</p>
               <p className="max-w-xs text-muted-foreground text-xs">
                 A cold container takes a few seconds. This connects the moment it answers.
               </p>
@@ -1249,6 +1255,7 @@ function WorkspaceNode({ element, isBranch, isExpanded, getNodeProps, level, onR
   onRead: (path: string) => void;
   onDownload: (path: string) => void;
 }) {
+  const ui = useTranslations('interfaceLabels');
   const meta = element.metadata as WorkspaceNodeMeta | undefined;
   const { className, ...nodeProps } = getNodeProps();
   return (
@@ -1263,12 +1270,12 @@ function WorkspaceNode({ element, isBranch, isExpanded, getNodeProps, level, onR
       <span>{isBranch ? '📁' : '📄'}</span>
       <span className="flex-1 truncate">{element.name}</span>
       {meta && !meta.isDir && meta.size !== undefined ? (
-        <span className="shrink-0 text-xs text-muted-foreground">{meta.size} bytes</span>
+        <span className="shrink-0 text-xs text-muted-foreground">{meta.size} {ui('bytes')}</span>
       ) : null}
       {meta && !meta.isDir ? (
         <span className="flex gap-1" onClick={(event) => event.stopPropagation()}>
-          <Button onClick={() => onRead(meta.path)} size="sm" variant="outline">Read</Button>
-          <Button onClick={() => onDownload(meta.path)} size="sm" variant="outline">Download</Button>
+          <Button onClick={() => onRead(meta.path)} size="sm" variant="outline">{ui('readAction')}</Button>
+          <Button onClick={() => onDownload(meta.path)} size="sm" variant="outline">{ui('download')}</Button>
         </span>
       ) : null}
     </div>
@@ -1276,6 +1283,7 @@ function WorkspaceNode({ element, isBranch, isExpanded, getNodeProps, level, onR
 }
 
 function WorkspacePage({ botId }: { botId: string | null }) {
+  const ui = useTranslations('interfaceLabels');
   const [entries, setEntries] = useState<WorkspaceEntry[]>([]);
   const [file, setFile] = useState<{ path: string; content: string } | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
@@ -1359,21 +1367,21 @@ function WorkspacePage({ botId }: { botId: string | null }) {
   const treeData = useMemo(() => flattenTree(buildFileTree(entries)), [entries]);
 
   if (!botId) {
-    return <PageShell title="Workspace" width="wide"><PageEmpty>Start a bot first.</PageEmpty></PageShell>;
+    return <PageShell title={ui('workspace')} width="wide"><PageEmpty>Start a bot first.</PageEmpty></PageShell>;
   }
 
   return (
     <PageShell
-      description="Files this bot made, saved in its own private folder. They survive stopping and starting the bot, and are deleted by a reset."
-      title="Workspace"
+      description={ui('botFilesHint')}
+      title={ui('workspace')}
       width="wide"
     >
       <div className="mt-4 flex flex-wrap gap-2">
         <Button disabled={refreshing} onClick={() => void load()} size="sm" variant="ghost">
-          <IconRefresh className={refreshing ? 'animate-spin' : ''} /> Reload
+          <IconRefresh className={refreshing ? 'animate-spin' : ''} /> {ui('reload')}
         </Button>
         <Button disabled={zipping} onClick={() => void downloadZip()} size="sm" variant="outline">
-          {zipping ? 'Zipping…' : 'Download workspace as .zip'}
+          {zipping ? ui('zipping') : ui('downloadWorkspaceAsZip')}
         </Button>
       </div>
 
@@ -1404,7 +1412,7 @@ function WorkspacePage({ botId }: { botId: string | null }) {
             size="sm"
             variant="outline"
           >
-            Download
+            {ui('download')}
           </Button>
           <pre className="mt-3 max-h-96 overflow-auto rounded-lg border border-border bg-card p-3 font-mono text-xs whitespace-pre-wrap break-words">
             {file.content}
@@ -1438,6 +1446,7 @@ function toEntry(row: AuditRow, index: number): ActivityEntry {
 }
 
 function ActivityPage({ botId }: { botId: string | null }) {
+  const ui = useTranslations('interfaceLabels');
   const [rows, setRows] = useState<AuditRow[]>([]);
   const [everyBot, setEveryBot] = useState(true);
 
@@ -1461,11 +1470,11 @@ function ActivityPage({ botId }: { botId: string | null }) {
     <PageShell
       action={
         <Button onClick={() => setEveryBot((value) => !value)} size="sm" variant="outline">
-          {everyBot ? 'Every bot' : `Only ${botId}`}
+          {everyBot ? ui('everyBot') : ui('onlyValue', { value: botId ?? '' })}
         </Button>
       }
-      description="Every action a bot took or was refused, recorded before it ran. This is the trail on disk, not a view of this session, so it is still here after a reload."
-      title="Activity"
+      description={ui('botActivityHint')}
+      title={ui('activity')}
       width="wide"
     >
       <div className="mt-4">
@@ -1505,6 +1514,7 @@ const PRESETS: { label: string; rule: string; cost?: string }[] = [
 ];
 
 function BoundariesPage() {
+  const ui = useTranslations('interfaceLabels');
   const [policy, setPolicy] = useState<Policy | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
@@ -1535,7 +1545,7 @@ function BoundariesPage() {
   /* Nothing until the policy is known: a rule list that guesses is worse than a blank. */
   if (!policy) {
     return (
-      <PageShell title="Boundaries">
+      <PageShell title={ui('boundaries')}>
         {problem ? <p className="mt-4 text-destructive text-sm" role="alert">{problem}</p> : null}
       </PageShell>
     );
@@ -1550,12 +1560,12 @@ function BoundariesPage() {
 
   return (
     <PageShell
-      description="What every bot may and may not do with its computer. Rules are checked on every action before it happens, and a refusal is recorded in Activity with the rule that refused it."
-      title="Boundaries"
+      description={ui('botRestrictionsHint')}
+      title={ui('boundaries')}
     >
       <PageSection
-        description="Stop the action, or record it and allow it. The second writes the same row and lets the action through, which is how a rule is tried on real traffic before it starts refusing anybody."
-        title="When a rule matches"
+        description={ui('ruleModeHint')}
+        title={ui('whenARuleMatches')}
       >
         <div className="mt-2 flex gap-2">
           {(['enforce', 'dry-run'] as const).map((mode) => (
@@ -1568,7 +1578,7 @@ function BoundariesPage() {
               size="sm"
               variant="outline"
             >
-              {mode === 'enforce' ? 'Stop the action' : 'Record it and allow it'}
+              {mode === 'enforce' ? ui('stopTheAction') : ui('recordItAndAllowIt')}
             </Button>
           ))}
         </div>
@@ -1591,7 +1601,7 @@ function BoundariesPage() {
             forbid.
           </>
         }
-        title="It may never"
+        title={ui('itMayNever')}
       >
         {policy.deny.length === 0 ? (
           <p className="mt-2 text-muted-foreground text-sm">No rules. Every action is allowed and recorded.</p>
@@ -1606,7 +1616,7 @@ function BoundariesPage() {
                   size="sm"
                   variant="ghost"
                 >
-                  Remove
+                  {ui('remove')}
                 </Button>
               </li>
             ))}
@@ -1615,7 +1625,7 @@ function BoundariesPage() {
 
         <div className="mt-3 flex gap-2">
           <Input
-            aria-label="A rule, written in CEL"
+            aria-label={ui('aRuleWrittenInCEL')}
             className="min-w-0 flex-1 font-mono text-xs"
             onChange={(event) => { setDraft(event.target.value); setSaved(false); }}
             onKeyDown={(event) => { if (event.key === 'Enter') addRule(draft); }}
@@ -1623,7 +1633,7 @@ function BoundariesPage() {
             value={draft}
           />
           <Button disabled={saving || draft.trim().length === 0} onClick={() => addRule(draft)} size="sm">
-            Add rule
+            {ui('addRule')}
           </Button>
         </div>
 
@@ -1646,8 +1656,8 @@ function BoundariesPage() {
       </PageSection>
 
       <PageSection
-        description="The floor, applied to anything the deny list did not catch. It is not a formality: an empty list here permits nothing, so clearing it refuses every action rather than allowing every action."
-        title="Otherwise it may"
+        description={ui('allowListHint')}
+        title={ui('otherwiseItMay')}
       >
         <ul className="mt-2 space-y-1">
           {policy.allow.map((rule) => (

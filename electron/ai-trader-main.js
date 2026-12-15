@@ -1,3 +1,4 @@
+const appLocale = require('./app-locale');
 const { createNativeAiTraderInstallState } = require('./ai-trader-install-state');
 const { createAiTraderPackage } = require('./ai-trader-package');
 const fs = require('fs');
@@ -22,8 +23,6 @@ const AI_TRADER_MONITOR_SNAPSHOT_FILE = 'ai-trader-monitor-snapshot.json';
 const AI_TRADER_NATIVE_SCREENSHOT_FOLDER = 'ai-trader-screenshots';
 const AI_TRADER_ORDER_FAILURE_LOG_FILE = 'ai-trader-order-failures.ndjson';
 const AI_TRADER_ORDER_FAILURE_LOG_MAX_BYTES = 5 * 1024 * 1024;
-const AI_TRADER_INSTALL_NOTICE =
-  'AI Trader can send bounded Hyperliquid account and market snapshots, plus optional chart images and optional raw OHLCV bars, to the selected authenticated provider CLI. It can place real cryptocurrency orders only after an explicit native confirmation. Install only if you accept those data and financial risks.';
 const UI_CHANNELS = [
   'ai-trader-ui:get-llm-settings',
   'ai-trader-ui:bootstrap',
@@ -997,7 +996,6 @@ function createAiTraderController({
     packageLifecycle: (action) => api.packageLifecycle(action),
     verifyPackage: () => payloadPackage.verify(),
     hasActiveOperations: () => operations.size > 0 || (engine.status().running && (nativeJobQueueState().isRunning === true || nativeJobQueueState().isProcessing === true)),
-    installNotice: AI_TRADER_INSTALL_NOTICE,
     requireAccess: () => requireAppStoreSubscription(getAppUrl),
     closeWindow: () => { if (aiTraderWindow && !aiTraderWindow.isDestroyed()) aiTraderWindow.close(); },
     stores: [nativeUiStorage, nativeScreenshots, nativeOrderFailures, monitorSnapshots],
@@ -1194,11 +1192,11 @@ function createAiTraderController({
     const connection = nativeRuntime.connectionStatus();
     const result = await dialog.showMessageBox(aiTraderWindow, {
       type: 'warning',
-      buttons: ['Cancel', 'Disconnect'],
+      buttons: [appLocale.t('btnCancel'), appLocale.t('traderDisconnectBtn')],
       cancelId: 0,
       defaultId: 0,
-      message: 'Disconnect Hyperliquid?',
-      detail: `This permanently removes the saved API-wallet credential from Cortex. The account reports ${connection.positionCount} position(s) and ${connection.openOrderCount} open order(s); disconnecting does not close or cancel them.`,
+      message: appLocale.t('traderDisconnectTitle'),
+      detail: appLocale.t('traderDisconnectDetail', { p: connection.positionCount, o: connection.openOrderCount }),
     });
     if (result.response === 0) return { ...connection, cancelled: true };
     plans.invalidateAll();

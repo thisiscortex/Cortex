@@ -205,6 +205,7 @@ export function useUpdateStalled(running: boolean, phase: string | undefined, pr
 }
 
 export function UpdateLogLink({ logPath }: { logPath?: string }) {
+  const ui = useTranslations('interfaceLabels');
   const label = `~/${ACTIVE_PRODUCT_PROFILE.stateDirectoryName}/update.log`;
   if (!logPath) return <>{label}</>;
 
@@ -213,8 +214,8 @@ export function UpdateLogLink({ logPath }: { logPath?: string }) {
       type="button"
       className="update-log-link"
       onClick={() => window.claudeSessions?.showItemInFolder?.(logPath)}
-      aria-label={`Show the ${ACTIVE_PRODUCT_PROFILE.marketingName} update log in Finder`}
-      title="Show in Finder"
+      aria-label={ui('showTheValueUpdateLogInFinder', { value: ACTIVE_PRODUCT_PROFILE.marketingName })}
+      title={ui('showInFinder')}
     >
       {label}
     </button>
@@ -228,6 +229,7 @@ export function UpdateLogLink({ logPath }: { logPath?: string }) {
  * regardless of the setting.
  */
 export function AutoUpdater({ enabled }: { enabled: boolean }) {
+  const ui = useTranslations('interfaceLabels');
   const checksEnabled = useAutoUpdatePreference(enabled);
   const { update, starting, loadUpdate, syncStatus, startUpdate } = useUpdater();
   // Latest tag the user dismissed this session, so we don't nag repeatedly.
@@ -273,11 +275,11 @@ export function AutoUpdater({ enabled }: { enabled: boolean }) {
   if (running && !hidden) {
     const pct = displayedProgress;
     return (
-      <AppOverlay className="update-popup" role="dialog" aria-label="Installing update" style={popupPlacement} occludesNativeView={false}>
+      <AppOverlay className="update-popup" role="dialog" aria-label={ui('installingUpdate')} style={popupPlacement} occludesNativeView={false}>
         <div className="update-popup-title">Installing update…</div>
         <div className="appstore-install-progress">
           <div className="appstore-progress-head">
-            <span>{pct >= 100 ? 'Finishing up…' : (status?.phase || 'Updating…')}</span>
+            <span>{pct >= 100 ? ui('finishingUp') : (status?.phase || ui('updating'))}</span>
             <span className="appstore-progress-pct">{pct}%</span>
           </div>
           <div
@@ -298,7 +300,7 @@ export function AutoUpdater({ enabled }: { enabled: boolean }) {
           </div>
         )}
         <div className="update-popup-actions">
-          <button type="button" className="update-popup-btn" onClick={() => setHidden(true)}>Hide</button>
+          <button type="button" className="update-popup-btn" onClick={() => setHidden(true)}>{ui('hide')}</button>
         </div>
       </AppOverlay>
     );
@@ -306,7 +308,7 @@ export function AutoUpdater({ enabled }: { enabled: boolean }) {
 
   if (offering) {
     return (
-      <AppOverlay className="update-popup" role="dialog" aria-label="Update available" style={popupPlacement} occludesNativeView={false}>
+      <AppOverlay className="update-popup" role="dialog" aria-label={ui('updateAvailable')} style={popupPlacement} occludesNativeView={false}>
         <div className="update-popup-title">A new version is available</div>
         <div className="update-popup-note">{displayTag(update!.current)} → {displayTag(update!.latest)}</div>
         {status?.platform === 'win32' && status.state === 'error' && status.error && (
@@ -321,14 +323,14 @@ export function AutoUpdater({ enabled }: { enabled: boolean }) {
             onClick={() => { setHidden(false); startUpdate(); }}
             disabled={starting}
           >
-            {starting ? 'Starting…' : 'Download & Install'}
+            {starting ? ui('starting') : ui('downloadInstall')}
           </button>
           <button
             type="button"
             className="update-popup-btn"
             onClick={() => setDismissed(update!.latest)}
           >
-            Later
+            {ui('later')}
           </button>
         </div>
       </AppOverlay>
