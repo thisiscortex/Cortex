@@ -16,9 +16,9 @@ import { museToolName, parseMuseToolArgs as parseToolArgs } from './muse-code-it
 import { createMuseSubagentTracker, museActivityToSubagent, MUSE_UUID } from './muse-code-subagent-events';
 import { claimMuseProjection, rebuildMuseProjectionFile } from './muse-code-rebuild';
 import { createMuseItemCompletionQueue } from './muse-code-item-order';
+import { resumedMuseTurnEnded } from './muse-code-history';
 import { createMuseTurnLifecycle } from './muse-code-turn-lifecycle';
 
-const TURN_TIMEOUT_MS = 60 * 60 * 1000;
 const UNADMITTED_ERRORS = new Set(['invalidParams', 'commandRejected', 'overloaded', 'backpressured', 'sessionNotFound', 'sessionNotLoaded', 'sessionInUse', 'capabilityRequired', 'inputTooLarge']);
 
 function approvalMode(input: RunTurnInput): 'allowAll' | 'onRequest' | 'denyUnmatched' {
@@ -131,7 +131,8 @@ export async function runMuseCodeTurn(input: RunTurnInput, existingProjection: s
       || canonicalDirectory(sessionInfo.workspaceRoot) !== canonicalDirectory(cwd))) {
       throw Object.assign(new Error('This Muse Code session belongs to another working directory.'), { status: 409, code: 'muse_workspace_mismatch' });
     }
-    if (input.sessionId && (sessionInfo?.status === 'running' || (typeof sessionInfo?.activeTurnId === 'string' && sessionInfo.activeTurnId))) {
+    if (input.sessionId && (sessionInfo?.status === 'running' || (typeof sessionInfo?.activeTurnId === 'string' && sessionInfo.activeTurnId))
+      && !await resumedMuseTurnEnded(host.connection, sessionId, sessionInfo.activeTurnId)) {
       throw Object.assign(new Error('This Muse Code session already has an active turn.'), { status: 409, code: 'muse_session_busy' });
     }
     if (input.sessionId && selectedModel && selectedModel !== sessionInfo?.modelId) {
@@ -165,6 +166,14 @@ export async function runMuseCodeTurn(input: RunTurnInput, existingProjection: s
     let providerTurnId = '';
     let reply = '';
     let terminal: any = null;
+    let projectedTurnId = '';
+    const finishProjection = (completed: boolean) => {
+      if (!projectedTurnId) return;
+      appendMuseCodeProjection(projection, 'event_msg', {
+        type: completed ? 'task_complete' : 'turn_aborted', turn_id: projectedTurnId,
+      });
+      projectedTurnId = '';
+    };
     let approvalFailure: Error | null = null;
     let streamFailure: Error | null = null;
     const itemKinds = new Map<string, string>();
@@ -302,7 +311,12 @@ export async function runMuseCodeTurn(input: RunTurnInput, existingProjection: s
       try {
       const params: any = notification.params;
       if (!params) return;
-      if (notification.method === 'turn/completed') lifecycle.terminalObserved();
+      if (notification.method === 'turn/completed') {
+        if (providerTurnId && params.turnId !== providerTurnId) return;
+        lifecycle.terminalObserved();
+        terminal = params;
+        if (!acceptingEvents) finishProjection(params.terminal === 'completed');
+      }
       if (!acceptingEvents) {
         if (notification.method === 'turn/started' && typeof params.turnId === 'string') {
           providerTurnId = params.turnId;
@@ -326,6 +340,7 @@ export async function runMuseCodeTurn(input: RunTurnInput, existingProjection: s
       if (notification.method === 'turn/started') {
         providerTurnId = params.turnId;
         appendMuseCodeProjection(projection, 'event_msg', { type: 'task_started', turn_id: params.turnId, model: effectiveModel });
+        projectedTurnId = params.turnId;
       } else if (notification.method === 'item/started') {
         const item = params.item;
         if (!item?.itemId) return;
@@ -380,10 +395,7 @@ export async function runMuseCodeTurn(input: RunTurnInput, existingProjection: s
       } else if (notification.method === 'turn/completed') {
         if (projectionItems.incomplete) gapObserved = true;
         flushAgentMessage('final_answer');
-        terminal = params;
-        appendMuseCodeProjection(projection, 'event_msg', {
-          type: params.terminal === 'completed' ? 'task_complete' : 'turn_aborted', turn_id: params.turnId,
-        });
+        finishProjection(params.terminal === 'completed');
         resolveTerminal?.(params);
       }
       } catch (error) {
@@ -401,6 +413,9 @@ export async function runMuseCodeTurn(input: RunTurnInput, existingProjection: s
       await lifecycle.waitSettled(1_000);
       const repair = async () => {
         unlisten();
+        // Host exit may have no terminal notification. Close the projected turn
+        // before a fallible history read, only after the lease has settled.
+        try { finishProjection(terminal?.terminal === 'completed'); } catch { /* Retry via full repair below. */ }
         try { await rebuildMuseProjectionFile(projection, { ownsWriter: true, knownStopped: true }); }
         catch (recoveryError) {
           if (error && typeof error === 'object') Object.assign(error, { projectionRecoveryFailed: true, projectionRecoveryError: recoveryError instanceof Error ? recoveryError.message : 'Muse projection repair failed.' });
@@ -456,10 +471,11 @@ export async function runMuseCodeTurn(input: RunTurnInput, existingProjection: s
     input.signal?.addEventListener('abort', interrupt, { once: true });
     if (input.signal?.aborted) interrupt();
     try {
-      await withDeadline(Promise.race([
+      // A live tool or approval can outlast any wall-clock budget. Stop and host exit still settle this wait.
+      await Promise.race([
         done,
         host.exited.then(() => { throw Object.assign(new Error('Muse Code exited before completing the turn.'), { status: 503, code: 'muse_host_exited' }); }),
-      ]), TURN_TIMEOUT_MS);
+      ]);
       // A stopped turn must not wait indefinitely for an unanswered UI approval.
       withdrawPrompts();
       if (terminal?.terminal === 'completed' && !input.signal?.aborted) await withDeadline(Promise.allSettled(pendingApprovals), 15_000);
@@ -479,7 +495,7 @@ export async function runMuseCodeTurn(input: RunTurnInput, existingProjection: s
       }
       return { slug: cwdToSlug(cwd), sessionId, reply, model: effectiveModel };
     } catch (error) {
-      await recover(error);
+      if (!terminal || gapObserved || streamFailure || projectedTurnId) await recover(error);
       if (releaseDeferred && input.signal?.aborted) throw Object.assign(new Error('Muse Code has not confirmed Stop yet. This session remains busy while it finishes stopping.'), { status: 503, code: 'muse_stop_unconfirmed', projectionRecoveryPending: true });
       throw error;
     } finally {

@@ -13,6 +13,11 @@ Hidden Cortex context is stripped from visible messages, titles and exports.
 Tool-only turns still show progress; completed tool activity must not erase the
 last final answer.
 
+The folder indicator and open chat share the host activity snapshot. Starting
+or ending a response invalidates any pending snapshot and refreshes immediately.
+The chat can also observe provider-owned work via transcript lifecycle events.
+For Muse writer recovery see [Meta Muse](../../providers/meta-muse.md).
+
 When earlier history loads, `components/chat/history/HistoryLoadStatus.tsx`
 uses a zero-height sticky slot inside the transcript. Showing or hiding the
 indicator must leave the visible row and scroll height unchanged. Only the

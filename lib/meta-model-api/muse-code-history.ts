@@ -86,3 +86,26 @@ export async function readMuseSessionHistory(connection: MuseHostLease['connecti
   }
   return { session: read.session, items, contextUsage, terminal, activeTurn, modelByTurn, viewCursor: read.viewCursor };
 }
+
+/** A resumed snapshot can still name a cancelled turn. Require native evidence
+ * for that exact turn before accepting a stale busy flag. Never interrupt it. */
+export async function resumedMuseTurnEnded(
+  connection: MuseHostLease['connection'], sessionId: string, activeTurnId: unknown,
+): Promise<boolean> {
+  try {
+    const page = await withDeadline(connection.request('view/page', {
+      sessionId, direction: 'backward', limit: 100,
+    }), 5_000);
+    if (!Array.isArray(page.events)) return false;
+    const last = page.events.findLast((event: any) => event.method === 'turn/started' || event.method === 'turn/completed');
+    const ended = last?.params;
+    if (last?.method !== 'turn/completed' || ended?.sessionId !== sessionId
+      || !MUSE_UUID.test(ended.turnId) || (activeTurnId && ended.turnId !== activeTurnId)) return false;
+    const { session } = await withDeadline(connection.request('session/read', {
+      sessionId, excludeItems: true,
+    }), 5_000) as { session?: ReadSession };
+    if (session?.sessionId !== sessionId) return false;
+    if (session.activeTurnId) return session.activeTurnId === ended.turnId && activeTurnId === ended.turnId;
+    return session.status === 'idle';
+  } catch { return false; }
+}

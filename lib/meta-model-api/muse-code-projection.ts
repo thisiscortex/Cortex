@@ -42,3 +42,19 @@ export function isMuseCodeProjection(file: string | null | undefined): boolean {
 export function appendMuseCodeProjection(file: string, type: string, payload: Record<string, unknown>): void {
   fs.appendFileSync(file, `${JSON.stringify({ timestamp: new Date().toISOString(), type, payload })}\n`, 'utf8');
 }
+
+/** Only Cortex writes these files. A quiet tool can hold the writer indefinitely. */
+export function museProjectionWriterAlive(file: string): boolean | undefined {
+  if (!isMuseCodeProjection(file)) return undefined;
+  const lock = `${file}.writer`;
+  try {
+    const stat = fs.lstatSync(lock);
+    if (!stat.isFile() || stat.size > 100) return true;
+    const pid = Number(fs.readFileSync(lock, 'utf8').split(':')[0]);
+    if (!Number.isSafeInteger(pid) || pid <= 0) return true;
+    process.kill(pid, 0);
+    return true;
+  } catch (error: any) {
+    return error?.code !== 'ENOENT' && error?.code !== 'ESRCH';
+  }
+}

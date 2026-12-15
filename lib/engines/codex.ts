@@ -1,3 +1,4 @@
+import { museProjectionWriterAlive } from '@/lib/meta-model-api/muse-code-projection';
 import { replyTitleText } from '@/lib/selection-reply-format';
 import { CODEX_ASYNC_QUESTION_TOOL, codexAsyncQuestionFromArguments } from '@/lib/session-transcripts/codex-parser';
 import fs from 'fs';
@@ -1619,6 +1620,10 @@ function rolloutHasFreshActiveTurn(rollout: CodexRollout, provider: EngineKind =
     return !abandonTurn(rollout, 'cortex_owner_exited', provider);
   }
 
+  if (provider === 'meta') {
+    const writer = museProjectionWriterAlive(rollout.filePath);
+    if (writer !== undefined) return writer || !abandonTurn(rollout, 'muse_writer_exited', provider);
+  }
   if (rollout.mtime >= sessionPerformanceNow() - CODEX_ACTIVE_TURN_LEASE_MS) return true;
   return !abandonTurn(rollout, 'rollout_silent', provider);
 }
@@ -1656,6 +1661,8 @@ function abandonTurn(
     }))
     .join('\n');
   try {
+    if (reason === 'muse_writer_exited' && (rolloutRevision(fs.statSync(rollout.filePath)) !== rollout.revision
+      || museProjectionWriterAlive(rollout.filePath) !== false)) return false;
     fs.appendFileSync(rollout.filePath, `${rows}\n`);
   } catch {
     // Read-only or missing rollout: leave the turn reported as active rather
@@ -1701,7 +1708,8 @@ function reconcilePageLifecycle(
   if (claim?.ownerAlive) {
     return { status: 'active', persistedActiveTurn: true, retrySource: false };
   }
-  if (!claim && stat.mtimeMs >= sessionPerformanceNow() - CODEX_ACTIVE_TURN_LEASE_MS) {
+  const writer = !claim && store.contactProvider === 'meta' ? museProjectionWriterAlive(repairPath) : undefined;
+  if (!claim && (writer ?? (stat.mtimeMs >= sessionPerformanceNow() - CODEX_ACTIVE_TURN_LEASE_MS))) {
     return { status: 'active', persistedActiveTurn: true, retrySource: false };
   }
 
@@ -1715,7 +1723,7 @@ function reconcilePageLifecycle(
     sessionId: input.sessionId,
     revision: input.fileRevision,
     openTurnIds: [...input.openTurnIds],
-  }, claim ? 'cortex_owner_exited' : 'rollout_silent', store.contactProvider);
+  }, claim ? 'cortex_owner_exited' : writer === false ? 'muse_writer_exited' : 'rollout_silent', store.contactProvider);
   return repaired
     ? { status: 'unavailable', persistedActiveTurn: true, retrySource: true }
     : { status: 'unavailable', persistedActiveTurn: true, retrySource: false };

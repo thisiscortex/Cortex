@@ -1559,7 +1559,8 @@ export default function SessionsApp({ initialSettings }: { initialSettings: AppS
     setRequiredSessionRefs,
     catalogGeneration,
   } = useSessionCatalog(provider, projectsRefreshNonce);
-  const { workingSessionKeys, observedSessionKeys } = useSessionActivity();
+  const [responding, setResponding] = useState(false);
+  const { workingSessionKeys, observedSessionKeys } = useSessionActivity(responding);
   const sessionAttention = useSessionAttention(activeKey);
   const refreshProjectsForTitle = useCallback(() => setProjectsRefreshNonce((value) => value + 1), []);
   const pendingSessionRows = usePendingSessionRows(projects, refreshProjectsForTitle);
@@ -1749,7 +1750,6 @@ export default function SessionsApp({ initialSettings }: { initialSettings: AppS
   const [turnBaselinesByKey, setTurnBaselinesByKey] = useState<Record<string, TurnBaseline>>({});
   const [gitReviewAvailabilityByUrl, setGitReviewAvailabilityByUrl] = useState<Record<string, boolean>>({});
   const gitReviewAvailabilityRef = useRef<Record<string, boolean>>({});
-  const [responding, setResponding] = useState(false);
   const [reattachedTurnView, setReattachedTurnView] = useState<ReattachedTurnView | null>(null);
   const [openingSettingsEpoch, setOpeningSettingsEpoch] = useState<number | null>(null);
   useSessionOpenTiming({
