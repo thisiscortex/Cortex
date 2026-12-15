@@ -150,6 +150,16 @@ try {
   assert.equal((await snapshot()).standaloneCount, 0);
   assert.equal(requests.length, 0, 'loading transcript fetched turn changes');
 
+  await render({ loading: false, messagesNull: false, scenario: 'deleted-file' });
+  const deletedFile = page.locator('[data-change-baseline-id="deleted"] [data-change-action="file:D:removed.ts"]');
+  await deletedFile.click({ button: 'right' });
+  assert.equal((await snapshot()).fileMenuOpen, false, 'deleted path offered a file preview menu');
+  await deletedFile.click();
+  await page.locator('.change-review-panel .diff-review').getByText('deleted content').waitFor();
+  assert.deepEqual(await page.evaluate(() => window.turnChangesHarness.actions.review.splice(0)), ['deleted:removed.ts']);
+  assert.deepEqual((await snapshot()).fileViewerTarget, null, 'deleted file opened the local viewer');
+  console.log('Deleted-file card opens its captured diff.');
+
   await render({ loading: false, messagesNull: false, scenario: 'history' });
   await waitForCards(['a']);
   let view = await snapshot();

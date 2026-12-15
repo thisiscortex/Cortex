@@ -8,17 +8,19 @@ import SplitDiff from './SplitDiff';
 
 export default function ChatChangeReviewPanel({
   summary,
+  initialFile,
   onOpenGit,
 }: {
   summary: MessageChangeSummary;
+  initialFile?: string;
   onOpenGit?: () => void;
 }) {
   const [view, setView] = useState<'inline' | 'split'>('split');
-  const [selectedFile, setSelectedFile] = useState<string | undefined>(summary.files[0]?.path);
+  const [selectedFile, setSelectedFile] = useState<string | undefined>(initialFile || summary.files[0]?.path);
 
   useEffect(() => {
-    setSelectedFile(summary.files[0]?.path);
-  }, [summary.baselineId, summary.files]);
+    setSelectedFile(initialFile || summary.files[0]?.path);
+  }, [initialFile, summary.baselineId, summary.files]);
 
   const selectedChange = summary.files.find((file) => file.path === selectedFile) || summary.files[0];
   const diffLines = useMemo(() => parseTranscriptPatch(selectedChange?.diff || ''), [selectedChange?.diff]);
@@ -95,7 +97,7 @@ export default function ChatChangeReviewPanel({
                 {selectedChange ? selectedChange.path : 'No file selected'}
               </div>
               <div className="change-diff-placeholder-subtitle">
-                This change was detected from the chat tool call, but no patch text was stored.
+                {selectedChange?.binary ? 'Binary diff preview is unavailable.' : 'No patch text was captured for this change.'}
               </div>
             </div>
           )}

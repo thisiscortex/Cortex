@@ -242,7 +242,7 @@ export interface ChatViewProps {
   reviewPanel?: ReactNode;
   /** True once the session cwd is confirmed to be inside a git repo; gates durable turn-history reads. */
   gitReviewAvailable?: boolean;
-  onReviewChanges?: (baselineId: string) => void;
+  onReviewChanges?: (baselineId: string, filePath?: string) => void;
   onUndoChanges?: (baselineId: string) => Promise<void> | void;
   browserContext?: BrowserContextAttachment | null;
   computerMacroContext?: BrowserContextAttachment | null;

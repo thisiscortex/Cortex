@@ -28,7 +28,7 @@ function ActiveTurnRowView({
   brand: AssistantBrand;
   streaming?: boolean;
   waiting?: boolean;
-  onReviewChanges?: (baselineId: string) => void;
+  onReviewChanges?: (baselineId: string, filePath?: string) => void;
   onUndoChanges?: (baselineId: string) => Promise<void> | void;
   onExport?: () => void;
   messageIndex?: number;

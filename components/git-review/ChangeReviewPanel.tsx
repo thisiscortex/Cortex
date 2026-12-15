@@ -25,12 +25,14 @@ export default function ChangeReviewPanel({
   turnBaseline,
   refreshToken,
   focusBaselineId,
+  focusFile,
   focusToken,
 }: {
   reviewUrl: string;
   turnBaseline?: TurnBaseline;
   refreshToken: number;
   focusBaselineId?: string;
+  focusFile?: string;
   focusToken?: number;
 }) {
   const [scope, setScope] = useState<'git' | 'turn'>('git');
@@ -59,10 +61,6 @@ export default function ChangeReviewPanel({
   });
 
   useEffect(() => {
-    setSelectedFile(undefined);
-  }, [reviewUrl, scope, activeTurnId]);
-
-  useEffect(() => {
     setTurnOptions(turnBaseline ? [turnBaseline] : []);
     setSelectedTurnId(turnBaseline?.baselineId);
     setScope('git');
@@ -89,8 +87,8 @@ export default function ChangeReviewPanel({
     }
     setSelectedTurnId(focusBaselineId);
     setScope('turn');
-    setSelectedFile(undefined);
-  }, [focusBaselineId, focusToken, reviewUrl]);
+    setSelectedFile(focusFile);
+  }, [focusBaselineId, focusFile, focusToken, reviewUrl]);
 
   useEffect(() => {
     if (!data || !Array.isArray(data.turnBaselines)) return;
@@ -163,7 +161,10 @@ export default function ChangeReviewPanel({
           <button
             type="button"
             className={scope === 'git' ? 'active' : ''}
-            onClick={() => setScope('git')}
+            onClick={() => {
+              if (scope !== 'git') setSelectedFile(undefined);
+              setScope('git');
+            }}
           >
             Git
           </button>
@@ -172,6 +173,7 @@ export default function ChangeReviewPanel({
             className={scope === 'turn' ? 'active' : ''}
             onClick={() => {
               if (!selectedTurnId && turnOptions[0]) setSelectedTurnId(turnOptions[0].baselineId);
+              if (scope !== 'turn') setSelectedFile(undefined);
               setScope('turn');
             }}
             disabled={!canSelectTurn}

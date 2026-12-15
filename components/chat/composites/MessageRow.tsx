@@ -113,7 +113,7 @@ function MessageRowView({
   liveTool?: boolean;
   turnModels?: string[];
   animateArrival?: boolean;
-  onReviewChanges?: (baselineId: string) => void;
+  onReviewChanges?: (baselineId: string, filePath?: string) => void;
   onUndoChanges?: (baselineId: string) => Promise<void> | void;
   onExport?: () => void;
   forkAction?: ReactNode;
@@ -209,7 +209,7 @@ function AssistantTurnRowView({
 }: {
   messages: ChatMessage[];
   brand: AssistantBrand;
-  onReviewChanges?: (baselineId: string) => void;
+  onReviewChanges?: (baselineId: string, filePath?: string) => void;
   onUndoChanges?: (baselineId: string) => Promise<void> | void;
   showModel?: boolean;
   onExport?: () => void;
@@ -285,7 +285,7 @@ function VoiceAssistantTurnRowView({
   messages: ChatMessage[];
   brand: AssistantBrand;
   active?: boolean;
-  onReviewChanges?: (baselineId: string) => void;
+  onReviewChanges?: (baselineId: string, filePath?: string) => void;
   onUndoChanges?: (baselineId: string) => Promise<void> | void;
   showModel?: boolean;
   onExport?: () => void;

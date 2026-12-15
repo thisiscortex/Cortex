@@ -1744,7 +1744,7 @@ export default function SessionsApp({ initialSettings }: { initialSettings: AppS
   // Becomes true after the first client effect applies persisted view state.
   const [viewHydrated, setViewHydrated] = useState(false);
   const [reviewRefreshToken, setReviewRefreshToken] = useState(0);
-  const [reviewFocus, setReviewFocus] = useState<{ baselineId: string; token: number } | null>(null);
+  const [reviewFocus, setReviewFocus] = useState<{ baselineId: string; token: number; filePath?: string } | null>(null);
   const [chatReviewSummary, setChatReviewSummary] = useState<MessageChangeSummary | null>(null);
   const [turnBaselinesByKey, setTurnBaselinesByKey] = useState<Record<string, TurnBaseline>>({});
   const [gitReviewAvailabilityByUrl, setGitReviewAvailabilityByUrl] = useState<Record<string, boolean>>({});
@@ -7644,18 +7644,18 @@ export default function SessionsApp({ initialSettings }: { initialSettings: AppS
     && showAgentComposerControls
     && activeSessionProvider !== 'local'
     && !!(sessionNav || draftSendEnabled);
-  const reviewChangeSummary = useCallback((baselineId: string) => {
+  const reviewChangeSummary = useCallback((baselineId: string, filePath?: string) => {
+    setReviewFocus({ baselineId, token: Date.now(), filePath });
     const summary = findChangeSummary(chat.messages, baselineId);
-    if (summary?.scope === 'chat') {
-      setReviewFocus(null);
+    const storedDiff = filePath && summary?.files.find((file) => file.path === filePath)?.diff;
+    if (summary && (summary.scope === 'chat' || (filePath && (storedDiff || !activeReviewUrl)))) {
       setChatReviewSummary(summary);
       setReviewOpen(true);
       return;
     }
     setChatReviewSummary(null);
-    setReviewFocus({ baselineId, token: Date.now() });
     setReviewOpen(true);
-  }, [chat.messages]);
+  }, [activeReviewUrl, chat.messages]);
   const undoChangeSummary = useCallback(async (baselineId: string) => {
     if (!activeReviewUrl) return;
     const owner = activeViewOwnerRef.current;
@@ -8786,7 +8786,9 @@ export default function SessionsApp({ initialSettings }: { initialSettings: AppS
             reviewPanel={
               reviewOpen && chatReviewSummary ? (
                 <ChatChangeReviewPanel
+                  key={reviewFocus?.token}
                   summary={chatReviewSummary}
+                  initialFile={reviewFocus?.filePath}
                   onOpenGit={activeReviewUrl ? () => {
                     setChatReviewSummary(null);
                     setReviewFocus(null);
@@ -8799,6 +8801,7 @@ export default function SessionsApp({ initialSettings }: { initialSettings: AppS
                   turnBaseline={activeTurnBaseline}
                   refreshToken={reviewRefreshToken}
                   focusBaselineId={reviewFocus?.baselineId}
+                  focusFile={reviewFocus?.filePath}
                   focusToken={reviewFocus?.token}
                 />
               ) : undefined

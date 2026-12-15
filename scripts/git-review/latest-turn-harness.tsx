@@ -3,13 +3,14 @@ import { createRoot, type Root } from 'react-dom/client';
 import { NextIntlClientProvider } from 'next-intl';
 import en from '../../messages/en.json';
 import { ChatShell } from '../../components/chat/ChatShell';
+import ChatChangeReviewPanel from '../../components/git-review/ChatChangeReviewPanel';
 import { FileViewerHost } from '../../components/file-viewer/FileViewerHost';
 import { NativeViewOcclusionProvider } from '../../components/NativeViewOcclusion';
 import { clearLiveTurnTail, publishLiveTurnTail } from '../../lib/live-turn-tail';
 import { useAppStore } from '../../lib/stores/app-store';
 import type { ChatMessage, MessageChangeSummary } from '../../lib/types';
 
-type Scenario = 'history' | 'changed-zero-changed' | 'active' | 'duplicates' | 'ambiguous' | 'zero-only';
+type Scenario = 'deleted-file' | 'history' | 'changed-zero-changed' | 'active' | 'duplicates' | 'ambiguous' | 'zero-only';
 
 interface RenderOptions {
   scenario?: Scenario;
@@ -49,12 +50,24 @@ const summary = (baselineId: string): MessageChangeSummary => ({
   files: [{ path: `${baselineId}.ts`, status: 'M', additions: 2, deletions: 1 }],
 });
 
+const deletedSummary: MessageChangeSummary = {
+  ...summary('deleted'),
+  scope: 'chat',
+  summary: { files: 1, additions: 0, deletions: 1 },
+  files: [{ path: 'removed.ts', status: 'D', additions: 0, deletions: 1, diff: '@@ -1 +0,0 @@\n-deleted content' }],
+};
+let deletedReviewFile: string | undefined;
+
 const turn = (prompt: string, answer: string, minute: number): ChatMessage[] => [
   { role: 'user', text: prompt, timestamp: `2026-10-27T10:${String(minute).padStart(2, '0')}:01.000Z` },
   { role: 'assistant', text: answer, timestamp: `2026-10-27T10:${String(minute).padStart(2, '0')}:02.000Z` },
 ];
 
 function messagesFor(scenario: Scenario): ChatMessage[] {
+  if (scenario === 'deleted-file') return [
+    { role: 'user', text: 'Remove the file' },
+    { role: 'assistant', text: 'Removed the file', changeSummary: deletedSummary },
+  ];
   if (scenario === 'history') return turn('change A', 'A done', 0);
   if (scenario === 'changed-zero-changed') return [
     ...turn('change A', 'A done', 0),
@@ -118,11 +131,21 @@ function render(options: RenderOptions = {}) {
             conversationKey={current.conversationKey}
             conversationEpoch={current.conversationEpoch}
             sessionMetadataReady
+            gitReviewAvailable={current.scenario !== 'deleted-file'}
             voiceSlug={current.slug}
             voiceSessionId={current.sessionId}
             voiceCwd="/fixture/repo"
             inputGate={<div />}
-            onReviewChanges={(id) => actions.review.push(id)}
+            reviewPanel={current.scenario === 'deleted-file' && deletedReviewFile
+              ? <ChatChangeReviewPanel summary={deletedSummary} initialFile={deletedReviewFile} />
+              : undefined}
+            onReviewChanges={(id, file) => {
+              actions.review.push(file ? `${id}:${file}` : id);
+              if (current.scenario === 'deleted-file') {
+                deletedReviewFile = file;
+                render();
+              }
+            }}
             onUndoChanges={async (id) => {
               actions.undo.push(id);
               const response = await fetch('/fixture-undo', { method: 'POST' });
