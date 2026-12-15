@@ -1,10 +1,17 @@
-.status {
+/* Keep the reading position fixed when the status appears during a scroll. */
+.slot {
   position: sticky;
   top: 8px;
   z-index: 4;
+  flex: 0 0 0;
+  min-height: 0;
+  pointer-events: none;
+}
+
+.status {
   width: fit-content;
   max-width: min(520px, calc(100% - 24px));
-  margin: 8px auto 12px;
+  margin: 0 auto;
   padding: 7px 10px;
   display: flex;
   align-items: center;
@@ -30,6 +37,7 @@
 }
 
 .button {
+  pointer-events: auto;
   border: 0;
   border-radius: 999px;
   padding: 3px 8px;
