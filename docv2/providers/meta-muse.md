@@ -38,6 +38,19 @@ bodies themselves may still describe action tools the backend lacks; the core
 tells the model its callable inventory is authoritative and to say so instead
 of calling a tool it does not have.
 
+## Approvals
+
+Muse owns the final decision. A matching `approval/resolved` withdraws the
+pending Cortex card for that session, turn and approval. Withdrawal must never
+send a denial back to Muse. Other pending requests remain independent.
+
+If a command is already in flight, `approvalAlreadyResolved` is safe for
+matching allow decisions or when Muse granted only this action and Cortex
+requested a session grant. Continue with the recorded scope without retrying.
+The reverse mismatch, denials, unrelated IDs and unverifiable responses still
+take the error path. Run `bun run verify:muse-code-subscription` and check a
+real default-mode turn with two public URL reads and delayed approval.
+
 ## Read before editing
 
 - `lib/engines/meta.ts` (`metaTurnUsesMuseCode` mirrors turn routing for the routes)

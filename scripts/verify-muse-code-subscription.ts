@@ -12,6 +12,20 @@ delete process.env.MODEL_API_KEY;
 delete process.env.META_API_KEY;
 
 try {
+  // The toggle exercises Muse host retirement. Never install a native driver
+  // or wait for an unrelated installation on the developer's machine.
+  // @ts-expect-error Bun provides this test-only module at runtime.
+  const { mock } = await import('bun:test');
+  const provisioning = await import('../lib/cua-driver/provision');
+  let provisionCalls = 0;
+  mock.module('../lib/cua-driver/provision', () => ({
+    ...provisioning,
+    ensureSharedCuaDriverProvisioned: async ({ trigger }: { trigger: string }) => {
+      assert.equal(trigger, 'session-opt-in');
+      provisionCalls++;
+      return { status: 'ready', operationId: null };
+    },
+  }));
   const { metaAccessMode, saveMetaAccessMode } = await import('../lib/meta-model-api/access-mode');
   const { saveMetaApiKey, readMetaApiCredential } = await import('../lib/meta-model-api/config');
   const { museCodeStatus, closeMuseCodeHosts } = await import('../lib/meta-model-api/muse-code-host');
@@ -81,7 +95,7 @@ const state = () => states[id] ||= { workspaceRoot: null, items: [], turnCount: 
 const configuredSessions = new Set();
 const notify = (method, params) => {
   const current = state();
-  if (params.turnId) params.turnId = 'fixture-turn-' + current.turnCount;
+  if (params.turnId === 'fixture-turn') params.turnId = 'fixture-turn-' + current.turnCount;
   if (params.item) params.item = { ...params.item, turnId: 'fixture-turn-' + current.turnCount };
   if (method === 'session/tokenUsage') (current.usageEvents ||= []).push({ method, params });
   if (params.item) {
@@ -161,18 +175,21 @@ readline.createInterface({ input: process.stdin }).on('line', line => {
   }
   if (request.method === 'approval/decide' && pendingPrompt?.startsWith('APPROVAL_RACE_')) {
     const resolution = pendingPrompt === 'APPROVAL_RACE_UNKNOWN' ? {} : {
-      decision: pendingPrompt === 'APPROVAL_RACE_DENIED' ? 'denied' : 'approved',
+      decision: pendingPrompt === 'APPROVAL_RACE_DENIED' ? 'denied'
+        : pendingPrompt === 'APPROVAL_RACE_WIDER' ? 'approvedForSession' : 'approved',
       resolvedBy: 'llmJudge',
       viewCursor: 'fixture-head',
     };
     send({ jsonrpc: '2.0', id: request.id, error: {
       code: -32051, message: 'approval already resolved', data: {
         kind: 'approvalAlreadyResolved',
+        ...(pendingPrompt === 'APPROVAL_RACE_OTHER_SESSION' ? { sessionId: 'different-session' } : {}),
         approvalId: pendingPrompt === 'APPROVAL_RACE_OTHER_ID' ? 'different-approval' : 'fixture-approval',
         resolution,
       },
     } });
-    if (pendingPrompt === 'APPROVAL_RACE_APPROVED') setTimeout(finishTurn, 0);
+    if (pendingPrompt === 'APPROVAL_RACE_APPROVED' ||
+        (pendingPrompt === 'APPROVAL_RACE_NARROWER' && request.params.choiceId === 'allow_session')) setTimeout(finishTurn, 0);
     return;
   }
   if (request.method === 'initialize' && !request.params.capabilities?.requestedCapabilities?.includes('sessionMcp')) process.exit(23);
@@ -180,7 +197,8 @@ readline.createInterface({ input: process.stdin }).on('line', line => {
     if (request.method === 'session/resume' && configuredSessions.has(request.params.sessionId)) { send({ jsonrpc:'2.0', id:request.id, error:{code:-32030,message:'session MCP configuration conflicts with the loaded session runtime'} }); return; }
     const config = request.params.config.mcpServers;
     const keys = Object.keys(config).sort().join(',');
-    if (keys !== 'cortex_mcp_management' && keys !== 'computer_control,cortex_mcp_management') process.exit(24);
+    if (keys !== 'cortex_context,cortex_mcp_management' && keys !== 'computer_control,cortex_context,cortex_mcp_management') process.exit(24);
+    if (config.cortex_context.env.CORTEX_CONTEXT_GUIDE_ONLY !== '1') process.exit(25);
     if (request.method === 'session/start') id = request.params.sessionId;
     configuredSessions.add(request.params.sessionId);
     fs.appendFileSync(log + '.management', JSON.stringify({ method: request.method, sessionId: request.params.sessionId, config }) + '\\n');
@@ -214,7 +232,27 @@ readline.createInterface({ input: process.stdin }).on('line', line => {
     notify('item/completed', { sessionId: id, item: { itemId: 'user', kind: 'userMessage', text: request.params.input[0].text, displayText: request.params.displayText } });
     if (request.params.displayText === 'APPROVAL_FIXTURE' || request.params.displayText === 'DENY_FIXTURE' || request.params.displayText === 'WAIT_APPROVAL_FIXTURE' || request.params.displayText?.startsWith('APPROVAL_RACE_')) {
       pendingPrompt = request.params.displayText;
-      notify('approval/requested', { sessionId: id, turnId: 'fixture-turn', approvalId: 'fixture-approval', currentRequirementId: { approvalId: 'fixture-approval', sourceIndex: 0 }, toolName: 'shell', subject: { kind: 'shell', command: 'echo test' }, availableChoices: [{ choiceId: 'allow_once', decision: 'approved', scope: 'once', label: 'Allow once' }, { choiceId: 'deny', decision: 'abort', scope: 'once', label: 'Deny' }] });
+      const approval = {
+        sessionId: id, turnId: 'fixture-turn', approvalId: 'fixture-approval',
+        currentRequirementId: { approvalId: 'fixture-approval', sourceIndex: 0 },
+        toolName: 'shell', subject: { kind: 'shell', command: 'echo test' },
+        availableChoices: [
+          { choiceId: 'allow_once', decision: 'approved', scope: 'once', label: 'Allow once' },
+          { choiceId: 'allow_session', decision: 'approvedForSession', scope: 'session', label: 'Allow session' },
+          { choiceId: 'deny', decision: 'abort', scope: 'once', label: 'Deny' },
+        ],
+      };
+      notify('approval/requested', approval);
+      if (pendingPrompt === 'APPROVAL_RACE_WITHDRAW') {
+        const second = { ...approval, approvalId: 'second', currentRequirementId: { approvalId: 'second', sourceIndex: 0 } };
+        notify('approval/requested', second);
+        const resolution = { sessionId: id, turnId: approval.turnId, decision: 'approved', resolvedBy: 'llmJudge' };
+        notify('approval/resolved', { ...resolution, approvalId: second.approvalId, turnId: 'unrelated' });
+        notify('approval/resolved', { ...resolution, approvalId: approval.approvalId });
+        notify('approval/updated', approval);
+        notify('approval/resolved', { ...resolution, approvalId: second.approvalId });
+        setTimeout(finishTurn, 10);
+      }
       send({ jsonrpc: '2.0', id: 1, method: 'approval/request', params: { sessionId: id, approvalId: 'fixture-approval' } });
     } else if (request.params.displayText === 'STOP_FIXTURE' || request.params.displayText === 'DELAYED_STOP_FIXTURE') {
       pendingPrompt = request.params.displayText;
@@ -382,7 +420,29 @@ readline.createInterface({ input: process.stdin }).on('line', line => {
   assert.equal(JSON.parse(fs.readFileSync(fakeLog, 'utf8')).approvalChoice, 'allow_once');
   assert.deepEqual(JSON.parse(fs.readFileSync(fakeLog, 'utf8')).presentationReceipt, {});
 
-  for (const [index, outcome] of ['APPROVED', 'DENIED', 'OTHER_ID', 'UNKNOWN', 'USER_DENY'].entries()) {
+  await closeMuseCodeHosts();
+  process.env.MUSE_FAKE_SESSION_ID = '01a0e613-e308-7dd2-8d19-102259376809';
+  const commands = () => fs.readFileSync(fakeLog + '.commands', 'utf8').split('\n');
+  const start = commands().length - 1;
+  const cards: string[] = [];
+  const withdrawn = await metaEngine.runTurn({
+    prompt: 'APPROVAL_RACE_WITHDRAW', cwd, model: 'muse-spark-1.3', permissionMode: 'default',
+    onApproval: (request, options) => new Promise((resolve) => {
+      cards.push('show ' + request.signature);
+      options!.signal!.addEventListener('abort', () => {
+        cards.push('close ' + request.signature);
+        resolve('deny');
+      }, { once: true });
+    }),
+  });
+  assert.equal(withdrawn.reply, 'Muse reply');
+  assert.deepEqual(cards, [
+    'show muse-code:fixture-approval:0', 'show muse-code:second:0',
+    'close muse-code:fixture-approval:0', 'close muse-code:second:0',
+  ]);
+  assert.deepEqual(commands().slice(start).filter(cmd => ['approval/decide', 'turn/interrupt'].includes(cmd)), []);
+
+  for (const [index, outcome] of ['APPROVED', 'NARROWER', 'WIDER', 'DENIED', 'OTHER_ID', 'OTHER_SESSION', 'UNKNOWN', 'USER_DENY'].entries()) {
     await closeMuseCodeHosts();
     process.env.MUSE_FAKE_SESSION_ID = `01a0e613-e308-7dd2-8d19-102259376${810 + index}`;
     const countInterrupts = () => fs.readFileSync(fakeLog + '.commands', 'utf8').split('\n')
@@ -390,9 +450,9 @@ readline.createInterface({ input: process.stdin }).on('line', line => {
     const before = countInterrupts();
     const turn = metaEngine.runTurn({
       prompt: `APPROVAL_RACE_${outcome}`, cwd, model: 'muse-spark-1.3', permissionMode: 'default',
-      onApproval: async () => outcome === 'USER_DENY' ? 'deny' : 'allow',
+      onApproval: async () => outcome === 'USER_DENY' ? 'deny' : outcome === 'NARROWER' ? 'allow_always' : 'allow',
     });
-    if (outcome === 'APPROVED') {
+    if (outcome === 'APPROVED' || outcome === 'NARROWER') {
       assert.equal((await turn).reply, 'Muse reply');
       assert.equal(countInterrupts(), before, 'a matching Muse approval must not interrupt the turn');
     } else {
@@ -579,7 +639,11 @@ readline.createInterface({ input: process.stdin }).on('line', line => {
   for (const row of management) {
     const server = row.config.cortex_mcp_management;
     assert.equal(server.transport, 'stdio');
-    assert(!JSON.stringify(row.config).includes('CORTEX_CAPABILITY'), 'wire config contains only one-use handoff, no bearer');
+    const { CORTEX_CAPABILITY_ORIGIN, CORTEX_CAPABILITY_SURFACE, CORTEX_CAPABILITY_GUIDES, ...otherEnv } = row.config.cortex_context.env;
+    assert.equal(CORTEX_CAPABILITY_ORIGIN, 'http://127.0.0.1:32000');
+    assert.equal(CORTEX_CAPABILITY_SURFACE, 'cortex');
+    assert.ok(Array.isArray(JSON.parse(CORTEX_CAPABILITY_GUIDES)));
+    assert(!JSON.stringify([server, otherEnv]).includes('CORTEX_CAPABILITY'), 'only guide metadata may accompany the one-use handoff');
     const handoff = JSON.parse(fs.readFileSync(server.args.at(-1), 'utf8'));
     assert.equal(handoff.env.CORTEX_MCP_MANAGEMENT_ONLY, '1');
     assert.equal(handoff.env.CORTEX_CAPABILITY_SESSION_ID, managed.sessionId);
@@ -610,6 +674,7 @@ readline.createInterface({ input: process.stdin }).on('line', line => {
     { method: 'PATCH', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ settings: { computerControl: true } }) },
   ), { params: Promise.resolve({ slug, sessionId: computer.sessionId }) });
   assert.equal(toggle.status, 200);
+  assert.equal(provisionCalls, 1);
   await metaEngine.runTurn({ cwd, sessionId: computer.sessionId, prompt: 'Computer after toggle', model: modelA,
     computerControl: true,
     sessionIdentity: { provider: 'meta', slug, sessionId: computer.sessionId },

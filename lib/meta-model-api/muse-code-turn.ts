@@ -173,6 +173,12 @@ export async function runMuseCodeTurn(input: RunTurnInput, existingProjection: s
     const done = new Promise<any>((resolve) => { resolveTerminal = resolve; });
     const pendingApprovals = new Set<Promise<unknown>>();
     const decidedApprovalStages = new Set<string>();
+    const approvalPrompts = new Map<string, AbortController>();
+    const resolvedApprovals = new Set<string>();
+    const withdrawPrompts = () => {
+      for (const prompt of approvalPrompts.values()) prompt.abort();
+      approvalPrompts.clear();
+    };
     let replyCommitted = false;
     let pendingAgentText: string | null = null;
     let pendingAgentIdentity: { turn_id?: string; item_id?: string } = {};
@@ -225,13 +231,24 @@ export async function runMuseCodeTurn(input: RunTurnInput, existingProjection: s
     });
     let reviewAnnounced = false;
     const handleApproval = (params: any) => {
+      if (resolvedApprovals.has(params.approvalId)) return;
       const stageKey = `${params.approvalId}:${params.currentRequirementId?.sourceIndex ?? 0}`;
       if (decidedApprovalStages.has(stageKey)) return;
       decidedApprovalStages.add(stageKey);
+      // An updated requirement replaces only this approval's previous card.
+      approvalPrompts.get(params.approvalId)?.abort();
+      const prompt = new AbortController();
+      approvalPrompts.set(params.approvalId, prompt);
       const task = (async () => {
-        const decision = input.onApproval
-          ? await input.onApproval(approvalRequest(params, cwd)) : 'deny';
-        if (!acceptingEvents || input.signal?.aborted) return;
+        let decision;
+        try {
+          decision = input.onApproval
+            ? await input.onApproval(approvalRequest(params, cwd), { signal: prompt.signal }) : 'deny';
+        } finally {
+          if (approvalPrompts.get(params.approvalId) === prompt) approvalPrompts.delete(params.approvalId);
+        }
+        // The registry returns deny on withdrawal. Never submit that synthetic decision.
+        if (prompt.signal.aborted || !acceptingEvents || input.signal?.aborted) return;
         const choices = Array.isArray(params.availableChoices) ? params.availableChoices : [];
         const choice = decision === 'allow_always'
           ? choices.find((value: any) => value.decision === 'approvedForSession' && value.scope === 'session')
@@ -250,7 +267,8 @@ export async function runMuseCodeTurn(input: RunTurnInput, existingProjection: s
           }, { maxAttempts: 1 }), 15_000);
         } catch (error) {
           // Muse's own reviewer can resolve an approval before Cortex answers.
-          // Only accept a matching, already-recorded allow decision.
+          // A one-time grant suffices for this action even when the user
+          // requested a session grant. Never retry to widen the recorded scope.
           if (!(error instanceof MspError)) throw error;
           const resolution = error.data.resolution;
           if (error.kind !== 'approvalAlreadyResolved'
@@ -259,10 +277,11 @@ export async function runMuseCodeTurn(input: RunTurnInput, existingProjection: s
             || (error.data.sessionId !== undefined && error.data.sessionId !== sessionId)
             || (choice.decision !== 'approved' && choice.decision !== 'approvedForSession')
             || !resolution || typeof resolution !== 'object'
-            || !('decision' in resolution) || resolution.decision !== choice.decision) throw error;
+            || !('decision' in resolution)
+            || (resolution.decision !== choice.decision && resolution.decision !== 'approved')) throw error;
         }
       })().catch((error) => {
-        if (!acceptingEvents) return;
+        if (prompt.signal.aborted || !acceptingEvents) return;
         approvalFailure = error instanceof Error ? error : new Error('Muse Code approval failed.');
         if (providerTurnId) {
           void host.connection.command('turn/interrupt', { sessionId, turnId: providerTurnId }, { maxAttempts: 1 }).catch(() => undefined);
@@ -292,6 +311,14 @@ export async function runMuseCodeTurn(input: RunTurnInput, existingProjection: s
         return;
       }
       if (notification.method === 'view/gap') { gapObserved = true; return; }
+      if (notification.method === 'approval/resolved') {
+        if (params.sessionId === sessionId && params.turnId === providerTurnId
+          && typeof params.approvalId === 'string' && params.approvalId) {
+          resolvedApprovals.add(params.approvalId);
+          approvalPrompts.get(params.approvalId)?.abort();
+        }
+        return;
+      }
       if (notification.method === 'approval/requested' || notification.method === 'approval/updated') {
         handleApproval(params);
         return;
@@ -434,6 +461,7 @@ export async function runMuseCodeTurn(input: RunTurnInput, existingProjection: s
         host.exited.then(() => { throw Object.assign(new Error('Muse Code exited before completing the turn.'), { status: 503, code: 'muse_host_exited' }); }),
       ]), TURN_TIMEOUT_MS);
       // A stopped turn must not wait indefinitely for an unanswered UI approval.
+      withdrawPrompts();
       if (terminal?.terminal === 'completed' && !input.signal?.aborted) await withDeadline(Promise.allSettled(pendingApprovals), 15_000);
       if (approvalFailure) throw approvalFailure;
       if (streamFailure) throw streamFailure;
@@ -456,6 +484,7 @@ export async function runMuseCodeTurn(input: RunTurnInput, existingProjection: s
       throw error;
     } finally {
       acceptingEvents = false;
+      withdrawPrompts();
       if (!releaseDeferred) unlisten();
       input.signal?.removeEventListener('abort', interrupt);
       if (abortTimer) clearTimeout(abortTimer);
