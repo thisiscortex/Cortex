@@ -1,0 +1,4 @@
+#!/bin/sh
+. "$(dirname "$0")/check-identity"
+check_current
+check_push "$1"
