@@ -9,6 +9,7 @@ const { AsyncLocalStorage } = require('async_hooks');
 const { createHash, randomUUID, createPublicKey } = require('crypto');
 const { spawnSync } = require('child_process');
 const { app, Menu, Notification, clipboard, dialog, shell } = require('electron');
+const appLocale = require('./app-locale');
 const { createWebConversationController, __testUtils: webConversationTestUtils } = require('./web-conversation-main');
 const { createAppSiteBridge } = require('./app-site-bridge-main');
 const {
@@ -650,14 +651,14 @@ function createInternalBrowserController({
       return { ok: false };
     }
     Menu.buildFromTemplate([
-      { label: 'Undo', role: 'undo' },
-      { label: 'Redo', role: 'redo' },
+      { label: appLocale.t('ctxUndo'), role: 'undo' },
+      { label: appLocale.t('ctxRedo'), role: 'redo' },
       { type: 'separator' },
-      { label: 'Cut', role: 'cut' },
-      { label: 'Copy', role: 'copy' },
-      { label: 'Paste', role: 'paste' },
+      { label: appLocale.t('ctxCut'), role: 'cut' },
+      { label: appLocale.t('ctxCopy'), role: 'copy' },
+      { label: appLocale.t('ctxPaste'), role: 'paste' },
       { type: 'separator' },
-      { label: 'Select All', role: 'selectAll' },
+      { label: appLocale.t('ctxSelectAll'), role: 'selectAll' },
     ]).popup({ window: mainWindow });
     return { ok: true };
   });
@@ -673,9 +674,9 @@ function createInternalBrowserController({
     return new Promise((resolve) => {
       let choice = null;
       Menu.buildFromTemplate([
-        { label: label('openWindow', 'Open in New Window'), click: () => { choice = 'open-window'; } },
+        { label: label('openWindow', appLocale.t('tabOpenWindow')), click: () => { choice = 'open-window'; } },
         { type: 'separator' },
-        { label: label('close', 'Close Tab'), click: () => { choice = 'close'; } },
+        { label: label('close', appLocale.t('tabClose')), click: () => { choice = 'close'; } },
       ]).popup({ window: mainWindow, callback: () => setImmediate(() => resolve({ choice })) });
     });
   });
@@ -2211,65 +2212,67 @@ function createInternalBrowserController({
 
   async function confirmExtensionInstall({ inspection, sourcePath, meta = {} }) {
     const nativeAppPlugin = meta.productSurface === 'native-app-plugin';
-    const surfaceName = nativeAppPlugin ? 'app plugin' : 'extension';
+    const surfaceName = nativeAppPlugin ? appLocale.t('extSurfaceApp') : appLocale.t('extSurfaceExt');
     const compatibility = inspection.compatibility || {};
     const validation = inspection.scan || {};
     const warnings = uniqueWarnings([...(validation.warnings || []), ...(compatibility.warnings || [])]);
     const hasBlockedPermissions = compatibility.status === 'blocked';
     const hasAnyWarning = hasBlockedPermissions || warnings.length > 0;
+    const compatWord = hasBlockedPermissions ? appLocale.t('extValBlocked') : hasAnyWarning ? appLocale.t('extValPartial') : appLocale.t('extValSupported');
+    const noneWord = appLocale.t('extValNone');
 
     const lines = nativeAppPlugin
       ? [
-          `Install this ${surfaceName} in Cortex?`,
+          appLocale.t('extLineInstall', { surface: surfaceName }),
           '',
-          `Name: ${inspection.normalized.name}`,
-          `Version: ${inspection.normalized.version}`,
-          'Source: bundled with Cortex',
+          `${appLocale.t('extName')} ${inspection.normalized.name}`,
+          `${appLocale.t('extVersion')} ${inspection.normalized.version}`,
+          appLocale.t('extSourceBundled'),
           '',
-          `App access: ${inspection.permissions.length ? inspection.permissions.join(', ') : 'none'}`,
-          `Network access: ${inspection.hostPermissions.length ? inspection.hostPermissions.join(', ') : 'none'}`,
+          `${appLocale.t('extAppAccess')} ${inspection.permissions.length ? inspection.permissions.join(', ') : noneWord}`,
+          `${appLocale.t('extNetAccess')} ${inspection.hostPermissions.length ? inspection.hostPermissions.join(', ') : noneWord}`,
           '',
-          `Compatibility: ${hasBlockedPermissions ? 'blocked' : hasAnyWarning ? 'partial' : 'supported'}`,
+          `${appLocale.t('extCompat')} ${compatWord}`,
         ]
       : [
-          `Install this ${surfaceName} in Cortex?`,
+          appLocale.t('extLineInstall', { surface: surfaceName }),
           '',
-          `Name: ${inspection.normalized.name}`,
-          `Version: ${inspection.normalized.version}`,
-          `Source: ${typeof meta.source === 'string' ? meta.source : 'local-unpacked'}`,
-          `Manifest version: ${inspection.normalized.manifestVersion}`,
+          `${appLocale.t('extName')} ${inspection.normalized.name}`,
+          `${appLocale.t('extVersion')} ${inspection.normalized.version}`,
+          `${appLocale.t('extSource')} ${typeof meta.source === 'string' ? meta.source : 'local-unpacked'}`,
+          `${appLocale.t('extManifestVer')} ${inspection.normalized.manifestVersion}`,
           '',
-          `Permissions: ${inspection.permissions.length ? inspection.permissions.join(', ') : 'none'}`,
-          `Host permissions: ${inspection.hostPermissions.length ? inspection.hostPermissions.join(', ') : 'none'}`,
-          `Optional permissions: ${inspection.optionalPermissions.length ? inspection.optionalPermissions.join(', ') : 'none'}`,
-          `Optional host permissions: ${inspection.optionalHostPermissions.length ? inspection.optionalHostPermissions.join(', ') : 'none'}`,
+          `${appLocale.t('extPerms')} ${inspection.permissions.length ? inspection.permissions.join(', ') : noneWord}`,
+          `${appLocale.t('extHostPerms')} ${inspection.hostPermissions.length ? inspection.hostPermissions.join(', ') : noneWord}`,
+          `${appLocale.t('extOptPerms')} ${inspection.optionalPermissions.length ? inspection.optionalPermissions.join(', ') : noneWord}`,
+          `${appLocale.t('extOptHostPerms')} ${inspection.optionalHostPermissions.length ? inspection.optionalHostPermissions.join(', ') : noneWord}`,
           '',
-          `Compatibility: ${hasBlockedPermissions ? 'blocked' : hasAnyWarning ? 'partial' : 'supported'}`,
+          `${appLocale.t('extCompat')} ${compatWord}`,
         ];
 
     if (compatibility.unsupportedManifestKeys?.length) {
-      lines.push('', `${nativeAppPlugin ? 'Unsupported runtime features' : 'Unsupported manifest keys'}: ${compatibility.unsupportedManifestKeys.join(', ')}`);
+      lines.push('', `${nativeAppPlugin ? appLocale.t('extUnsupRuntime') : appLocale.t('extUnsupManifest')}: ${compatibility.unsupportedManifestKeys.join(', ')}`);
     }
     if (warnings.length) {
-      lines.push('', 'Warnings:');
+      lines.push('', appLocale.t('extWarnings'));
       warnings.forEach((warning) => lines.push(`- ${warning}`));
     }
     if (typeof meta.installNotice === 'string' && meta.installNotice.trim()) {
-      lines.push('', `Important: ${meta.installNotice.trim()}`);
+      lines.push('', `${appLocale.t('extImportant')} ${meta.installNotice.trim()}`);
     }
     if (hasBlockedPermissions) {
-      lines.push('', `This ${surfaceName} requires blocked APIs and can only be installed with elevated risk.`);
+      lines.push('', appLocale.t('extBlockedRisk', { surface: surfaceName }));
     } else if (hasAnyWarning) {
-      lines.push('', 'Some permissions/features may be partially supported in Cortex.');
+      lines.push('', appLocale.t('extPartialNote'));
     }
 
     const ownerWindow = getMainWindow();
     const result = await dialog.showMessageBox(ownerWindow ?? undefined, {
       type: 'warning',
-      buttons: hasBlockedPermissions ? ['Cancel', 'Install anyway'] : ['Cancel', 'Install'],
+      buttons: hasBlockedPermissions ? [appLocale.t('btnCancel'), appLocale.t('btnInstallAnyway')] : [appLocale.t('btnCancel'), appLocale.t('btnInstall')],
       cancelId: 0,
       defaultId: hasBlockedPermissions ? 0 : 1,
-      message: nativeAppPlugin ? `Review ${inspection.normalized.name} install` : 'Review extension install',
+      message: nativeAppPlugin ? appLocale.t('extReviewAppTitle', { name: inspection.normalized.name }) : appLocale.t('extReviewTitle'),
       detail: lines.join('\n'),
     });
     return result.response !== 0;
@@ -6360,13 +6363,13 @@ function createInternalBrowserController({
 
     if (params?.linkURL) {
       template.push({
-        label: 'Open link in new tab',
+        label: appLocale.t('ctxOpenLinkNewTab'),
         click: () => {
           openUrlInNewPage(params.linkURL);
         },
       });
       template.push({
-        label: 'Copy link address',
+        label: appLocale.t('ctxCopyLink'),
         click: () => {
           try {
             clipboard.writeText(params.linkURL || '');
@@ -6376,18 +6379,18 @@ function createInternalBrowserController({
       template.push({ type: 'separator' });
     }
     if (params?.selectionText) {
-      template.push({ label: 'Copy', role: 'copy' });
+      template.push({ label: appLocale.t('ctxCopy'), role: 'copy' });
       template.push({ type: 'separator' });
     }
 
     template.push({
-      label: 'Reload',
+      label: appLocale.t('ctxReload'),
       click: () => {
         if (!page.webContents.isDestroyed()) page.webContents.reload();
       },
     });
     template.push({
-      label: 'Inspect element',
+      label: appLocale.t('ctxInspect'),
       click: () => {
         if (!page.webContents.isDestroyed()) {
           page.webContents.inspectElement(Math.round(params?.x || 0), Math.round(params?.y || 0));
@@ -7694,7 +7697,7 @@ function createInternalBrowserController({
     const notificationId = String(requestedId || randomUUID());
     handleExtensionNotificationClear(extensionId, notificationId);
     const notification = new Notification({
-      title: sanitizeDiagnosticText(options.title || extension.name || 'Extension notification', 160),
+      title: sanitizeDiagnosticText(options.title || extension.name || appLocale.t('extNotifTitle'), 160),
       body: sanitizeDiagnosticText(options.message || '', 500),
       silent: options.silent === true,
     });
@@ -8537,7 +8540,7 @@ function createInternalBrowserController({
     const menuTemplate = [];
     if (runtime.popupUrl) {
       menuTemplate.push({
-        label: 'Open popup',
+        label: appLocale.t('extOpenPopup'),
         click: () => {
           openExtensionPopup(runtime.popupUrl, null);
         },
@@ -8545,7 +8548,7 @@ function createInternalBrowserController({
     }
     if (runtime.optionsUrl) {
       menuTemplate.push({
-        label: 'Options',
+        label: appLocale.t('extOptions'),
         click: () => {
           openExtensionOptions(runtime.optionsUrl, runtime.openInTab !== false);
         },
@@ -8555,13 +8558,13 @@ function createInternalBrowserController({
       menuTemplate.push({ type: 'separator' });
     }
     menuTemplate.push({
-      label: runtime.enabled ? 'Disable' : 'Enable',
+      label: runtime.enabled ? appLocale.t('extDisable') : appLocale.t('extEnable'),
       click: async () => {
         await setExtensionEnabled(runtime.folderId, !runtime.enabled);
       },
     });
     menuTemplate.push({
-      label: 'Remove',
+      label: appLocale.t('extRemove'),
       click: async () => {
         await removeExtension(runtime.folderId);
       },

@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import type { GitBranch } from './types';
 
@@ -14,6 +15,7 @@ export default function BranchControls({
   busy: boolean;
   onCheckout: (branch: string, create?: boolean) => Promise<boolean>;
 }) {
+  const ui = useTranslations('interfaceLabels');
   const [creating, setCreating] = useState(false);
   const [name, setName] = useState('');
   return (
@@ -24,7 +26,7 @@ export default function BranchControls({
         value={branch}
         disabled={busy}
         onChange={(event) => { void onCheckout(event.target.value); }}
-        aria-label="Checkout branch"
+        aria-label={ui('checkoutBranch')}
       >
         {branches.map((option) => (
           <option key={option.name} value={option.name}>
@@ -43,13 +45,13 @@ export default function BranchControls({
             }
           }}
         >
-          <input value={name} onChange={(event) => setName(event.target.value)} placeholder="new-branch" autoFocus disabled={busy} />
-          <button type="submit" disabled={busy || !name.trim()}>Create</button>
-          <button type="button" disabled={busy} onClick={() => { setCreating(false); setName(''); }}>Cancel</button>
+          <input value={name} onChange={(event) => setName(event.target.value)} placeholder={ui('newBranch')} autoFocus disabled={busy} />
+          <button type="submit" disabled={busy || !name.trim()}>{ui('create')}</button>
+          <button type="button" disabled={busy} onClick={() => { setCreating(false); setName(''); }}>{ui('cancel')}</button>
         </form>
       ) : (
         <button type="button" className="change-branch-new" disabled={busy} onClick={() => setCreating(true)}>
-          New branch
+          {ui('createBranchLabel')}
         </button>
       )}
     </div>

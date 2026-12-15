@@ -86,6 +86,7 @@ interface SideChatLauncherProps {
 
 type FanState = 'closed' | 'open' | 'closing';
 type SideChatLauncherItem = SideChatKind | 'dot';
+const ITEMS_WITH_DOT: SideChatLauncherItem[] = [...SIDE_CHAT_KINDS, 'dot'];
 
 const FAN_CLOSE_ANIMATION_MS = 100;
 const FAN_OPEN_DELAY_MS = 120;
@@ -98,6 +99,7 @@ export default function SideChatLauncher({
   onOpenCurrent,
   anchorRef,
 }: SideChatLauncherProps) {
+  const ui = useTranslations('interfaceLabels');
   const t = useTranslations('sideChat');
   const fanId = useId();
   const rootRef = useRef<HTMLDivElement>(null);
@@ -115,7 +117,7 @@ export default function SideChatLauncher({
   const [fanState, setFanState] = useState<FanState>('closed');
   const [focusedKind, setFocusedKind] = useState<SideChatLauncherItem>(selected);
   const fanVisible = fanState !== 'closed';
-  const launcherItems: SideChatLauncherItem[] = dot ? [...SIDE_CHAT_KINDS, 'dot'] : [...SIDE_CHAT_KINDS];
+  const launcherItems: SideChatLauncherItem[] = dot ? ITEMS_WITH_DOT : SIDE_CHAT_KINDS;
 
   const clearHoverTimers = useCallback(() => {
     if (enterTimerRef.current !== null) {
@@ -381,7 +383,7 @@ export default function SideChatLauncher({
         aria-haspopup="menu"
         aria-expanded={fanState === 'open'}
         aria-controls={fanId}
-        aria-label={`Open ${sideChatLabel(selected)} web chat. Hover or use arrow keys to change.`}
+        aria-label={ui('webChatHint', { value: sideChatLabel(selected) })}
         title={sideChatLabel(selected)}
         onFocus={handleAnchorFocus}
         onKeyDown={handleAnchorKeyDown}

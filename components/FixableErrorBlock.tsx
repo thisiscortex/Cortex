@@ -63,6 +63,7 @@ export default function FixableErrorBlock({
   diagnosticOnly = false,
   recoveryContent,
 }: FixableErrorBlockProps) {
+  const ui = useTranslations('interfaceLabels');
   useFilePreviewChips();
   const debugTrigger = useSessionDebugTrigger();
   const t = useTranslations('errorRecovery');
@@ -231,7 +232,7 @@ export default function FixableErrorBlock({
           {onOpenLog && (
             <button type="button" className="fixable-error-log-link" onClick={onOpenLog}>
               <FileText size={12} strokeWidth={2.2} aria-hidden="true" />
-              {logLabel || 'Open log'}
+              {logLabel || ui('openLog')}
             </button>
           )}
           {payload.operation && <div className="fixable-error-meta">{String(payload.operation)}</div>}
@@ -242,7 +243,7 @@ export default function FixableErrorBlock({
           {state === 'running' ? (
             <button type="button" className="fixable-error-secondary" onClick={stopFix}>
               <Square size={13} strokeWidth={2.4} aria-hidden="true" />
-              Stop
+              {ui('stop')}
             </button>
           ) : <>
           {incident && (
@@ -257,12 +258,12 @@ export default function FixableErrorBlock({
             </button>}
           {canFix && !onSelfFix && <button type="button" className="fixable-error-primary" onClick={() => void runFix('repair')}>
               <WandSparkles size={14} strokeWidth={2.2} aria-hidden="true" />
-              Fix with LLM
+              {ui('fixWithLLM')}
             </button>}
           </>}
           {onRetry && state !== 'running' && (
             <button type="button" className="fixable-error-secondary" onClick={onRetry}>
-              Retry
+              {ui('retry')}
             </button>
           )}
         </div>

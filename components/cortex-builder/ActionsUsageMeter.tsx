@@ -6,6 +6,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { AlertTriangle, Check, Copy, Gauge, Loader2, RefreshCw } from 'lucide-react';
+import { useTranslations } from 'next-intl';
 import { copyText } from './clipboard';
 import styles from './actionsUsage.module.css';
 import type { BuilderActionsUsage } from './types';
@@ -20,10 +21,10 @@ function withCode(text: string) {
   ));
 }
 
-async function fetchUsage(refresh: boolean): Promise<BuilderActionsUsage> {
+async function fetchUsage(refresh: boolean, errUsage: (status: number) => string): Promise<BuilderActionsUsage> {
   const res = await fetch(`/api/builder/actions-usage${refresh ? '?refresh=1' : ''}`, { headers: { 'x-cortex-builder-ui': '1' } });
   const body = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(body?.error || `GitHub Actions usage failed (${res.status})`);
+  if (!res.ok) throw new Error(body?.error || errUsage(res.status));
   return body.usage as BuilderActionsUsage;
 }
 
@@ -31,6 +32,7 @@ async function fetchUsage(refresh: boolean): Promise<BuilderActionsUsage> {
  *  roughly how many builds that covers) with the details in its tooltip;
  *  warnings and problems still render in full. */
 export function ActionsUsageMeter({ repo, compact = false }: { repo: string | null; compact?: boolean }) {
+  const t = useTranslations('cortexBuilder');
   const [usage, setUsage] = useState<BuilderActionsUsage | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
@@ -40,13 +42,13 @@ export function ActionsUsageMeter({ repo, compact = false }: { repo: string | nu
     setLoading(true);
     setError(null);
     try {
-      setUsage(await fetchUsage(refresh));
+      setUsage(await fetchUsage(refresh, (status) => t('auErrUsage', { status })));
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [t]);
 
   useEffect(() => {
     if (repo) void load(false);
@@ -59,12 +61,12 @@ export function ActionsUsageMeter({ repo, compact = false }: { repo: string | nu
       type="button"
       className={styles.recheck}
       disabled={loading}
-      aria-label="Check again"
-      title="Check again"
+      aria-label={t('auRecheck')}
+      title={t('auRecheck')}
       onClick={() => { void load(true); }}
     >
       <RefreshCw size={12} className={loading ? styles.spin : undefined} aria-hidden />
-      {compact ? null : 'Check again'}
+      {compact ? null : t('auRecheck')}
     </button>
   );
 
@@ -80,7 +82,7 @@ export function ActionsUsageMeter({ repo, compact = false }: { repo: string | nu
         ) : (
           <div className={styles.line}>
             <Loader2 size={13} className={styles.spin} aria-hidden />
-            <span className={styles.text}>Checking GitHub Actions minutes…</span>
+            <span className={styles.text}>{t('auChecking')}</span>
           </div>
         )}
       </div>
@@ -88,14 +90,14 @@ export function ActionsUsageMeter({ repo, compact = false }: { repo: string | nu
   }
 
   const build = usage.windowsBuildMinutes;
-  const buildText = `one Windows build ≈ ${build} min${usage.windowsBuildMeasured ? ' (last run)' : ''}`;
+  const buildText = `${t('auBuildApprox', { build })}${usage.windowsBuildMeasured ? t('auLastRun') : ''}`;
 
   if (usage.state === 'free') {
     return (
       <div className={styles.meter}>
         <div className={styles.line}>
           <Check size={13} className={styles.okIcon} aria-hidden />
-          <span className={styles.text}>Public repository: GitHub Actions is free, no minutes are used.</span>
+          <span className={styles.text}>{t('auFree')}</span>
         </div>
       </div>
     );
@@ -108,21 +110,21 @@ export function ActionsUsageMeter({ repo, compact = false }: { repo: string | nu
         <div className={styles.line}>
           <Gauge size={13} className={styles.mutedIcon} aria-hidden />
           <span className={styles.text}>
-            {usage.state === 'no-access' ? 'Minutes left are hidden: this GitHub login cannot read Actions usage.' : usage.detail}
-            <span className={styles.sub}> Expect {buildText}.</span>
+            {usage.state === 'no-access' ? t('auNoAccess') : usage.detail}
+            <span className={styles.sub}> {t('auExpect', { build: buildText })}</span>
           </span>
           {recheck}
         </div>
         {usage.grantHint ? (
           command ? (
             <div className={styles.grant}>
-              <span className={styles.sub}>To show it, run in Terminal, then check again:</span>
+              <span className={styles.sub}>{t('auGrantRun')}</span>
               <span className={styles.commandRow}>
                 <code className={styles.command}>{command}</code>
                 <button
                   type="button"
                   className={styles.copy}
-                  aria-label="Copy command"
+                  aria-label={t('auCopyCmd')}
                   onClick={() => { void copyText(command).then((ok) => { setCopied(ok); if (ok) setTimeout(() => setCopied(false), 1600); }); }}
                 >
                   {copied ? <Check size={12} aria-hidden /> : <Copy size={12} aria-hidden />}
@@ -144,7 +146,7 @@ export function ActionsUsageMeter({ repo, compact = false }: { repo: string | nu
   const builds = remaining !== null && build > 0 ? Math.floor(remaining / build) : null;
   const fill = included ? Math.min(100, (used / included) * 100) : 0;
 
-  const detail = `${buildText}${builds ? ` · enough for ~${number(builds)} build${builds === 1 ? '' : 's'}` : ''}`;
+  const detail = `${buildText}${builds ? t('auDetailBuilds', { n: number(builds), count: builds }) : ''}`;
 
   return (
     <div className={styles.meter} data-tone={short ? 'warn' : 'ok'}>
@@ -153,21 +155,15 @@ export function ActionsUsageMeter({ repo, compact = false }: { repo: string | nu
         {compact ? (
           <span className={styles.text}>
             {remaining !== null && included !== null
-              ? <><strong>{number(remaining)}</strong> / {number(included)} min left</>
-              : <><strong>{number(used)}</strong> min used</>}
-            {builds ? <span className={styles.sub}> · ~{number(builds)} builds</span> : null}
+              ? t.rich('auCompactLeft', { rem: number(remaining), inc: number(included), strong: (chunks) => <strong>{chunks}</strong> })
+              : t.rich('auCompactUsed', { used: number(used), strong: (chunks) => <strong>{chunks}</strong> })}
+            {builds ? <span className={styles.sub}>{t('auBuildsApprox', { n: number(builds) })}</span> : null}
           </span>
         ) : (
           <span className={styles.text}>
-            {remaining !== null && included !== null ? (
-              <>
-                <strong>{number(remaining)}</strong> of {number(included)} minutes left this month
-              </>
-            ) : (
-              <>
-                <strong>{number(used)}</strong> minutes used this month
-              </>
-            )}
+            {remaining !== null && included !== null
+              ? t.rich('auOfLeft', { rem: number(remaining), inc: number(included), strong: (chunks) => <strong>{chunks}</strong> })
+              : t.rich('auUsedMonth', { used: number(used), strong: (chunks) => <strong>{chunks}</strong> })}
             <span className={styles.sub}>
               {' · '}
               {detail}
@@ -177,15 +173,15 @@ export function ActionsUsageMeter({ repo, compact = false }: { repo: string | nu
         {recheck}
       </div>
       {included ? (
-        <div className={styles.bar} role="meter" aria-valuemin={0} aria-valuemax={included} aria-valuenow={used} aria-label="GitHub Actions minutes used">
+        <div className={styles.bar} role="meter" aria-valuemin={0} aria-valuemax={included} aria-valuenow={used} aria-label={t('auMeterAria')}>
           <span style={{ width: `${fill}%` }} />
         </div>
       ) : null}
       {short ? (
-        <p className={styles.warnText}>Not enough minutes for a Windows build: GitHub will skip it unless your spending limit pays for it. The macOS release is unaffected.</p>
+        <p className={styles.warnText}>{t('auShort')}</p>
       ) : null}
       {usage.paidMinutes ? (
-        <p className={styles.grantText}>GitHub has already billed {number(usage.paidMinutes)} minutes beyond the allowance this month.</p>
+        <p className={styles.grantText}>{t('auPaid', { n: number(usage.paidMinutes) })}</p>
       ) : null}
     </div>
   );

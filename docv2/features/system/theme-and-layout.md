@@ -10,3 +10,27 @@ modules and special renderer color adapters.
 
 Verify: both themes, all font scales, reduced motion, keyboard/focus/accessibility
 and narrow-window layouts in real UI. Typecheck/build for structural changes.
+
+## Display language
+
+The renderer and Electron main process share the English, Vietnamese and
+French catalogs in `messages/`. The root provider in `app/layout.tsx` uses
+`i18n/request.ts`. Shared button, tooltip and accessibility text lives in
+`interfaceLabels`. Feature-specific copy stays in the owning namespace.
+Appearance reads the active locale from the provider and tracks only a pending
+selection while saving. Include the translator in dependencies for callbacks,
+effects and memoized values that use it.
+Translate labels at render time. Keep command names, protocol values, filenames,
+confirmation tokens and user content unchanged. Preserve ICU argument names
+across locales and use plural forms where the language needs them.
+
+`electron/app-locale.js` reads the saved locale from the project settings at
+startup. Its `native` catalog supports simple named substitutions and falls
+back to English. `electron/copy-assets.mjs` copies the JSON files into
+`standalone/messages` for packaged builds. After a successful locale save,
+Appearance asks the main window bridge to refresh menus and the call tray
+before reloading the renderer. Context menus pick up the locale when opened.
+
+Check the File menu, browser and file context menus, keyboard labels,
+installer prompts and a scheduled task in each language. Test the packaged
+catalog path independently of the development checkout.

@@ -97,13 +97,14 @@ export interface ToolSummary {
   body: string;
 }
 
-export function summarizeToolUse(tool: ToolUse, translate?: ToolDescriptionTranslate): ToolSummary {
+export function summarizeToolUse(tool: ToolUse, translate?: ToolDescriptionTranslate, t?: ReturnType<typeof useTranslations<'chat'>>): ToolSummary {
   const name = tool.name || 'tool';
   const lower = name.toLowerCase();
   const input = normalizeToolInput(tool.input);
   const body = stringifyToolInput(tool.input, input);
   const meta: string[] = [];
   let title = humanizeToolName(name);
+  if (title === 'Tool call' && t) title = t('toolGeneric');
   let kind = 'generic';
   let icon = '•';
   let primary = '';
@@ -115,35 +116,35 @@ export function summarizeToolUse(tool: ToolUse, translate?: ToolDescriptionTrans
   const url = firstString(input, ['url', 'href']);
 
   if (lower.includes('write_stdin') || lower.includes('exec') || lower.includes('command') || command) {
-    title = lower.includes('write_stdin') ? 'Terminal input' : 'Shell command';
+    title = lower.includes('write_stdin') ? (t?.('toolTerminal') ?? 'Terminal input') : (t?.('toolShell') ?? 'Shell command');
     kind = 'command';
     icon = '$';
     primary = command || firstLine(body);
     if (cwd) meta.push(shortenPathLabel(cwd));
   } else if (lower.includes('apply_patch') || lower.includes('edit') || lower.includes('write')) {
     const files = changedFilesFromToolInput(tool.input, input);
-    title = lower.includes('apply_patch') ? 'File patch' : lower.includes('write') ? 'File write' : 'File edit';
+    title = lower.includes('apply_patch') ? (t?.('toolPatch') ?? 'File patch') : lower.includes('write') ? (t?.('toolWrite') ?? 'File write') : (t?.('toolEdit') ?? 'File edit');
     kind = 'file';
     icon = 'Δ';
     primary = files.length ? files.slice(0, 3).join(', ') : filePath || firstLine(body);
-    if (files.length > 3) meta.push(`+${files.length - 3} more`);
+    if (files.length > 3) meta.push(t?.('toolMore', { n: files.length - 3 }) ?? `+${files.length - 3} more`);
   } else if (lower.includes('search') || query) {
-    title = 'Search';
+    title = (t?.('toolSearch') ?? 'Search');
     kind = 'search';
     icon = '?';
     primary = query || firstLine(body);
   } else if (lower.includes('browser') || lower.includes('web') || url) {
-    title = lower.includes('web_search') ? 'Web search' : 'Browser';
+    title = lower.includes('web_search') ? (t?.('toolWeb') ?? 'Web search') : (t?.('toolBrowser') ?? 'Browser');
     kind = 'browser';
     icon = '↗';
     primary = url || query || firstLine(body);
   } else if (lower.includes('image') || lower.includes('screenshot')) {
-    title = 'Image';
+    title = (t?.('toolImage') ?? 'Image');
     kind = 'media';
     icon = '□';
     primary = filePath || url || firstLine(body);
   } else if (lower.includes('approval') || lower.includes('permission')) {
-    title = 'Permission';
+    title = (t?.('toolPermission') ?? 'Permission');
     kind = 'approval';
     icon = '!';
     primary = firstLine(body);
@@ -155,7 +156,7 @@ export function summarizeToolUse(tool: ToolUse, translate?: ToolDescriptionTrans
   const limit = firstString(input, ['max_output_tokens', 'limit']);
   if (filePath && !primary.includes(filePath)) meta.push(shortenPathLabel(filePath));
   if (timeout) meta.push(`${timeout} ms`);
-  if (limit) meta.push(`${limit} max`);
+  if (limit) meta.push(t?.('toolMax', { n: limit }) ?? `${limit} max`);
 
   // Shared rules also cover cards rendered outside the turn timeline.
   // An unrecognised command keeps "Shell command" and its raw preview line.
@@ -258,7 +259,7 @@ export function ToolUseView({ tool, live = false, showUi = true, compact = false
   const t = useTranslations('chat');
   const translateTool = useToolDescriptionTranslate();
   const [open, setOpen] = useState(false);
-  const summary = useMemo(() => summarizeToolUse(tool, translateTool), [tool, translateTool]);
+  const summary = useMemo(() => summarizeToolUse(tool, translateTool, t), [tool, translateTool, t]);
   const generatingImage = live && isImageGenerationTool(tool.name);
   return (
     <div className={`tool-use tool-kind-${summary.kind}${generatingImage ? ' generating-image' : ''}${open ? ' open' : ''}${compact ? ` ${workStyles.compactTool}` : ''}`}>

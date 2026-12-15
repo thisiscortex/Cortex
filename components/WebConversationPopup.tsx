@@ -220,6 +220,7 @@ export function WebConversationPopup({
   onToggleUsage,
   launcherRef,
 }: WebConversationPopupProps) {
+  const ui = useTranslations('interfaceLabels');
   const t = useTranslations('webConversations');
   const definition = DEFINITIONS[source];
   const dialogId = useId();
@@ -931,8 +932,8 @@ export function WebConversationPopup({
           type="button"
           className="web-chat-popup-icon-btn"
           onClick={closeWithFocusReturn}
-          title="Minimize"
-          aria-label={`Minimize ${definition.productName} chat`}
+          title={ui('minimize')}
+          aria-label={ui('minimizeValueChat', { value: definition.productName })}
         >
           <ChevronDown size={16} strokeWidth={2.2} aria-hidden="true" />
         </button>
@@ -948,7 +949,7 @@ export function WebConversationPopup({
             <FailurePanel
               source={source}
               failure={view.error}
-              title={`Could not load ${definition.productName}`}
+              title={ui('couldNotLoadValue', { value: definition.productName })}
               productName={definition.productName}
               loginUrl={webConversationLoginUrl(source)}
               retryLabel="Retry"
@@ -975,7 +976,7 @@ export function WebConversationPopup({
                 />
               </WebArtifactBoundary>
               {state.sending && view.detail && (
-                <div className="web-chat-popup-send-status" role="status" aria-live="polite" aria-label={`${definition.productName} is replying`}>
+                <div className="web-chat-popup-send-status" role="status" aria-live="polite" aria-label={ui('valueIsReplying', { value: definition.productName })}>
                   <ThinkingBubble brand={definition.brand} />
                   <div className="web-chat-popup-send-copy">
                     {sendElapsedSeconds >= Math.ceil(LONG_SEND_STATUS_DELAY_MS / 1000)
@@ -990,7 +991,7 @@ export function WebConversationPopup({
           <FailurePanel
             source={source}
             failure={state.listError}
-            title={`Could not load ${definition.productName}`}
+            title={ui('couldNotLoadValue', { value: definition.productName })}
             productName={definition.productName}
             loginUrl={webConversationLoginUrl(source)}
             retryLabel="Retry"
@@ -1001,7 +1002,7 @@ export function WebConversationPopup({
         ) : state.listLoading || !state.page ? (
           <div className="loading" role="status">Fetching conversations from {definition.productName}…</div>
         ) : state.page.items.length === 0 ? (
-          <div className="loading">No {definition.productName} conversations found.</div>
+          <div className="loading">{ui('no')} {definition.productName} conversations found.</div>
         ) : (
           <>
             <div className="web-chat-popup-section-label">Recent chats</div>
@@ -1044,7 +1045,7 @@ export function WebConversationPopup({
                 className="web-chat-popup-see-all"
                 onClick={() => updateSourceState(source, (current) => ({ ...current, seeAll: true }))}
               >
-                See all
+                {ui('seeAll')}
               </button>
             )}
             {!usingSearch && state.seeAll && state.page.nextCursor && (
@@ -1061,7 +1062,7 @@ export function WebConversationPopup({
               <FailurePanel
                 source={source}
                 failure={state.loadMoreError}
-                title="Could not load more conversations"
+                title={ui('couldNotLoadMoreConversations')}
                 productName={definition.productName}
                 loginUrl={webConversationLoginUrl(source)}
                 retryLabel="Retry"
@@ -1090,7 +1091,7 @@ export function WebConversationPopup({
             <FailurePanel
               source={source}
               failure={state.sendError}
-              title="Message not confirmed"
+              title={ui('messageNotConfirmed')}
               productName={definition.productName}
               loginUrl={webConversationLoginUrl(source)}
               retryLabel="Reload conversation"
@@ -1107,8 +1108,8 @@ export function WebConversationPopup({
               className="web-chat-popup-composer-tool"
               onClick={expandConversation}
               disabled={mainChatBusy || state.sending || !view.detail || !!view.error || !!state.sendError || claimedByMain}
-              title="Open as full chat"
-              aria-label="Open as full chat"
+              title={ui('openAsFullChat')}
+              aria-label={ui('openAsFullChat')}
             >
               <Plus size={17} strokeWidth={2.2} aria-hidden="true" />
             </button>
@@ -1120,9 +1121,9 @@ export function WebConversationPopup({
                 ...current,
                 draft: event.target.value,
               }))}
-              placeholder={`Message ${definition.productName}`}
+              placeholder={ui('messageValue', { value: definition.productName })}
               disabled={composerDisabled}
-              aria-label={`Message ${definition.productName}`}
+              aria-label={ui('messageValue', { value: definition.productName })}
               autoComplete="off"
             />
             <SideChatVoiceButton
@@ -1135,8 +1136,8 @@ export function WebConversationPopup({
             <button
               type="submit"
               disabled={composerDisabled || !state.draft.trim()}
-              aria-label={`Send message to ${definition.productName}`}
-              title="Send"
+              aria-label={ui('sendMessageToValue', { value: definition.productName })}
+              title={ui('send')}
             >
               <Send size={15} strokeWidth={2.3} aria-hidden="true" />
             </button>
@@ -1149,6 +1150,7 @@ export function WebConversationPopup({
 
 /** A compact recorder/transcriber shared by every floating side-chat composer. */
 export function SideChatVoiceButton({ disabled, onTranscript }: { disabled: boolean; onTranscript: (text: string) => void }) {
+  const ui = useTranslations('interfaceLabels');
   const recorderRef = useRef<MediaRecorder | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const chunksRef = useRef<Blob[]>([]);
@@ -1227,8 +1229,8 @@ export function SideChatVoiceButton({ disabled, onTranscript }: { disabled: bool
       className={`web-chat-popup-composer-tool${state === 'recording' ? ' active' : ''}`}
       onClick={() => state === 'recording' ? stop() : void start()}
       disabled={disabled || state === 'requesting' || state === 'transcribing'}
-      title={state === 'recording' ? 'Finish voice input' : state === 'transcribing' ? 'Transcribing voice input' : 'Start voice input'}
-      aria-label={state === 'recording' ? 'Finish voice input' : 'Start voice input'}
+      title={state === 'recording' ? ui('finishVoiceInput') : state === 'transcribing' ? ui('transcribingVoiceInput') : ui('startVoiceInput')}
+      aria-label={state === 'recording' ? ui('finishVoiceInput') : ui('startVoiceInput')}
       aria-pressed={state === 'recording'}
     >
       {state === 'recording'
@@ -1263,6 +1265,7 @@ function FailurePanel({
   onUseDraft?: () => void;
   onMarkAccepted?: () => void;
 }) {
+  const ui = useTranslations('interfaceLabels');
   const [actionError, setActionError] = useState<string | null>(null);
   const primaryAction = grokFailurePrimaryAction(source, failure, productName, loginUrl, onReconnect, onOpenLogin);
 
@@ -1307,12 +1310,12 @@ function FailurePanel({
         </button>
         {onUseDraft && (
           <button type="button" className="fixable-error-secondary" onClick={onUseDraft}>
-            Use draft
+            {ui('useDraft')}
           </button>
         )}
         {onMarkAccepted && (
           <button type="button" className="fixable-error-secondary" onClick={onMarkAccepted}>
-            Mark sent
+            {ui('markSent')}
           </button>
         )}
       </div>

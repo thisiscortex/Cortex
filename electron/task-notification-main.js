@@ -1,5 +1,7 @@
 'use strict';
 
+const appLocale = require('./app-locale');
+
 const ENGINE_KINDS = new Set(['claude', 'codex', 'meta', 'local', 'antigravity', 'grok', 'kimi']);
 const KINDS = new Set(['task_completed', 'approval_required', 'question_required', 'dot_message']);
 // Each poll is a full request through the local Next server, polled even
@@ -56,12 +58,12 @@ function sameActivation(left, right) {
 }
 
 function notificationCopy(event) {
-  if (event.kind === 'dot_message') return { title: event.label || 'ChatGPT dot', body: event.body || 'New message' };
+  if (event.kind === 'dot_message') return { title: event.label || appLocale.t('notifDotTitle'), body: event.body || appLocale.t('notifNewMessage') };
   const provider = providerLabels[event.activation.provider];
-  const title = event.label || `${provider} session`;
-  if (event.kind === 'approval_required') return { title, body: `Open ${provider} to review the pending action` };
-  if (event.kind === 'question_required') return { title, body: `Open ${provider} to answer the pending question` };
-  return { title, body: event.body || 'Task complete' };
+  const title = event.label || appLocale.t('notifSession', { provider });
+  if (event.kind === 'approval_required') return { title, body: appLocale.t('notifApproval', { provider }) };
+  if (event.kind === 'question_required') return { title, body: appLocale.t('notifQuestion', { provider }) };
+  return { title, body: event.body || appLocale.t('notifTaskComplete') };
 }
 
 function attentionKind(event) {
@@ -168,7 +170,7 @@ function createTaskNotificationController({
     try {
       notification = new Notification({
         ...copy,
-        ...(event.action ? { actions: [{ type: 'button', text: 'Allow once' }] } : {}),
+        ...(event.action ? { actions: [{ type: 'button', text: appLocale.t('btnAllowOnce') }] } : {}),
         silent: true,
       });
       liveNotifications.add(notification);

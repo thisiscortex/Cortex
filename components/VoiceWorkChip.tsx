@@ -25,6 +25,7 @@ function formatElapsed(milliseconds: number): string {
 
 export default function VoiceWorkChip({
   toolUses, changeSummary, children, startedAt, completedAt, latestStep, state, onStop }: VoiceWorkChipProps) {
+  const ui = useTranslations('interfaceLabels');
   const t = useTranslations('voice');
   const [open, setOpen] = useState(false);
   const [now, setNow] = useState(() => Date.now());
@@ -63,7 +64,7 @@ export default function VoiceWorkChip({
       {onStop && state !== 'stopping' && completedAt === undefined ? (
         <button type="button" className="voice-work-chip-stop" onClick={onStop} aria-label={t("stopVoiceTask")}>
           <Square size={11} fill="currentColor" strokeWidth={0} aria-hidden="true" />
-          Stop
+          {ui('stop')}
         </button>
       ) : null}
       {open ? (

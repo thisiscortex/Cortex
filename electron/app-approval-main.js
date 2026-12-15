@@ -1,5 +1,6 @@
 'use strict';
 
+const appLocale = require('./app-locale');
 const http = require('node:http');
 const crypto = require('node:crypto');
 
@@ -53,10 +54,10 @@ async function startAppApprovalBridge({ dialog, getMainWindow, app, env = proces
     res.on('close', () => { if (!res.writableEnded) controller.abort(); });
     try {
       const options = {
-        type: 'warning', title: productName + ' — App approval',
-        message: input.appId + ' requests: ' + input.tool,
-        detail: 'Review this one operation. Approval applies only to the arguments below.\n\n' + JSON.stringify(input.arguments, null, 2),
-        buttons: ['Cancel', 'Approve once'], defaultId: 0, cancelId: 0,
+        type: 'warning', title: appLocale.t('approvalTitle', { product: productName }),
+        message: appLocale.t('approvalMsg', { app: input.appId, tool: input.tool }),
+        detail: appLocale.t('approvalDetailHead') + '\n\n' + JSON.stringify(input.arguments, null, 2),
+        buttons: [appLocale.t('btnCancel'), appLocale.t('approvalBtn')], defaultId: 0, cancelId: 0,
         noLink: true, normalizeAccessKeys: false, signal: controller.signal,
       };
       const window = getMainWindow();

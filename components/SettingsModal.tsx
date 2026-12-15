@@ -1048,6 +1048,7 @@ export default function SettingsModal({
   onChangePermissionMode: (mode: PermissionMode) => Promise<void>;
   onOpenGoogleConsent: (url: string) => Promise<void>;
 }) {
+  const ui = useTranslations('interfaceLabels');
   const t = useTranslations('settings');
   const google = useTranslations('googleAccount');
 
@@ -1081,7 +1082,7 @@ export default function SettingsModal({
         },
         {
           id: 'installed-apps',
-          label: 'Installed apps',
+          label: ui('installedApps'),
           icon: AppWindow,
           content: <InstalledAppsSection onConversationOpened={onClose} />,
         },

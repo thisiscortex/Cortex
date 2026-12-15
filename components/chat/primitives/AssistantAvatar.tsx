@@ -1,3 +1,4 @@
+import { useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
 import type { AssistantBrand } from '../types';
 import ClaudeMark from '@/assets/claude-color.svg';
@@ -8,6 +9,7 @@ import { useSessionDebugTrigger } from '@/components/session-debug/SessionDebugC
 import perspectiveStyles from '@/components/perspectives/perspectives.module.css';
 
 export function AssistantAvatar({ brand, turnStartedAt }: { brand: AssistantBrand; turnStartedAt?: string | number }) {
+  const ui = useTranslations('interfaceLabels');
   const perspective = usePerspectiveAvatar();
   const debugTrigger = useSessionDebugTrigger();
   const appearance = perspective && turnStartedAt !== undefined
@@ -43,8 +45,8 @@ export function AssistantAvatar({ brand, turnStartedAt }: { brand: AssistantBran
     <button
       type="button"
       className={`avatar brand-${brand} ${perspectiveStyles.avatarButton}`}
-      aria-label="Choose agent Brain"
-      title="Choose a Brain"
+      aria-label={ui('chooseAgentBrain')}
+      title={ui('chooseABrain')}
       onClick={(event) => {
         debugTrigger?.registerClick();
         perspective.open(event.currentTarget);

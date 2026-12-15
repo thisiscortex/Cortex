@@ -58,7 +58,7 @@ export function ConversationImportFloatingStack({
           className={`conversation-import-pill conversation-import-pill-${operation.status}`}
           onClick={() => onSetOpen(operation.source, operation.conversationId, true)}
         >
-          {conversationImportPillLabel(operation)}
+          {conversationImportPillLabel(operation, t)}
         </button>
       ))}
     </div>

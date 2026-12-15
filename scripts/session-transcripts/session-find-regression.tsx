@@ -39,7 +39,7 @@ export async function verifySessionFind(assertions: string[]): Promise<void> {
   const root = createRoot(host);
   const messages: ChatMessage[] = Array.from({ length: 40 }, (_, index) => ({
     role: index % 2 ? 'assistant' as const : 'user' as const,
-    text: index === 3 ? 'We want to **Trouver** here' : index === 30 ? 'last time: trouver again' : `filler-${index}`,
+    text: index === 3 ? '**Tìm** ở đây' : index === 30 ? 'last match: tim again' : `filler-${index}`,
   }));
   let globalShortcuts = 0;
   const globalListener = (event: KeyboardEvent) => {

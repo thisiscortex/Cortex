@@ -149,6 +149,7 @@ const {
   resolveWorkbenchCloseTarget,
   validWorkbenchFocusOwner,
 } = require('./workbench-shortcuts');
+const appLocale = require('./app-locale');
 
 // The chat HUD ships enabled by default (plans/cortex-chat-hud) — every reader
 // of this flag (the View-menu item below, chat-hud-main.js's isFlagEnabled,
@@ -347,6 +348,9 @@ function resolveProjectDir() {
   return fallback;
 }
 const PROJECT_DIR = resolveProjectDir();
+// Native surfaces (menu, tray, dialogs) follow the same settings.json locale
+// the renderer reads through next-intl. Missing/corrupt file falls back to en.
+appLocale.initLocale(PROJECT_DIR);
 const googleCloudCredentialHost = require('./google-cloud-credential-host').createGoogleCloudCredentialHost({
   safeStorage,
   dataDir: DATA_DIR,
@@ -482,6 +486,7 @@ let localConciergeWindowsInboundRuntime = null;
 let localConciergeWindowsInboundWatcher = null;
 let localConciergeWindowsInboundMediaWindow = null;
 let localConciergeWindowsInboundTray = null;
+let lastWindowsInboundTrayState = null;
 // Development-only, explicit no-call diagnostic. It is set only while the
 // strict automated host is being built, then consumed after the real renderer
 // has loaded; it is never an IPC or HTTP surface.
@@ -713,22 +718,24 @@ function updateWindowsInboundTray(state) {
     localConciergeWindowsInboundTray = new Tray(path.join(__dirname, '..', 'public', 'cortex-logo.png'));
     localConciergeWindowsInboundTray.setToolTip('Cortex Call Assistant');
   }
-  const statusLabel = state.activeCall
-    ? 'Status: In call'
+  const statusWord = state.activeCall
+    ? appLocale.t('trayStInCall')
     : state.service === 'watching'
-      ? 'Status: Watching'
+      ? appLocale.t('trayStWatching')
       : state.service === 'enabled_not_ready' || state.service === 'recovering'
-        ? 'Status: Not ready'
-        : 'Status: Starting';
-  localConciergeWindowsInboundTray.setToolTip(`Cortex Call Assistant â€” ${statusLabel.slice(8)}`);
+        ? appLocale.t('trayStNotReady')
+        : appLocale.t('trayStStarting');
+  const statusLabel = appLocale.t('trayStatus', { s: statusWord });
+  lastWindowsInboundTrayState = state;
+  localConciergeWindowsInboundTray.setToolTip(`Cortex Call Assistant — ${statusWord}`);
   const items = [
     { label: statusLabel, enabled: false },
     { type: 'separator' },
-    { label: 'Open Cortex', click: () => { void restoreCortexWorkspace(); } },
-    ...(state.activeCall ? [{ label: 'End AI call', click: () => { void localConciergeWindowsInboundRuntime?.endActive(); } }] : []),
+    { label: appLocale.t('trayOpenCortex'), click: () => { void restoreCortexWorkspace(); } },
+    ...(state.activeCall ? [{ label: appLocale.t('trayEndCall'), click: () => { void localConciergeWindowsInboundRuntime?.endActive(); } }] : []),
     { type: 'separator' },
-    { label: 'Turn off incoming answering', click: () => { void localConciergeWindowsInboundRuntime?.disable(); } },
-    { label: 'Quit Cortex', click: () => app.quit() },
+    { label: appLocale.t('trayTurnOff'), click: () => { void localConciergeWindowsInboundRuntime?.disable(); } },
+    { label: appLocale.t('trayQuit'), click: () => app.quit() },
   ];
   localConciergeWindowsInboundTray.setContextMenu(Menu.buildFromTemplate(items));
 }
@@ -867,13 +874,13 @@ async function startInstalledAppShell() {
   app.setName(shellTitle);
   Menu.setApplicationMenu(Menu.buildFromTemplate([
     { label: shellTitle, submenu: [
-      { role: 'about', label: `About ${shellTitle}` },
+      { role: 'about', label: appLocale.t('appMenuAbout', { app: shellTitle }) },
       { type: 'separator' },
-      { role: 'hide', label: `Hide ${shellTitle}` },
+      { role: 'hide', label: appLocale.t('shellHide', { app: shellTitle }) },
       { role: 'hideOthers' },
       { role: 'unhide' },
       { type: 'separator' },
-      { role: 'quit', label: `Quit ${shellTitle}` },
+      { role: 'quit', label: appLocale.t('shellQuit', { app: shellTitle }) },
     ] },
     { role: 'editMenu' },
     { role: 'windowMenu' },
@@ -915,7 +922,7 @@ async function startInstalledAppShell() {
   try {
     await installedAppController.open(INSTALLED_APP_SHELL.id);
   } catch (error) {
-    dialog.showErrorBox(INSTALLED_APP_SHELL.title || 'Installed app', error?.message || 'The installed app could not open.');
+    dialog.showErrorBox(INSTALLED_APP_SHELL.title || appLocale.t('errInstalledAppTitle'), error?.message || appLocale.t('errInstalledAppOpen'));
     app.quit();
     return;
   }
@@ -1257,7 +1264,7 @@ function readMacroHudSnapshot() {
   const replayActive = replayState?.status === 'replaying' && pidAlive(replayState.pid);
 
   if (recordingActive) {
-    const action = liveFresh(live, 'recording') ? live.action : { kind: 'idle', label: 'Recording...' };
+    const action = liveFresh(live, 'recording') ? live.action : { kind: 'idle', label: appLocale.t('macroRecording') };
     return {
       active: true,
       status: {
@@ -1316,7 +1323,7 @@ function terminalMacroHudStatus(mode, snapshot) {
         visible: true,
         mode: 'replaying',
         terminal: true,
-        action: { kind: 'idle', label: 'Replay complete' },
+        action: { kind: 'idle', label: appLocale.t('macroComplete') },
       };
     }
     return {
@@ -1324,7 +1331,7 @@ function terminalMacroHudStatus(mode, snapshot) {
       mode: 'replaying',
       terminal: true,
       error: true,
-      action: { kind: 'idle', label: 'Replay stopped' },
+      action: { kind: 'idle', label: appLocale.t('macroStopped') },
     };
   }
 
@@ -1335,7 +1342,7 @@ function terminalMacroHudStatus(mode, snapshot) {
       mode: 'recording',
       terminal: true,
       error: true,
-      action: { kind: 'idle', label: 'Recording failed' },
+      action: { kind: 'idle', label: appLocale.t('macroFailed') },
     };
   }
   if (recorder?.status === 'done') {
@@ -1351,7 +1358,7 @@ function terminalMacroHudStatus(mode, snapshot) {
     visible: true,
     mode: 'recording',
     terminal: true,
-    action: { kind: 'idle', label: 'Recording stopped' },
+    action: { kind: 'idle', label: appLocale.t('macroEnd') },
   };
 }
 
@@ -1565,13 +1572,13 @@ function stopMacroHudController() {
 // owns the actual visibility state; these checkbox items mirror it and forward
 // user clicks back as toggle requests. Keys match the renderer's switch.
 const VIEW_ITEMS = [
-  { key: 'terminal', label: 'Terminal', accelerator: 'CmdOrCtrl+J' },
-  { key: 'browser', label: 'Browser', accelerator: 'CmdOrCtrl+Shift+B' },
-  { key: 'simulator', label: 'Mobile Emulator', accelerator: 'CmdOrCtrl+Shift+I', visible: process.platform === 'darwin' || process.platform === 'win32' },
-  { key: 'changes', label: 'Git Changes', accelerator: 'CmdOrCtrl+Shift+G' },
-  { key: 'whatsapp', label: 'WhatsApp Auto Reply', accelerator: null },
-  { key: 'telegram', label: 'Telegram Auto Reply', accelerator: null },
-  { key: 'remoteResume', label: 'Cortex Reflex', accelerator: null },
+  { key: 'terminal', labelKey: 'viewTerminal', accelerator: 'CmdOrCtrl+J' },
+  { key: 'browser', labelKey: 'viewBrowser', accelerator: 'CmdOrCtrl+Shift+B' },
+  { key: 'simulator', labelKey: 'viewSimulator', accelerator: 'CmdOrCtrl+Shift+I', visible: process.platform === 'darwin' || process.platform === 'win32' },
+  { key: 'changes', labelKey: 'viewChanges', accelerator: 'CmdOrCtrl+Shift+G' },
+  { key: 'whatsapp', labelKey: 'viewWhatsapp', accelerator: null },
+  { key: 'telegram', labelKey: 'viewTelegram', accelerator: null },
+  { key: 'remoteResume', labelKey: 'viewReflex', accelerator: null },
 ];
 
 const viewItemId = (key) => `view-${key}`;
@@ -1635,18 +1642,18 @@ async function checkForUpdatesFromMenu() {
     } else {
       await dialog.showMessageBox(mainWindow ?? undefined, {
         type: 'info',
-        title: 'No Updates Available',
+        title: appLocale.t('dlgNoUpdatesTitle'),
         message: check?.current
-          ? `${ACTIVE_PRODUCT_PROFILE.marketingName} is up to date (version ${check.current}).`
-          : `${ACTIVE_PRODUCT_PROFILE.marketingName} is up to date.`,
+          ? appLocale.t('dlgUpToDateVer', { app: ACTIVE_PRODUCT_PROFILE.marketingName, v: check.current })
+          : appLocale.t('dlgUpToDatePlain', { app: ACTIVE_PRODUCT_PROFILE.marketingName }),
       });
     }
   } catch (error) {
     console.error('Check for Updates failed:', error);
     await dialog.showMessageBox(mainWindow ?? undefined, {
       type: 'error',
-      title: 'Check for Updates Failed',
-      message: 'Could not check for updates. Please try again later.',
+      title: appLocale.t('dlgUpdateCheckFailTitle'),
+      message: appLocale.t('dlgUpdateCheckFailMsg'),
     });
   }
 }
@@ -1708,10 +1715,10 @@ async function handleWorkbenchShortcut(command) {
   try {
     const result = await dialog.showMessageBox(mainWindow, {
       type: 'warning',
-      title: `Close ${ACTIVE_PRODUCT_PROFILE.marketingName}?`,
-      message: `Close the ${ACTIVE_PRODUCT_PROFILE.marketingName} window?`,
-      detail: 'Open Workbench tabs will close. Running agent tasks continue in the background.',
-      buttons: ['Cancel', 'Close Window'],
+      title: appLocale.t('dlgCloseTitle', { app: ACTIVE_PRODUCT_PROFILE.marketingName }),
+      message: appLocale.t('dlgCloseMsg', { app: ACTIVE_PRODUCT_PROFILE.marketingName }),
+      detail: appLocale.t('dlgCloseDetail'),
+      buttons: [appLocale.t('btnCancel'), appLocale.t('btnCloseWindow')],
       defaultId: 0,
       cancelId: 0,
       noLink: true,
@@ -1727,7 +1734,7 @@ async function handleWorkbenchShortcut(command) {
 // (Copy/Paste/Select-All, window controls) are lost.
 function buildAppMenu() {
   const settingsMenuItem = {
-    label: 'Settings…',
+    label: appLocale.t('appMenuSettings'),
     accelerator: 'CmdOrCtrl+,',
     click: () => { void showSettings(); },
   };
@@ -1738,7 +1745,7 @@ function buildAppMenu() {
             label: app.name,
             submenu: [
               {
-                label: `About ${app.name}`,
+                label: appLocale.t('appMenuAbout', { app: app.name }),
                 click: () => { void showAboutWindow(); },
               },
               // Runs the same check the in-app updater uses (GET /api/update
@@ -1748,7 +1755,7 @@ function buildAppMenu() {
               // This is the manual fallback for a user who wants to update
               // without waiting on the background auto-updater (e.g. after
               // the app crashed mid-update and needs a nudge to retry).
-              { label: 'Check for Updates…', click: () => { void checkForUpdatesFromMenu(); } },
+              { label: appLocale.t('appMenuCheckUpdates'), click: () => { void checkForUpdatesFromMenu(); } },
               settingsMenuItem,
               { type: 'separator' },
               { role: 'services' },
@@ -1762,18 +1769,18 @@ function buildAppMenu() {
           },
         ]
       : []),
-    { label: 'File', submenu: [
-      { label: 'New Session Here', accelerator: 'CmdOrCtrl+N', click: () => mainWindow?.webContents.send('session:action', 'new-session') },
-      { label: 'New Folder…', accelerator: 'CmdOrCtrl+Shift+N', click: () => mainWindow?.webContents.send('session:action', 'new-folder') },
+    { label: appLocale.t('appMenuFile'), submenu: [
+      { label: appLocale.t('appMenuNewSession'), accelerator: 'CmdOrCtrl+N', click: () => mainWindow?.webContents.send('session:action', 'new-session') },
+      { label: appLocale.t('appMenuNewFolder'), accelerator: 'CmdOrCtrl+Shift+N', click: () => mainWindow?.webContents.send('session:action', 'new-folder') },
       ...(process.platform === 'darwin' ? [] : [{ type: 'separator' }, settingsMenuItem]),
     ] },
     { role: 'editMenu' },
     {
-      label: 'View',
+      label: appLocale.t('appMenuView'),
       submenu: [
         ...VIEW_ITEMS.map((item) => ({
           id: viewItemId(item.key),
-          label: item.label,
+          label: appLocale.t(item.labelKey),
           type: 'checkbox',
           checked: false,
           ...(item.accelerator ? { accelerator: item.accelerator } : {}),
@@ -1791,7 +1798,7 @@ function buildAppMenu() {
         // (plans/cortex-chat-hud/03-target-architecture.md §4 "Menu integration").
         {
           id: 'chat-hud-toggle',
-          label: 'Chat HUD',
+          label: appLocale.t('viewChatHud'),
           type: 'checkbox',
           checked: false,
           visible: process.env.CORTEX_CHAT_HUD === '1',
@@ -1804,7 +1811,7 @@ function buildAppMenu() {
         },
         {
           id: 'desktop-pet-toggle',
-          label: 'Desktop Pet',
+          label: appLocale.t('viewDesktopPet'),
           type: 'checkbox',
           checked: petController?.status().settings.enabled ?? true,
           click: async (item) => {
@@ -1838,19 +1845,27 @@ function buildAppMenu() {
           : [...(isDev ? [{ type: 'separator' }] : []), { role: 'togglefullscreen' }]),
       ],
     },
-    createWorkbenchWindowMenu({ onShortcut: (command) => { void handleWorkbenchShortcut(command); } }),
+    createWorkbenchWindowMenu({
+      onShortcut: (command) => { void handleWorkbenchShortcut(command); },
+      labels: {
+        window: appLocale.t('windowMenu'),
+        close: appLocale.t('windowClose'),
+        switchTab: appLocale.t('windowSwitchTab'),
+        tab: (index) => appLocale.t('windowTab', { n: index }),
+      },
+    }),
     {
       role: 'help',
       submenu: [
-        { label: 'Keyboard Shortcuts', click: () => { void showKeyboardShortcuts(); } },
+        { label: appLocale.t('helpShortcuts'), click: () => { void showKeyboardShortcuts(); } },
         // macOS keeps these in the app menu; Windows/Linux have no app menu, so
         // they live under Help.
         ...(process.platform === 'darwin'
           ? []
           : [
               { type: 'separator' },
-              { label: `About ${app.name}`, click: () => { void showAboutWindow(); } },
-              { label: 'Check for Updates…', click: () => { void checkForUpdatesFromMenu(); } },
+              { label: appLocale.t('appMenuAbout', { app: app.name }), click: () => { void showAboutWindow(); } },
+              { label: appLocale.t('appMenuCheckUpdates'), click: () => { void checkForUpdatesFromMenu(); } },
             ]),
       ],
     },
@@ -1868,6 +1883,25 @@ ipcMain.on('view:state', (_event, state) => {
     const menuItem = menu.getMenuItemById(viewItemId(item.key));
     if (menuItem) menuItem.checked = state[item.key] === true;
   }
+});
+
+// Renderer locale switch (Settings › Appearance › Display language): apply the
+// new locale to native surfaces immediately without an app restart. The
+// renderer awaits this handler before reloading, so the menu rebuild lands.
+ipcMain.handle('app:set-locale', async (event, locale) => {
+  if (!isExactTrustedTopFrame(event, mainWindow, APP_URL)) return { ok: false };
+  const applied = appLocale.setLocale(locale);
+  try {
+    buildAppMenu();
+  } catch (error) {
+    console.error('[locale] failed to rebuild app menu:', error);
+  }
+  try {
+    if (lastWindowsInboundTrayState) updateWindowsInboundTray(lastWindowsInboundTrayState);
+  } catch (error) {
+    console.error('[locale] failed to rebuild tray menu:', error);
+  }
+  return { locale: applied };
 });
 
 ipcMain.on('session-workbench:focus', (event, payload) => {
@@ -2237,14 +2271,12 @@ ipcMain.handle('ensure-microphone', async () => {
   const dialogParent = BrowserWindow.getFocusedWindow() ?? (mainWindow?.isVisible() ? mainWindow : undefined);
   const { response } = await dialog.showMessageBox(dialogParent, {
     type: 'info',
-    buttons: ['Open System Settings', 'Cancel'],
+    buttons: [appLocale.t('btnOpenSysSettings'), appLocale.t('btnCancel')],
     defaultId: 0,
     cancelId: 1,
-    title: 'Microphone permission needed',
-    message: 'Allow Microphone access so Cortex can transcribe voice input.',
-    detail:
-      'Open System Settings → Privacy & Security → Microphone, enable this app, ' +
-      'then retry voice input.',
+    title: appLocale.t('dlgMicTitle'),
+    message: appLocale.t('dlgMicMsg'),
+    detail: appLocale.t('dlgMicDetail'),
   });
   if (response === 0) {
     shell.openExternal('x-apple.systempreferences:com.apple.preference.security?Privacy_Microphone');
@@ -2378,7 +2410,7 @@ ipcMain.handle('pick-directory', async (_event, intent) => {
   if (!mainWindow) return null;
   const result = await dialog.showOpenDialog(mainWindow, {
     properties: ['openDirectory', 'createDirectory'],
-    ...(intent === 'create' ? { title: 'Create a new working folder', buttonLabel: 'Use folder', message: 'Click New Folder to create a folder, then select it.' } : {}),
+    ...(intent === 'create' ? { title: appLocale.t('dlgPickCreateTitle'), buttonLabel: appLocale.t('dlgPickUseFolder'), message: appLocale.t('dlgPickCreateMsg') } : {}),
   });
   if (result.canceled) return null;
   return result.filePaths[0] || null;
@@ -2387,7 +2419,7 @@ ipcMain.handle('pick-directory', async (_event, intent) => {
 ipcMain.handle('show-open-directory-dialog', async () => {
   if (!mainWindow) return null;
   const result = await dialog.showOpenDialog(mainWindow, {
-    title: 'Select unpacked extension folder',
+    title: appLocale.t('dlgPickExtFolder'),
     properties: ['openDirectory'],
   });
   if (result.canceled) return null;
@@ -3302,7 +3334,7 @@ app.whenReady().then(async () => {
           notifyNoteSaved: () => {
             if (Notification.isSupported()) new Notification({
               title: 'Cortex Call Assistant',
-              body: 'Incoming call message saved.',
+              body: appLocale.t('notifCallSaved'),
             }).show();
           },
           auditPath: path.join(app.getPath('userData'), 'local-concierge-windows-inbound-audit.ndjson'),

@@ -57,6 +57,7 @@ export function PinnedSessionsGroup({
   unseenFinishedSessionKeys?: ReadonlySet<string>;
   sessionAttention?: ReadonlyMap<string, SessionAttention>;
 }) {
+  const ui = useTranslations('interfaceLabels');
   const t = useTranslations('sessionWorkspace');
   const [collapsed, setCollapsed] = useState(false);
   const [menu, setMenu] = useState<MenuState | null>(null);
@@ -163,7 +164,7 @@ export function PinnedSessionsGroup({
           onExport={() => {
             closeMenu();
             void downloadSessionTranscript({ slug: menu.pin.slug, sessionId: menu.pin.sessionId, provider })
-              .catch((error) => window.alert(error instanceof Error ? error.message : 'Could not export the transcript.'));
+              .catch((error) => window.alert(error instanceof Error ? error.message : ui('couldNotExportTheTranscript')));
           }}
         />
       )}

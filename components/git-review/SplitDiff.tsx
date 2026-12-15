@@ -1,4 +1,5 @@
 'use client';
+import { useTranslations } from 'next-intl';
 import type { DiffLine } from './helpers';
 
 interface SplitRow {
@@ -33,9 +34,10 @@ function splitRows(lines: DiffLine[]): SplitRow[] {
 }
 
 export default function SplitDiff({ lines }: { lines: DiffLine[] }) {
+  const ui = useTranslations('interfaceLabels');
   const rows = splitRows(lines);
   return (
-    <div className="split-diff" role="table" aria-label="Split diff">
+    <div className="split-diff" role="table" aria-label={ui('splitDiff')}>
       <div className="split-header" role="row">
         <span role="columnheader">Before</span>
         <span role="columnheader">After</span>
@@ -59,7 +61,7 @@ export default function SplitDiff({ lines }: { lines: DiffLine[] }) {
             <div
               className={`split-cell old${row.old?.kind === 'del' ? ' del' : ''}`}
               role="cell"
-              aria-label={row.old ? `Before line ${row.old.oldNo ?? 'context'}` : 'No corresponding before line'}
+              aria-label={row.old ? ui('beforeLineValue', { value: row.old.oldNo ?? 'context' }) : ui('noCorrespondingBeforeLine')}
               data-side="before"
               data-label="Before"
             >
@@ -69,7 +71,7 @@ export default function SplitDiff({ lines }: { lines: DiffLine[] }) {
             <div
               className={`split-cell new${row.next?.kind === 'add' ? ' add' : ''}`}
               role="cell"
-              aria-label={row.next ? `After line ${row.next.newNo ?? 'context'}` : 'No corresponding after line'}
+              aria-label={row.next ? ui('afterLineValue', { value: row.next.newNo ?? 'context' }) : ui('noCorrespondingAfterLine')}
               data-side="after"
               data-label="After"
             >

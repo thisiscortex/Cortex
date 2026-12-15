@@ -67,7 +67,7 @@ export function RepoPicker({ repositories, loaded, failed, selected, busy, recom
               type="button"
               className={`${builder.option} ${builder.optionCompact}${on ? ` ${builder.optionActive}` : ''}`}
               disabled={busy}
-              title={repo.defaultBranch ? `Default branch ${repo.defaultBranch}` : undefined}
+              title={repo.defaultBranch ? t('repoDefaultBranch', { branch: repo.defaultBranch }) : undefined}
               onClick={() => onSelect(repo)}
             >
               <span className={`${builder.radio}${on ? ` ${builder.radioOn}` : ''}`}>{on ? <span className={builder.radioDot} /> : null}</span>
@@ -77,7 +77,7 @@ export function RepoPicker({ repositories, loaded, failed, selected, busy, recom
                   <Star size={13} aria-hidden />
                 </span>
               ) : null}
-              <span className={studio.repoTrail} title={repo.private ? 'Private' : 'Public'} aria-label={repo.private ? 'Private' : 'Public'} role="img">
+              <span className={studio.repoTrail} title={repo.private ? t('repoPrivate') : t('repoPublic')} aria-label={repo.private ? t('repoPrivate') : t('repoPublic')} role="img">
                 {repo.private ? <Lock size={13} aria-hidden /> : <Globe size={13} aria-hidden />}
               </span>
             </button>

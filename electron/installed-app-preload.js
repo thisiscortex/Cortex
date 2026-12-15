@@ -120,7 +120,7 @@ function mountSourceProjectButton(info) {
   button.addEventListener('click', () => {
     button.disabled = true;
     void ipcRenderer.invoke('installed-app:open-source-project').catch(() => {
-      button.textContent = 'Could not open Cortex';
+      button.textContent = typeof info.openFailed === 'string' && info.openFailed ? info.openFailed : 'Could not open Cortex';
     }).finally(() => { button.disabled = false; });
   });
   shadow.append(style, button);

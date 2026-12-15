@@ -6,6 +6,7 @@ import { clamp, formatReset, implausibleReset } from './quota-format';
 import styles from './usage.module.css';
 
 export default function QuotaBar({ label, window, now }: { label: string; window?: QuotaWindow; now: number }) {
+  const ui = useTranslations('interfaceLabels');
   const t = useTranslations('usage');
   if (!window) return <div className="usage-quota-muted">{label} unavailable</div>;
   // A window past its provider-reported reset has rolled over; the old usage no longer applies.
@@ -15,10 +16,10 @@ export default function QuotaBar({ label, window, now }: { label: string; window
   return (
     <div
       className={`usage-quota-row ${styles.row} ${level}`}
-      title={`${Math.round(remainingPercent)}% remaining, ${Math.round(usedPercent)}% used`}
+      title={ui('quotaUsage', { value: Math.round(remainingPercent), other: Math.round(usedPercent) })}
     >
       <span>{label}</span>
-      <div className="usage-quota-track" role="progressbar" aria-label={`${label} quota remaining`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={remainingPercent}><span style={{ width: `${remainingPercent}%` }} /></div>
+      <div className="usage-quota-track" role="progressbar" aria-label={ui('valueQuotaRemaining', { value: label })} aria-valuemin={0} aria-valuemax={100} aria-valuenow={remainingPercent}><span style={{ width: `${remainingPercent}%` }} /></div>
       <strong>{Math.round(remainingPercent)}% left</strong>
       {implausibleReset(window, now)
         ? <em className={styles.resetPending} aria-busy="true" title={t('loadingLimits')}>…</em>

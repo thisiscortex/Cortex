@@ -221,6 +221,7 @@ export async function createSessionStreamed(
   // Aborting only detaches this renderer from the stream (e.g. the user opened
   // another conversation). It is not a Stop: the server keeps running the turn.
   signal?: AbortSignal,
+  approvalTitle = 'Approval requested',
 ): Promise<{ reply: string; sessionId: string; slug: string; adoption?: SessionForkTargetIdentity }> {
   const res = await postNewSession(payload, files, signal);
   const observed: {
@@ -246,7 +247,7 @@ export async function createSessionStreamed(
         id: String(msg.id || ''),
         url: '/api/session/new',
         kind: msg.kind === 'question' && questions ? 'question' : msg.kind === 'file' ? 'file' : msg.kind === 'tool' ? 'tool' : msg.kind === 'plan' ? 'plan' : 'command',
-        title: String(msg.title || 'Approval requested'),
+        title: String(msg.title || approvalTitle),
         command: typeof msg.command === 'string' ? msg.command : undefined,
         cwd: typeof msg.cwd === 'string' ? msg.cwd : undefined,
         reason: typeof msg.reason === 'string' ? msg.reason : undefined,

@@ -21,16 +21,17 @@ export function ProviderSelector({
   metaStatusPhase: MetaModelApiStatusPhase;
   onOpenMetaSetup: () => void;
 }) {
+  const ui = useTranslations('interfaceLabels');
   const t = useTranslations('sessionWorkspace');
   const metaControlLabel = provider === 'meta'
-    ? 'Open Meta settings'
+    ? ui('openMeta')
     : metaStatusPhase === 'checking'
-      ? `View Meta chats while ${ACTIVE_PRODUCT_PROFILE.marketingName} checks the connection`
+      ? ui('checkingMeta', { product: ACTIVE_PRODUCT_PROFILE.marketingName })
       : metaStatusPhase === 'error'
-        ? 'View Meta chats; connection status is unavailable'
+        ? ui('metaOffline')
         : metaStatus?.enabled === true && metaStatus.configured
-          ? 'Use Meta'
-          : 'View Meta chats and connect Meta';
+          ? ui('useMeta')
+          : ui('connectMetaChats');
   const update = async (next: Provider) => {
     if (disabled) return;
     const previous = provider;

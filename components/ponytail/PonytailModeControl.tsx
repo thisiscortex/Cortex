@@ -12,24 +12,6 @@ import { PonytailMark } from './PonytailMark';
 import { useBesidePanelPlacement } from '../chat/composer/useBesidePanelPlacement';
 import styles from './ponytail.module.css';
 
-const LEVELS: Record<PonytailMode, { label: string; description: string }> = {
-  off: {
-    label: 'Off',
-    description: 'Use normal Cortex behavior with no Ponytail guidance.',
-  },
-  lite: {
-    label: 'Lite',
-    description: 'Build the full request, then point out a materially simpler option when one exists.',
-  },
-  full: {
-    label: 'Full',
-    description: 'Prefer existing code, native features, and the smallest correct implementation.',
-  },
-  ultra: {
-    label: 'Ultra',
-    description: 'Aggressively challenge speculative scope and remove unnecessary layers or dependencies.',
-  },
-};
 
 export function PonytailModeControl({
   mode,
@@ -40,6 +22,7 @@ export function PonytailModeControl({
   disabled?: boolean;
   onChange: (mode: PonytailMode) => void;
 }) {
+  const ui = useTranslations('interfaceLabels');
   const t = useTranslations('ponytail');
   const active = mode !== 'off';
   const [open, setOpen] = useState(false);
@@ -74,7 +57,7 @@ export function PonytailModeControl({
   };
 
   const wrapMenu = (menu: React.ReactElement) => (floating ? createPortal(menu, document.body) : menu);
-  const detail = hoveredMode ? LEVELS[hoveredMode].description : 'Hover or focus a level for details.';
+  const detail = hoveredMode ? t(hoveredMode + 'Help') : t('hoverHelp');
   return (
     <div className={`${styles.root} composer-popover-root`} ref={rootRef}>
       <button
@@ -86,12 +69,12 @@ export function PonytailModeControl({
         aria-expanded={open}
         aria-controls={open ? menuId : undefined}
         title={active
-          ? `Ponytail ${LEVELS[mode].label} is active for this session`
-          : 'Enable Cortex-native Ponytail guidance for this session'}
+          ? ui('ponytailValueIsActiveForThisSession', { value: t(mode) })
+          : ui('enablePonytailHint')}
         onClick={() => setOpen((current) => !current)}
       >
         <PonytailMark />
-        <span className={styles.label}>Ponytail {LEVELS[mode].label}</span>
+        <span className={styles.label}>Ponytail {t(mode)}</span>
         <ChevronDown className={styles.chevron} size={13} strokeWidth={2.3} aria-hidden="true" />
       </button>
       {open && wrapMenu(
@@ -105,7 +88,7 @@ export function PonytailModeControl({
               role="menuitemradio"
               aria-checked={mode === value}
               className={`${styles.option}${mode === value ? ` ${styles.selected}` : ''}`}
-              title={LEVELS[value].description}
+              title={t(value + 'Help')}
               onPointerEnter={() => setHoveredMode(value)}
               onPointerLeave={() => setHoveredMode(null)}
               onFocus={() => setHoveredMode(value)}
@@ -113,7 +96,7 @@ export function PonytailModeControl({
               onClick={() => choose(value)}
             >
               <PonytailMark size={17} />
-              <span>{LEVELS[value].label}</span>
+              <span>{t(value)}</span>
               {mode === value && <Check size={15} strokeWidth={2.5} aria-hidden="true" />}
             </button>
           ))}

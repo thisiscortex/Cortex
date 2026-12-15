@@ -7,6 +7,7 @@
  */
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useCallback, useEffect, useRef, useState } from "react";
 import { pageCoordinates } from "./take-the-wheel";
 
@@ -62,6 +63,7 @@ type Props = {
 };
 
 export function LiveScreen({ computerId, streamUrl, driving, onProblem }: Props) {
+  const ui = useTranslations('interfaceLabels');
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const socketRef = useRef<WebSocket | null>(null);
   /** The size of the frames Chrome is sending, which is what input coordinates are relative to. */
@@ -287,8 +289,8 @@ export function LiveScreen({ computerId, streamUrl, driving, onProblem }: Props)
         : {})}
       aria-label={
         driving
-          ? "The assistant's screen. You have control: click and type here."
-          : "The assistant's screen, live"
+          ? ui('screenControlHint')
+          : ui('theAssistantSScreenLive')
       }
       data-connected={connected}
     />

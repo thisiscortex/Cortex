@@ -127,7 +127,7 @@ export default function ConversationSearchResults({
     return (
       <>
         {tabRow}
-        <div className="web-chat-popup-no-results">{state.error || `{t('errorMsg', { source: label, noun: t(noun === 'results' ? 'nounResults' : 'nounChats') })}`}</div>
+        <div className="web-chat-popup-no-results">{state.error || t('errorMsg', { source: label, noun: t(showTabs ? 'nounResults' : 'nounChats') })}</div>
       </>
     );
   }
@@ -137,7 +137,7 @@ export default function ConversationSearchResults({
       <>
         {tabRow}
         <div className="web-chat-popup-no-results">
-          No {noun} match "{state.query}". {tab === 'all' ? capabilityNote : ''}
+          {t('noMatch', { query: state.query, noun: t(showTabs ? 'nounResults' : 'nounChats') })} {tab === 'all' ? capabilityNote : ''}
         </div>
       </>
     );

@@ -1,5 +1,6 @@
 'use client';
 
+import type { useTranslations } from 'next-intl';
 import { InstallableLocalRuntimeId } from '@/lib/local-llm-model-catalog';
 import type {
   LocalLlmStatus,
@@ -49,34 +50,38 @@ export function waitMs(ms: number): Promise<void> {
   return new Promise((resolve) => window.setTimeout(resolve, ms));
 }
 
-export function localRuntimeInstallProgressLabel(progress: LocalRuntimeInstallProgress): string {
-  if (progress.phase === 'download') {
-    const bytes = localRuntimeInstallBytesLabel(progress);
-    return bytes ? `${Math.round(progress.percent)}% of 100% (${bytes})` : 'Downloading...';
-  }
-  if (progress.phase === 'install') return progress.message || 'Installing...';
-  if (progress.phase === 'complete') return progress.message || 'Installed';
-  if (progress.phase === 'error') return progress.message || 'Installation failed';
-  return progress.message || 'Preparing installer...';
+type LocalLabels = ReturnType<typeof useTranslations<'localLlm'>>;
+
+function downloadLabel(progress: LocalRuntimeInstallProgress | LocalModelInstallProgress, t: LocalLabels) {
+  const bytes = localRuntimeInstallBytesLabel(progress);
+  return bytes ? t('downloadProgress', { percent: Math.round(progress.percent), bytes }) : null;
 }
 
-export function localModelInstallProgressLabel(progress: LocalModelInstallProgress): string {
-  if (progress.phase === 'download') {
-    const bytes = localRuntimeInstallBytesLabel(progress);
-    return bytes ? `${Math.round(progress.percent)}% of 100% (${bytes})` : `Downloading ${progress.model}...`;
-  }
-  if (progress.phase === 'install') return progress.message || `Installing ${progress.model}...`;
-  if (progress.phase === 'load') return progress.message || `Loading ${progress.model}...`;
-  if (progress.phase === 'complete') return progress.message || `${progress.model} installed`;
-  if (progress.phase === 'error') return progress.message || `Could not install ${progress.model}`;
-  return progress.message || `Preparing ${progress.model}...`;
+export function localRuntimeInstallProgressLabel(progress: LocalRuntimeInstallProgress, t: LocalLabels): string {
+  if (progress.phase === 'download') return downloadLabel(progress, t) ?? t('downloadingRuntime');
+  if (progress.message) return progress.message;
+  if (progress.phase === 'install') return t('installingRuntime');
+  if (progress.phase === 'complete') return t('installedRuntime');
+  if (progress.phase === 'error') return t('failedRuntime');
+  return t('preparingRuntime');
+}
+
+export function localModelInstallProgressLabel(progress: LocalModelInstallProgress, t: LocalLabels): string {
+  const model = progress.model;
+  if (progress.phase === 'download') return downloadLabel(progress, t) ?? t('downloadingModel', { model });
+  if (progress.message) return progress.message;
+  if (progress.phase === 'install') return t('installingModel', { model });
+  if (progress.phase === 'load') return t('loadingModel', { model });
+  if (progress.phase === 'complete') return t('installedModel', { model });
+  if (progress.phase === 'error') return t('failedModel', { model });
+  return t('preparingModel', { model });
 }
 
 export function localRuntimeInstallBytesLabel(progress: { downloadedBytes?: number; totalBytes?: number }): string | null {
   if (typeof progress.downloadedBytes !== 'number' || progress.downloadedBytes < 0) return null;
   const downloaded = formatLocalRuntimeBytes(progress.downloadedBytes);
   if (typeof progress.totalBytes === 'number' && progress.totalBytes > 0) {
-    return `${downloaded} of ${formatLocalRuntimeBytes(progress.totalBytes)}`;
+    return `${downloaded} / ${formatLocalRuntimeBytes(progress.totalBytes)}`;
   }
   return downloaded;
 }
@@ -183,10 +188,10 @@ export function localModelInstallCommandLabel(runtimeId: InstallableLocalRuntime
   return 'download GGUF';
 }
 
-export function localModelInstallPlaceholder(runtimeId: InstallableLocalRuntimeId): string {
-  if (runtimeId === 'ollama') return 'Custom model tag, e.g. qwen2.5-coder:7b';
-  if (runtimeId === 'lmstudio') return 'Custom model, e.g. qwen/qwen3.5-4b';
-  return 'Custom Hugging Face .gguf URL';
+export function localModelInstallPlaceholder(runtimeId: InstallableLocalRuntimeId, t: LocalLabels): string {
+  if (runtimeId === 'ollama') return t('ollamaTag');
+  if (runtimeId === 'lmstudio') return t('studioName');
+  return t('ggufUrl');
 }
 
 export function localInstalledProviderChoices(

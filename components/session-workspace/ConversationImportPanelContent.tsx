@@ -20,6 +20,7 @@ export function ConversationImportPanelContent({
   onRunImport: () => void | Promise<void>;
   onOpenDraft: () => void;
 }) {
+  const ui = useTranslations('interfaceLabels');
   const t = useTranslations('sessionWorkspace');
   const canEditConfig = operation.status === 'idle' || operation.status === 'error' || operation.status === 'unconfirmed';
   const running = operation.status === 'running';
@@ -49,7 +50,7 @@ export function ConversationImportPanelContent({
       <div className="conversation-import-folder">
         <button type="button" onClick={() => void onChooseFolder()} disabled={!canEditConfig}>
           <FolderOpen size={14} strokeWidth={2.2} aria-hidden="true" />
-          {operation.targetDirectory ? 'Change project folder' : 'Choose project folder'}
+          {operation.targetDirectory ? ui('changeProjectFolder') : ui('chooseProjectFolder')}
         </button>
         <span title={operation.targetDirectory || undefined}>
           {operation.targetDirectory || 'Documents/Cortex/Imported Conversations (new project)'}
@@ -58,10 +59,10 @@ export function ConversationImportPanelContent({
       {running && (
         <div className="conversation-import-progress" aria-busy="true">
           <div className="conversation-import-progress-title" role="status" aria-live="polite">
-            {conversationImportStageLabel(operation)}
+            {conversationImportStageLabel(operation, t)}
           </div>
-          {conversationImportStageMeta(operation) && (
-            <div className="conversation-import-progress-copy">{conversationImportStageMeta(operation)}</div>
+          {conversationImportStageMeta(operation, t) && (
+            <div className="conversation-import-progress-copy">{conversationImportStageMeta(operation, t)}</div>
           )}
           {progressPercent !== null && (
             <div
@@ -88,7 +89,7 @@ export function ConversationImportPanelContent({
       {(operation.status === 'complete' || operation.status === 'partial') && result && (
         <div className={`conversation-import-result conversation-import-result-${operation.status}`}>
           <div className="conversation-import-result-title">
-            {conversationImportResultTitle(result)}
+            {conversationImportResultTitle(result, t)}
           </div>
           <div className="conversation-import-result-copy">
             {conversationImportResultCopy(result)}
@@ -111,8 +112,8 @@ export function ConversationImportPanelContent({
           onClick={() => void onRunImport()}
         >
           {operation.status === 'error' || operation.status === 'unconfirmed'
-            ? 'Retry import'
-            : `Create project for ${providerLabel(operation.targetProvider)}`}
+            ? ui('retryImport')
+            : ui('createProjectForValue', { value: providerLabel(operation.targetProvider) })}
         </button>
       )}
     </>

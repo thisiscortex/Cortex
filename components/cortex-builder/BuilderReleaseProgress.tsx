@@ -9,7 +9,8 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { Apple, Ban, Check, ChevronRight, CircleAlert, CircleSlash, CloudDownload, ExternalLink, FileText, Loader2, Rocket, RotateCcw, Square, TriangleAlert } from 'lucide-react';
-import { WINDOWS_PENDING, WindowsMark, elapsed, failureExcerpt } from './releaseParts';
+import { useTranslations } from 'next-intl';
+import { WINDOWS_PENDING_KEY, WindowsMark, elapsed, failureExcerpt } from './releaseParts';
 import result from './releaseResult.module.css';
 import styles from './releaseProgress.module.css';
 import type { BuilderCloudBuild, BuilderJob } from './types';
@@ -35,10 +36,6 @@ interface Props {
   logRef: React.RefObject<HTMLDivElement | null>;
 }
 
-const LOCAL_STAGES = ['Prepare', 'Build', 'Package', 'Publish'];
-const CLOUD_STAGES = ['Start', 'Queue', 'Build', 'Publish'];
-/** Badge text per local stage. */
-const LOCAL_BADGES = ['Preparing', 'Building', 'Packaging', 'Publishing'];
 
 /** Coarse stage of a driver phase line; unknown phases count as building. */
 export function localStage(phase: string): number {
@@ -99,6 +96,7 @@ const busyBadge = (label: string) => (
 
 /** Stopping a GitHub Actions run cannot be undone, so the first click only arms it. */
 function CancelRunButton({ disabled, onCancel }: { disabled: boolean; onCancel: () => void }) {
+  const ui = useTranslations('interfaceLabels');
   const [armed, setArmed] = useState(false);
   const timer = useRef<number | null>(null);
   useEffect(() => () => { if (timer.current) window.clearTimeout(timer.current); }, []);
@@ -118,16 +116,16 @@ function CancelRunButton({ disabled, onCancel }: { disabled: boolean; onCancel: 
       className={`${result.linkButton} ${armed ? styles.cancelArmed : ''}`}
       disabled={disabled}
       onClick={click}
-      title="Cancels the GitHub Actions run so it stops using minutes"
+      title={ui('cancelRunHint')}
     >
-      <Ban size={13} aria-hidden /> {armed ? 'Click again to cancel' : 'Cancel'}
+      <Ban size={13} aria-hidden /> {armed ? ui('clickAgainToCancel') : ui('cancel')}
     </button>
   );
 }
 
 const CLOUD_LANE = {
-  windows: { title: 'Windows', subtitle: 'x64 · on GitHub Actions', local: 'macOS', icon: () => <WindowsMark /> },
-  macos: { title: 'macOS', subtitle: 'Apple Silicon + Intel · on GitHub Actions', local: 'Windows', icon: () => <Apple size={18} aria-hidden /> },
+  windows: { title: 'Windows', subtitle: 'x64', local: 'macOS', icon: () => <WindowsMark /> },
+  macos: { title: 'macOS', subtitle: 'Apple Silicon + Intel', local: 'Windows', icon: () => <Apple size={18} aria-hidden /> },
 } as const;
 
 /** A GitHub Actions build as a live lane; the result view reuses it while that
@@ -141,34 +139,38 @@ export function CloudLane({ platform = 'windows', build: windows, running, busy 
   /** Shown while the run can still be stopped (not once it is copying the installer). */
   onCancel?: () => void;
 }) {
+  const ui = useTranslations('interfaceLabels');
+  const t = useTranslations('cortexBuilder');
+  const duration = (since: number | null | undefined, now?: number) => elapsed(since, {
+    sec: s => t('elSec', { s }), minSec: (m, s) => t('elMinSec', { m, s }),
+  }, now);
   const failed = ['failed', 'quota', 'unavailable', 'canceled'].includes(windows.state);
   const done = windows.state === 'completed';
   const lane = CLOUD_LANE[platform];
   const waitingForLocal = windows.state === 'publishing' && running && !windows.createsRelease;
   const cancellable = ['queued', 'running'].includes(windows.state);
   const badge = done
-    ? <span className={`${result.badge} ${result.badgeOk}`}><Check size={12} aria-hidden /> Ready</span>
+    ? <span className={`${result.badge} ${result.badgeOk}`}><Check size={12} aria-hidden /> {ui('ready')}</span>
     : windows.state === 'canceled'
-      ? <span className={result.badge}><CircleSlash size={12} aria-hidden /> Cancelled</span>
+      ? <span className={result.badge}><CircleSlash size={12} aria-hidden /> {ui('cancelled')}</span>
     : failed
-      ? <span className={`${result.badge} ${windows.state === 'quota' ? result.badgeWarn : result.badgeError}`}><TriangleAlert size={12} aria-hidden /> {windows.state === 'quota' ? 'Skipped' : 'Failed'}</span>
-      : busyBadge(waitingForLocal ? `Waiting for ${lane.local}` : WINDOWS_PENDING[windows.state] || 'Starting');
+      ? <span className={`${result.badge} ${windows.state === 'quota' ? result.badgeWarn : result.badgeError}`}><TriangleAlert size={12} aria-hidden /> {windows.state === 'quota' ? ui('skipped') : ui('failed')}</span>
+      : busyBadge(waitingForLocal ? t('rpWaitingFor', { lane: lane.local }) : t(WINDOWS_PENDING_KEY[windows.state] || 'winStarting'));
   return (
-    <Lane icon={lane.icon()} title={lane.title} subtitle={lane.subtitle} badge={badge} state={windows.state}>
-      {windows.state === 'canceled' ? null : <Stepper stages={CLOUD_STAGES} current={cloudStage(windows.state)} failed={failed} />}
+    <Lane icon={lane.icon()} title={lane.title} subtitle={t('cloudPlatform', { platform: lane.subtitle })} badge={badge} state={windows.state}>
+      {windows.state === 'canceled' ? null : <Stepper stages={[t('stageStart'), t('stageQueue'), t('stageBuild'), t('stagePublish')]} current={cloudStage(windows.state)} failed={failed} />}
       <p className={failed && windows.state !== 'canceled' ? result.detailError : styles.phase}>
-        {windows.detail || `Starting the ${lane.title} build on GitHub Actions…`}
+        {windows.detail || ui('startingTheValueBuildOnGitHubActions', { value: lane.title })}
       </p>
       <div className={styles.laneFoot}>
         <span className={styles.meta}>
-          {windows.dispatchedAt ? `Started ${elapsed(windows.dispatchedAt)} ago` : 'Uses your GitHub Actions minutes'}
+          {windows.dispatchedAt ? t('rpStartedAgo', { e: duration(windows.dispatchedAt) }) : t('rpUsesMinutes')}
         </span>
         <span className={styles.laneActions}>
           {cancellable && onCancel ? <CancelRunButton disabled={busy} onCancel={onCancel} /> : null}
           {windows.runUrl ? (
             <button type="button" className={result.linkButton} onClick={() => onOpenUrl(windows.runUrl!)}>
-              <ExternalLink size={13} aria-hidden /> View run
-            </button>
+              <ExternalLink size={13} aria-hidden /> {ui('viewRun')} </button>
           ) : null}
         </span>
       </div>
@@ -179,6 +181,11 @@ export function CloudLane({ platform = 'windows', build: windows, running, busy 
 const ARCH_LABEL = { both: 'Apple Silicon + Intel', arm64: 'Apple Silicon', x64: 'Intel' } as const;
 
 export function BuilderReleaseProgress({ job, windowsHost, busy, onOpenUrl, onStop, onRetry, retryBlock, onNewRelease, onUpdateSource, onRevealLog, onCancelWindows, onCancelMacos, logRef }: Props) {
+  const ui = useTranslations('interfaceLabels');
+  const t = useTranslations('cortexBuilder');
+  const duration = (since: number | null | undefined, now?: number) => elapsed(since, {
+    sec: s => t('elSec', { s }), minSec: (m, s) => t('elMinSec', { m, s }),
+  }, now);
   const running = job.state === 'running';
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
@@ -201,14 +208,14 @@ export function BuilderReleaseProgress({ job, windowsHost, busy, onOpenUrl, onSt
           {running ? <Loader2 size={22} className={result.spin} aria-hidden /> : <CircleAlert size={22} aria-hidden />}
         </span>
         <div className={styles.headText}>
-          <h3>{running ? `Releasing ${job.tag}` : job.state === 'stopped' ? `${job.tag} was stopped` : `${job.tag} did not finish`}</h3>
+          <h3>{running ? ui('releasingValue', { value: job.tag }) : job.state === 'stopped' ? ui('valueWasStopped', { value: job.tag }) : ui('valueDidNotFinish', { value: job.tag })}</h3>
           <p>
             {running
-              ? `Running for ${elapsed(job.startedAt, now)}`
-              : moved ? `Your source has moved on to ${moved.commit.slice(0, 7)}` : 'Retry builds the same version again'}
+              ? t('rpRunningFor', { e: duration(job.startedAt, now) })
+              : moved ? ui('yourSourceHasMovedOnToValue', { value: moved.commit.slice(0, 7) }) : ui('retryBuildsTheSameVersionAgain')}
             <span className={result.dot}>·</span>
             <code>{job.commit.slice(0, 7)}</code>
-            {job.windows || job.macos ? <><span className={result.dot}>·</span>{localLane ? 'macOS and Windows build at the same time' : 'Windows on GitHub Actions'}</> : null}
+            {job.windows || job.macos ? <><span className={result.dot}>·</span>{localLane ? ui('macOSAndWindowsBuildAtTheSameTime') : ui('windowsOnGitHubActions')}</> : null}
           </p>
         </div>
         {running ? (
@@ -216,31 +223,29 @@ export function BuilderReleaseProgress({ job, windowsHost, busy, onOpenUrl, onSt
             type="button"
             className={styles.stop}
             onClick={onStop}
-            title={job.windows || job.macos ? 'Stops this release: the build on this computer and the builds on GitHub Actions' : 'Stops this release'}
+            title={job.windows || job.macos ? ui('stopAllBuildsHint') : ui('stopsThisRelease')}
           >
-            <Square size={12} aria-hidden /> Stop
-          </button>
+            <Square size={12} aria-hidden /> {ui('stop')} </button>
         ) : moved ? (
-          <button type="button" className={result.heroButton} disabled={busy} onClick={onNewRelease} title={`A retry rebuilds ${job.commit.slice(0, 7)}; this builds a new release from ${moved.commit.slice(0, 7)}`}>
-            <Rocket size={14} aria-hidden /> New release from {moved.commit.slice(0, 7)}
+          <button type="button" className={result.heroButton} disabled={busy} onClick={onNewRelease} title={ui('retryVersionHint', { value: job.commit.slice(0, 7), other: moved.commit.slice(0, 7) })}>
+            <Rocket size={14} aria-hidden /> {ui('newReleaseFrom')} {moved.commit.slice(0, 7)}
           </button>
         ) : (
           <button type="button" className={result.heroButton} disabled={busy} onClick={onRetry}>
-            <RotateCcw size={14} aria-hidden /> Retry {job.tag}
+            <RotateCcw size={14} aria-hidden /> {ui('retry')} {job.tag}
           </button>
         )}
       </section>
 
       {job.error ? <p className={styles.error}>{job.error}</p> : null}
       {cause && cause !== job.error ? (
-        <p className={styles.cause} title={cause}><span className={styles.causeLabel}>Where it stopped</span><code>{cause}</code></p>
+        <p className={styles.cause} title={cause}><span className={styles.causeLabel}>{ui('whereItStopped')}</span><code>{cause}</code></p>
       ) : null}
       {!running && !moved && onUpdateSource ? (
         <p className={styles.hint}>
-          A build that fails in code you did not change is often fixed in the official source.{' '}
+          {ui('checkSourceHint')}{' '}
           <button type="button" className={styles.hintLink} disabled={busy} onClick={onUpdateSource}>
-            <CloudDownload size={12} aria-hidden /> Check for official updates
-          </button>
+            <CloudDownload size={12} aria-hidden /> {ui('checkForOfficialUpdates')} </button>
         </p>
       ) : null}
 
@@ -249,18 +254,18 @@ export function BuilderReleaseProgress({ job, windowsHost, busy, onOpenUrl, onSt
           <Lane
             icon={windowsHost ? <WindowsMark /> : <Apple size={18} aria-hidden />}
             title={windowsHost ? 'Windows' : 'macOS'}
-            subtitle={windowsHost ? 'x64 · on this PC' : `${ARCH_LABEL[job.macArch || 'both']} · on this Mac`}
+            subtitle={windowsHost ? ui('x64OnThisPC') : ui('valueOnThisMac', { value: ARCH_LABEL[job.macArch || 'both'] })}
             state={running ? 'running' : 'failed'}
             badge={running
-              ? busyBadge(LOCAL_BADGES[stage])
-              : <span className={`${result.badge} ${result.badgeError}`}><TriangleAlert size={12} aria-hidden /> {job.state === 'stopped' ? 'Stopped' : 'Failed'}</span>}
+              ? busyBadge([t('preparingBuild'), t('winBuilding'), t('packagingBuild'), t('publishingBuild')][stage])
+              : <span className={`${result.badge} ${result.badgeError}`}><TriangleAlert size={12} aria-hidden /> {job.state === 'stopped' ? ui('stopped') : ui('failed')}</span>}
           >
             {/* A failed job's phase is only "Build failed": the stage it stopped in is in the log. */}
-            {running ? <Stepper stages={LOCAL_STAGES} current={stage} /> : null}
+            {running ? <Stepper stages={[t('stagePrepare'), t('stageBuild'), t('stagePackage'), t('stagePublish')]} current={stage} /> : null}
             {/* Keyed by content: a new phase or log line re-enters with a short
                 fade, so a change is noticed without the row jumping. */}
             <p key={running ? job.phase : 'stopped'} className={styles.phase} aria-live="polite">
-              {running ? job.phase : 'Open the build log to see where it stopped.'}
+              {running ? job.phase : ui('openTheBuildLogToSeeWhereItStopped')}
             </p>
             {running && lastLine ? <p key={lastLine} className={styles.lastLine} title={lastLine}>{lastLine}</p> : null}
           </Lane>
@@ -273,8 +278,7 @@ export function BuilderReleaseProgress({ job, windowsHost, busy, onOpenUrl, onSt
 
       <details className={result.logDetails}>
         <summary>
-          <ChevronRight size={14} aria-hidden /> Build log
-          <span className={result.logSpacer} />
+          <ChevronRight size={14} aria-hidden /> {ui('buildLog')} <span className={result.logSpacer} />
           {onRevealLog ? (
             <span
               role="button"
@@ -283,11 +287,10 @@ export function BuilderReleaseProgress({ job, windowsHost, busy, onOpenUrl, onSt
               onClick={(event) => { event.preventDefault(); onRevealLog(); }}
               onKeyDown={(event) => { if (event.key === 'Enter') { event.preventDefault(); onRevealLog(); } }}
             >
-              <FileText size={13} aria-hidden /> Reveal in Finder
-            </span>
+              <FileText size={13} aria-hidden /> {ui('revealInFinder')} </span>
           ) : null}
         </summary>
-        <div className={result.log} ref={logRef}>{job.tail || 'Waiting for build output…'}</div>
+        <div className={result.log} ref={logRef}>{job.tail || ui('waitingForBuildOutput')}</div>
       </details>
     </div>
   );

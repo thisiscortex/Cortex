@@ -11,6 +11,7 @@ export function ForkFromHereButton({
   readonly message: ChatMessage;
   readonly onFork: (cutoff: SessionForkMessageCutoff) => void;
 }) {
+  const ui = useTranslations('interfaceLabels');
   const t = useTranslations('sessionFork');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -22,7 +23,7 @@ export function ForkFromHereButton({
     catch { setError('Could not select this turn. Try again.'); }
     finally { setBusy(false); }
   };
-  return <button type="button" className="msg-export-btn" title={error ?? 'Fork from here'}
+  return <button type="button" className="msg-export-btn" title={error ?? ui('forkFromHere')}
     aria-label={t("forkFromHere")} disabled={busy} onClick={() => void select()}>
     <GitFork size={15} strokeWidth={2.2} aria-hidden="true" />
   </button>;

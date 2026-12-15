@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import { useTranslations } from 'next-intl';
 import { AppOverlay } from '../../NativeViewOcclusion';
 import FixableErrorBlock from '../../FixableErrorBlock';
 import { POSTIZ_FIELD_GROUPS, PostizField } from '@/lib/postiz-config-fields';
@@ -36,6 +37,7 @@ export default function PostizConfigModal({
   onOpenInternalBrowser: (url: string) => Promise<void>;
   capturedValues?: Record<string, string>;
 }) {
+  const t = useTranslations('appstore');
   const [config, setConfig] = useState<PostizConfigView | null>(null);
   // Redacted provider credentials (from postiz.local.env) + editable drafts.
   const [providers, setProviders] = useState<Record<string, PostizRedacted>>({});
@@ -61,7 +63,7 @@ export default function PostizConfigModal({
         fetch('/api/appstore/postiz-env'),
       ]);
       const cData = await cRes.json().catch(() => ({}));
-      if (!cRes.ok) throw new Error(cData.error || 'Could not load Postiz configuration');
+      if (!cRes.ok) throw new Error(cData.error || t('errPostizLoad'));
       setConfig(cData.config);
       const eData = await eRes.json().catch(() => ({}));
       const vals = (eData?.values || {}) as Record<string, PostizRedacted>;
@@ -82,11 +84,11 @@ export default function PostizConfigModal({
       setPdraft(draft);
       setRevealedSecrets({});
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Could not load Postiz configuration');
+      setError(e instanceof Error ? e.message : t('errPostizLoad'));
     } finally {
       setLoading(false);
     }
-  }, [capturedValues]);
+  }, [capturedValues, t]);
 
   useEffect(() => { void load(); }, [load]);
 
@@ -136,13 +138,13 @@ export default function PostizConfigModal({
         body: JSON.stringify({ values: pdraft }),
       });
       const eData = await eRes.json().catch(() => ({}));
-      if (!eRes.ok) throw new Error(eData.error || 'Could not save credentials');
+      if (!eRes.ok) throw new Error(eData.error || t('errPostizSaveCreds'));
 
       setSavedAt(Date.now());
       setRestarted(false);
       await load();
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Could not save');
+      setError(e instanceof Error ? e.message : t('errPostizSave'));
     } finally {
       setBusy(null);
     }
@@ -158,10 +160,10 @@ export default function PostizConfigModal({
         body: JSON.stringify({ action: 'restart' }),
       });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data.error || 'Restart failed');
+      if (!res.ok) throw new Error(data.error || t('errPostizRestart'));
       setRestarted(true);
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Restart failed');
+      setError(e instanceof Error ? e.message : t('errPostizRestart'));
     } finally {
       setBusy(null);
     }
@@ -178,11 +180,11 @@ export default function PostizConfigModal({
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok || typeof data.openUrl !== 'string') {
-        throw new Error(data.error || 'Could not start Postiz');
+        throw new Error(data.error || t('errPostizStart'));
       }
       await onOpenInternalBrowser(data.openUrl);
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Could not open Postiz');
+      setError(e instanceof Error ? e.message : t('errPostizOpen'));
     } finally {
       setBusy(null);
     }
@@ -205,9 +207,9 @@ export default function PostizConfigModal({
         }),
       });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok || data.error) throw new Error(data.error || 'Could not capture provider values');
+      if (!res.ok || data.error) throw new Error(data.error || t('errPostizCapture'));
       if (data.status === 'open' && typeof data.openUrl === 'string') {
-        setCaptureMessage((prev) => ({ ...prev, [groupId]: data.message || 'Provider console opened.' }));
+        setCaptureMessage((prev) => ({ ...prev, [groupId]: data.message || t('postizConsoleOpened') }));
         await onOpenInternalBrowser(data.openUrl);
         return;
       }
@@ -217,10 +219,10 @@ export default function PostizConfigModal({
       }
       setCaptureMessage((prev) => ({
         ...prev,
-        [groupId]: typeof data.message === 'string' ? data.message : 'Capture finished.',
+        [groupId]: typeof data.message === 'string' ? data.message : t('postizCaptureDone'),
       }));
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Could not capture provider values');
+      setError(e instanceof Error ? e.message : t('errPostizCapture'));
     } finally {
       setCapturingGroup(null);
     }
@@ -233,13 +235,13 @@ export default function PostizConfigModal({
     const isRevealed = field.key in revealedSecrets;
     return (
       <div className="callbot-config-field" key={field.key}>
-        <span className="control-label">{field.label}</span>
+        <span className="control-label">{field.labelKey ? t(field.labelKey) : field.label}</span>
         <div className="callbot-config-input-row">
           <input
             type={isSecret && !isRevealed ? 'password' : 'text'}
             className={isSecret && isRevealed ? 'callbot-config-mono' : undefined}
             value={value}
-            placeholder={meta?.set ? `Saved · ends in ${meta.suffix}` : undefined}
+            placeholder={meta?.set ? t('postizSavedEndsIn', { suffix: meta.suffix }) : undefined}
             onChange={(e) => setField(field.key, e.target.value)}
             autoComplete="off"
             spellCheck={false}
@@ -249,8 +251,8 @@ export default function PostizConfigModal({
               type="button"
               className="callbot-config-eye"
               onClick={() => toggleReveal(field.key)}
-              aria-label={isRevealed ? 'Hide value' : 'Show value'}
-              title={isRevealed ? 'Hide value' : 'Show value'}
+              aria-label={isRevealed ? t('postizHideValue') : t('postizShowValue')}
+              title={isRevealed ? t('postizHideValue') : t('postizShowValue')}
             >
               {isRevealed ? <EyeOff size={14} strokeWidth={2.2} /> : <Eye size={14} strokeWidth={2.2} />}
             </button>
@@ -270,28 +272,26 @@ export default function PostizConfigModal({
         onClick={(event) => event.stopPropagation()}
         role="dialog"
         aria-modal="true"
-        aria-label="Configure Postiz"
+        aria-label={t('postizConfigureAria')}
       >
         <div className="webhook-modal-head">
           <div>
-            <div className="webhook-modal-title">Configure</div>
-            <div className="webhook-modal-subtitle">Postiz · self-hosted social scheduler</div>
+            <div className="webhook-modal-title">{t('configure')}</div>
+            <div className="webhook-modal-subtitle">{t('postizSubtitle')}</div>
           </div>
-          <button className="webhook-modal-close" onClick={onClose} type="button" aria-label="Close">
+          <button className="webhook-modal-close" onClick={onClose} type="button" aria-label={t('close')}>
             <X size={15} strokeWidth={2.4} aria-hidden="true" />
           </button>
         </div>
 
         <div className="callbot-config-body">
           {loading && !config ? (
-            <div className="webhook-modal-loading">Loading…</div>
+            <div className="webhook-modal-loading">{t('loading')}</div>
           ) : (
             <>
               {/* Social provider credentials → written to postiz.local.env. */}
               <div className="callbot-config-help">
-                Connect your social accounts. Facebook and Instagram Business may share one Meta app; some
-                platforms use their own developer app, while others connect directly in Postiz. For developer-app
-                channels, paste the app’s ID and secret, then Save and Restart. In that app, set the redirect URL to <span className="callbot-config-mono">{redirectBase}/integrations/social/&lt;platform&gt;</span>.
+                {t('postizHelp')} {t('postizHelpRedirect')} <span className="callbot-config-mono">{redirectBase}/integrations/social/&lt;platform&gt;</span>.
               </div>
               {POSTIZ_FIELD_GROUPS_BY_SETUP_PRIORITY.map((group) => {
                 const open = openSections.has(group.id);
@@ -303,7 +303,7 @@ export default function PostizConfigModal({
                           type="button"
                           className="postiz-config-group-toggle"
                           aria-expanded={open}
-                          aria-label={`${open ? 'Collapse' : 'Expand'} ${group.title}`}
+                          aria-label={`${open ? t('postizCollapse') : t('postizExpand')} ${group.title}`}
                           onClick={() => toggleSection(group.id)}
                         >
                           <ChevronDown
@@ -330,7 +330,7 @@ export default function PostizConfigModal({
                               aria-expanded={open}
                               onClick={() => toggleSection(group.id)}
                             >
-                              {group.blurb}
+                              {group.blurbKey ? t(group.blurbKey) : group.blurb}
                             </button>
                           )}
                         </span>
@@ -343,11 +343,11 @@ export default function PostizConfigModal({
                               href={group.docsUrl}
                               target="_blank"
                               rel="noopener noreferrer"
-                              title={`Open the Postiz ${group.title} setup guide`}
-                              aria-label={`Postiz setup guide for ${group.title}`}
+                              title={t('postizGuideTitle', { group: group.title })}
+                              aria-label={t('postizGuideAria', { group: group.title })}
                             >
                               <ExternalLink size={12} strokeWidth={2.2} aria-hidden="true" />
-                              Guide
+                              {t('postizGuide')}
                             </a>
                           )}
                           {group.capture === true && (
@@ -356,10 +356,10 @@ export default function PostizConfigModal({
                               className="postiz-capture-button"
                               disabled={busy !== null || capturingGroup !== null}
                               onClick={() => void captureProviderValues(group.id)}
-                              title={`Open ${group.title} setup or capture visible credentials from it`}
+                              title={t('postizCaptureTitle', { group: group.title })}
                             >
                               <Download size={13} strokeWidth={2.2} />
-                              {capturingGroup === group.id ? 'Grabbing…' : 'Grab values'}
+                              {capturingGroup === group.id ? t('postizGrabbing') : t('postizGrab')}
                             </button>
                           )}
                         </div>
@@ -369,7 +369,7 @@ export default function PostizConfigModal({
                       <div className="callbot-config-group-fields">
                         {group.fields.length === 0 && (
                           <span className="postiz-capture-message">
-                            This channel is connected directly in Postiz. Follow the guide, then choose Open Postiz to sign in.
+                            {t('postizDirectChannel')}
                           </span>
                         )}
                         {group.fields.map(renderField)}
@@ -399,7 +399,7 @@ export default function PostizConfigModal({
                 ) : (
                   <FixableErrorBlock
                     message={error}
-                    context={{ message: error, operation: 'Configure Postiz' }}
+                    context={{ message: error, operation: t('postizConfigureAria') }}
                     compact
                   />
                 )}
@@ -414,7 +414,7 @@ export default function PostizConfigModal({
                 onClick={doOpen}
               >
                 <ExternalLink size={14} strokeWidth={2.2} />
-                {busy === 'open' ? 'Starting…' : 'Open Postiz'}
+                {busy === 'open' ? t('starting') : t('postizOpen')}
               </button>
               <button
                 type="button"
@@ -422,7 +422,7 @@ export default function PostizConfigModal({
                 disabled={busy !== null}
                 onClick={doSave}
               >
-                {busy === 'save' ? 'Saving…' : 'Save'}
+                {busy === 'save' ? t('saving') : t('save')}
               </button>
               {savedAt && !restarted && (
                 <button
@@ -431,13 +431,13 @@ export default function PostizConfigModal({
                   disabled={busy !== null}
                   onClick={doRestart}
                 >
-                  {busy === 'restart' ? 'Restarting…' : 'Restart Postiz to apply'}
+                  {busy === 'restart' ? t('restarting') : t('postizRestartApply')}
                 </button>
               )}
               {restarted && (
                 <span className="appstore-status ok">
                   <Check size={13} strokeWidth={2.6} />
-                  Restarted
+                  {t('restarted')}
                 </span>
               )}
               </div>

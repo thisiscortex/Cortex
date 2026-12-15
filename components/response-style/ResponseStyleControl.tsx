@@ -24,6 +24,7 @@ export function ResponseStyleControl({
   draftOverride?: 'inherit' | 'normal';
   onDraftOverrideChange?: (override: 'inherit' | 'normal') => void;
 }) {
+  const ui = useTranslations('interfaceLabels');
   const t = useTranslations('responseStyle');
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
@@ -92,7 +93,7 @@ export function ResponseStyleControl({
         type="button"
         className={`${styles.control}${active ? ` ${styles.active}` : ''}`}
         disabled={loading || saving}
-        aria-label={`Response style: ${effectiveName}`}
+        aria-label={ui('responseStyleValue', { value: effectiveName })}
         aria-haspopup="menu"
         aria-expanded={open}
         title={title}
@@ -100,7 +101,7 @@ export function ResponseStyleControl({
       >
         <SlidersHorizontal size={15} strokeWidth={2.2} aria-hidden="true" />
         <span className={styles.label}>{t("style")}</span>
-        <span className={styles.status}>{loading ? 'Loading' : effectiveName}</span>
+        <span className={styles.status}>{loading ? ui('loadingStatus') : effectiveName}</span>
         <ChevronDown className={styles.chevron} size={13} strokeWidth={2.3} aria-hidden="true" />
       </button>
       {open && (
@@ -111,14 +112,14 @@ export function ResponseStyleControl({
               <ResponseStyleOption
                 checked={sessionOverride === 'inherit'}
                 disabled={disabled}
-                label="Use Cortex default"
+                label={ui('useCortexDefault')}
                 detail={selectedDefault ? `Currently ${selectedDefault.name}.` : 'Currently Normal.'}
                 onClick={() => chooseSession('inherit')}
               />
               <ResponseStyleOption
                 checked={sessionOverride === 'normal'}
                 disabled={disabled}
-                label="Normal"
+                label={ui('normal')}
                 detail="Use normal Cortex output for this conversation."
                 onClick={() => chooseSession('normal')}
               />
@@ -128,14 +129,14 @@ export function ResponseStyleControl({
               <ResponseStyleOption
                 checked={draftOverride === 'inherit'}
                 disabled={disabled}
-                label="Use Cortex default"
+                label={ui('useCortexDefault')}
                 detail={selectedDefault ? `This new conversation will start with ${selectedDefault.name}.` : 'This new conversation will start with Normal output.'}
                 onClick={() => onDraftOverrideChange?.('inherit')}
               />
               <ResponseStyleOption
                 checked={draftOverride === 'normal'}
                 disabled={disabled}
-                label="Normal"
+                label={ui('normal')}
                 detail="Start this new conversation with normal Cortex output."
                 onClick={() => onDraftOverrideChange?.('normal')}
               />
@@ -155,7 +156,7 @@ export function ResponseStyleControl({
           <ResponseStyleOption
             checked={!global?.settings.enabled || global.settings.defaultStyle === null}
             disabled={saving}
-            label="Normal"
+            label={ui('normal')}
             detail="Use normal output for conversations that inherit the Cortex default."
             onClick={() => chooseGlobal(null)}
           />

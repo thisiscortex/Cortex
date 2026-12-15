@@ -8,6 +8,7 @@
 // is drawn as an error. Where to get each item lives behind its ⓘ, so the
 // checklist reads as four short rows.
 
+import { useTranslations } from 'next-intl';
 import { Check, Circle, ExternalLink, RefreshCw, X } from 'lucide-react';
 import builder from './builder.module.css';
 import { HoverInfo } from './HoverInfo';
@@ -27,7 +28,6 @@ interface SigningDetailsProps {
 
 const DEVELOPER_PROGRAM_URL = 'https://developer.apple.com/programs/';
 const API_KEYS_URL = 'https://appstoreconnect.apple.com/access/integrations/api';
-const PRIVATE_COPY = 'Builder keeps its own private copy and never uploads or displays it; removing it here leaves your original file untouched.';
 
 interface SigningCheck {
   name: string;
@@ -39,32 +39,34 @@ interface SigningCheck {
 }
 
 export function SigningDetails({ signing, onChooseNotaryEnv, onChooseAuthKey, onClear, onRecheck, onOpenUrl }: SigningDetailsProps) {
+  const ui = useTranslations('interfaceLabels');
+  const t = useTranslations('cortexBuilder');
   const checks: SigningCheck[] = [
     {
-      name: 'Developer ID certificate',
+      name: t('certificateName'),
       ok: (signing?.identities.length || 0) > 0,
-      detail: signing?.identities[0] || 'not in your Keychain yet',
-      how: 'Xcode → Settings → Accounts → your team → Manage Certificates → + → Developer ID Application. It lands in your Keychain; then press re-check. Builder only reads it from the Keychain: to stop using it, turn signing off, or delete it in Keychain Access.',
+      detail: signing?.identities[0] || t('certificateMissing'),
+      how: t('certificateHelp'),
     },
     {
       name: 'notary.env',
       ok: signing?.files.notaryEnv === true,
-      detail: signing?.files.keyId ? `Key ID ${signing.files.keyId}` : 'not chosen',
-      how: `A text file with two lines: NOTARY_KEY_ID=<Key ID> and NOTARY_ISSUER_ID=<Issuer ID>, both shown on the App Store Connect Keys page. ${PRIVATE_COPY}`,
+      detail: signing?.files.keyId ? `Key ID ${signing.files.keyId}` : t('notChosen'),
+      how: [t('notaryFileHelp'), t('signingCopy')].join(' '),
       clear: 'notaryEnv',
     },
     {
-      name: 'API key (.p8)',
+      name: t('signingKeyName'),
       ok: signing?.files.authKey === true,
-      detail: signing?.files.authKey ? 'saved by Builder' : 'not chosen',
-      how: `App Store Connect → Users and Access → Integrations → Team Keys → +, role Developer. Download the AuthKey_….p8 (Apple lets you download it only once). ${PRIVATE_COPY}`,
+      detail: signing?.files.authKey ? t('keySaved') : t('notChosen'),
+      how: [t('signingKeyHelp'), t('signingCopy')].join(' '),
       clear: 'authKey',
     },
     {
       name: 'Apple notarytool',
       ok: signing?.notarytool === true,
-      detail: signing?.notarytool ? 'xcrun notarytool' : 'not found',
-      how: 'Comes with Xcode or its command line tools: run xcode-select --install.',
+      detail: signing?.notarytool ? 'xcrun notarytool' : t('notaryMissing'),
+      how: t('notaryHelp'),
     },
   ];
 
@@ -76,15 +78,13 @@ export function SigningDetails({ signing, onChooseNotaryEnv, onChooseAuthKey, on
   return (
     <div className={builder.signingBox}>
       <div className={styles.links}>
-        <HoverInfo label="About Developer ID signing">
-          Optional. Without signing the release still installs and works; macOS only asks for an extra confirmation
-          the first time it opens (right-click the app → Open). Signing needs a paid Apple Developer account.
-        </HoverInfo>
+        <HoverInfo label={ui('aboutDeveloperIDSigning')}>
+          {ui('signingHelp')} </HoverInfo>
         <button type="button" className={styles.link} onClick={() => open(DEVELOPER_PROGRAM_URL)}>
           Apple Developer Program <ExternalLink size={11} aria-hidden />
         </button>
         <button type="button" className={styles.link} onClick={() => open(API_KEYS_URL)}>
-          App Store Connect keys <ExternalLink size={11} aria-hidden />
+          {ui('appStoreConnectKeys')} <ExternalLink size={11} aria-hidden />
         </button>
       </div>
       <ol className={styles.list}>
@@ -94,14 +94,14 @@ export function SigningDetails({ signing, onChooseNotaryEnv, onChooseAuthKey, on
               {item.ok ? <Check size={13} strokeWidth={3} aria-hidden /> : <Circle size={11} aria-hidden />}
             </span>
             <span className={styles.name}>{item.name}</span>
-            <HoverInfo label={`How to get ${item.name}`}>{item.how}</HoverInfo>
+            <HoverInfo label={ui('howToGetValue', { value: item.name })}>{item.how}</HoverInfo>
             <span className={styles.detail}>{item.detail}</span>
             {item.clear && item.ok ? (
               <button
                 type="button"
                 className={styles.clear}
-                aria-label={`Remove ${item.name}`}
-                title={`Remove ${item.name}`}
+                aria-label={ui('removeValue', { value: item.name })}
+                title={ui('removeValue', { value: item.name })}
                 onClick={() => onClear(item.clear!)}
               >
                 <X size={13} aria-hidden />
@@ -112,12 +112,12 @@ export function SigningDetails({ signing, onChooseNotaryEnv, onChooseAuthKey, on
       </ol>
       <div className={builder.row}>
         <button type="button" className={builder.button} onClick={onChooseNotaryEnv}>
-          {signing?.files.notaryEnv ? 'Change notary.env' : 'Choose notary.env'}
+          {signing?.files.notaryEnv ? ui('changeNotaryEnv') : ui('chooseNotaryEnv')}
         </button>
         <button type="button" className={builder.button} onClick={onChooseAuthKey}>
-          {signing?.files.authKey ? 'Change API key (.p8)' : 'Choose API key (.p8)'}
+          {signing?.files.authKey ? ui('changeSigningKey') : ui('pickSigningKey')}
         </button>
-        <button type="button" className={`${builder.button} ${builder.ghost}`} onClick={onRecheck} aria-label="Re-check signing" title="Re-check">
+        <button type="button" className={`${builder.button} ${builder.ghost}`} onClick={onRecheck} aria-label={ui('reCheckSigning')} title={ui('reCheck')}>
           <RefreshCw size={14} aria-hidden />
         </button>
       </div>

@@ -79,6 +79,7 @@ async function readNdjson(res: Response, onMessage: (msg: CouncilStreamEvent) =>
 }
 
 export default function CouncilView() {
+  const ui = useTranslations('interfaceLabels');
   const t = useTranslations('council');
   useFilePreviewChips();
   const [query, setQuery] = useState('');
@@ -344,12 +345,12 @@ export default function CouncilView() {
                       <span className="cv-prov-mark" style={{ color: providerColor(p.provider) }}>{providerMark(p.provider)}</span>
                       <span className="cv-prov-name">{providerLabel(p.provider)}</span>
                       {effectiveChair === p.provider && on && <span className="cv-chair-badge">{t("chair")}</span>}
-                      {!p.available && <span className="cv-prov-reason">{p.reason || 'Not available'}</span>}
+                      {!p.available && <span className="cv-prov-reason">{p.reason || ui('notAvailable')}</span>}
                     </label>
                     {on && p.models.length > 0 && (
                       <select
                         className="cv-prov-model"
-                        aria-label={`${providerLabel(p.provider)} model`}
+                        aria-label={ui('valueModel', { value: providerLabel(p.provider) })}
                         value={pick.model}
                         disabled={running}
                         onChange={(e) => setModel(p.provider, e.target.value)}
@@ -394,7 +395,7 @@ export default function CouncilView() {
           />
           {running ? (
             <button type="button" className="cv-btn cv-btn-stop" onClick={stop}>
-              <Square size={15} strokeWidth={2.6} fill="currentColor" /> Stop
+              <Square size={15} strokeWidth={2.6} fill="currentColor" /> {ui('stop')}
             </button>
           ) : (
             <button
@@ -403,7 +404,7 @@ export default function CouncilView() {
               onClick={() => void run()}
               disabled={!query.trim() || (providers !== null && providers.length > 0 && selectedCount === 0)}
             >
-              <Send size={15} strokeWidth={2.4} /> Convene
+              <Send size={15} strokeWidth={2.4} /> {ui('convene')}
             </button>
           )}
         </div>
@@ -503,7 +504,7 @@ export default function CouncilView() {
                         className="cv-continue"
                         onClick={() => continueInChat(activeMember.provider, activeMember.model, activeMember.text)}
                       >
-                        <MessageSquare size={13} strokeWidth={2.3} /> Continue with {providerLabel(activeMember.provider)}
+                        <MessageSquare size={13} strokeWidth={2.3} /> {ui('continueWith')} {providerLabel(activeMember.provider)}
                       </button>
                     )}
                   </article>
@@ -547,7 +548,7 @@ export default function CouncilView() {
             )}
 
             <details className="cv-details">
-              <summary className="cv-summary">Reviewer critiques ({stage2.length})</summary>
+              <summary className="cv-summary">{ui('reviewerCritiques')}{stage2.length})</summary>
               {stage2.map((r) => (
                 <article key={r.memberId} className="cv-card" style={{ '--pc': providerColor(r.provider) } as any}>
                   <div className="cv-card-meta">
@@ -581,7 +582,7 @@ export default function CouncilView() {
                     {stage === 'stage3' && <span className="cv-cursor" />}
                   </div>
                 ) : (
-                  <ThinkingShimmer provider={chairman?.provider ?? 'claude'} label="Synthesizing the council's verdict" />
+                  <ThinkingShimmer provider={chairman?.provider ?? 'claude'} label={ui('synthesizingTheCouncilSVerdict')} />
                 )}
                 {chairman && !!chairmanText && stage !== 'stage3' && (
                   <button
@@ -589,7 +590,7 @@ export default function CouncilView() {
                     className="cv-continue cv-continue-primary"
                     onClick={() => continueInChat(chairman.provider, chairman.model, chairmanText)}
                   >
-                    <MessageSquare size={14} strokeWidth={2.3} /> Continue this conversation in chat
+                    <MessageSquare size={14} strokeWidth={2.3} /> {ui('continueThisConversationInChat')}
                   </button>
                 )}
               </div>
@@ -602,11 +603,12 @@ export default function CouncilView() {
 }
 
 function ThinkingShimmer({ provider, label }: { provider: EngineKind; label?: string }) {
+  const ui = useTranslations('interfaceLabels');
   return (
     <div className="cv-think">
       <div className="cv-think-head" style={{ color: providerColor(provider) }}>
         <span className="cv-pulse-dot" style={{ background: providerColor(provider) }} />
-        {label ?? 'Reasoning'}<span className="cv-dots"><i>.</i><i>.</i><i>.</i></span>
+        {label ?? ui('reasoning')}<span className="cv-dots"><i>.</i><i>.</i><i>.</i></span>
       </div>
       <div className="cv-shimmer" style={{ width: '92%' }} />
       <div className="cv-shimmer" style={{ width: '78%' }} />

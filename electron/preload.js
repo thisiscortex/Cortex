@@ -160,6 +160,7 @@ const claudeSessionsBridge = {
     return () => ipcRenderer.removeListener('session-workbench:shortcut', listener);
   },
   pickDirectory: (intent) => ipcRenderer.invoke('pick-directory', intent),
+  setLocale: (locale) => ipcRenderer.invoke('app:set-locale', locale),
   ...(process.platform === 'darwin' ? {
     // pane: 'full-disk-access' opens Full Disk Access; anything else Files and Folders.
     openFilesAndFoldersSettings: (pane) => ipcRenderer.invoke('open-files-and-folders-settings', pane === 'full-disk-access' ? pane : undefined),

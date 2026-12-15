@@ -47,6 +47,7 @@ export function visibleMessageText(msg: ChatMessage): string {
 }
 
 export function MessageImageView({ img }: { img: MessageImage }) {
+  const ui = useTranslations('interfaceLabels');
   const [failed, setFailed] = useState(false);
   const [previewOpen, setPreviewOpen] = useState(false);
   const retriedRef = useRef(false);
@@ -123,8 +124,8 @@ export function MessageImageView({ img }: { img: MessageImage }) {
       <button
         type="button"
         className="msg-image-preview"
-        title={`Preview ${img.name}`}
-        aria-label={`Preview ${img.name}`}
+        title={ui('previewValue', { value: img.name })}
+        aria-label={ui('previewValue', { value: img.name })}
         onClick={() => setPreviewOpen(true)}
         onContextMenu={(event) => onImageContextMenu(
           event,

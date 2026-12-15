@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import type { HyperliquidConnectionStatus } from './types';
 import styles from './ai-trader.module.css';
@@ -13,12 +14,13 @@ interface Props {
 }
 
 export function HyperliquidConnection({ connection, busy, mainnetEnabled, onConnect, onDisconnect }: Props) {
+  const ui = useTranslations('interfaceLabels');
   const [accountAddress, setAccountAddress] = useState(connection.accountAddress || '');
   const [privateKey, setPrivateKey] = useState('');
   const [vaultAddress, setVaultAddress] = useState(connection.vaultAddress || '');
   const [network, setNetwork] = useState<'mainnet' | 'testnet'>(connection.network || 'testnet');
   const [showKey, setShowKey] = useState(false);
-  const socketPhase = connection.socket?.phase || (connection.configured ? 'connected' : 'disconnected');
+  const socketPhase = connection.socket?.phase || (connection.configured ? ui('socketConnected') : 'disconnected');
   const socketHealthy = socketPhase === 'connected';
   const canConnect = !!accountAddress && (connection.configured || !!privateKey);
   const canSubmit = !busy && canConnect;
@@ -29,21 +31,21 @@ export function HyperliquidConnection({ connection, busy, mainnetEnabled, onConn
       ? styles.warningBadge
       : styles.mutedBadge;
   const socketLabel = socketHealthy
-    ? 'connected'
+    ? ui('socketConnected')
     : socketPhase === 'stopped' && connection.configured
-      ? 'connecting'
+      ? ui('socketConnecting')
       : socketPhase;
   const accountModeLabel = connection.accountMode === 'portfolio_margin'
-    ? 'Portfolio margin'
+    ? ui('portfolioMargin')
     : connection.accountMode === 'unified'
-      ? 'Unified'
+      ? ui('unified')
       : connection.accountMode === 'standard'
-        ? 'Standard'
-        : 'Unknown';
+        ? ui('standard')
+        : ui('unknown');
   return (
     <section className={styles.card}>
       <div className={styles.sectionHeading}>
-        <div><span className={styles.eyebrow}>Exchange</span><h2>Hyperliquid</h2></div>
+        <div><span className={styles.eyebrow}>{ui('exchange')}</span><h2>Hyperliquid</h2></div>
         <button
           type="button"
           className={`${badgeClass} ${styles.statusButton}`}
@@ -54,30 +56,30 @@ export function HyperliquidConnection({ connection, busy, mainnetEnabled, onConn
           disabled={!canReconnect}
           title={connection.configured
             ? socketHealthy
-              ? 'Hyperliquid connected'
-              : `Reconnect Hyperliquid socket (${socketLabel})`
-            : 'Connect Hyperliquid'}
+              ? ui('hyperliquidConnected')
+              : ui('reconnectHyperliquidSocketValue', { value: socketLabel })
+            : ui('connectHyperliquid')}
         >
-          {busy ? 'Working…' : socketLabel}
+          {busy ? ui('working') : socketLabel}
         </button>
       </div>
-      <p className={styles.copy}>The API wallet key stays in the private compatibility worker and is never returned to this page. Testnet is recommended first.</p>
+      <p className={styles.copy}>{ui('apiKeyPrivacy')}</p>
       <div className={styles.formGrid}>
-        <label>Master account address<input value={accountAddress} onChange={(event) => setAccountAddress(event.target.value)} autoComplete="off" spellCheck={false} placeholder="0x…" /></label>
-        <label>Network<select value={network} onChange={(event) => setNetwork(event.target.value as 'mainnet' | 'testnet')}><option value="testnet">Testnet (recommended)</option><option value="mainnet" disabled={!mainnetEnabled}>Mainnet{mainnetEnabled ? '' : ' (rollout-gated)'}</option></select></label>
-        <label>API wallet private key
-          <div className={styles.secretInput}><input type={showKey ? 'text' : 'password'} value={privateKey} onChange={(event) => setPrivateKey(event.target.value)} autoComplete="new-password" spellCheck={false} placeholder={connection.configured ? 'Configured — enter to reconnect' : '64 hex characters'} /><button type="button" onClick={() => setShowKey((value) => !value)}>{showKey ? 'Hide' : 'Show'}</button></div>
+        <label>{ui('masterAccountAddress')}<input value={accountAddress} onChange={(event) => setAccountAddress(event.target.value)} autoComplete="off" spellCheck={false} placeholder="0x…" /></label>
+        <label>{ui('network')}<select value={network} onChange={(event) => setNetwork(event.target.value as 'mainnet' | 'testnet')}><option value="testnet">{ui('testnetRecommended')}</option><option value="mainnet" disabled={!mainnetEnabled}>{ui('mainnetOption')}{mainnetEnabled ? '' : ui('rolloutGated')}</option></select></label>
+        <label>{ui('walletSecret')}
+          <div className={styles.secretInput}><input type={showKey ? 'text' : 'password'} value={privateKey} onChange={(event) => setPrivateKey(event.target.value)} autoComplete="new-password" spellCheck={false} placeholder={connection.configured ? ui('configuredEnterToReconnect') : ui('hexKeyHint')} /><button type="button" onClick={() => setShowKey((value) => !value)}>{showKey ? ui('hide') : ui('show')}</button></div>
         </label>
-        <label>Vault address (optional)<input value={vaultAddress} onChange={(event) => setVaultAddress(event.target.value)} autoComplete="off" spellCheck={false} placeholder="0x…" /></label>
+        <label>{ui('vaultAddressOptional')}<input value={vaultAddress} onChange={(event) => setVaultAddress(event.target.value)} autoComplete="off" spellCheck={false} placeholder="0x…" /></label>
       </div>
       <div className={styles.buttonRow}>
         <button className={styles.primaryButton} disabled={!canSubmit} onClick={async () => {
           if (await onConnect({ accountAddress, privateKey, vaultAddress, network })) { setPrivateKey(''); setShowKey(false); }
-        }}>{busy ? 'Connecting…' : connection.configured ? 'Reconnect' : 'Connect'}</button>
-        {connection.configured && <button className={styles.dangerButton} disabled={busy} onClick={() => void onDisconnect().then((done) => { if (done) { setPrivateKey(''); setShowKey(false); } })}>Disconnect</button>}
+        }}>{busy ? ui('connecting') : connection.configured ? ui('reconnect') : ui('connect')}</button>
+        {connection.configured && <button className={styles.dangerButton} disabled={busy} onClick={() => void onDisconnect().then((done) => { if (done) { setPrivateKey(''); setShowKey(false); } })}>{ui('disconnect')}</button>}
       </div>
       {connection.configured && <div className={styles.metrics}>
-        <span><b>{connection.balance?.free?.toFixed(2) ?? '—'}</b> free</span><span><b>{accountModeLabel}</b> mode</span><span><b>{connection.balanceSource}</b> balance source</span><span><b>{connection.positionCount}</b> positions</span><span><b>{connection.openOrderCount}</b> open orders</span><span><b>{connection.supportedPairCount}</b> pairs</span>
+        <span><b>{connection.balance?.free?.toFixed(2) ?? '—'}</b> {ui('freeBalance')}</span><span><b>{accountModeLabel}</b> {ui('mode')}</span><span><b>{connection.balanceSource}</b> {ui('balanceSource')}</span><span><b>{connection.positionCount}</b> {ui('positions')}</span><span><b>{connection.openOrderCount}</b> {ui('ordersLabel')}</span><span><b>{connection.supportedPairCount}</b> {ui('pairs')}</span>
       </div>}
       {connection.message && <p className={styles.error}>{connection.message}</p>}
     </section>

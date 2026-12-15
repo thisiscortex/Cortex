@@ -329,7 +329,9 @@ export default function CliUpdatesSection() {
           <div>
             {pendingAction.action === 'install'
               ? t('confirmInstall', { provider: providerLabel(pendingAction.provider) })
-              : t('confirmUpdate', { provider: providerLabel(pendingAction.provider), version: pendingAction.provider.latestVersion || '' })}
+              : pendingAction.provider.latestVersion
+                ? t('confirmUpdate', { provider: providerLabel(pendingAction.provider), version: pendingAction.provider.latestVersion })
+                : t('confirmUpdateUnknown', { provider: providerLabel(pendingAction.provider) })}
           </div>
           <div className="cli-updates-confirm-note">{t('confirmNote')}</div>
           <div className="cli-updates-actions">

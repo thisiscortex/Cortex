@@ -1,6 +1,7 @@
 'use strict';
 
 const fs = require('node:fs');
+const appLocale = require('./app-locale');
 const os = require('node:os');
 const path = require('node:path');
 const { isExactTrustedTopFrame } = require('./local-concierge-call-audio-assets');
@@ -197,7 +198,7 @@ function createFileViewerController({ ipcMain, dialog, shell, BrowserWindow, get
     const originalGrants = senderGrants(event);
     try {
       const owner = BrowserWindow?.fromWebContents?.(event.sender) || getMainWindow();
-      const selected = await dialog.showOpenDialog(owner, { title: 'Open file in Cortex', properties: ['openFile'] });
+      const selected = await dialog.showOpenDialog(owner, { title: appLocale.t('viewerOpenFile'), properties: ['openFile'] });
       assertSender(event); // A dialog may outlive its original trusted document.
       if (grants.get(event.sender.id) !== originalGrants) fail('The window navigated while choosing a file. Open the picker again.');
       if (selected.canceled || !selected.filePaths?.[0]) return null;

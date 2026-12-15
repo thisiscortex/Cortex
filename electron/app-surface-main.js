@@ -1,5 +1,6 @@
 'use strict';
 
+const appLocale = require('./app-locale');
 const path = require('path');
 const { requireActiveAppStoreSubscription } = require('./appstore-entitlement');
 const { isExactTrustedTopFrame } = require('./local-concierge-call-audio-assets');
@@ -275,8 +276,8 @@ function createAppSurfaceController({
     pickerOpen.add(event.sender.id);
     try {
       const result = await dialog.showOpenDialog(binding.window, {
-        title: typeof options?.title === 'string' ? options.title : 'Choose a folder',
-        buttonLabel: typeof options?.buttonLabel === 'string' ? options.buttonLabel : 'Choose',
+        title: typeof options?.title === 'string' ? options.title : appLocale.t('dirChooseFolder'),
+        buttonLabel: typeof options?.buttonLabel === 'string' ? options.buttonLabel : appLocale.t('dirChooseBtn'),
         properties: ['openDirectory'],
       });
       return result.canceled ? null : result.filePaths[0] || null;

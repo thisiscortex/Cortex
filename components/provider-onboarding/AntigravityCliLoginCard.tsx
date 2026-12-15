@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
+import { useTranslations } from 'next-intl';
 import { Check, ExternalLink, LoaderCircle, LogIn } from 'lucide-react';
 import { openExternalUrl } from '@/lib/browser-actions';
 
@@ -45,6 +46,7 @@ export default function AntigravityCliLoginCard({
   onCloseInternalBrowser: () => Promise<void>;
   onLoggedIn: () => void;
 }) {
+  const t = useTranslations('providerOnboarding');
   const [sessionId, setSessionId] = useState<string | null>(null);
   const [status, setStatus] = useState<'idle' | 'starting' | 'running' | 'done' | 'error'>('idle');
   const [loginUrl, setLoginUrl] = useState<string | null>(null);
@@ -80,15 +82,15 @@ export default function AntigravityCliLoginCard({
         body: JSON.stringify({ action: 'start' }),
       });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok || data.error) throw new Error(data.error || 'Could not start Antigravity login');
+      if (!res.ok || data.error) throw new Error(data.error || t('errAgyLoginStart'));
       applySnapshot(data);
     } catch (e) {
       setStatus('error');
-      setOutput(e instanceof Error ? e.message : 'Could not start Antigravity login');
+      setOutput(e instanceof Error ? e.message : t('errAgyLoginStart'));
     } finally {
       setBusy(false);
     }
-  }, [applySnapshot]);
+  }, [applySnapshot, t]);
 
   useEffect(() => {
     if (!autoStart || autoStartedRef.current) return;
@@ -134,16 +136,16 @@ export default function AntigravityCliLoginCard({
         body: JSON.stringify({ action: 'input', id: sessionId, input: nextCode }),
       });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok || data.error) throw new Error(data.error || 'Could not submit authorization code');
+      if (!res.ok || data.error) throw new Error(data.error || t('errAgySubmitCode'));
       applySnapshot(data);
       setManualCode('');
     } catch (e) {
       submittedCodeRef.current = null;
-      setOutput((prev) => `${prev}\n${e instanceof Error ? e.message : 'Could not submit authorization code'}`.trim());
+      setOutput((prev) => `${prev}\n${e instanceof Error ? e.message : t('errAgySubmitCode')}`.trim());
     } finally {
       setBusy(false);
     }
-  }, [applySnapshot, sessionId]);
+  }, [applySnapshot, sessionId, t]);
 
   const submitManualCode = useCallback((event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -160,7 +162,7 @@ export default function AntigravityCliLoginCard({
         if (cancelled || !res.ok || data.error) return;
         const detected = antigravityCliAuthCodeFromBrowserSnapshot(data);
         if (!detected || submittedCodeRef.current === detected) return;
-        setOutput((prev) => `${prev}\nDetected Antigravity authorization code; submitting automatically...`.trim());
+        setOutput((prev) => `${prev}\n${t('agyDetectedCode')}`.trim());
         await submitCode(detected);
       } catch {
         // Browser polling is best-effort; the user can restart the login flow.
@@ -172,7 +174,7 @@ export default function AntigravityCliLoginCard({
       cancelled = true;
       window.clearInterval(id);
     };
-  }, [sessionId, status, submitCode]);
+  }, [sessionId, status, submitCode, t]);
 
   useEffect(() => {
     if (status !== 'done' || finishedRef.current) return;
@@ -190,21 +192,21 @@ export default function AntigravityCliLoginCard({
         <LogIn size={15} />
       </div>
       <div className="cli-login-body">
-        <div className="cli-login-title">Sign in to Antigravity</div>
+        <div className="cli-login-title">{t('agyLoginTitle')}</div>
         <div className="cli-login-hint">
           {loginUrl
-            ? 'Complete Google sign-in in your browser, then paste the authorization code.'
-            : 'Connect your Google account to use the Antigravity CLI.'}
+            ? t('agyLoginHintUrl')
+            : t('agyLoginHint')}
         </div>
         <div className="cli-login-actions">
           <button type="button" onClick={start} disabled={busy || inProgress}>
             {inProgress ? <LoaderCircle size={14} className="cli-login-spin" /> : <LogIn size={14} />}
-            {inProgress ? 'Waiting for Google…' : 'Sign in with Google'}
+            {inProgress ? t('agyWaitingGoogle') : t('agySignInGoogle')}
           </button>
           {loginUrl && (
             <button type="button" onClick={() => (onOpenInternalBrowser ? onOpenInternalBrowser(loginUrl) : openExternalUrl(loginUrl))} disabled={busy}>
               <ExternalLink size={14} />
-              Open browser
+              {t('openBrowser')}
             </button>
           )}
         </div>
@@ -214,18 +216,18 @@ export default function AntigravityCliLoginCard({
               type="text"
               value={manualCode}
               onChange={(event) => setManualCode(event.target.value)}
-              placeholder="Paste authorization code"
+              placeholder={t('pasteAuthCode')}
               autoComplete="off"
               spellCheck={false}
             />
             <button type="submit" disabled={busy || !manualCode.trim()}>
               {busy ? <LoaderCircle size={14} className="cli-login-spin" /> : <Check size={14} />}
-              Submit
+              {t('submit')}
             </button>
           </form>
         )}
         {status === 'error' && (
-          <div className="cli-login-error">{output || 'Could not start Antigravity login. Try again.'}</div>
+          <div className="cli-login-error">{output || t('errAgyLoginRetry')}</div>
         )}
       </div>
     </div>

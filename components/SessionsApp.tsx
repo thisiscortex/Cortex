@@ -1339,6 +1339,7 @@ function isVoiceEligibleApproval(approval: PendingApproval): approval is VoiceEl
 }
 
 export default function SessionsApp({ initialSettings }: { initialSettings: AppSettings }) {
+  const ui = useTranslations('interfaceLabels');
   const t_sidebar = useTranslations('sidebar');
   const t_workspace = useTranslations('sessionWorkspace');
   const t_header = useTranslations('header');
@@ -2098,9 +2099,9 @@ export default function SessionsApp({ initialSettings }: { initialSettings: AppS
 
   const revealBrowser = useCallback(() => {
     if (!sessionWorkbenchOwner) return;
-    openSessionWorkbenchTab(sessionWorkbenchOwner, { kind: 'browser', title: 'Browser' });
+    openSessionWorkbenchTab(sessionWorkbenchOwner, { kind: 'browser', title: ui('browser') });
     setBrowserOpen(true);
-  }, [sessionWorkbenchOwner]);
+  }, [ui, sessionWorkbenchOwner]);
 
   const toggleMobileEmulator = useCallback(() => {
     if (!sessionWorkbenchOwner) return;
@@ -3393,8 +3394,8 @@ export default function SessionsApp({ initialSettings }: { initialSettings: AppS
       title: provider === 'claude'
         ? INITIAL_CHAT.title
         : provider === 'meta'
-          ? 'Select a Meta chat'
-          : `Select a ${providerLabel(provider)} session`,
+          ? ui('selectAMetaChat')
+          : ui('selectAValueSession', { value: providerLabel(provider) }),
     });
     replaceSessionNav(null);
     setReloadConfig(null);
@@ -3421,7 +3422,7 @@ export default function SessionsApp({ initialSettings }: { initialSettings: AppS
     setGrokCliStatus(null);
     setKimiCliLoginRequired(false);
     setKimiCliStatus(null);
-  }, [provider, replaceConversationView, replaceSessionNav]);
+  }, [ui, provider, replaceConversationView, replaceSessionNav]);
 
   // Drops remembered conversations that no longer exist, so a later tab switch
   // does not try to reopen a deleted session.
@@ -3459,13 +3460,13 @@ export default function SessionsApp({ initialSettings }: { initialSettings: AppS
     if (activeKeyRef.current === key) {
       replaceConversationView(null, {
         ...INITIAL_CHAT,
-        title: provider === 'claude' ? INITIAL_CHAT.title : provider === 'meta' ? 'Select a Meta chat' : `Select a ${providerLabel(provider)} session`,
+        title: provider === 'claude' ? INITIAL_CHAT.title : provider === 'meta' ? ui('selectAMetaChat') : ui('selectAValueSession', { value: providerLabel(provider) }),
       });
       replaceSessionNav(null);
       setReloadConfig(null);
       setChatReviewSummary(null);
     }
-  }, [forgetRememberedChats, provider, removeCatalogSession, replaceConversationView, replaceSessionNav]);
+  }, [ui, forgetRememberedChats, provider, removeCatalogSession, replaceConversationView, replaceSessionNav]);
 
   const handleProjectDirectoryDeleted = useCallback((
     slug: string,
@@ -3497,13 +3498,13 @@ export default function SessionsApp({ initialSettings }: { initialSettings: AppS
     if (activeKey && (projectRemoved ? activeKey.startsWith(projectPrefix) : deletedKeys.has(activeKey))) {
       replaceConversationView(null, {
         ...INITIAL_CHAT,
-        title: provider === 'claude' ? INITIAL_CHAT.title : provider === 'meta' ? 'Select a Meta chat' : `Select a ${providerLabel(provider)} session`,
+        title: provider === 'claude' ? INITIAL_CHAT.title : provider === 'meta' ? ui('selectAMetaChat') : ui('selectAValueSession', { value: providerLabel(provider) }),
       });
       replaceSessionNav(null);
       setReloadConfig(null);
       setChatReviewSummary(null);
     }
-  }, [forgetRememberedChats, projects, provider, removeCatalogProject, removeCatalogSession, replaceConversationView, replaceSessionNav]);
+  }, [ui, forgetRememberedChats, projects, provider, removeCatalogProject, removeCatalogSession, replaceConversationView, replaceSessionNav]);
 
   const handleProjectNameChanged = useCallback((slug: string, label: string, derivedLabel: string) => {
     renameCatalogProject(slug, label, derivedLabel);
@@ -5633,7 +5634,7 @@ export default function SessionsApp({ initialSettings }: { initialSettings: AppS
                 id: String(msg.id || ''),
                 url: sendUrl,
                 kind: msg.kind === 'question' && questions ? 'question' : msg.kind === 'file' ? 'file' : msg.kind === 'tool' ? 'tool' : msg.kind === 'plan' ? 'plan' : 'command',
-                title: String(msg.title || 'Approval requested'),
+                title: String(msg.title || ui('approvalRequested')),
                 command: typeof msg.command === 'string' ? msg.command : undefined,
                 cwd: typeof msg.cwd === 'string' ? msg.cwd : undefined,
                 reason: typeof msg.reason === 'string' ? msg.reason : undefined,
@@ -5983,7 +5984,7 @@ export default function SessionsApp({ initialSettings }: { initialSettings: AppS
         }
       }
     }
-  }, [clearUsageLimitRuntimeWait, createLocalTurnRenderer, noteBrowserMemorySent, prepareBrowserContextForSend, restoreUsageLimitWait, returnUndeliveredDraft, setChatForOwner, updateBrowserContextFromSnapshot]);
+  }, [ui, clearUsageLimitRuntimeWait, createLocalTurnRenderer, noteBrowserMemorySent, prepareBrowserContextForSend, restoreUsageLimitWait, returnUndeliveredDraft, setChatForOwner, updateBrowserContextFromSnapshot]);
 
   const reconcileBrowserWebRecovery = useCallback(async (recovery: BrowserWebSendRecovery) => {
     const owner = activeViewOwnerRef.current;
@@ -6523,7 +6524,7 @@ export default function SessionsApp({ initialSettings }: { initialSettings: AppS
       // A fork opens onto its own history, so it does not share the new-chat draft slot.
       `draft:${targetProvider}:${source}:${options?.fork ? 'fork-' : ''}${Date.now()}`,
       {
-        title: options?.title || (targetProvider === 'meta' ? 'New Meta chat' : `New ${providerLabel(targetProvider)} CLI session`),
+        title: options?.title || (targetProvider === 'meta' ? ui('newMetaChat') : ui('newValueCLISession', { value: providerLabel(targetProvider) })),
         meta: initialCwd || '',
         cwd: initialCwd || undefined,
         source,
@@ -6609,6 +6610,7 @@ export default function SessionsApp({ initialSettings }: { initialSettings: AppS
           onApproval,
           onStream,
           signal,
+          ui('approvalRequested'),
         ).catch((error) => {
           // The provider persisted a real session before this first turn failed
           // or was stopped. Hand the caller that session so it is adopted
@@ -6635,7 +6637,7 @@ export default function SessionsApp({ initialSettings }: { initialSettings: AppS
         return chatFor(slug, sessionId, canonicalCwd);
       },
     );
-  }, [chromeDevToolsTarget, getLastActiveCwd, globalPermissionMode, openDraftChat]);
+  }, [ui, chromeDevToolsTarget, getLastActiveCwd, globalPermissionMode, openDraftChat]);
 
   const openPreparedForkDraft = useCallback((draft: PreparedForkDraft) => {
     const prompt = draft.handoffPrompt || 'Continue from where the previous agent left off.';
@@ -6832,11 +6834,11 @@ export default function SessionsApp({ initialSettings }: { initialSettings: AppS
       if (!response.ok || typeof payload.cwd !== 'string' || !payload.cwd) {
         throw new Error(payload.error || 'Could not resolve this project directory.');
       }
-      openAgentDraft(provider, payload.cwd, { title: `New session in ${project.label}` });
+      openAgentDraft(provider, payload.cwd, { title: ui('newSessionInValue', { value: project.label }) });
     } catch (error) {
-      window.alert(error instanceof Error ? error.message : 'Could not start a session in this project.');
+      window.alert(error instanceof Error ? error.message : ui('couldNotStartASessionInThisProject'));
     }
-  }, [openAgentDraft, provider]);
+  }, [ui, openAgentDraft, provider]);
 
   const startSessionHere = useCallback(() => {
     setTab('local');
@@ -6899,12 +6901,12 @@ export default function SessionsApp({ initialSettings }: { initialSettings: AppS
     const setupPrompt = conversationalAutomationSetupPrompt(activeSessionProvider);
     if (!setupPrompt) return;
     const currentCwd = draftCwdRef.current.trim() || undefined;
-    openAgentDraft(activeSessionProvider, currentCwd, { title: 'Set up scheduled task' });
+    openAgentDraft(activeSessionProvider, currentCwd, { title: ui('setUpScheduledTask') });
     // openAgentDraft installs the draft send callback synchronously. Submitting
     // this bootstrap through it creates a completely ordinary provider session
     // and renders the setup interview as a normal conversation.
     void sendDraftMessage(setupPrompt);
-  }, [activeSessionProvider, openAgentDraft, sendDraftMessage]);
+  }, [ui, activeSessionProvider, openAgentDraft, sendDraftMessage]);
 
   // Same bootstrap as startNativeAutomationSetup: an ordinary provider session
   // whose first message asks for mcp-creator. Native tooling providers use the
@@ -6912,9 +6914,9 @@ export default function SessionsApp({ initialSettings }: { initialSettings: AppS
   const startMcpCreatorSession = useCallback(() => {
     if (!activeSessionProvider || !supportsMcpManager(activeSessionProvider)) return;
     setMcpModalOpen(false);
-    openAgentDraft(activeSessionProvider, draftCwdRef.current.trim() || undefined, { title: 'Create MCP server' });
+    openAgentDraft(activeSessionProvider, draftCwdRef.current.trim() || undefined, { title: ui('createMCPServer') });
     void sendDraftMessage('Use the mcp-creator skill to help me create a new MCP server. Ask me what it should do first.');
-  }, [activeSessionProvider, openAgentDraft, sendDraftMessage]);
+  }, [ui, activeSessionProvider, openAgentDraft, sendDraftMessage]);
 
   const activeWebConversation = useMemo(() => {
     if (!activeKey) return null;
@@ -6985,18 +6987,18 @@ export default function SessionsApp({ initialSettings }: { initialSettings: AppS
     imported: ConversationProjectImportResult,
   ) => {
     openAgentDraft(targetProvider, imported.projectPath, {
-      title: `Continue: ${imported.archive.title}`,
+      title: ui('continueValue', { value: imported.archive.title }),
       sessionOrigin: 'continue',
       initialComposerText: imported.bootstrapPrompt,
       draftImportSummary: conversationImportDraftSummary(imported),
     });
-  }, [openAgentDraft]);
+  }, [ui, openAgentDraft]);
 
   const openContinuationDraft = useCallback((continuation: PreparedContinuation) => {
     const prompt = continuation.handoffPrompt === undefined ? CONTINUE_CONVERSATION_PROMPT
       : `${CONTINUE_CONVERSATION_PROMPT}${continuation.handoffPrompt ? `\n\n${continuation.handoffPrompt}` : ''}`;
     openAgentDraft(continuation.provider, continuation.cwd, {
-      title: `Continue: ${continuation.sourceTitle}`,
+      title: ui('continueValue', { value: continuation.sourceTitle }),
       sessionOrigin: 'continue',
       initialComposerText: prompt,
       initialComposerFiles: [continuation.transcript],
@@ -7005,7 +7007,7 @@ export default function SessionsApp({ initialSettings }: { initialSettings: AppS
     if (continuation.handoffAutoStart) void sendDraftMessage(prompt, [continuation.transcript]).catch((error) => {
       setChatForOwner(draftOwner, (current) => ({ ...current, error: error instanceof Error ? error.message : 'Could not start the handoff.' }));
     });
-  }, [openAgentDraft, sendDraftMessage, setChatForOwner]);
+  }, [ui, openAgentDraft, sendDraftMessage, setChatForOwner]);
 
   const acceptContinuation = useCallback((continuation: PreparedContinuation) => {
     setContinueSessionSource(null);
@@ -7224,9 +7226,9 @@ export default function SessionsApp({ initialSettings }: { initialSettings: AppS
       const status = await openNativeWindow();
       if (!status.open) throw new Error('Could not open the OpenBot window.');
     } catch (e) {
-      window.alert(e instanceof Error ? e.message : 'Could not open OpenBot');
+      window.alert(e instanceof Error ? e.message : ui('couldNotOpenOpenBot'));
     }
-  }, []);
+  }, [ui]);
 
   const updateConversationImport = useCallback((
     source: UiConversationSource,
@@ -7783,8 +7785,8 @@ export default function SessionsApp({ initialSettings }: { initialSettings: AppS
       provider: activeSessionProvider,
       turnIndex,
       turnTimestamp,
-    }).catch((error) => window.alert(error instanceof Error ? error.message : 'Could not export the turn.'));
-  }, [activeLocalIds, activeSessionProvider]);
+    }).catch((error) => window.alert(error instanceof Error ? error.message : ui('couldNotExportTheTurn')));
+  }, [ui, activeLocalIds, activeSessionProvider]);
 
   return (
     <>
@@ -7975,7 +7977,7 @@ export default function SessionsApp({ initialSettings }: { initialSettings: AppS
               type="button"
               className="brand-about-btn"
               onClick={() => setMoreMenuOpen((o) => !o)}
-              title="More"
+              title={ui('more')}
               aria-label={t_sidebar('moreOptions')}
               aria-haspopup="menu"
               aria-expanded={moreMenuOpen}
@@ -8083,12 +8085,12 @@ export default function SessionsApp({ initialSettings }: { initialSettings: AppS
             {provider === 'antigravity'
               ? 'Antigravity CLI'
               : provider === 'meta'
-                ? 'Meta chats'
+                ? ui('metaChats')
               : provider === 'grok'
                 ? 'Grok CLI'
                 : provider === 'kimi'
                   ? 'Kimi CLI'
-                  : 'Local CLI'}
+                  : ui('localCLI')}
           </button>
         </div>
 
@@ -8225,7 +8227,7 @@ export default function SessionsApp({ initialSettings }: { initialSettings: AppS
           role="separator"
           aria-orientation="vertical"
           aria-label={t_sidebar('resizeSidebar')}
-          title="Resize project sidebar (double-click to reset)"
+          title={ui('resizeProjectSidebarDoubleClickToReset')}
           onPointerDown={startSidebarResize}
           onDoubleClick={() => {
             setSidebarWidth(SIDEBAR_DEFAULT_WIDTH);
@@ -9008,11 +9010,11 @@ export default function SessionsApp({ initialSettings }: { initialSettings: AppS
                   className={`browser-quick-btn${browserOpen ? ' active' : ''}${browserContext?.count ? ' has-context' : ''}`}
                   onClick={revealBrowser}
                   aria-label={browserContext?.count
-                    ? `Browser, ${browserContext.count} selected item${browserContext.count === 1 ? '' : 's'}`
-                    : 'Browser'}
+                    ? ui('browserSelectionAria', { value: browserContext.count })
+                    : ui('browser')}
                   title={browserContext?.count
-                    ? `Browser · ${browserContext.count} selected item${browserContext.count === 1 ? '' : 's'}`
-                    : 'Browser'}
+                    ? ui('browserSelectionTitle', { value: browserContext.count })
+                    : ui('browser')}
                 >
                   <AppWindow className="quick-icon" size={17} strokeWidth={2.2} aria-hidden="true" />
                   {browserContext?.count ? <span className="browser-quick-count" aria-hidden="true" /> : null}
@@ -9027,8 +9029,8 @@ export default function SessionsApp({ initialSettings }: { initialSettings: AppS
                     type="button"
                     className="browser-quick-btn"
                     onClick={() => openChatPopup({ provider: activeSessionProvider, slug: activeLocalIds.slug, sessionId: activeLocalIds.sessionId })}
-                    aria-label="Open chat in popup"
-                    title="Open chat in popup"
+                    aria-label={ui('openChatInPopup')}
+                    title={ui('openChatInPopup')}
                   >
                     <AppWindow className="quick-icon" size={17} strokeWidth={2.3} aria-hidden="true" />
                   </button>

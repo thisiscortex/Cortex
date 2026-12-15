@@ -6,6 +6,7 @@
 // shown here rather than surfacing later as a Windows build that never starts.
 
 import { Check, TriangleAlert } from 'lucide-react';
+import { useTranslations } from 'next-intl';
 import styles from './builder.module.css';
 import type { BuilderSyncWorkflows } from './types';
 
@@ -16,22 +17,27 @@ interface SyncWorkflowsNoticeProps {
 }
 
 /** null when the sync never tried (the login has no "workflow" permission). */
-export function syncWorkflowProblems(workflows: BuilderSyncWorkflows | null): string[] {
+export function syncWorkflowProblems(
+  workflows: BuilderSyncWorkflows | null,
+  t: (key: 'syncNoWorkflowPerm' | 'syncWorkflowsRefused') => string,
+): string[] {
   if (!workflows) {
-    return ['Your GitHub login has no "workflow" permission, so Builder did not add its release workflows. Releases will only include the macOS installer. Reconnect GitHub with the workflow permission, then sync again.'];
+    return [t('syncNoWorkflowPerm')];
   }
-  if (!workflows.pushed) return [workflows.reason || 'GitHub refused the release workflows. The rest of the source was synced.'];
+  if (!workflows.pushed) return [workflows.reason || t('syncWorkflowsRefused')];
   return workflows.github?.problems || [];
 }
 
 export function SyncWorkflowsNotice({ workflows, repository, onOpenUrl }: SyncWorkflowsNoticeProps) {
-  const problems = syncWorkflowProblems(workflows);
+  const t = useTranslations('cortexBuilder');
+  const tr = (key: 'syncNoWorkflowPerm' | 'syncWorkflowsRefused') => t(key);
+  const problems = syncWorkflowProblems(workflows, tr);
   if (!problems.length) {
     return (
       <div className={styles.notice}>
         <Check size={15} aria-hidden />
         <span>
-          GitHub Actions is ready: {(workflows?.included || []).join(' and ')} are active, so each release also gets a Windows app and installer.
+          {t('syncActionsReady', { list: (workflows?.included || []).join(t('syncListAnd')) })}
         </span>
       </div>
     );
@@ -40,13 +46,13 @@ export function SyncWorkflowsNotice({ workflows, repository, onOpenUrl }: SyncWo
     <div className={styles.guide} role="status">
       <p className={styles.guideLead}>
         <TriangleAlert size={14} aria-hidden style={{ verticalAlign: '-2px', marginRight: 6 }} />
-        Windows builds are not set up yet
+        {t('syncWinNotSetup')}
       </p>
       {problems.map((problem) => <div key={problem} className={styles.guideHint}>{problem}</div>)}
       {repository ? (
         <div className={styles.guideActions}>
           <button type="button" className={styles.button} onClick={() => onOpenUrl(`https://github.com/${repository}/actions`)}>
-            Open Actions on GitHub
+            {t('syncOpenActions')}
           </button>
         </div>
       ) : null}

@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { ExternalLink, RefreshCw } from 'lucide-react';
 import { openClaudeDesktopAction } from '@/lib/browser-actions';
 
@@ -16,21 +17,22 @@ export default function ClaudeDesktopRequiredCard({
   actionKind?: string;
   onRetry?: () => void;
 }) {
+  const t = useTranslations('providerOnboarding');
   return (
     <div className="login-required desktop" role="status">
-      <div className="login-required-title">Claude Desktop setup required</div>
+      <div className="login-required-title">{t('desktopTitle')}</div>
       <div className="login-required-text">
-        {message || 'Install Claude Desktop if needed, then sign in and try again.'}
+        {message || t('desktopHint')}
       </div>
       <div className="login-required-actions">
         <button type="button" onClick={() => openClaudeDesktopAction({ actionKind, actionUrl })}>
           <ExternalLink size={14} />
-          {actionLabel || 'Download Claude'}
+          {actionLabel || t('desktopDownload')}
         </button>
         {onRetry && (
           <button type="button" onClick={onRetry}>
             <RefreshCw size={14} />
-            Recheck
+            {t('recheck')}
           </button>
         )}
       </div>

@@ -5,6 +5,7 @@
  * Kept as close to the original as the move allows: only import paths change,
  * so a diff against upstream stays readable when the pin is bumped.
  */
+import { useTranslations } from 'next-intl';
 import { Dialog as DialogPrimitive } from "@base-ui/react/dialog";
 import { IconX } from "@tabler/icons-react";
 import type * as React from "react";
@@ -58,6 +59,7 @@ function DialogContent({
   showCloseButton = true,
   ...props
 }: DialogPrimitive.Popup.Props & { showCloseButton?: boolean }) {
+  const ui = useTranslations('interfaceLabels');
   return (
     <DialogPortal>
       <DialogOverlay />
@@ -87,7 +89,7 @@ function DialogContent({
             }
           >
             <IconX />
-            <span className="sr-only">Close</span>
+            <span className="sr-only">{ui('close')}</span>
           </DialogPrimitive.Close>
         )}
       </DialogPrimitive.Popup>

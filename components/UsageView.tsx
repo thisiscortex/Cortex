@@ -115,6 +115,7 @@ const DEFAULT_SETTINGS: UsageSettings = {
 };
 
 export default function UsageView({ open, onClose }: UsageViewProps) {
+  const ui = useTranslations('interfaceLabels');
   const t = useTranslations('usage');
   const [settings, setSettings] = useState<UsageSettings>(DEFAULT_SETTINGS);
   const [now, setNow] = useState(() => Date.now());
@@ -210,7 +211,7 @@ export default function UsageView({ open, onClose }: UsageViewProps) {
 
   return (
     <AppOverlay className="usage-overlay" role="presentation">
-      <section className="usage-panel" role="dialog" aria-modal="true" aria-label="Usage and quota">
+      <section className="usage-panel" role="dialog" aria-modal="true" aria-label={ui('usageAndQuota')}>
         <header className="usage-header">
           <div className="usage-title">
             <Flame size={18} strokeWidth={2.4} aria-hidden="true" />
@@ -298,7 +299,7 @@ export default function UsageView({ open, onClose }: UsageViewProps) {
                   title={bubbleAvailable ? t('bubble') : t('bubbleIsAvailable')}
                 >
                   <Circle size={14} strokeWidth={2.4} aria-hidden="true" />
-                  Bubble
+                  {ui('bubble')}
                 </button>
                 <button
                   type="button"
@@ -308,7 +309,7 @@ export default function UsageView({ open, onClose }: UsageViewProps) {
                   title={t('line')}
                 >
                   <LineChart size={14} strokeWidth={2.4} aria-hidden="true" />
-                  Line
+                  {ui('line')}
                 </button>
               </div>
               {effectiveChartType === 'line' && (
@@ -468,16 +469,17 @@ function BubbleChart({ summary, range, metric, onPick }: {
   metric: Metric;
   onPick: (selection: DrilldownSelection) => void;
 }) {
+  const ui = useTranslations('interfaceLabels');
   const t = useTranslations('usage');
   const width = 940;
   const height = 460;
   const bubbles = useMemo(() => buildProjectBubbles(summary?.series || [], metric, width, height), [summary?.series, metric]);
 
   if (!summary) return <div className="usage-empty">{t('loadingUsage')}</div>;
-  if (!bubbles.length) return <div className="usage-empty">No {metric === 'usd' ? 'priced' : ''} project usage in this range</div>;
+  if (!bubbles.length) return <div className="usage-empty">{ui('no')} {metric === 'usd' ? 'priced' : ''} project usage in this range</div>;
 
   return (
-    <svg className="usage-svg usage-bubble-svg" viewBox={`0 0 ${width} ${height}`} preserveAspectRatio="xMidYMid meet" role="img" aria-label="Project usage bubble chart">
+    <svg className="usage-svg usage-bubble-svg" viewBox={`0 0 ${width} ${height}`} preserveAspectRatio="xMidYMid meet" role="img" aria-label={ui('projectUsageBubbleChart')}>
       <defs>
         <radialGradient id="usageBubbleClaude" cx="35%" cy="28%" r="72%">
           <stop offset="0%" stopColor="#fff7ed" stopOpacity="0.95" />
@@ -617,6 +619,7 @@ function LineUsageChart({ summary, range, metric, lineMode }: {
   metric: Metric;
   lineMode: LineMode;
 }) {
+  const ui = useTranslations('interfaceLabels');
   const t = useTranslations('usage');
   const days = useMemo(() => daysBetween(range.from, range.to), [range.from, range.to]);
   const series = summary?.series || [];
@@ -651,7 +654,7 @@ function LineUsageChart({ summary, range, metric, lineMode }: {
 
   return (
     <div className="usage-line-chart">
-      <svg className="usage-svg" viewBox={`0 0 ${width} ${height}`} preserveAspectRatio="xMinYMin meet" role="img" aria-label="Usage line chart">
+      <svg className="usage-svg" viewBox={`0 0 ${width} ${height}`} preserveAspectRatio="xMinYMin meet" role="img" aria-label={ui('usageLineChart')}>
         {[0, 0.25, 0.5, 0.75, 1].map((ratio) => {
           const y = top + (1 - ratio) * (height - top - bottom);
           const value = max * ratio;
@@ -687,7 +690,7 @@ function LineUsageChart({ summary, range, metric, lineMode }: {
         })}
       </svg>
       {!!legendItems.length && (
-        <div className="usage-line-legend" aria-label="Line chart color legend">
+        <div className="usage-line-legend" aria-label={ui('lineChartColorLegend')}>
           {legendItems.map(({ item, color, total, unpricedTokens }) => (
             <div key={item.key} className="usage-line-legend-item" title={item.label}>
               <i style={{ background: color }} aria-hidden="true" />

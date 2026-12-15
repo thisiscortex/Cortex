@@ -107,6 +107,7 @@ export default function BuilderApp({
   onOpenWorkspaceProject,
   targetRequest = null,
 }: BuilderAppProps) {
+  const ui = useTranslations('interfaceLabels');
   const t = useTranslations('cortexBuilder');
   const [kind, setKind] = useBuilderKind();
   // The rail's target picker chooses between Cortex and the mini apps, so
@@ -496,7 +497,7 @@ export default function BuilderApp({
   })).then((result) => {
     if (!result) return;
     setSyncWorkflows(result.workflows ?? null);
-    if (activeTarget?.id !== 'cortex' || !syncWorkflowProblems(result.workflows ?? null).length) goToStep(4);
+    if (activeTarget?.id !== 'cortex' || !syncWorkflowProblems(result.workflows ?? null, (key) => t(key)).length) goToStep(4);
     if (result.backupBranch) setNotice(t('syncBackupSaved', { repo: status?.selectedRepository?.fullName || 'GitHub', branch: result.backupBranch }));
   });
 
@@ -585,8 +586,8 @@ export default function BuilderApp({
   // the server; the readiness is re-read afterwards either way.
   const chooseSigningFile = async (kind: 'notaryEnv' | 'authKey') => {
     const picked = await window.claudeSessions?.showOpenFileDialog?.(kind === 'notaryEnv'
-      ? { title: 'Choose notary.env', filters: [{ name: 'notary.env', extensions: ['env'] }, { name: 'All files', extensions: ['*'] }] }
-      : { title: 'Choose your App Store Connect API key (.p8)', filters: [{ name: 'API key', extensions: ['p8'] }, { name: 'All files', extensions: ['*'] }] });
+      ? { title: ui('chooseNotaryEnv'), filters: [{ name: 'notary.env', extensions: ['env'] }, { name: ui('allFiles'), extensions: ['*'] }] }
+      : { title: ui('chooseSigningKey'), filters: [{ name: ui('apiKey'), extensions: ['p8'] }, { name: ui('allFiles'), extensions: ['*'] }] });
     if (!picked) return;
     await run(kind === 'notaryEnv' ? 'Saving notary.env' : 'Saving API key', () => api('signing', {
       method: 'POST',
@@ -665,7 +666,7 @@ export default function BuilderApp({
             type="button"
             className={styles.iconButton}
             onClick={() => { void refresh(); }}
-            aria-label="Refresh Builder state"
+            aria-label={ui('refreshBuilderState')}
             title={t('refreshTitle')}
           >
             <RefreshCw size={15} aria-hidden />
@@ -674,7 +675,7 @@ export default function BuilderApp({
             type="button"
             className={styles.iconButton}
             onClick={onClose}
-            aria-label="Close Cortex Builder"
+            aria-label={ui('closeCortexBuilder')}
             title={t('closeTitle')}
           >
             <X size={15} aria-hidden />
@@ -729,7 +730,7 @@ export default function BuilderApp({
             <div className={styles.railFoot}>
               <div className={`${styles.workspace}${switchingTarget ? ` ${styles.workspaceLoading}` : ''}`} aria-busy={switchingTarget !== null}>
                 <div className={styles.workspaceHead}>
-                  <span><FolderGit2 size={12} aria-hidden /> {activeTargetName} source</span>
+                  <span><FolderGit2 size={12} aria-hidden /> {activeTargetName} {ui('source')}</span>
                   {workspace?.ready && !switchingTarget ? (
                     <span className={styles.workspaceReady}><Check size={10} strokeWidth={3} aria-hidden /> {t('workspaceReady')}</span>
                   ) : null}
@@ -753,7 +754,7 @@ export default function BuilderApp({
                       type="button"
                       className={`${styles.button} ${styles.workspacePrimary}`}
                       onClick={() => onOpenWorkspaceProject(workspace.path, `${activeTargetName} source`)}
-                      title={`Start a conversation in the ${activeTargetName} checkout`}
+                      title={ui('startAConversationInTheValueCheckout', { value: activeTargetName })}
                     >
                       <MessageSquarePlus size={15} aria-hidden /> {t('btnOpenProject')}
                     </button>
@@ -858,14 +859,13 @@ export default function BuilderApp({
                           ) : (
                             <div className={styles.notice}>
                               <Loader2 className={styles.spinner} size={15} aria-hidden />
-                              <span>Checking your GitHub access…</span>
+                              <span>{ui('checkingYourGitHubAccess')}</span>
                             </div>
                           )}
                           <div className={studio.footer}>
                             <span className={studio.spacer} />
                             <button type="button" className={`${styles.button} ${styles.primary}`} disabled={busy !== null} onClick={() => { void recheckAccess(); }}>
-                              <RefreshCw size={14} aria-hidden /> Check again
-                            </button>
+                              <RefreshCw size={14} aria-hidden /> {ui('checkAgain')} </button>
                           </div>
                         </>
                       ) : (
@@ -894,7 +894,7 @@ export default function BuilderApp({
                             onConnectToken={connectToken}
                           />
                           <details className={styles.section} open={Boolean(status.auth.ghSession)}>
-                            <summary className={styles.fallbackSummary}>Use the GitHub CLI instead</summary>
+                            <summary className={styles.fallbackSummary}>{ui('useTheGitHubCLIInstead')}</summary>
                             <GhSignIn
                               status={status}
                               mode="connect"
@@ -931,7 +931,7 @@ export default function BuilderApp({
                         disabled={!status?.setupLinks.createSourceRepo}
                         onClick={() => { void onOpenUrl(status!.setupLinks.createSourceRepo!); }}
                       >
-                        {forkMode ? 'Fork on GitHub ↗' : 'Create on GitHub ↗'}
+                        {forkMode ? ui('forkOnGitHub') : ui('createOnGitHub')}
                       </button>
                     )}
                     empty={(
@@ -940,13 +940,13 @@ export default function BuilderApp({
                         <div className={styles.guideBody}>
                           <div className={styles.guideTitle}>
                             {forkMode
-                              ? `No fork of ${status?.officialRepo} yet`
-                              : `No ${activeTargetName} repository yet: ${status?.auth.user?.login}/${status?.sourceRepoName}`}
+                              ? ui('noForkOfValueYet', { value: status?.officialRepo })
+                              : ui('missingRepository', { value: activeTargetName, other: status?.auth.user?.login ?? "", third: status?.sourceRepoName ?? activeTargetName })}
                           </div>
                           <div className={styles.guideHint}>
                             {forkMode
-                              ? `Builder forks ${status?.officialRepo} into your account. Forks of a public repository are public.`
-                              : 'Builder creates it for you as a private repository.'}
+                              ? ui('forkVisibilityHint', { value: status?.officialRepo })
+                              : ui('builderCreatesItForYouAsAPrivateRepository')}
                           </div>
                           <div className={styles.guideActions}>
                             <button
@@ -955,7 +955,7 @@ export default function BuilderApp({
                               disabled={busy !== null}
                               onClick={() => { void createSourceRepo(); }}
                             >
-                              <FolderGit2 size={14} aria-hidden /> {forkMode ? `Fork ${status?.officialRepo} for me` : `Create ${status?.sourceRepoName} for me`}
+                              <FolderGit2 size={14} aria-hidden /> {forkMode ? ui('forkValueForMe', { value: status?.officialRepo }) : ui('createValueForMe', { value: status?.sourceRepoName ?? activeTargetName })}
                             </button>
                             <button
                               type="button"
@@ -963,7 +963,7 @@ export default function BuilderApp({
                               disabled={!status?.setupLinks.createSourceRepo}
                               onClick={() => { void onOpenUrl(status!.setupLinks.createSourceRepo!); }}
                             >
-                              {forkMode ? 'or fork it on GitHub yourself ↗' : 'or create it on GitHub yourself ↗'}
+                              {forkMode ? ui('orForkItOnGitHubYourself') : ui('orCreateItOnGitHubYourself')}
                             </button>
                           </div>
                         </div>
@@ -1057,7 +1057,7 @@ export default function BuilderApp({
                             disabled={busy !== null || !workspace?.ready || jobRunning}
                             onClick={() => { void syncSource('Syncing source', false); }}
                           >
-                            <UploadCloud size={15} aria-hidden /> {selectedRepoName ? t('syncPushTo', { repo: selectedRepoName }) : 'Sync source'}
+                            <UploadCloud size={15} aria-hidden /> {selectedRepoName ? t('syncPushTo', { repo: selectedRepoName }) : ui('syncSource')}
                           </button>
                         </>
                       )}
@@ -1072,7 +1072,7 @@ export default function BuilderApp({
               {/* ── Step 4 ── */}
               {step === 4 ? (
                 <>
-                  {syncWorkflows !== undefined && activeTarget?.id === 'cortex' && !syncWorkflowProblems(syncWorkflows).length ? (
+                  {syncWorkflows !== undefined && activeTarget?.id === 'cortex' && !syncWorkflowProblems(syncWorkflows, (key) => t(key)).length ? (
                     <SyncWorkflowsNotice workflows={syncWorkflows} repository={status?.selectedRepository?.fullName || null} onOpenUrl={onOpenUrl} />
                   ) : null}
                   <ReleaseSetupStep
@@ -1110,9 +1110,8 @@ export default function BuilderApp({
                       <div className={styles.notice}>
                         <MessageSquarePlus size={15} aria-hidden />
                         <span>
-                          A release is waiting for your decision: <strong>{confirmation.summary}</strong>{' '}
-                          Confirm it here, or say or type “confirm publish” in the Builder conversation.
-                        </span>
+                          {ui('aReleaseIsWaitingForYourDecision')} <strong>{confirmation.summary}</strong>{' '}
+                          {ui('confirmPublishHint')} </span>
                       </div>
                       <div className={styles.row}>
                         <button
@@ -1126,8 +1125,7 @@ export default function BuilderApp({
                             }));
                           }}
                         >
-                          <Rocket size={15} aria-hidden /> Confirm and publish
-                        </button>
+                          <Rocket size={15} aria-hidden /> {ui('confirmAndPublish')} </button>
                         <button
                           type="button"
                           className={styles.button}
@@ -1139,8 +1137,7 @@ export default function BuilderApp({
                             }));
                           }}
                         >
-                          Cancel
-                        </button>
+                          {ui('cancel')} </button>
                       </div>
                     </div>
                   ) : null}
@@ -1180,7 +1177,7 @@ export default function BuilderApp({
 
                   {job?.state === 'completed' ? (
                     <>
-                      <div className={styles.sectionLabel}>Latest release</div>
+                      <div className={styles.sectionLabel}>{ui('latestRelease')}</div>
                       <BuilderReleaseResult
                         job={job}
                         busy={busy !== null}
@@ -1222,10 +1219,9 @@ export default function BuilderApp({
                         }}
                       />
                       <span>
-                        <span className={styles.toggleTitle}>Install CallBot from my own build</span>
+                        <span className={styles.toggleTitle}>{ui('installCallBotFromMyOwnBuild')}</span>
                         <span className={styles.toggleHint}>
-                          {status.lastPublished.repo}@{status.lastPublished.tag}. Turn this off to use the official installer.
-                        </span>
+                          {status.lastPublished.repo}@{status.lastPublished.tag}{ui('turnThisOffToUseTheOfficialInstaller')} </span>
                       </span>
                     </label>
                   ) : null}

@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { api, type ConfigView } from './lib/openbot-api';
 import { AbstractCardArt } from './agents/abstract-avatar';
@@ -123,6 +124,7 @@ function Choice({
   title: string;
   verb: string;
 }) {
+  const ui = useTranslations('interfaceLabels');
   return (
     <div className="flex flex-col overflow-hidden rounded-2xl border border-border bg-card">
       <div className="relative h-24 w-full overflow-hidden bg-foreground/10">
@@ -138,7 +140,7 @@ function Choice({
           ))}
         </ul>
         <Button className="mt-auto w-full" disabled={disabled} onClick={onChoose} size="sm">
-          {busy ? 'Saving…' : verb}
+          {busy ? ui('saving') : verb}
         </Button>
       </div>
     </div>

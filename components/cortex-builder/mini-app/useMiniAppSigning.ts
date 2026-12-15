@@ -5,6 +5,7 @@
 // and API key are picked with Cortex's native file dialog and copied by the
 // server; readiness is re-read afterwards either way.
 
+import { useTranslations } from 'next-intl';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { SigningControl } from '../BuildOptions';
 import type { BuilderSigning } from '../types';
@@ -20,6 +21,7 @@ async function signingRequest(init?: RequestInit): Promise<BuilderSigning> {
 
 /** `active` is true while the Set up release step is open. `stored` is the choice made last time. */
 export function useMiniAppSigning(active: boolean, stored: boolean | null, signed: boolean, setSignedAutomatically: (value: boolean) => void, choose: (value: boolean) => void, onOpenUrl: (url: string) => void): { signing: BuilderSigning | null; control: SigningControl; error: string | null } {
+  const ui = useTranslations('interfaceLabels');
   const [signing, setSigning] = useState<BuilderSigning | null>(null);
   const [error, setError] = useState<string | null>(null);
   const defaulted = useRef(false);
@@ -48,10 +50,10 @@ export function useMiniAppSigning(active: boolean, stored: boolean | null, signe
 
   const pick = useCallback(async (kind: 'notaryEnv' | 'authKey') => {
     const picked = await window.claudeSessions?.showOpenFileDialog?.(kind === 'notaryEnv'
-      ? { title: 'Choose notary.env', filters: [{ name: 'notary.env', extensions: ['env'] }, { name: 'All files', extensions: ['*'] }] }
-      : { title: 'Choose your App Store Connect API key (.p8)', filters: [{ name: 'API key', extensions: ['p8'] }, { name: 'All files', extensions: ['*'] }] });
+      ? { title: ui('chooseNotaryEnv'), filters: [{ name: 'notary.env', extensions: ['env'] }, { name: ui('allFiles'), extensions: ['*'] }] }
+      : { title: ui('chooseSigningKey'), filters: [{ name: ui('apiKey'), extensions: ['p8'] }, { name: ui('allFiles'), extensions: ['*'] }] });
     if (picked) await change({ action: 'select', [kind]: picked });
-  }, [change]);
+  }, [ui, change]);
 
   const control: SigningControl = {
     supported: signing?.supported !== false,

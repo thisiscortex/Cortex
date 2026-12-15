@@ -1,11 +1,13 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import type { LocalRuntimeInstallProgress } from './types';
 import { localRuntimeInstallProgressLabel } from './helpers';
 
 export default function LocalRuntimeInstallProgressBar({ progress }: { progress: LocalRuntimeInstallProgress }) {
+  const t = useTranslations('localLlm');
   const pct = Math.round(Math.max(0, Math.min(100, progress.percent || 0)));
-  const label = localRuntimeInstallProgressLabel(progress);
+  const label = localRuntimeInstallProgressLabel(progress, t);
   return (
     <div className={`local-llm-install-progress ${progress.phase}`} aria-live="polite">
       <div className="local-llm-install-progress-head">

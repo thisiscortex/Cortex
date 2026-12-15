@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useTranslations } from 'next-intl';
 import { Copy, ExternalLink, LoaderCircle, LogIn } from 'lucide-react';
 import { copyTextToClipboard, openExternalUrl } from '@/lib/browser-actions';
 
@@ -17,6 +18,7 @@ export default function KimiCliLoginCard({
   statusMessage?: string;
   onLoggedIn: () => void;
 }) {
+  const t = useTranslations('providerOnboarding');
   const [sessionId, setSessionId] = useState<string | null>(null);
   const [status, setStatus] = useState<'idle' | 'starting' | 'running' | 'done' | 'error'>('idle');
   const [loginUrl, setLoginUrl] = useState<string | null>(null);
@@ -53,15 +55,15 @@ export default function KimiCliLoginCard({
         body: JSON.stringify({ action: 'start' }),
       });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data.error || 'Could not start Kimi sign-in');
+      if (!res.ok) throw new Error(data.error || t('errKimiStart'));
       applySnapshot(data);
     } catch (error) {
       setStatus('error');
-      setErrorMessage(error instanceof Error ? error.message : 'Could not start Kimi sign-in');
+      setErrorMessage(error instanceof Error ? error.message : t('errKimiStart'));
     } finally {
       setBusy(false);
     }
-  }, [applySnapshot]);
+  }, [applySnapshot, t]);
 
   useEffect(() => {
     if (!autoStart || autoStartedRef.current) return;
@@ -101,25 +103,25 @@ export default function KimiCliLoginCard({
     <div className="cli-login-card" role="status">
       <div className="cli-login-icon" aria-hidden="true"><LogIn size={15} /></div>
       <div className="cli-login-body">
-        <div className="cli-login-title">{requiresPurchase ? 'Kimi Code plan required' : 'Sign in to Kimi'}</div>
+        <div className="cli-login-title">{requiresPurchase ? t('kimiPlanTitle') : t('kimiLoginTitle')}</div>
         <div className="cli-login-hint">
           {requiresPurchase
-            ? 'Purchase Kimi Code access for this account, then check again.'
-            : loginUrl ? 'Complete Kimi authorization in your browser, then return to Cortex.' : 'Connect your Kimi account to use Kimi Code in Cortex.'}
+            ? t('kimiPurchaseHint')
+            : loginUrl ? t('kimiLoginHintUrl') : t('kimiLoginHint')}
         </div>
         {userCode && (
-          <button type="button" className="cli-login-code" onClick={() => copyTextToClipboard(userCode)} title="Copy code">
+          <button type="button" className="cli-login-code" onClick={() => copyTextToClipboard(userCode)} title={t('copyCode')}>
             <span className="cli-login-code-value">{userCode}</span><Copy size={14} />
           </button>
         )}
         <div className="cli-login-actions">
           <button type="button" onClick={start} disabled={busy || inProgress}>
             {inProgress ? <LoaderCircle size={14} className="cli-login-spin" /> : <LogIn size={14} />}
-            {inProgress ? 'Waiting for sign-in…' : requiresPurchase ? 'Check again' : 'Sign in to Kimi'}
+            {inProgress ? t('waitingSignIn') : requiresPurchase ? t('checkAgain') : t('kimiLoginTitle')}
           </button>
-          {!requiresPurchase && loginUrl && <button type="button" onClick={() => (onOpenInternalBrowser ? onOpenInternalBrowser(loginUrl) : openExternalUrl(loginUrl))}><ExternalLink size={14} /> Open browser</button>}
+          {!requiresPurchase && loginUrl && <button type="button" onClick={() => (onOpenInternalBrowser ? onOpenInternalBrowser(loginUrl) : openExternalUrl(loginUrl))}><ExternalLink size={14} /> {t('openBrowser')}</button>}
         </div>
-        {(requiresPurchase || status === 'error') && <div className="cli-login-error">{message || (requiresPurchase ? 'Kimi Code requires an active paid plan.' : 'Could not complete Kimi sign-in.')}</div>}
+        {(requiresPurchase || status === 'error') && <div className="cli-login-error">{message || (requiresPurchase ? t('kimiPlanError') : t('errKimiComplete'))}</div>}
       </div>
     </div>
   );

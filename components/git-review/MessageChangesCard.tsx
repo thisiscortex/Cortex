@@ -23,6 +23,7 @@ export default function MessageChangesCard({
   onReview?: (baselineId: string, filePath?: string) => void;
   onUndo?: (baselineId: string) => Promise<void> | void;
 }) {
+  const ui = useTranslations('interfaceLabels');
   const t = useTranslations('chat');
   const tCommon = useTranslations('common');
   const { undoDisabled } = useContext(ChangeReviewActionsContext);
@@ -118,7 +119,7 @@ export default function MessageChangesCard({
               aria-busy={undoing || undefined}
               data-change-action="undo"
             >
-              {undoing ? 'Undoing...' : changes.undone ? 'Undone' : 'Undo'}
+              {undoing ? ui('undoing') : changes.undone ? ui('undone') : ui('undo')}
             </button>
           )}
           {onReview && (
@@ -165,7 +166,7 @@ export default function MessageChangesCard({
               </span>
               <span className="message-change-path">{file.path}</span>
               <span className="message-change-file-stat">
-                {file.binary ? 'bin' : (
+                {file.binary ? ui('bin') : (
                   <>
                     <span className="message-change-add">+{file.additions}</span>
                     <span className="message-change-del">-{file.deletions}</span>
@@ -184,7 +185,7 @@ export default function MessageChangesCard({
             aria-controls={filesId}
             data-change-action="expand"
           >
-            {t('show')} {hiddenCount} {t('more')} {hiddenCount === 1 ? 'file' : 'files'}
+            {t('show')} {hiddenCount} {t('more')} {hiddenCount === 1 ? ui('file') : ui('files')}
             <ChevronDown size={13} strokeWidth={2.3} aria-hidden="true" />
           </button>
         )}

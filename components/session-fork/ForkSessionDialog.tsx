@@ -42,6 +42,7 @@ export function ForkSessionDialog({
   readonly onClose: () => void;
   readonly onPrepared: (draft: PreparedForkDraft) => void;
 }) {
+  const ui = useTranslations('interfaceLabels');
   const t = useTranslations('sessionFork');
   const [targetProvider, setTargetProvider] = useState<EngineKind>(source.provider);
   const [folderFork, setFolderFork] = useState(false);
@@ -92,7 +93,7 @@ export function ForkSessionDialog({
         <button ref={closeRef} type="button" onClick={onClose} disabled={busy} aria-label={t("closeForkDialog")}>×</button>
       </header>
       <label>
-        Child provider
+        {ui('childProvider')}
         <select value={targetProvider} onChange={(event) => setTargetProvider(event.target.value as EngineKind)} disabled={busy}>
           {PROVIDERS.map((provider) => <option key={provider} value={provider}>{provider}</option>)}
         </select>
@@ -105,12 +106,12 @@ export function ForkSessionDialog({
           onChange={(event) => setFolderFork(event.target.checked)}
           disabled={busy}
         />
-        Fork the whole project folder
+        {ui('forkTheWholeProjectFolder')}
       </label>
       {folderFork && (
         <div className={styles.destinationRow}>
           <span className={styles.destinationPath}>{destination || 'No folder chosen'}</span>
-          <button type="button" onClick={() => void chooseDestination()} disabled={busy}>Choose folder…</button>
+          <button type="button" onClick={() => void chooseDestination()} disabled={busy}>{ui('chooseFolder')}</button>
         </div>
       )}
       {folderFork && (
@@ -120,7 +121,7 @@ export function ForkSessionDialog({
       <footer>
         <button type="button" onClick={onClose} disabled={busy}>{t("cancel")}</button>
         <button type="button" className={styles.primary} onClick={() => void prepare()} disabled={busy || (folderFork && !destination)}>
-          {phase === 'copying' ? 'Copying project folder…' : phase === 'preparing' ? 'Preparing…' : 'Create fork draft'}
+          {phase === 'copying' ? ui('copyingProjectFolder') : phase === 'preparing' ? ui('preparing') : ui('createForkDraft')}
         </button>
       </footer>
     </section>

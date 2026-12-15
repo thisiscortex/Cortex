@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import type { ReactNode, MouseEvent, KeyboardEvent } from 'react';
 import type { FileTargetLocation } from '@/lib/file-viewer/types';
 import { openLocalFile, showFileContextMenu } from '@/lib/file-viewer/client';
@@ -13,6 +14,7 @@ export function FileTarget({ target, children, className, title, as = 'button', 
   as?: 'button' | 'span';
   openOnClick?: boolean;
 }) {
+  const ui = useTranslations('interfaceLabels');
   const context = (event: MouseEvent<HTMLElement>) => {
     event.preventDefault(); event.stopPropagation();
     showFileContextMenu(target, { x: event.clientX, y: event.clientY });
@@ -26,7 +28,7 @@ export function FileTarget({ target, children, className, title, as = 'button', 
       event.preventDefault(); event.stopPropagation(); openLocalFile(target);
     }
   };
-  const shared = { className, title: title || `Open ${target.path}`, onContextMenu: context, onKeyDown: key,
+  const shared = { className, title: title || ui('openValue', { value: target.path }), onContextMenu: context, onKeyDown: key,
     onClick: openOnClick ? (event: MouseEvent<HTMLElement>) => { event.preventDefault(); event.stopPropagation(); openLocalFile(target); } : undefined };
   return as === 'button'
     ? <button {...shared} type="button">{children}</button>

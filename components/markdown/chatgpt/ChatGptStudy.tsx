@@ -32,6 +32,7 @@ export const isStudy = (name: string, data: unknown): boolean => {
 
 /** A flashcard deck: tap to flip, mark each card known or missed, then see the tally and retry the missed ones. */
 function Flashcards({ state }: { state: DeckState }) {
+  const ui = useTranslations('interfaceLabels');
   const cards = state.cards || [];
   const [order, setOrder] = useState<number[]>(() => state.card_order?.length ? state.card_order : cards.map((_, index) => index));
   const [position, setPosition] = useState(0);
@@ -48,21 +49,21 @@ function Flashcards({ state }: { state: DeckState }) {
     return <span className="cortex-gpt-study">
       <strong className="cortex-gpt-score">{known} / {history.length}</strong>
       <span className="cortex-gpt-study-row">
-        {missed.length ? <button type="button" className="cortex-gpt-control" onClick={retry}>{text(state.retry_label, 'Retry')} ({missed.length})</button> : null}
-        <button type="button" className="cortex-gpt-control" onClick={() => { setOrder(cards.map((_, index) => index)); setHistory([]); setPosition(0); }}>{text(state.reset_label, 'Reset')}</button>
+        {missed.length ? <button type="button" className="cortex-gpt-control" onClick={retry}>{text(state.retry_label, ui('retry'))} ({missed.length})</button> : null}
+        <button type="button" className="cortex-gpt-control" onClick={() => { setOrder(cards.map((_, index) => index)); setHistory([]); setPosition(0); }}>{text(state.reset_label, ui('reset'))}</button>
       </span>
     </span>;
   }
   return <span className="cortex-gpt-study">
     <small>{position + 1} / {order.length}</small>
-    <button type="button" className="cortex-gpt-flashcard" onClick={() => setFlipped(!flipped)} aria-label={text(flipped ? state.flip_to_front_label : state.flip_to_back_label, 'Flip')}>
+    <button type="button" className="cortex-gpt-flashcard" onClick={() => setFlipped(!flipped)} aria-label={text(flipped ? state.flip_to_front_label : state.flip_to_back_label, ui('flip'))}>
       {flipped ? card.back : card.front}
     </button>
-    <small>{text(state.tap_to_flip_label, 'Tap to flip')}</small>
+    <small>{text(state.tap_to_flip_label, ui('tapToFlip'))}</small>
     <span className="cortex-gpt-study-row">
-      <button type="button" className="cortex-gpt-control" disabled={!history.length} onClick={undo}>{text(state.undo_label, 'Undo')}</button>
-      <button type="button" className="cortex-gpt-control" data-tone="missed" aria-label={text(state.mark_missed_label, 'Missed')} onClick={() => rate(false)}>✗</button>
-      <button type="button" className="cortex-gpt-control" data-tone="known" aria-label={text(state.mark_correct_label, 'Known')} onClick={() => rate(true)}>✓</button>
+      <button type="button" className="cortex-gpt-control" disabled={!history.length} onClick={undo}>{text(state.undo_label, ui('undo'))}</button>
+      <button type="button" className="cortex-gpt-control" data-tone="missed" aria-label={text(state.mark_missed_label, ui('missed'))} onClick={() => rate(false)}>✗</button>
+      <button type="button" className="cortex-gpt-control" data-tone="known" aria-label={text(state.mark_correct_label, ui('known'))} onClick={() => rate(true)}>✓</button>
     </span>
   </span>;
 }
@@ -97,6 +98,7 @@ function FollowUpQuiz({ state }: { state: QuizState }) {
  * ChatGPT's own server grading is not available, so a quiz without a key can be answered but not checked.
  */
 function LearningQuiz({ state }: { state: LearningState }) {
+  const ui = useTranslations('interfaceLabels');
   const t = useTranslations('markdown');
   const questions = state.questions || [];
   const [index, setIndex] = useState(0);
@@ -118,7 +120,7 @@ function LearningQuiz({ state }: { state: LearningState }) {
     {state.title ? <small>{state.title}</small> : null}
     <small>{index + 1} / {questions.length}</small>
     <strong>{question?.prompt || question?.question}</strong>
-    {multi ? <small>{text(state.select_all_that_apply_label, 'Select all that apply')}</small> : null}
+    {multi ? <small>{text(state.select_all_that_apply_label, ui('selectAllThatApply'))}</small> : null}
     {key && !multi ? <span className="cortex-gpt-study-answers">
       {(question?.options || []).map((option, at) => {
         const result = done ? (key.includes(option.value) ? 'right' : chosen.includes(option.value) ? 'wrong' : undefined) : undefined;
@@ -135,10 +137,10 @@ function LearningQuiz({ state }: { state: LearningState }) {
       </label>)}
     </span>}
     {done && key && multi ? <strong data-result={right ? 'right' : 'wrong'}>{right ? '✓' : '✗'}</strong> : null}
-    {question?.hint ? <button type="button" className="cortex-gpt-control" onClick={() => setHint(!hint)}>{text(state.hint_label, 'Hint')}</button> : null}
+    {question?.hint ? <button type="button" className="cortex-gpt-control" onClick={() => setHint(!hint)}>{text(state.hint_label, ui('hint'))}</button> : null}
     {hint && question?.hint ? <small>{question.hint}</small> : null}
     <span className="cortex-gpt-study-row">
-      <button type="button" className="cortex-gpt-control" disabled={index === 0} onClick={() => go(index - 1)}>{text(state.previous_question_label, 'Previous')}</button>
+      <button type="button" className="cortex-gpt-control" disabled={index === 0} onClick={() => go(index - 1)}>{text(state.previous_question_label, ui('previous'))}</button>
       {key && multi && !done ? <button type="button" className="cortex-gpt-control" data-tone="known" disabled={!chosen.length} onClick={() => setChecked({ ...checked, [index]: true })}>{text(state.submit_answer_label, t('studyCheck'))}</button> : null}
       <button type="button" className="cortex-gpt-control" disabled={index >= questions.length - 1} onClick={() => go(index + 1)}>{text(state.next_question_label, t('studyNext'))}</button>
     </span>

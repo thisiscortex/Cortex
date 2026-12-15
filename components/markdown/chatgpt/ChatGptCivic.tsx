@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 
 /** Election results, balance of power, ballot measures, polls and generated images, drawn from resolved state. */
@@ -28,6 +29,7 @@ function Footer({ state }: { state: State }) {
 
 /** Candidates ranked with share, votes, call and a bar; the long tail stays behind "more". */
 function Election({ state }: { state: State }) {
+  const ui = useTranslations('interfaceLabels');
   const candidates = list(state.candidates);
   const [all, setAll] = useState(!!state.expanded);
   const shown = all ? candidates : candidates.filter(item => item.show_when_collapsed !== false).slice(0, 4);
@@ -38,7 +40,7 @@ function Election({ state }: { state: State }) {
         <strong>{[candidate.share_label, candidate.votes_label ?? candidate.compact_votes_label].map(str).filter(Boolean).join(' · ')}</strong></span>
       <Bar share={candidate.bar_width} color={candidate.color} />
     </span>)}
-    {candidates.length > shown.length || all ? <button type="button" className="cortex-gpt-control" onClick={() => setAll(!all)}>{all ? str(state.less_label) || 'Show less' : str(state.more_label) || 'Show more'}</button> : null}
+    {candidates.length > shown.length || all ? <button type="button" className="cortex-gpt-control" onClick={() => setAll(!all)}>{all ? str(state.less_label) || ui('showLess') : str(state.more_label) || ui('showMore')}</button> : null}
     {list(state.notes).map((note, at) => <small key={at}>{str(note)}</small>)}
     <Footer state={state} />
   </span>;

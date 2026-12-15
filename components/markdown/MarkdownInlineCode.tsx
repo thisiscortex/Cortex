@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useContext, type ReactNode } from 'react';
 import { useAppStore } from '@/lib/stores/app-store';
 import { ExternalLink } from 'lucide-react';
@@ -14,6 +15,7 @@ import { filePreviewExtensionOf, HTML_PATH } from './linkTargets';
 const BARE_URL = /^https?:\/\/[\w\-.~:/?#[\]@!$&'()*+,;=%]+$/;
 
 export default function MarkdownInlineCode({ children }: { children?: ReactNode }) {
+  const ui = useTranslations('interfaceLabels');
   const cwd = useContext(MarkdownPathContext);
   const projectRoot = useContext(MarkdownProjectPathContext) || cwd;
   useAppStore((state) => state.filePreviewExtensions);
@@ -28,7 +30,7 @@ export default function MarkdownInlineCode({ children }: { children?: ReactNode 
   return <>
     <FileTarget target={target} className="chat-file-path"><code>{children}</code></FileTarget>
     {html || preview ? <button type="button" className="chat-file-open" title={`${html ? 'Open' : 'Preview'} ${target.path}`} aria-label={`${html ? 'Open' : 'Preview'} ${target.path}`} onClick={() => html ? openHtmlPreview(target.path) : openFilePreview(target.path)}>
-      <ExternalLink size={12} aria-hidden="true" /><span>{html ? 'Open HTML' : 'Open preview'}</span>
+      <ExternalLink size={12} aria-hidden="true" /><span>{html ? ui('openHTML') : ui('openPreview')}</span>
     </button> : null}
     {html ? <InstallAsAppButton path={target.path} compact /> : null}
   </>;

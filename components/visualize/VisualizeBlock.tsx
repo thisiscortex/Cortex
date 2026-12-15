@@ -1,4 +1,5 @@
 'use client';
+import { useTranslations } from 'next-intl';
 import { useContext, useEffect, useState } from 'react';
 import { parseVisualizeDirective } from '@/lib/visualize/parse';
 import { MarkdownProjectPathContext, MarkdownPathContext } from '../markdown/MarkdownPathContext';
@@ -8,6 +9,7 @@ import VisualizeFrame from './VisualizeFrame';
 import styles from './visualize.module.css';
 
 export default function VisualizeBlock({ source }: { source: string }) {
+  const ui = useTranslations('interfaceLabels');
   const { streaming, identity } = useContext(VisualizeContext);
   const session = useContext(VisualizeSessionContext);
   const project = useContext(MarkdownProjectPathContext);
@@ -26,6 +28,6 @@ export default function VisualizeBlock({ source }: { source: string }) {
     return () => { canceled = true; };
   }, [path, streaming, identity, session, project, cwd]);
   if (!parsed?.value || result.error) return <div className={styles.unavailable} role="status"><small>Visualization unavailable: {parsed?.error || result.error}</small><code>{source}</code></div>;
-  if (streaming || !result.id) return <div className={styles.skeleton} role="status" aria-label="Loading visualization" />;
+  if (streaming || !result.id) return <div className={styles.skeleton} role="status" aria-label={ui('loadingVisualization')} />;
   return <VisualizeFrame stateKey={result.stateKey || ''} id={result.id} directive={parsed.value} />;
 }

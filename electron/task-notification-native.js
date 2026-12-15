@@ -3,6 +3,7 @@
 const path = require('node:path');
 const { execFile } = require('node:child_process');
 const { promisify } = require('node:util');
+const appLocale = require('./app-locale');
 const { ensureWindowsNotificationShortcut } = require('./windows-notification-shortcut');
 
 // Reflection surfaces the underlying WinRT HRESULT instead of a null property
@@ -26,7 +27,8 @@ catch {
   [Windows.Data.Xml.Dom.XmlDocument,Windows.Data.Xml.Dom.XmlDocument,ContentType=WindowsRuntime] > $null
   [Windows.UI.Notifications.ToastNotification,Windows.UI.Notifications,ContentType=WindowsRuntime] > $null
   $xml=New-Object Windows.Data.Xml.Dom.XmlDocument
-  $xml.LoadXml('<toast><visual><binding template="ToastGeneric"><text>Notifications enabled</text></binding></visual><audio silent="true"/></toast>')
+  $xml.LoadXml('<toast><visual><binding template="ToastGeneric"><text></text></binding></visual><audio silent="true"/></toast>')
+  $xml.GetElementsByTagName('text').Item(0).InnerText=$env:CORTEX_NOTIFICATION_ENABLED_LABEL
   $toast=[Windows.UI.Notifications.ToastNotification]::new($xml)
   $toast.SuppressPopup=$true
   $toast.Tag='cortexSetup'
@@ -61,6 +63,7 @@ function createNativeNotificationPermission({ app, appUserModelId, shell, Notifi
         env: { ...process.env, CORTEX_NOTIFICATION_APP_ID: appUserModelId,
           CORTEX_NOTIFICATION_REGISTER: app.isPackaged ? '1' : '0',
           CORTEX_NOTIFICATION_APP_NAME: app.getName?.() || appUserModelId,
+          CORTEX_NOTIFICATION_ENABLED_LABEL: appLocale.t('notificationsEnabled'),
           CORTEX_NOTIFICATION_INITIALIZE: initialize ? '1' : '0' },
         timeout: 5000, windowsHide: true, maxBuffer: 4096,
       });

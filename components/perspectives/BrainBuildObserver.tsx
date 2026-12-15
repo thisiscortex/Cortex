@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useEffect, useSyncExternalStore } from 'react';
 import { OPEN_SESSION_EVENT, parseTaskNotificationIdentity } from '../session-workspace/hooks/useTaskNotificationActivation';
 import { BrainBuildPopup } from './BrainBuildPopup';
@@ -13,6 +14,7 @@ import type { BrainBuildSnapshot } from '@/lib/perspectives/jobs';
 type ObservedBuild = BrainBuildSnapshot & { ownerUrl?: string; statusError?: string | null };
 
 export function BrainBuildObserver() {
+  const ui = useTranslations('interfaceLabels');
   const scopes = useSyncExternalStore(subscribeBrainBuildNotifications, getBrainBuildNotifications, getServerBrainBuildNotifications);
   useEffect(() => {
     const controller = new AbortController();
@@ -65,7 +67,7 @@ export function BrainBuildObserver() {
     try { identity = parseTaskNotificationIdentity({ provider: url.searchParams.get('provider'), slug: decodeURIComponent(match[1]), sessionId: decodeURIComponent(match[2]) }); } catch { return; }
     if (!identity) return;
     requestBrainManagerOpen(operation.ownerUrl);
-    window.dispatchEvent(new CustomEvent(OPEN_SESSION_EVENT, { detail: { ...identity, title: operation.name || 'Brain build' } }));
+    window.dispatchEvent(new CustomEvent(OPEN_SESSION_EVENT, { detail: { ...identity, title: operation.name || ui('brainBuild') } }));
   };
   return <BrainBuildPopup operations={operations} scopeKey="global" managerOpen={false} onOpen={open} />;
 }

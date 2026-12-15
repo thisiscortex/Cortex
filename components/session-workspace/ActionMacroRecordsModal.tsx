@@ -60,6 +60,7 @@ export function ActionMacroRecordsModal({
   onDelete: () => void;
   onClose: () => void;
 }) {
+  const ui = useTranslations('interfaceLabels');
   const t = useTranslations('sessionWorkspace');
   const frameRef = useRef<HTMLDivElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
@@ -173,7 +174,7 @@ export function ActionMacroRecordsModal({
 
                   <footer className={styles.actions}>
                     <button type="button" className={styles.primary} onClick={onAttach} disabled={isAttached}>
-                      {isAttached ? 'Attached' : 'Attach'}
+                      {isAttached ? ui('attached') : ui('attach')}
                     </button>
                     {isAttached && <button type="button" onClick={onClearAttached}>{t('clearContext')}</button>}
                     {renaming ? <>

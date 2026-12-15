@@ -8,7 +8,7 @@ import {
   type RefObject,
 } from 'react';
 import { createPortal } from 'react-dom';
-import { useTranslations } from 'next-intl';
+import { useTranslations, useLocale } from 'next-intl';
 import type { MessageSchedule, NativeAutomationTask } from '@/lib/types';
 import type { NativeAutomationTarget } from '../types';
 import {
@@ -54,6 +54,8 @@ const TIME_OPTIONS = Array.from({ length: 96 }, (_, i) => {
   const m = (i % 4) * 15;
   return { value: `${pad2(h)}:${pad2(m)}`, label: formatTime(h, m, true) };
 });
+
+const TIME_OPTIONS_24H = TIME_OPTIONS.map(({ value }) => ({ value, label: value }));
 
 function rruleFields(ical: string): Record<string, string> {
   const rrule = /RRULE:([^\n]+)/.exec(ical)?.[1] || '';
@@ -158,38 +160,45 @@ function sameSchedule(a: string, b: string): boolean {
   return buildScheduleIcal(parseScheduleForm(a)) === buildScheduleIcal(parseScheduleForm(b));
 }
 
-function describeScheduleForm(form: ScheduleForm): string {
+type ScheduleLabels = ReturnType<typeof useTranslations<'interfaceLabels'>>;
+
+function dayLabel(code: string, locale: string) {
+  const index = WEEKDAYS.findIndex(day => day.code === code);
+  return index < 0 ? code : new Date(2024, 0, 1 + index).toLocaleDateString(locale, { weekday: 'short' });
+}
+
+function describeScheduleForm(form: ScheduleForm, ui: ScheduleLabels, locale: string): string {
   const eff = effectiveFreq(form);
-  const time = formatTime(form.hour, form.minute);
-  const dayNames = (arr: string[]) => arr.map((c) => WEEKDAYS.find((w) => w.code === c)?.label || c).join(', ');
+  const time = locale === 'en' ? formatTime(form.hour, form.minute) : `${pad2(form.hour)}:${pad2(form.minute)}`;
+  const dayNames = (arr: string[]) => arr.map((c) => dayLabel(c, locale)).join(', ');
 
   let base: string;
   switch (eff.freq) {
     case 'HOURLY':
-      base = form.interval > 1 ? `Every ${form.interval} hours` : 'Hourly';
+      base = form.interval > 1 ? ui('everyHours', { n: form.interval }) : ui('hourly');
       break;
     case 'WEEKLY':
       base = form.repeat === 'WEEKDAYS'
-        ? `Weekdays ${time}`
-        : `Weekly on ${dayNames(eff.byDay || ['MO'])} ${time}`;
+        ? ui('repeatAt', { repeat: ui('weekdays'), time })
+        : ui('weekAt', { days: dayNames(eff.byDay || ['MO']), time });
       break;
     case 'MONTHLY':
-      base = `Monthly on day ${form.monthDay} ${time}`;
+      base = ui('monthAt', { day: form.monthDay, time });
       break;
     default:
-      base = `Daily ${time}`;
+      base = ui('repeatAt', { repeat: ui('daily'), time });
   }
   if (form.repeat === 'CUSTOM' && form.endMode === 'on_date' && form.endDate) {
     const d = new Date(`${form.endDate}T00:00:00`);
-    base += ` until ${d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}`;
+    base = ui('repeatUntil', { repeat: base, date: d.toLocaleDateString(locale, { month: 'short', day: 'numeric' }) });
   }
   return base;
 }
 
-export function describeSchedule(ical: string): string {
+export function describeSchedule(ical: string, ui: ScheduleLabels, locale: string): string {
   const rrule = /RRULE:([^\n]+)/.exec(ical)?.[1];
-  if (!rrule) return ical.trim() ? ical.trim().split('\n')[0] : 'Scheduled';
-  return describeScheduleForm(parseScheduleForm(ical));
+  if (!rrule) return ical.trim() ? ical.trim().split('\n')[0] : ui('scheduled');
+  return describeScheduleForm(parseScheduleForm(ical), ui, locale);
 }
 
 function SchedPopover({ anchorRef, onClose, children }: {
@@ -288,6 +297,7 @@ function SchedSelect({ value, options, onChange, scrollToSelected }: {
 
 function SchedCalendar({ value, onChange }: { value: string; onChange: (iso: string) => void }) {
   const t = useTranslations('chat');
+  const locale = useLocale();
   const selected = value ? new Date(`${value}T00:00:00`) : new Date();
   const [view, setView] = useState(() => new Date(selected.getFullYear(), selected.getMonth(), 1));
   const year = view.getFullYear();
@@ -302,7 +312,7 @@ function SchedCalendar({ value, onChange }: { value: string; onChange: (iso: str
   return (
     <div className="sched-cal">
       <div className="sched-cal-head">
-        <span>{view.toLocaleDateString(undefined, { month: 'long', year: 'numeric' })}</span>
+        <span>{view.toLocaleDateString(locale, { month: 'long', year: 'numeric' })}</span>
         <div className="sched-cal-nav">
           <button type="button" onClick={() => setView(new Date(year, month - 1, 1))} aria-label={t('previousMonth')}>
             <ChevronLeft size={15} strokeWidth={2.2} aria-hidden="true" />
@@ -313,7 +323,7 @@ function SchedCalendar({ value, onChange }: { value: string; onChange: (iso: str
         </div>
       </div>
       <div className="sched-cal-grid">
-        {['S', 'M', 'T', 'W', 'T', 'F', 'S'].map((d, i) => (
+        {Array.from({ length: 7 }, (_, i) => new Date(2024, 0, 7 + i).toLocaleDateString(locale, { weekday: 'narrow' })).map((d, i) => (
           <div key={`dow-${i}`} className="sched-cal-dow">{d}</div>
         ))}
         {cells.map((d, i) => {
@@ -339,9 +349,11 @@ function SchedDateField({ value, onChange }: { value: string; onChange: (iso: st
   const [open, setOpen] = useState(false);
   const btnRef = useRef<HTMLButtonElement>(null);
 
+  const t = useTranslations('chat');
+  const locale = useLocale();
   const label = value
-    ? new Date(`${value}T00:00:00`).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
-    : 'Pick date';
+    ? new Date(`${value}T00:00:00`).toLocaleDateString(locale, { month: 'short', day: 'numeric' })
+    : t('pickDate');
   return (
     <div className="sched-select">
       <button ref={btnRef} type="button" className="sched-select-btn" onClick={() => setOpen((o) => !o)}>
@@ -367,7 +379,9 @@ interface ScheduleState {
 }
 
 export function NativeAutomationButton({ target }: { target: NativeAutomationTarget }) {
+  const ui = useTranslations('interfaceLabels');
   const t = useTranslations('chat');
+  const locale = useLocale();
 
   const api = window.claudeSessions?.automations;
   const [open, setOpen] = useState(false);
@@ -413,7 +427,7 @@ export function NativeAutomationButton({ target }: { target: NativeAutomationTar
     try {
       await api.create({
         ...target,
-        title: title.trim() || 'Scheduled task',
+        title: title.trim() || ui('scheduledTask'),
         prompt: prompt.trim(),
         schedule: buildScheduleIcal(form),
       });
@@ -463,11 +477,11 @@ export function NativeAutomationButton({ target }: { target: NativeAutomationTar
                       value={form.repeat}
                       onChange={(value) => patchForm({ repeat: value as SchedRepeat })}
                       options={[
-                        { value: 'HOURLY', label: 'Hourly' },
-                        { value: 'DAILY', label: 'Daily' },
-                        { value: 'WEEKDAYS', label: 'Weekdays' },
-                        { value: 'WEEKLY', label: 'Weekly' },
-                        { value: 'MONTHLY', label: 'Monthly' },
+                        { value: 'HOURLY', label: ui('hourly') },
+                        { value: 'DAILY', label: ui('daily') },
+                        { value: 'WEEKDAYS', label: ui('weekdays') },
+                        { value: 'WEEKLY', label: ui('weekly') },
+                        { value: 'MONTHLY', label: ui('monthly') },
                       ]}
                     />
                   </div>
@@ -478,7 +492,7 @@ export function NativeAutomationButton({ target }: { target: NativeAutomationTar
                         value={String(form.interval)}
                         onChange={(value) => patchForm({ interval: clampInt(value, 1, 23, 1) })}
                         options={Array.from({ length: 23 }, (_, index) => index + 1).map((value) => ({
-                          value: String(value), label: `${value} hour${value === 1 ? '' : 's'}`,
+                          value: String(value), label: ui('intervalHours', { value: value }),
                         }))}
                       />
                     </div>
@@ -498,7 +512,7 @@ export function NativeAutomationButton({ target }: { target: NativeAutomationTar
                       <span className="sched-row-label">{t('time')}</span>
                       <SchedSelect
                         value={timeValue}
-                        options={TIME_OPTIONS}
+                        options={locale === 'en' ? TIME_OPTIONS : TIME_OPTIONS_24H}
                         scrollToSelected
                         onChange={(value) => {
                           const [hour, minute] = value.split(':').map(Number);
@@ -522,7 +536,7 @@ export function NativeAutomationButton({ target }: { target: NativeAutomationTar
                                 : [...form.byDay, weekday.code],
                             })}
                           >
-                            {weekday.label}
+                            {dayLabel(weekday.code, locale)}
                           </button>
                         ))}
                       </div>
@@ -542,7 +556,7 @@ export function NativeAutomationButton({ target }: { target: NativeAutomationTar
                   {tasks.map((task) => (
                     <div key={task.id} className="native-schedule-item">
                       <ScheduleCard schedule={task} onRemoved={() => void load()} />
-                      <div className="schedule-meta">{describeSchedule(task.schedule)}{task.lastError ? ` · Last error: ${task.lastError}` : ''}</div>
+                      <div className="schedule-meta">{describeSchedule(task.schedule, ui, locale)}{task.lastError ? ' · ' + ui('taskError', { error: task.lastError }) : ''}</div>
                     </div>
                   ))}
                 </div>
@@ -558,6 +572,7 @@ export function NativeAutomationButton({ target }: { target: NativeAutomationTar
 }
 
 export function ScheduleCard({ schedule, onRemoved }: { schedule: MessageSchedule; onRemoved?: () => void }) {
+  const ui = useTranslations('interfaceLabels');
   const [open, setOpen] = useState(false);
   const [state, setState] = useState<ScheduleState>({
     isEnabled: schedule.isEnabled,
@@ -580,10 +595,10 @@ export function ScheduleCard({ schedule, onRemoved }: { schedule: MessageSchedul
         type="button"
         className={`schedule-chip${state.isEnabled ? '' : ' paused'}`}
         onClick={() => setOpen(true)}
-        aria-label={`Scheduled task: ${schedule.title}`}
+        aria-label={ui('scheduledTaskValue', { value: schedule.title })}
       >
         <CalendarClock size={14} strokeWidth={2.1} aria-hidden="true" />
-        <span className="schedule-chip-state">{state.isEnabled ? 'Scheduled' : 'Paused'}</span>
+        <span className="schedule-chip-state">{state.isEnabled ? ui('scheduled') : ui('paused')}</span>
         <span className="schedule-chip-sep">·</span>
         <span className="schedule-chip-title">{schedule.title}</span>
       </button>
@@ -613,7 +628,9 @@ function ScheduleModal({
   onDismiss: () => void;
   onRemoved?: () => void;
 }) {
+  const ui = useTranslations('interfaceLabels');
   const t = useTranslations('chat');
+  const locale = useLocale();
   const [form, setForm] = useState<ScheduleForm>(() => parseScheduleForm(state.ical));
   const [busy, setBusy] = useState<null | 'toggle' | 'save'>(null);
   const [error, setError] = useState<string | null>(null);
@@ -714,7 +731,7 @@ function ScheduleModal({
         <header className="schedule-sheet-head">
           <div className="schedule-sheet-heading">
             <div className="schedule-sheet-summary">
-              {describeScheduleForm(form)}
+              {describeScheduleForm(form, ui, locale)}
               {state.isEnabled ? null : <span className="schedule-sheet-paused">{t('paused')}</span>}
             </div>
             <div className="schedule-sheet-title">
@@ -745,12 +762,12 @@ function ScheduleModal({
                   value={form.repeat}
                   onChange={(v) => patch({ repeat: v as SchedRepeat })}
                   options={[
-                    { value: 'HOURLY', label: 'Hourly' },
-                    { value: 'DAILY', label: 'Daily' },
-                    { value: 'WEEKDAYS', label: 'Weekdays' },
-                    { value: 'WEEKLY', label: 'Weekly' },
-                    { value: 'MONTHLY', label: 'Monthly' },
-                    { value: 'CUSTOM', label: 'Custom' },
+                    { value: 'HOURLY', label: ui('hourly') },
+                    { value: 'DAILY', label: ui('daily') },
+                    { value: 'WEEKDAYS', label: ui('weekdays') },
+                    { value: 'WEEKLY', label: ui('weekly') },
+                    { value: 'MONTHLY', label: ui('monthly') },
+                    { value: 'CUSTOM', label: ui('custom') },
                   ]}
                 />
               </div>
@@ -762,9 +779,9 @@ function ScheduleModal({
                     value={form.customFreq}
                     onChange={(v) => patch({ customFreq: v as SchedFreq })}
                     options={[
-                      { value: 'DAILY', label: 'Daily' },
-                      { value: 'WEEKLY', label: 'Weekly' },
-                      { value: 'MONTHLY', label: 'Monthly' },
+                      { value: 'DAILY', label: ui('daily') },
+                      { value: 'WEEKLY', label: ui('weekly') },
+                      { value: 'MONTHLY', label: ui('monthly') },
                     ]}
                   />
                 </div>
@@ -777,7 +794,7 @@ function ScheduleModal({
                     value={String(form.interval)}
                     onChange={(v) => patch({ interval: clampInt(v, 1, 23, 1) })}
                     options={Array.from({ length: 23 }, (_, i) => i + 1).map((n) => ({
-                      value: String(n), label: `${n} hour${n > 1 ? 's' : ''}`,
+                      value: String(n), label: ui('intervalHours', { value: n }),
                     }))}
                   />
                 </div>
@@ -806,7 +823,7 @@ function ScheduleModal({
                       const [h, m] = v.split(':');
                       patch({ hour: clampInt(h, 0, 23, form.hour), minute: clampInt(m, 0, 59, form.minute) });
                     }}
-                    options={TIME_OPTIONS}
+                    options={locale === 'en' ? TIME_OPTIONS : TIME_OPTIONS_24H}
                   />
                 </div>
               ) : null}
@@ -822,7 +839,7 @@ function ScheduleModal({
                         className={`schedule-day${form.byDay.includes(w.code) ? ' on' : ''}`}
                         onClick={() => toggleDay(w.code)}
                       >
-                        {w.label}
+                        {dayLabel(w.code, locale)}
                       </button>
                     ))}
                   </div>
@@ -838,8 +855,8 @@ function ScheduleModal({
                     value={form.endMode}
                     onChange={(v) => patch({ endMode: v as 'never' | 'on_date' })}
                     options={[
-                      { value: 'never', label: 'Never' },
-                      { value: 'on_date', label: 'On date' },
+                      { value: 'never', label: ui('never') },
+                      { value: 'on_date', label: ui('onDate') },
                     ]}
                   />
                 </div>
@@ -854,7 +871,7 @@ function ScheduleModal({
 
             <div className="schedule-summary">
               <Clock size={13} strokeWidth={2.2} aria-hidden="true" />
-              <span>{describeScheduleForm(form)}{schedule.timezone ? ` · ${schedule.timezone}` : ''}</span>
+              <span>{describeScheduleForm(form, ui, locale)}{schedule.timezone ? ` · ${schedule.timezone}` : ''}</span>
             </div>
           </section>
 
@@ -885,7 +902,7 @@ function ScheduleModal({
             ) : (
               <Play size={14} strokeWidth={2.2} aria-hidden="true" />
             )}
-            {state.isEnabled ? 'Pause' : 'Resume'}
+            {state.isEnabled ? ui('pause') : ui('resume')}
           </button>
           <button
             type="button"
