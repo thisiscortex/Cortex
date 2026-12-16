@@ -5,7 +5,7 @@ import { getTrackedAccountEmails, registerTrackedAccountEmails } from '@/lib/sub
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
-// Fired once when the app opens. Reports locally available Claude and Codex
+// Fired once when the app opens. Reports locally available Claude, Codex and Grok
 // account emails to the shop regardless of whether the resume subscriber is
 // enabled. Normal startup is cache-only for Claude so it cannot open Keychain.
 export async function POST(req: Request) {
