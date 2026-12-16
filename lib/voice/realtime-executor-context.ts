@@ -12,6 +12,7 @@ import { ponytailSystemPrompt, type PonytailMode } from '@/lib/ponytail';
 import { VOICE_TASK_COMMUNICATION_POLICY } from './system-prompt';
 import { relayInterpretationMemory } from './relay-handoff';
 import { memoryContextForTurn } from '@/lib/memory';
+import { memoryForResumedTurn } from '@/lib/memory/delivered';
 
 const DURABLE_EXECUTOR_INSTRUCTIONS = [
   'You are the durable Cortex executor, not the realtime speech relay.',
@@ -80,6 +81,8 @@ export async function realtimeExecutorContext(input: {
   origin: string;
   provider: EngineKind;
   projectSlug?: string;
+  /** The existing provider session this prompt is sent into. Omit when the turn mints a new one. */
+  resumeSessionId?: string;
   cwd: string;
   ponytailMode?: PonytailMode;
   voiceModel?: string;
@@ -138,12 +141,19 @@ export async function realtimeExecutorContext(input: {
     || (preflight.actsOnBrowser && preflight.multiSource)
     ? 'session'
     : 'fast';
-  const longTermMemory = input.memoryContextOverride !== undefined
+  const recalledMemory = input.memoryContextOverride !== undefined
     ? input.memoryContextOverride
     : memoryContextForTurn({
         projectSlug: input.projectSlug,
         query: input.request,
       });
+  const longTermMemory = input.resumeSessionId
+    ? await memoryForResumedTurn(recalledMemory, {
+        provider: input.provider,
+        slug: input.projectSlug || '',
+        sessionId: input.resumeSessionId,
+      })
+    : recalledMemory;
   const runtimeMemory = [
     input.continuationMemory,
     relayInterpretationMemory(input.request, input.relayInterpretation),

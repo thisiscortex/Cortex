@@ -9,7 +9,7 @@ The block rides the user message, which Claude and Codex persist. On a resumed
 turn of either provider `lib/memory/delivered.ts` reads the transcript and sends
 only the beliefs the current context does not already hold, so a compaction, a
 rewind or a reworded belief sends them again. An unreadable transcript sends the
-whole block. Other providers receive the whole block every turn.
+whole block. Typed turns and voice executor handoffs both do this. Other providers receive the whole block every turn.
 
 Extraction is debounced and best-effort after completed turns. Explicit write/
 forget tools use the same reconciliation; forget retires rather than erases.
