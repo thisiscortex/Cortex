@@ -74,6 +74,14 @@ readline.createInterface({ input: process.stdin }).on('line', (line) => {
     send({ id: message.id, result: { thread: { id: message.params.threadId } } });
     return;
   }
+  if (message.method === 'thread/read') {
+    if (process.env.CODEX_ROLLOUT_PATH) {
+      send({ id: message.id, result: { thread: { id: message.params.threadId, path: process.env.CODEX_ROLLOUT_PATH } } });
+    } else {
+      send({ id: message.id, error: { code: -32601, message: 'Unsupported method: thread/read' } });
+    }
+    return;
+  }
   if (message.method === 'thread/inject_items') {
     if (process.env.CODEX_INJECT_HANG === '1') return;
     if (process.env.CODEX_INJECT_FAILURE === '1') {
@@ -528,8 +536,8 @@ async function verifyCodex(): Promise<void> {
   const resume = requests.find((message) => message.method === 'thread/resume');
   const turns = requests.filter((message) => message.method === 'turn/start');
   const injected = requests.find((message) => message.method === 'thread/inject_items');
-  assert.equal(start.params.developerInstructions, 'stable cortex guidance: codex new');
-  assert.equal(resume.params.developerInstructions, 'stable cortex guidance: codex resume');
+  assert.equal(start.params.developerInstructions, 'stable cortex guidance: codex new\n\n[end of Cortex host guidance]');
+  assert.equal(resume.params.developerInstructions, 'stable cortex guidance: codex resume\n\n[end of Cortex host guidance]');
   assert.equal(turns[0].params.input[0].text, 'dynamic browser memory: codex new');
   assert.equal(turns[1].params.input[0].text, 'dynamic browser memory: codex resume');
   assert.deepEqual(injected.params, {
@@ -537,7 +545,7 @@ async function verifyCodex(): Promise<void> {
     items: [{
       type: 'message',
       role: 'developer',
-      content: [{ type: 'input_text', text: 'stable cortex guidance: codex resume' }],
+      content: [{ type: 'input_text', text: 'stable cortex guidance: codex resume\n\n[end of Cortex host guidance]' }],
     }],
   });
   assert.equal(requests.indexOf(injected) < requests.indexOf(turns[1]), true,
@@ -599,6 +607,57 @@ async function verifyCodex(): Promise<void> {
     .filter((message) => message.method === 'turn/start' && message.params.threadId === 'codex-inject-stop');
   assert.equal(stopStarts.length, 0, 'a stopped hung injection must not start an LLM turn');
   console.log('✓ Codex injects current native developer history before resumed turns and fails closed when unavailable');
+}
+
+async function verifyCodexGuidanceReinjection(): Promise<void> {
+  const { runAppServerTurn } = await import('../lib/engines/codex-app-server');
+  const { cortexDeveloperGuidance, latestCortexGuidance } = await import('../lib/engines/codex-developer-guidance');
+  const a = cortexDeveloperGuidance('guidance A');
+  const b = cortexDeveloperGuidance('guidance B');
+  const message = (role: string, text: string) => ({ type: 'message', role, content: [{ type: 'input_text', text }] });
+  const item = (role: string, text: string) => ({ type: 'response_item', payload: message(role, text) });
+  const compacted = (...history: unknown[]) => ({ type: 'compacted', payload: { replacement_history: history } });
+  const cases: Array<[string, unknown[], number]> = [
+    ['same guidance already in the thread', [item('developer', a), item('user', 'hi'), item('assistant', 'ok')], 0],
+    ['later Codex-owned developer message', [item('developer', a), item('developer', 'skills update')], 0],
+    ['guidance changed since', [item('developer', a), item('developer', b)], 1],
+    ['guidance from an older Cortex, no marker', [item('developer', 'guidance A')], 1],
+    ['user text quoting the guidance', [item('user', a)], 1],
+    ['compaction kept the same guidance', [item('developer', b), compacted(message('developer', a))], 0],
+    ['compaction kept other guidance', [item('developer', a), compacted(message('developer', b))], 1],
+    ['compaction kept none', [item('developer', a), compacted(message('user', 'summary'))], 1],
+    ['rolled back after injection', [item('developer', a), { type: 'event_msg', payload: { type: 'thread_rolled_back' } }], 1],
+    ['fresh revert segment', [{ type: 'session_meta', payload: {} }], 1],
+  ];
+  for (const [index, [name, rows, expected]] of cases.entries()) {
+    const rollout = path.join(root, `guidance-rollout-${index}.jsonl`);
+    fs.writeFileSync(rollout, rows.map((row) => `${JSON.stringify(row)}\n`).join(''));
+    const before = captures('codex').length;
+    await runAppServerTurn({
+      binPath: fakeCodex.binPath,
+      binArgsPrefix: fakeCodex.binArgsPrefix,
+      cwd,
+      sessionId: `codex-guidance-${index}`,
+      prompt: 'next',
+      systemPrompt: 'guidance A',
+      permissionMode: 'full',
+      env: { CODEX_ROLLOUT_PATH: rollout },
+    });
+    const requests = captures('codex').slice(before).map((entry) => entry.message);
+    const injected = requests.filter((request) => request.method === 'thread/inject_items');
+    assert.equal(injected.length, expected, name);
+    if (expected) assert.equal(injected[0].params.items[0].content[0].text, a, name);
+    assert.equal(requests.filter((request) => request.method === 'turn/start').length, 1, name);
+  }
+
+  // The backwards reader joins lines that straddle its 1 MiB chunks.
+  const large = path.join(root, 'guidance-rollout-large.jsonl');
+  const filler = `${JSON.stringify(item('assistant', 'x'.repeat(1_300_000)))}\n`;
+  const wide = cortexDeveloperGuidance('y'.repeat(1_200_000));
+  fs.writeFileSync(large, `${JSON.stringify(item('developer', wide))}\n${filler}${filler}`);
+  assert.equal(await latestCortexGuidance(large), wide);
+  await assert.rejects(latestCortexGuidance(path.join(root, 'no-such-rollout.jsonl')));
+  console.log('✓ Codex re-injects guidance only when the resumed thread no longer holds it');
 }
 
 async function verifyCodexHiddenTurnContext(): Promise<void> {
@@ -678,6 +737,7 @@ try {
   verifyInstalledAppAuthoringGuidance();
   await verifyClaude();
   await verifyCodex();
+  await verifyCodexGuidanceReinjection();
   await verifyCodexHiddenTurnContext();
   await verifyGrok();
   console.log('System-prompt routing smoke test passed.');
