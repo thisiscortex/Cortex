@@ -251,6 +251,8 @@ export interface BrowserPromptContext {
   attached: boolean;
   notice?: string;
   snapshot?: BrowserSnapshot;
+  /** Context left out of `browserMemory` because this chat already received it. */
+  withheldContextMemory?: string;
 }
 
 export interface ActionMacroSummary {

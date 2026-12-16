@@ -2332,6 +2332,7 @@ export default function SessionsApp({ initialSettings }: { initialSettings: AppS
         ...context,
         browserMemory: context.actionMacroMemory,
         contextMemory: undefined,
+        withheldContextMemory: context.contextMemory,
         attached: false,
       };
     }
@@ -5373,6 +5374,7 @@ export default function SessionsApp({ initialSettings }: { initialSettings: AppS
     let postBody: Record<string, unknown> = {
       message: promptText,
       ...(browserMemory ? { browserMemory } : {}),
+      ...(browserContext.withheldContextMemory ? { heldBrowserMemory: browserContext.withheldContextMemory } : {}),
       ...(browserContext.workspaceOwner ? { browserWorkspaceOwner: browserContext.workspaceOwner } : {}),
       ...localAgentPayload,
       ...(isLocalCli ? { surface: 'cortex-window' } : {}),
@@ -5429,6 +5431,7 @@ export default function SessionsApp({ initialSettings }: { initialSettings: AppS
             message: promptText,
             attachments: uploaded.map((a) => a.path),
             ...(browserMemory ? { browserMemory } : {}),
+            ...(browserContext.withheldContextMemory ? { heldBrowserMemory: browserContext.withheldContextMemory } : {}),
             ...(browserContext.workspaceOwner ? { browserWorkspaceOwner: browserContext.workspaceOwner } : {}),
             ...localAgentPayload,
             surface: 'cortex-window',

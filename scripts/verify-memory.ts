@@ -1,5 +1,9 @@
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import { browserContextDedupeKey } from '../lib/browser-context-dedupe';
+import { browserContextForResumedTurn } from '../lib/memory/delivered';
 import { claudeContextUserText, codexContextUserText, withoutHeldBeliefs } from '../lib/memory/delivered';
 import { MEMORY_SYSTEM_PROMPT, parseMemoryJson } from '../lib/memory/extractor';
 import {
@@ -424,6 +428,30 @@ function candidate(overrides: Partial<MemoryCandidate> = {}): MemoryCandidate {
     key(context('http://a.test/', 3, 'Recent console warnings/errors:\n- [error] boom')),
     'a new console error re-attaches',
   );
+}
+
+// ── Withheld browser context comes back once the conversation no longer holds it
+{
+  const slug = '-tmp-cortex-verify-browser-context';
+  const sessionId = '00000000-0000-4000-8000-0000000b0c57';
+  const dir = path.join(os.homedir(), '.claude', 'projects', slug);
+  const withheld = 'Cortex internal browser context:\nURL: http://a.test/';
+  assert.equal(await browserContextForResumedTurn(withheld, { provider: 'claude', slug, sessionId: 'missing' }), '', 'unreadable keeps the renderer decision');
+  assert.equal(await browserContextForResumedTurn(withheld, { provider: 'kimi', slug, sessionId }), '');
+  assert.equal(await browserContextForResumedTurn('', { provider: 'claude', slug, sessionId }), '');
+  fs.mkdirSync(dir, { recursive: true });
+  try {
+    const file = path.join(dir, `${sessionId}.jsonl`);
+    const rows: any[] = [{ type: 'user', uuid: 'a', parentUuid: null, message: { content: `${withheld}\n\nhello` } }];
+    const write = () => fs.writeFileSync(file, rows.map((row) => JSON.stringify(row)).join('\n'));
+    write();
+    assert.equal(await browserContextForResumedTurn(withheld, { provider: 'claude', slug, sessionId }), '', 'still held');
+    rows.push({ type: 'system', subtype: 'compact_boundary', uuid: 'b', parentUuid: 'a' });
+    write();
+    assert.equal(await browserContextForResumedTurn(withheld, { provider: 'claude', slug, sessionId }), withheld, 'compacted away');
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
 }
 
 console.log('verify-memory: OK');

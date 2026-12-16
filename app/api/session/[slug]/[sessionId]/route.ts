@@ -27,7 +27,7 @@ import { resolveFastModeTurnConfig } from '@/lib/agent-fast-mode';
 import { browserMemoryFromBody, runtimeMemoryForSurface, systemPromptFromBody, withRuntimeMemory } from '@/lib/browser-memory';
 import { withSurfaceContext, surfaceContextBlockFor } from '@/lib/surface-context';
 import { memoryContextForTurn } from '@/lib/memory';
-import { memoryForResumedTurn } from '@/lib/memory/delivered';
+import { browserContextForResumedTurn, memoryForResumedTurn } from '@/lib/memory/delivered';
 import { compileSessionMergeArchive, consumePendingMerges, readPendingMergesForParent, SESSION_MERGE_SYSTEM_PROMPT } from '@/lib/session-fork/merge';
 import {
   claudeCliLoginRequiredPayload,
@@ -849,7 +849,11 @@ export async function POST(
   const pendingMerges = voiceTurn ? [] : readPendingMergesForParent({ provider: providerKind, sessionId });
   const mergeArchive = pendingMerges.length ? compileSessionMergeArchive(pendingMerges) : '';
   if (mergeArchive) systemPrompt = [systemPrompt, SESSION_MERGE_SYSTEM_PROMPT].filter(Boolean).join('\n\n');
-  const runtimeMemory = runtimeMemoryForSurface([browserMemory, longTermMemory, mergeArchive].filter(Boolean).join('\n\n'), surface);
+  // A slash command must stay the first thing in the prompt.
+  const restoredBrowserMemory = message.startsWith('/')
+    ? ''
+    : await browserContextForResumedTurn(browserMemoryFromBody(body.heldBrowserMemory), { provider: providerKind, slug, sessionId });
+  const runtimeMemory = runtimeMemoryForSurface([browserMemory, restoredBrowserMemory, longTermMemory, mergeArchive].filter(Boolean).join('\n\n'), surface);
   // Host-authored surface context (e.g. "this is the Chat HUD") is trusted and
   // must be ordered ahead of the untrusted runtime-memory block below it.
   const prompt = withSurfaceContext(withRuntimeMemory(visiblePrompt, runtimeMemory), surfaceContextBlockFor(surface));

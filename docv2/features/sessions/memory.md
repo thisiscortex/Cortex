@@ -19,3 +19,8 @@ Owners: `lib/memory/`, `app/api/memory/`, `cortex-skills/memory/`, the
 
 Verify: memory verifier, context marker/strip tests and real recall without
 visible transcript/title leakage.
+
+Attached browser context rides the same hidden block. The renderer withholds
+context a chat already received (background network traffic does not count as a
+change) and sends it as `heldBrowserMemory`; the resume route attaches it again
+when a Claude or Codex conversation no longer holds it, such as after `/compact`.

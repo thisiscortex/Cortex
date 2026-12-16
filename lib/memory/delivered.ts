@@ -2,6 +2,7 @@ import fs from 'fs';
 import { codexSessionRolloutFile } from '@/lib/engines/codex';
 import { findSlugForSession, resolveSessionPath } from '@/lib/sessions';
 import type { EngineKind } from '@/lib/engines/types';
+import { browserContextDedupeKey } from '@/lib/browser-context-dedupe';
 
 /**
  * The recall block rides the user message, and Claude and Codex persist user
@@ -89,11 +90,10 @@ export function withoutHeldBeliefs(block: string, contextText: string): string {
   return [...lines.slice(0, first), ...missing, ...lines.slice(end)].join('\n');
 }
 
-export async function memoryForResumedTurn(
-  block: string,
-  session: { provider: EngineKind; slug: string; sessionId: string },
-): Promise<string> {
-  if (!block) return block;
+type ResumedSession = { provider: EngineKind; slug: string; sessionId: string };
+
+/** User text the resumed conversation still holds, or null when that cannot be established. */
+async function heldUserText(session: ResumedSession): Promise<string | null> {
   try {
     let file: string | null = null;
     let read: ((jsonl: string) => string) | null = null;
@@ -104,10 +104,29 @@ export async function memoryForResumedTurn(
       file = codexSessionRolloutFile(session.slug, session.sessionId);
       read = codexContextUserText;
     }
-    if (!file || !read || !file.endsWith('.jsonl')) return block;
-    if ((await fs.promises.stat(file)).size > MAX_TRANSCRIPT_BYTES) return block;
-    return withoutHeldBeliefs(block, read(await fs.promises.readFile(file, 'utf8')));
+    if (!file || !read || !file.endsWith('.jsonl')) return null;
+    if ((await fs.promises.stat(file)).size > MAX_TRANSCRIPT_BYTES) return null;
+    return read(await fs.promises.readFile(file, 'utf8'));
   } catch {
-    return block;
+    return null;
   }
+}
+
+export async function memoryForResumedTurn(block: string, session: ResumedSession): Promise<string> {
+  if (!block) return block;
+  const held = await heldUserText(session);
+  return held === null ? block : withoutHeldBeliefs(block, held);
+}
+
+/**
+ * The renderer withholds browser context it already sent to this chat, but it
+ * cannot see a compaction drop it. Returns that context when the conversation
+ * no longer holds it. When that cannot be established the renderer's decision
+ * stands, so providers without a readable transcript are unaffected.
+ */
+export async function browserContextForResumedTurn(withheld: string, session: ResumedSession): Promise<string> {
+  if (!withheld) return '';
+  const held = await heldUserText(session);
+  if (held === null || browserContextDedupeKey(held).includes(browserContextDedupeKey(withheld))) return '';
+  return withheld;
 }
