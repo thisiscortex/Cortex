@@ -31,7 +31,7 @@ import { sessionActivityKey } from '@/lib/session-activity';
 import { ForkSessionDialog, type PreparedForkDraft } from '@/components/session-fork/ForkSessionDialog';
 import { NativeViewOcclusionProvider } from '@/components/NativeViewOcclusion';
 import { ForkLineageButton } from '@/components/session-fork/ForkLineageButton';
-import { forkLineageMessages, forkParentChat } from '@/components/session-fork/lineage';
+import { forkLineageMessages, forkLineagePresentation, forkParentChat } from '@/components/session-fork/lineage';
 import { restoreForkTargetLineage, restoreLatestPreparedForkDraft, saveForkTargetLink, savePreparedForkDraft } from '@/components/session-fork/targetLinks';
 import { readEarlierForkLineagePage } from '@/components/session-fork/useForkLineagePaging';
 import type { ForkLineageUi } from '@/components/session-workspace/types';
@@ -1448,6 +1448,18 @@ async function mountedForkLineage(assertions: string[]): Promise<void> {
   assert(pagedLineage.inheritedMessages[105] === retainedTail, 'prepend must preserve the identity of already-rendered inherited messages');
   assert(JSON.stringify(forkLineageMessages(lineage, child)) === JSON.stringify([...inherited, ...child]), 'fork lineage prefix was not merged exactly once');
   assert(forkLineageMessages(undefined, child) === child, 'ordinary chats must retain message identity');
+  // A fork's inherited prefix waits until the child's own older pages are loaded,
+  // otherwise unloaded child days hide between the parent's messages and today's.
+  for (const partial of [{ workerEarlierPending: true }, { page: { pageStart: 100 } }]) {
+    const held = forkLineagePresentation({ forkLineage: lineage, ...partial });
+    assert(held.visible === undefined && held.heldBackCount === inherited.length, 'inherited history rendered above a partial child window');
+    assert(forkLineageMessages(held.visible, child) === child, 'a partial child window must render only child messages');
+  }
+  for (const complete of [{}, { workerEarlierPending: false }, { workerEarlierPending: false, page: { pageStart: 100 } }, { page: { pageStart: 0 } }]) {
+    const shown = forkLineagePresentation({ forkLineage: lineage, ...complete });
+    assert(shown.visible === lineage && shown.heldBackCount === 0, 'inherited history must render once the child history is complete');
+  }
+  assert(forkLineagePresentation({ workerEarlierPending: true }).heldBackCount === 0, 'ordinary chats hold nothing back');
   const parent = forkParentChat(lineage);
   assert(parent.key === 'codex:local:parent-slug:parent-id' && parent.base.sendUrl?.includes('provider=codex'), 'fork parent descriptor lost exact provider identity');
   const readOnlyParent = forkParentChat({

@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
-import { readSessionForkSnapshot, SessionForkSnapshotError } from '@/lib/session-fork/snapshot';
+import { readSessionForkLineage } from '@/lib/session-fork/inherited';
+import { SessionForkSnapshotError } from '@/lib/session-fork/snapshot';
 import { readDurableSessionForkTarget, SessionForkTargetStoreError } from '@/lib/session-fork/target-store';
 import { readSessionForkFirstSendDispatch, SessionForkDispatchError } from '@/lib/session-fork/dispatch';
 import { isSessionForkFolderCopy, sessionForkTargetCwd } from '@/lib/session-fork/folder-fork';
@@ -10,7 +11,7 @@ export const dynamic = 'force-dynamic';
 export async function GET(_request: Request, context: { params: Promise<{ forkId: string }> }) {
   const { forkId } = await context.params;
   try {
-    const snapshot = readSessionForkSnapshot({ forkId });
+    const snapshot = readSessionForkLineage({ forkId });
     const target = readDurableSessionForkTarget({ forkId });
     let dispatch: ReturnType<typeof readSessionForkFirstSendDispatch> = null;
     let reconciliationRequired = false;

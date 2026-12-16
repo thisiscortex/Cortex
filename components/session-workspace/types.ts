@@ -337,6 +337,8 @@ export interface ChatState {
   /** Worker-backed lifecycle is tri-state; unavailable is never inferred inactive. */
   providerTurnLifecycle?: 'active' | 'inactive' | 'unavailable';
   page?: ChatPageState;
+  /** Worker-paged transcript: older pages of this session are not loaded yet. Undefined for other sources. */
+  workerEarlierPending?: boolean;
 }
 
 export interface ChatPageState {
