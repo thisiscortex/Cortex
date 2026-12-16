@@ -35,7 +35,7 @@ export function assertW3iReleaseIdentity(
   assert.equal(profile.productName, W3I_RELEASE_PRODUCT_NAME);
   assert.equal(profile.stateDirectoryName, '.cortex-ai-sessions-w3i');
   assert.equal(profile.browserPartition, 'persist:w3i-internal-browser-native');
-  assert.equal(profile.release?.distributionRepository, 'thisiscortex/w3i-dist');
+  assert.match(profile.release?.distributionRepository ?? '', /^[\w.-]+\/[\w.-]+$/);
   assert.equal(profile.release?.macArm64Artifact, 'W3I-arm64.zip');
   assert.equal(profile.release?.macX64Artifact, 'W3I-x64.zip');
   assert.equal(profile.release?.windowsX64Artifact, 'W3I-win-x64.zip');

@@ -69,15 +69,6 @@ may already have been copied elsewhere.
 
 ## Release channel
 
-W3I production builds use `w3i-vX.Y.Z` tags. The macOS and Windows release
-workflows build the complete Cortex application containing this checked-in
-runtime, attach the platform archive, support bundle, and platform installer to
-the source release, and mirror those assets to the public
-`thisiscortex/w3i-dist` release with `DIST_REPO_TOKEN`. The built
-`version.json` pins `publishRepo` to that same repository, so the installed W3I
-build cannot switch itself onto the generic Cortex update channel.
-
-The raw compatibility installers on `w3i-dist/main` are synchronized from the
-`w3i-main` branch and default to the W3I repository. Run
-`bun scripts/verify-w3i-release.ts` before tagging; release workflows refuse to
-publish while those raw installers differ from the tagged source.
+W3I source tags stay in the source repository. Build and publish assets to
+the private repository in the W3I product profile. Both platforms record it
+in version.json. See [release instructions](../../docs/RELEASE.md#14-w3i).

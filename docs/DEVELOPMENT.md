@@ -2409,7 +2409,7 @@ tag-triggered `.github/workflows/release.yml` is not the release path while
 Actions has no credits. Packaged verification must still cover native-browser
 startup, terminal PTY, provider process discovery, and the updater/version tag
 path. On `w3i-main`, releases use `w3i-vX.Y.Z` tags, publish to
-`thisiscortex/w3i-dist` and package the `W3I` / `com.appfactory123.w3i`
+the private distribution repository in the W3I profile and package the `W3I` / `com.appfactory123.w3i`
 identity (RELEASE.md §14); run `bun scripts/verify-w3i-release.ts` and the W3I
 App Store verifier before tagging.
 

@@ -1,9 +1,6 @@
 name: W3I Windows Release
 
-# Windows counterpart of release.yml. Builds the Windows Electron app + the
-# support bundle and publishes them to the GitHub Release (and mirrors to the
-# public dist repo). A Windows app can only be built on Windows, so this runs
-# on a windows runner. x64 only.
+# Attach Windows assets to an existing private W3I release.
 #
 # The branded double-clickable installer (.exe) is NOT built here — mirroring
 # the macOS split, where CI builds the .app and the DMG is produced separately.
@@ -18,12 +15,12 @@ on:
       tag:
         description: >-
           Existing dist release tag to attach the Windows assets to (e.g.
-          w3i-vX.Y.Z). Only the public dist release is touched.
+          w3i-vX.Y.Z). Only the private dist release is touched.
         required: true
         type: string
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   build:
@@ -43,41 +40,16 @@ jobs:
             throw 'Release tag must match w3i-vX.Y.Z.'
           }
 
-      # Release assets alone do not update the raw bootstrap URL used by the
-      # app updater and legacy script instructions. Gate on exact sync.
-      # Skipped on dispatch: that path back-fills Windows assets onto an existing
-      # release built from the tag's own code, whose installers may predate the
-      # ones the public raw URL now serves.
-      - name: Verify public raw installer sync
-        if: ${{ github.event_name != 'workflow_dispatch' }}
+      - name: Resolve private W3I distribution
         shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.DIST_REPO_TOKEN }}
         run: |
-          $repo = 'thisiscortex/w3i-dist'
-          $matched = $false
-          foreach ($attempt in 1..12) {
-            $matched = $true
-            foreach ($file in @('install.sh', 'install.ps1')) {
-              $remote = Join-Path $env:RUNNER_TEMP "$file.$attempt"
-              try {
-                Invoke-WebRequest -Uri "https://raw.githubusercontent.com/$repo/main/$file" -OutFile $remote
-                $localHash = (Get-FileHash -Algorithm SHA256 -LiteralPath $file).Hash
-                $remoteHash = (Get-FileHash -Algorithm SHA256 -LiteralPath $remote).Hash
-                if ($localHash -ne $remoteHash) {
-                  Write-Host "$file mismatch: local=$localHash remote=$remoteHash"
-                  $matched = $false
-                }
-              } catch {
-                Write-Host "$file check failed: $_"
-                $matched = $false
-              } finally {
-                Remove-Item -LiteralPath $remote -Force -ErrorAction SilentlyContinue
-              }
-            }
-            if ($matched) { break }
-            Write-Host "Waiting for installer sync ($attempt/12)..."
-            Start-Sleep -Seconds 5
-          }
-          if (-not $matched) { throw 'Public raw installer sync is stale. Run Sync installers to dist repo before releasing.' }
+          $repo = node scripts/release-repository.mjs --check-private
+          if ($LASTEXITCODE -ne 0) { throw 'Invalid distribution repository' }
+          gh release view $env:RELEASE_TAG --repo $repo --json tagName
+          if ($LASTEXITCODE -ne 0) { throw 'Expected an existing W3I release' }
+          "DIST_REPO=$repo" >> $env:GITHUB_ENV
 
       - uses: actions/setup-node@v4
         with:
@@ -120,14 +92,13 @@ jobs:
         shell: pwsh
         env:
           INPUT_TAG: ${{ inputs.tag }}
-          PUBLISH_REPO: ${{ github.repository_owner }}/cortex-ai-sessions-dist
         run: |
           $tag = $env:RELEASE_TAG -replace '^w3i-', ''
           $v = @{
             tag = $tag
             commit = (git rev-parse HEAD)
             builtAt = (Get-Date).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ')
-            publishRepo = 'thisiscortex/w3i-dist'
+            publishRepo = $env:DIST_REPO
           }
           $v | ConvertTo-Json | Set-Content version.json -Encoding UTF8
           Get-Content version.json
@@ -207,22 +178,10 @@ jobs:
           }
           ./scripts/write-installer-artifacts.ps1 -Directory . -ProductId $env:APP_PRODUCT_ID -Arch x64
 
-      - name: Publish to release (private source repo)
-        if: ${{ github.ref_type == 'tag' }}
+      - name: Attach Windows assets to the private W3I release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ env.RELEASE_TAG }}
-          files: |
-            W3I-win-x64.zip
-            support.tar.gz
-            install.ps1
-            installer-artifacts.json
-
-      # Mirror to the PUBLIC dist repo so the app installs with no GitHub token.
-      - name: Publish to PUBLIC dist release (tokenless downloads)
-        uses: softprops/action-gh-release@v2
-        with:
-          repository: thisiscortex/w3i-dist
+          repository: ${{ env.DIST_REPO }}
           token: ${{ secrets.DIST_REPO_TOKEN }}
           tag_name: ${{ env.RELEASE_TAG }}
           files: |

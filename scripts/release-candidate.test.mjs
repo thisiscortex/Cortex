@@ -98,6 +98,28 @@ function uploadWindows(gh, release, support = 'win-support', { installer = true 
   })}`);
 }
 
+test('private W3I distribution waits for both platforms then owns Latest', async () => {
+  const gh = fakeGitHub();
+  const w3i = args => args.map(value => value.replaceAll('Cortex', 'W3I').replace('cortex-v', 'w3i-v'));
+  const { id } = await run(gh, w3i(openArgs('macos')));
+  const release = gh.state.releases[0];
+  assert.match(release.body, /^W3I build from /);
+  assert.ok(release.body.includes(MARKER));
+  assert.equal(release.target_commitish, 'main');
+  const finalize = [...w3i(finalizeArgs(id)), '--installers', 'false'];
+  for (const name of ['W3I-arm64.zip', 'W3I-x64.zip', 'support.tar.gz', 'install.sh']) gh.addAsset(release, name, name);
+  assert.equal((await run(gh, finalize)).published, false);
+  assert.equal((await run(gh, w3i(openArgs('windows')))).id, id);
+  const checksums = { 'support.tar.gz': sha('support.tar.gz') };
+  for (const name of ['W3I-win-x64.zip', 'install.ps1']) {
+    gh.addAsset(release, name, name);
+    checksums[name] = sha(name);
+  }
+  gh.addAsset(release, 'installer-artifacts.json', JSON.stringify(checksums));
+  assert.equal((await run(gh, finalize)).published, true);
+  assert.equal(release.make_latest, 'true');
+});
+
 test('the first platform opens a draft candidate and the second joins it', async () => {
   const gh = fakeGitHub();
   const mac = await run(gh, openArgs('macos'));

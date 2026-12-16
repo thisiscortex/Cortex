@@ -2,7 +2,7 @@
 #
 # Build a double-clickable, W3I-branded macOS installer (.app in a .dmg).
 # The .app is a small native Swift/Cocoa front-end: a dark window with the W3I
-# logo and an emerald gradient progress bar. It runs the remote install.sh and
+# logo and an emerald gradient progress bar. It runs the embedded W3I installer and
 # advances the bar one notch per "▶ <phase>" marker the installer prints.
 #
 set -euo pipefail
@@ -10,12 +10,13 @@ set -euo pipefail
 # ---- Config -----------------------------------------------------------------
 APP_NAME="Install W3I"
 DMG_VOLNAME="W3I Installer"
-INSTALL_URL="${INSTALL_URL:-https://raw.githubusercontent.com/thisiscortex/w3i-dist/main/install.sh}"
-INSTALL_REPO="${INSTALL_REPO:-thisiscortex/w3i-dist}"
+HERE="$(cd "$(dirname "$0")" && pwd)"
+OFFICIAL_REPO="$(node "$HERE/scripts/release-repository.mjs")"
+INSTALL_REPO="${INSTALL_REPO:-$OFFICIAL_REPO}"
+INSTALL_URL="${INSTALL_URL:-https://raw.githubusercontent.com/$INSTALL_REPO/main/install.sh}"
 INSTALL_TAG="${INSTALL_TAG:-}"
 INSTALL_PIN="${INSTALL_PIN:-}"
 BUNDLE_ID="com.appfactory123.w3i.installer"
-HERE="$(cd "$(dirname "$0")" && pwd)"
 SWIFT_SRC="$HERE/installer/CortexInstaller.swift"
 PREFLIGHT_SRC="$HERE/installer/runtime-preflight.sh"
 LOGO_SRC="$HERE/assets/icon.png"
@@ -87,6 +88,10 @@ echo "  archs: $(lipo -archs "$MACOS_DIR/W3IInstaller")"
 cp "$LOGO_SRC" "$RES_DIR/w3i_logo.png"
 # Node.js/Bun check that runs before install.sh downloads anything.
 install -m 755 "$PREFLIGHT_SRC" "$RES_DIR/runtime-preflight.sh"
+if [[ "$INSTALL_REPO" == "$OFFICIAL_REPO" ]]; then
+  node "$HERE/scripts/release-repository.mjs" --check >/dev/null
+  install -m 755 "$HERE/install.sh" "$RES_DIR/install.sh"
+fi
 # Generate an .icns from the logo so the .app/.dmg show W3I branding too.
 ICONSET="$(mktemp -d)/AppIcon.iconset"; mkdir -p "$ICONSET"
 for s in 16 32 64 128 256 512; do

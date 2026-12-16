@@ -2,6 +2,20 @@
   "schema": 1,
   "releases": [
     {
+      "tag": "1.1.1",
+      "date": "2026-12-16",
+      "items": [
+        {
+          "kind": "improved",
+          "text": {
+            "en": "W3I now checks its own release repository for updates. Sign in with GitHub CLI using an account that has access to download private releases.",
+            "vi": "W3I kiểm tra cập nhật từ kho phát hành riêng. Để tải bản phát hành riêng tư, hãy đăng nhập GitHub CLI bằng tài khoản có quyền truy cập.",
+            "fr": "W3I recherche les mises à jour dans son propre dépôt. Pour télécharger les versions privées, connectez-vous à GitHub CLI avec un compte autorisé."
+          }
+        }
+      ]
+    },
+    {
       "tag": "1.0.126",
       "date": "2026-12-08",
       "items": [

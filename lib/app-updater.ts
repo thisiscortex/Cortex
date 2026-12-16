@@ -1,3 +1,4 @@
+import { privateW3iRelease, type W3iRelease } from './w3i-release';
 import { spawn } from 'child_process';
 import type { ChildProcess } from 'child_process';
 import { randomUUID } from 'crypto';
@@ -14,8 +15,8 @@ import { launchWindowsUpdate } from './windows-update-launcher';
 /**
  * Self-update for the Cortex app.
  *
- * Updating IS re-running the public installer release asset: install.sh
- * resolves the latest release from the public dist repo, swaps
+ * Updating runs the matching installer release asset. W3I authenticates with gh. install.sh
+ * resolves the release from the configured distribution repo, swaps
  * the running product bundle, re-runs setup.command, and relaunches the app.
  * It's explicitly safe to re-run.
  *
@@ -35,7 +36,7 @@ import { launchWindowsUpdate } from './windows-update-launcher';
  *     the final result.
  */
 
-// Public distribution repo that hosts install.sh and the release assets.
+// Distribution repository for this build. Official W3I uses its private profile.
 // Overridable for testing, mirroring install.sh's CORTEX_PUBLIC_REPO.
 //
 // A build records the channel it was actually published to (see
@@ -47,7 +48,9 @@ import { launchWindowsUpdate } from './windows-update-launcher';
 // The value reaches a URL and the updater's shell command, so only the exact
 // owner/name form is accepted from either source.
 const REPO_PATTERN = /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/;
-const PUBLIC_REPO = [process.env.CORTEX_PUBLIC_REPO, buildVersion.publishRepo]
+const officialW3i = ACTIVE_PRODUCT_PROFILE.id === 'w3i'
+  && (!buildVersion.publishRepo || buildVersion.publishRepo === ACTIVE_PRODUCT_PROFILE.release.distributionRepository);
+const PUBLIC_REPO = [officialW3i ? ACTIVE_PRODUCT_PROFILE.release.distributionRepository : process.env.CORTEX_PUBLIC_REPO, buildVersion.publishRepo]
   .find((candidate) => candidate && REPO_PATTERN.test(candidate))
   || ACTIVE_PRODUCT_PROFILE.release.distributionRepository;
 
@@ -76,6 +79,8 @@ const STALE_LOG_MS = 5 * 60 * 1000;
 
 // ── Version check ───────────────────────────────────────
 
+let privateRelease: W3iRelease | null = null;
+let checkFailure: 'access' | 'empty' | undefined;
 let latestTagCache: { tag: string; at: number } | null = null;
 
 /**
@@ -89,6 +94,18 @@ export async function resolveLatestTag(): Promise<string | null> {
     return latestTagCache.tag;
   }
   try {
+    if (officialW3i) {
+      const profile = ACTIVE_PRODUCT_PROFILE.release;
+      const arm = /^(arm64|aarch64)$/i.test(os.machine());
+      const windows = process.platform === 'win32';
+      const archive = windows ? profile.windowsX64Artifact.replace(/-x64\.zip$/, arm ? '-arm64.zip' : '-x64.zip')
+        : arm ? profile.macArm64Artifact : profile.macX64Artifact;
+      privateRelease = await privateW3iRelease(PUBLIC_REPO, archive, windows ? 'install.ps1' : 'install.sh');
+      checkFailure = privateRelease ? undefined : 'empty';
+      if (!privateRelease) return null;
+      latestTagCache = { tag: privateRelease.tag, at: Date.now() };
+      return privateRelease.tag;
+    }
     if (process.platform === 'win32') {
       // Match the installer's native host architecture, including x64 processes
       // running under Windows ARM64 emulation.
@@ -112,6 +129,7 @@ export async function resolveLatestTag(): Promise<string | null> {
     latestTagCache = { tag, at: Date.now() };
     return tag;
   } catch {
+    if (officialW3i) { latestTagCache = null; privateRelease = null; checkFailure = 'access'; }
     return null;
   }
 }
@@ -128,6 +146,7 @@ export interface UpdateCheck {
   current: string;
   latest: string | null;
   updateAvailable: boolean;
+  checkFailure?: 'access' | 'empty';
 }
 
 /**
@@ -140,6 +159,7 @@ export async function checkForUpdate(currentTag: string): Promise<UpdateCheck> {
   return {
     current,
     latest,
+    checkFailure,
     // Only claim an update when we can actually compare two real tags.
     updateAvailable: Boolean(current && latest && isNewer(current, latest)),
   };
@@ -307,7 +327,15 @@ export async function startUpdate(options: { repairLocalVoice?: boolean } = {}):
 
   // Resolve before seeding the log or launching anything. Pin Windows' script
   // and artifacts to this tag even if a macOS-only release is published later.
-  const windowsTag = process.platform === 'win32' ? await resolveLatestTag() : null;
+  const tag = officialW3i || process.platform === 'win32' ? await resolveLatestTag() : null;
+  const pinned = officialW3i ? privateRelease : null;
+  if (officialW3i && (!pinned || pinned.tag !== tag || (buildVersion.tag && !isNewer(buildVersion.tag, pinned.tag)
+    && !(options.repairLocalVoice && normalizeTag(buildVersion.tag) === normalizeTag(pinned.tag))))) {
+    return { ok: false, error: checkFailure === 'access'
+      ? 'Check GitHub CLI login and read access to the private W3I repository.'
+      : 'No compatible W3I release is available for this update.', state: 'error' };
+  }
+  const windowsTag = process.platform === 'win32' ? tag : null;
   if (process.platform === 'win32' && !windowsTag) {
     return { ok: false, error: 'Could not find a public release with complete Windows assets', state: 'error' };
   }
@@ -341,8 +369,8 @@ export async function startUpdate(options: { repairLocalVoice?: boolean } = {}):
 
   try {
     const child = process.platform === 'win32'
-      ? spawnWindowsUpdater(installUrl, options.repairLocalVoice === true, windowsTag!)
-      : spawnPosixUpdater(installUrl, options.repairLocalVoice === true);
+      ? spawnWindowsUpdater(installUrl, options.repairLocalVoice === true, windowsTag!, pinned)
+      : spawnPosixUpdater(installUrl, options.repairLocalVoice === true, pinned);
     // The POSIX bootstrap intentionally exits after handing off a background
     // installer. Its exit is not the installer outcome; preserve that path.
     if (process.platform === 'win32') await observeUpdaterLaunch(child, runMarker);
@@ -394,7 +422,7 @@ function shq(s: string): string {
   return `'${s.replace(/'/g, `'\\''`)}'`;
 }
 
-function spawnPosixUpdater(installUrl: string, repairLocalVoice: boolean): ReturnType<typeof spawn> {
+function spawnPosixUpdater(installUrl: string, repairLocalVoice: boolean, pinned?: W3iRelease | null): ReturnType<typeof spawn> {
   // The inner job logs sentinels around the installer so the log alone tells us
   // start + final exit code. `$?` after `curl | bash` is the installer's exit.
   const inner = [
@@ -404,6 +432,18 @@ function spawnPosixUpdater(installUrl: string, repairLocalVoice: boolean): Retur
     // its own default and pull the upstream build over this one.
     // CORTEX_DATA_DIR pins the installer to this app's own state: an update
     // already knows which app it is updating, so it must not re-derive the path.
+    pinned ? [
+      '(set -e',
+      'export PATH="/opt/homebrew/bin:/usr/local/bin:$PATH" GH_PROMPT_DISABLED=1',
+      'unset CORTEX_LOCAL_DIR CORTEX_TOKEN CORTEX_ARCH CORTEX_TAG_PREFIX CORTEX_INSTALL_CONFIG',
+      'work="$(mktemp -d)"',
+      "trap 'rm -f \"$work/install.sh\"; rmdir \"$work\"' EXIT",
+      'gh release download ' + shq(pinned.tag) + ' --repo ' + shq('github.com/' + PUBLIC_REPO) + ' -p install.sh -O "$work/install.sh"',
+      'test "$(shasum -a 256 "$work/install.sh" | cut -d " " -f1)" = ' + shq(pinned.digest),
+      'export CORTEX_IN_APP_UPDATE=1 CORTEX_INSTALL_LOCAL_VOICE=' + (repairLocalVoice ? '1' : '0') + ' CORTEX_DATA_DIR=' + shq(DATA_DIR),
+      'export CORTEX_VERSION=' + shq(pinned.tag) + ' CORTEX_SOURCE_REPO=' + shq(PUBLIC_REPO) + ' CORTEX_PUBLIC_REPO=' + shq(PUBLIC_REPO),
+      '/bin/bash "$work/install.sh")',
+    ].join('\n') :
     `curl -fsSL --connect-timeout 15 --max-time 60 ${installUrl} | env CORTEX_IN_APP_UPDATE=1 CORTEX_INSTALL_LOCAL_VOICE=${repairLocalVoice ? 1 : 0} CORTEX_PUBLIC_REPO=${PUBLIC_REPO} CORTEX_DATA_DIR=${shq(DATA_DIR)} bash`,
     `echo "${DONE_MARKER} rc=$?"`,
   ].join('\n');
@@ -420,9 +460,9 @@ function spawnPosixUpdater(installUrl: string, repairLocalVoice: boolean): Retur
   });
 }
 
-function spawnWindowsUpdater(installUrl: string, repairLocalVoice: boolean, releaseTag: string): ReturnType<typeof spawn> {
+function spawnWindowsUpdater(installUrl: string, repairLocalVoice: boolean, releaseTag: string, pinned?: W3iRelease | null): ReturnType<typeof spawn> {
   return launchWindowsUpdate({
-    installUrl, repairLocalVoice, releaseTag, publicRepo: PUBLIC_REPO,
+    installUrl, repairLocalVoice, releaseTag, publicRepo: PUBLIC_REPO, pinned,
     dataDir: DATA_DIR, logPath: UPDATE_LOG,
     startMarker: START_MARKER, doneMarker: DONE_MARKER,
   });

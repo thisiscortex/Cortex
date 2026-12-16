@@ -32,6 +32,7 @@ interface AboutInfo {
 interface UpdateData {
   current: string;
   latest: string | null;
+  checkFailure?: 'empty' | 'access';
   updateAvailable: boolean;
   status: UpdateStatus;
 }
@@ -466,7 +467,8 @@ function UpdateSection({
           ? (update.current
             ? t('latestVersion')
             : t('latestReleaseLocal', { version: displayTag(update.latest) }))
-          : t('errorCheckUpdates')}
+          : update?.checkFailure === 'empty' ? t('w3iNoRelease')
+            : update?.checkFailure === 'access' ? t('w3iReleaseAccess') : t('errorCheckUpdates')}
         {' '}
         <button type="button" className="about-update-link" onClick={onRecheck} disabled={checking}>
           {checking ? t('checking') : t('checkAgain')}

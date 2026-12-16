@@ -20,22 +20,18 @@ product; `docs/` remains a checksum-preserved compatibility reference.
 
 ## Install
 
-Releases live in the private `thisiscortex/Cortex-AI` repository, so installers
-need a GitHub token with Contents: read access. The macOS installer requires
-macOS 12+ and selects an Apple Silicon or Intel artifact. Intel rollout requires
-a qualified prerelease tag (see [tester guide](plans/intel-mac-support/TESTER_GUIDE.md));
-older stable releases may have no Intel zip. On Apple Silicon, run:
-
-The repository is private, so the installer needs a GitHub token with read access
-to `thisiscortex/Cortex-AI` (Contents: read):
+W3I releases require GitHub CLI authenticated with read access to the private
+distribution repository. Sign in with gh auth login. The installed updater and
+both graphical installers also use this login. On macOS 12+ (Apple Silicon or Intel), run in a new
+temporary directory.
 
 ```bash
-export GH_TOKEN=<token>
-curl -fsSL -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github.raw" \
-  "https://api.github.com/repos/thisiscortex/Cortex-AI/contents/install.sh?ref=w3i-main" | bash
+gh release download --repo thisiscortex/w3i-dist -p install.sh -O install.sh &&
+  bash install.sh
 ```
 
-Pin a version with `?ref=w3i-vX.Y.Z` and `| CORTEX_VERSION=w3i-vX.Y.Z bash`.
+To pin a release, pass the tag after `download` and set `CORTEX_VERSION` to
+the same tag when running the script.
 
 This installs **W3I.app** at `/Applications/W3I.app`, beside any existing
 `/Applications/Cortex.app`. W3I owns `~/.cortex-ai-sessions-w3i` and its own
@@ -62,12 +58,7 @@ On **Windows (x64)** run the PowerShell counterpart in an ordinary (non-admin)
 PowerShell:
 
 ```powershell
-$env:GH_TOKEN = gh auth token
-curl.exe -fsSL `
-  -H "Authorization: Bearer $env:GH_TOKEN" `
-  -H "Accept: application/vnd.github.raw" `
-  "https://api.github.com/repos/thisiscortex/Cortex-AI/contents/install.ps1?ref=w3i-main" `
-  -o "$env:TEMP\w3i-install.ps1"
+gh release download --repo thisiscortex/w3i-dist -p install.ps1 -O "$env:TEMP\w3i-install.ps1"
 if ($LASTEXITCODE -ne 0) { throw 'Could not download install.ps1' }
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$env:TEMP\w3i-install.ps1"
 ```
@@ -87,30 +78,10 @@ so a newer macOS-only release does not block installation or updates. Setting
 If Windows finds an older standalone Codex layout, the installer opens a normal
 PowerShell window for the vendor's one-time migration confirmation.
 
-Pin a Windows version by setting `$env:CORTEX_VERSION = 'w3i-vX.Y.Z'` before
-the final command and by fetching `install.ps1` with the same tag in `?ref=`.
-The authenticated script path is canonical for private releases.
-
-> Pushing a `w3i-v*` tag triggers `.github/workflows/release.yml`, which
-> builds release artifacts into this source repository. Windows app and
-> branded-installer builds use the manual
-> `.github/workflows/release-windows.yml` and
-> `.github/workflows/build-windows-installer.yml` workflows. For example:
-> `git tag w3i-v1.0.0 && git push origin w3i-v1.0.0`. Pin an installer to
-> a tag for a direct PowerShell script invocation with
-> `CORTEX_VERSION=w3i-v1.0.0`; graphical Windows installers always use latest.
-
-> **Developers** can install an unreleased build straight from this private
-> source repo by exporting a token with read access — when `GH_TOKEN` is set the
-> installer downloads from the private repo via the authenticated API instead of
-> the public dist repo:
->
-> ```bash
-> export GH_TOKEN=ghp_xxx
-> curl -fsSL -H "Authorization: token $GH_TOKEN" \
->   -H "Accept: application/vnd.github.raw" \
->   https://api.github.com/repos/thisiscortex/Cortex-AI/contents/install.sh | bash
-> ```
+For a pinned Windows installation pass the tag to gh release download and
+set CORTEX_VERSION to the same tag. Source tags stay in the source repository.
+Release workflows are manual. See [the release runbook](docs/RELEASE.md#14-w3i)
+for publishing and credential requirements.
 
 To build from source instead, follow the steps below.
 
@@ -158,17 +129,9 @@ It does not copy the folder into the source checkout, application, DMG, release
 assets, renderer, or logs. A signed DMG is published only after Apple
 notarization and stapling succeed.
 
-The manual local release keeps the compact operator flow:
-
-```bash
-git tag w3i-vX.Y.Z
-./release-macos-local.sh w3i-vX.Y.Z
-```
-
-It infers the source from the GitHub `origin` and publishes to
-`<owner>/w3i-dist` on `main`. Do not push the tag first unless
-you intentionally want the tag-triggered GitHub Actions release instead of the
-local release.
+Use the [release runbook](docs/RELEASE.md#14-w3i) for local releases.
+The GitHub origin identifies source. The W3I profile selects the private
+distribution repository. Both platform builds join the same draft.
 
 ## Requirements
 

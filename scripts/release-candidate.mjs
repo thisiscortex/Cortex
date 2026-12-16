@@ -16,10 +16,8 @@
 //   node scripts/release-candidate.mjs finalize --repo R --id ID --tag T --product P
 //        --require macos,windows --prerelease true|false
 //        [--make-latest true|false] [--installers true|false]
-//   --make-latest false publishes without moving the repository's Latest badge. A
-//   repository that releases two products (Cortex and W3I share Cortex-AI) has only
-//   one Latest, so the product that does not own it publishes with false and is
-//   found by its tag prefix. Default true.
+//   --make-latest false preserves the current Latest release. A dedicated
+//   private W3I repository uses the normal stable Latest behavior.
 //   --installers false does not wait for the graphical installers (.dmg/.exe). A
 //   private repository cannot serve them to anonymous downloads. Default: required
 //   unless the release is a prerelease.
@@ -38,8 +36,9 @@ export const PLATFORMS = ['macos', 'windows'];
 export function sourceMarker(sourceRepo, commit) {
   return `<!-- cortex-builder-source ${sourceRepo}@${commit} -->`;
 }
-export function releaseBody(sourceRepo, commit) {
-  return `Cortex build from https://github.com/${sourceRepo}/commit/${commit}\n\n${sourceMarker(sourceRepo, commit)}`;
+export function releaseBody(sourceRepo, commit, tag = '') {
+  const product = tag.startsWith('w3i-v') ? 'W3I' : 'Cortex';
+  return `${product} build from https://github.com/${sourceRepo}/commit/${commit}\n\n${sourceMarker(sourceRepo, commit)}`;
 }
 
 // The website's download buttons link releases/latest/download/<installer>, so
@@ -277,7 +276,7 @@ export async function main(argv, { token, fetchImpl } = {}) {
     return openCandidate(gh, {
       ...options,
       marker: sourceMarker(options['source-repo'], options.commit),
-      body: releaseBody(options['source-repo'], options.commit),
+      body: releaseBody(options['source-repo'], options.commit, options.tag),
       prerelease: bool(options.prerelease, 'prerelease'),
       conflicts: list(options.conflicts),
     });

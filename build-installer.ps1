@@ -77,7 +77,7 @@ try {
   [ordered]@{
     productId = $ProductId; file = "$appName.exe"
     releaseSelection = 'latest-complete-stable-windows'
-    releaseRepository = $profile.release.distributionRepository
+    releaseRepository = if ($env:CORTEX_INSTALLER_DISTRIBUTION_REPO) { $env:CORTEX_INSTALLER_DISTRIBUTION_REPO } else { $profile.release.distributionRepository }
     sha256 = (Get-FileHash -LiteralPath $outExe -Algorithm SHA256).Hash.ToLowerInvariant()
     signed = $signed; payload = $hashes
   } | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath "$outExe.build.json" -Encoding UTF8

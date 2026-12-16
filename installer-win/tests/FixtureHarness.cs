@@ -74,7 +74,9 @@ namespace CortexInstaller
                 Check(!start.Environment.ContainsKey("GH_TOKEN") && !start.Environment.ContainsKey("GITHUB_TOKEN"), "Developer credentials leaked into public installer.");
                 Check(!start.Environment.ContainsKey("CORTEX_VERSION") && !start.Environment.ContainsKey("CORTEX_LOCAL_DIR"), "Stale release/offline pins leaked into graphical installer.");
                 Check(!start.Environment.ContainsKey("CORTEX_IN_APP_UPDATE"), "Graphical install inherited in-app mode and would omit standalone completion evidence.");
-                Check(start.Environment["CORTEX_PUBLIC_REPO"] == "thisiscortex/w3i-dist", "Graphical installer inherited another release repository.");
+                Check(start.Environment["CORTEX_PUBLIC_REPO"] == System.Text.Json.JsonDocument.Parse(
+                    File.ReadAllText(Path.Combine(Path.GetDirectoryName(marker)!, "product-profile.json")))
+                    .RootElement.GetProperty("release").GetProperty("distributionRepository").GetString(), "Graphical installer inherited another release repository.");
                 Check(start.Environment["PSModulePath"]!.StartsWith(Path.Combine(
                     Environment.GetFolderPath(Environment.SpecialFolder.System), "WindowsPowerShell", "v1.0", "Modules") + Path.PathSeparator),
                     "Windows PowerShell modules are missing from the child environment.");

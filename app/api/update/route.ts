@@ -8,7 +8,7 @@ export const dynamic = 'force-dynamic';
 /**
  * GET  → (`?status=1`: only the op status) installed-vs-latest version check plus the current update op status.
  * POST → start the self-update or an explicit local-voice repair. Both re-run
- * the installer asset published with the latest compatible public release. Only the
+ * the installer asset published with the latest compatible release. Only the
  * explicit repair provisions local STT/Pocket before Cortex relaunches.
  *
  * The installed tag comes from the bundled version.json, the same source the

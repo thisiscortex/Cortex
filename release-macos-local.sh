@@ -6,19 +6,13 @@
 # release-windows-local.ps1. It is published only when every platform in
 # CORTEX_RELEASE_REQUIRE has uploaded; the last platform to finish publishes it.
 #
-# Where it is published: by default into the SOURCE repository itself (the GitHub
-# origin of this checkout, thisiscortex/Cortex-AI), for both products, so there is
-# no separate *-dist repository. The repository is private: the token needs write
-# access to it, and users install with a token (see install.sh). A repository that
-# is private skips the DMG (anonymous downloads cannot serve it) and does not wait
-# for the graphical installers. Cortex owns the repository's Latest badge; W3I
-# releases are not marked Latest and are found by their w3i-v tag prefix.
-# Set PUBLISH_REPO=owner/repo to publish somewhere else (Cortex Builder does).
+# W3I publishes to the private repository selected by products/w3i/profile.json.
+# Builder keeps its own explicit distribution channel.
 #
 # Direct release defaults (override any of them in the environment):
 #   CORTEX_RELEASE_PRERELEASE=false  SIGNED=1  BUILD_DMG=1
 #   CORTEX_SIGNING_DIR=$HOME/signing NODE_OPTIONS=--max-old-space-size=8192
-#   CORTEX_RELEASE_REQUIRE=macos,windows (macos for W3I)
+#   CORTEX_RELEASE_REQUIRE=macos,windows
 #   SDKROOT = the SDK of the selected developer directory (matched linker)
 # Optional: PUBLISH_REPO, SOURCE_REPO, PUBLISH_TARGET, GITHUB_TOKEN,
 #           CORTEX_SOURCE_DIR, CORTEX_INSTALL_SCRIPT, CORTEX_DMG_BUILDER_SCRIPT,
@@ -107,7 +101,7 @@ else
   # The draft release candidate keeps a release from users until every
   # platform has uploaded, so a direct release is production by default.
   RELEASE_PRERELEASE="${CORTEX_RELEASE_PRERELEASE:-false}"
-  RELEASE_REQUIRE="${CORTEX_RELEASE_REQUIRE:-$([[ "$PROFILE_ID" == cortex ]] && echo macos,windows || echo macos)}"
+  RELEASE_REQUIRE="${CORTEX_RELEASE_REQUIRE:-macos,windows}"
   export SIGNED="${SIGNED:-1}" BUILD_DMG="${BUILD_DMG:-1}"
   [[ "$SIGNED" != 1 || -n "${CORTEX_SIGNING_DIR:-}" ]] || export CORTEX_SIGNING_DIR="$HOME/signing"
   export NODE_OPTIONS="${NODE_OPTIONS:---max-old-space-size=8192}"
@@ -159,7 +153,13 @@ infer_github_repo() {
 INFERRED_SOURCE_REPO="$(infer_github_repo || true)"
 SOURCE_REPO="${SOURCE_REPO:-$INFERRED_SOURCE_REPO}"
 [[ "$SOURCE_REPO" =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ ]] || { echo "set SOURCE_REPO=owner/repo or configure a GitHub origin remote" >&2; exit 1; }
-PUBLISH_REPO="${PUBLISH_REPO:-$SOURCE_REPO}"
+if [[ "$PROFILE_ID" == w3i ]]; then
+  DIST_REPO="$(node scripts/release-repository.mjs --check)"
+  [[ -z "${PUBLISH_REPO:-}" || "$PUBLISH_REPO" == "$DIST_REPO" ]] || { echo "Conflicting W3I PUBLISH_REPO" >&2; exit 1; }
+  PUBLISH_REPO="$DIST_REPO"
+else
+  PUBLISH_REPO="${PUBLISH_REPO:-$SOURCE_REPO}"
+fi
 [[ "$PUBLISH_REPO" =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ ]] || { echo "set PUBLISH_REPO=owner/repo" >&2; exit 1; }
 [[ "${PUBLISH_REPO%%/*}" != . && "${PUBLISH_REPO%%/*}" != .. && "${PUBLISH_REPO##*/}" != . && "${PUBLISH_REPO##*/}" != .. ]] || { echo "set PUBLISH_REPO=owner/repo" >&2; exit 1; }
 if [[ "$PUBLISH_REPO" == "$SOURCE_REPO" ]]; then
@@ -173,7 +173,7 @@ bun run verify:cua-driver-installer
 bun run verify:cua-driver-packaging
 INSTALL_ASSET="${CORTEX_INSTALL_SCRIPT:-$ROOT/install.sh}"
 [[ "$INSTALL_ASSET" == /* && -f "$INSTALL_ASSET" && -r "$INSTALL_ASSET" ]] || { echo "CORTEX_INSTALL_SCRIPT must be an absolute readable file" >&2; exit 1; }
-TOKEN="${GITHUB_TOKEN:-}"
+TOKEN="${GITHUB_TOKEN:-${GH_TOKEN:-}}"
 [[ -n "$TOKEN" || "${CORTEX_BUILD_ONLY:-}" == 1 ]] || TOKEN="$(printf 'protocol=https\nhost=github.com\n\n' | git credential fill | sed -n 's/^password=//p')"
 [[ -n "$TOKEN" || "${CORTEX_BUILD_ONLY:-}" == 1 ]] || { echo "set GITHUB_TOKEN or configure a GitHub Keychain credential" >&2; exit 1; }
 
@@ -196,6 +196,11 @@ if [[ "${CORTEX_BUILD_ONLY:-}" != 1 ]]; then
   # API calls below (POST, uploads) do not follow. Use the canonical name from
   # here on, for the draft's source marker as well as the publish repository.
   CANONICAL_REPO="$(jq -r '.full_name // empty' <<<"$repo_probe")"
+  if [[ "$PROFILE_ID" == w3i ]]; then
+    jq -e --arg repo "$PUBLISH_REPO" --arg source "$SOURCE_REPO" \
+      '.private == true and .default_branch == "main" and .full_name == $repo and (($repo|ascii_downcase) != ($source|ascii_downcase))' <<<"$repo_probe" >/dev/null \
+      || { echo "Expected a separate private W3I distribution repository. Check owner and visibility." >&2; exit 1; }
+  fi
   if [[ "$CANONICAL_REPO" =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ && "$(printf '%s' "$CANONICAL_REPO" | tr '[:upper:]' '[:lower:]')" != "$(printf '%s' "$PUBLISH_REPO" | tr '[:upper:]' '[:lower:]')" ]]; then
     echo "note: $PUBLISH_REPO now lives at $CANONICAL_REPO; using the new name." >&2
     [[ "$SOURCE_REPO" != "$PUBLISH_REPO" ]] || SOURCE_REPO="$CANONICAL_REPO"
@@ -212,10 +217,9 @@ if [[ "$REPO_PRIVATE" == true ]]; then
   BUILD_DMG=0
   RELEASE_INSTALLERS=false
 fi
-# The repository has one Latest badge. Cortex keeps it; W3I (same repository) does not.
 MAKE_LATEST=true
-[[ "$PUBLISH_REPO" != "$SOURCE_REPO" || "$PROFILE_ID" == cortex ]] || MAKE_LATEST=false
 DMG_BUILDER="${CORTEX_DMG_BUILDER_SCRIPT:-$ROOT/build-installer.sh}"
+
 if [[ "$BUILD_DMG" == 0 && "$RELEASE_PRERELEASE" == false && "$RELEASE_INSTALLERS" == true && "${CORTEX_BUILD_ONLY:-}" != 1 ]]; then
   echo "warning: BUILD_DMG=0: the release candidate stays a draft until $ASSET_PREFIX-Installer.dmg is on it (the website links it)." >&2
 fi

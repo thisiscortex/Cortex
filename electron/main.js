@@ -1675,6 +1675,14 @@ async function checkForUpdatesFromMenu() {
     const checkRes = await fetch(`${APP_URL}/api/update`);
     if (!checkRes.ok) throw new Error(`HTTP ${checkRes.status}`);
     const check = await checkRes.json();
+    if (check?.checkFailure) {
+      await dialog.showMessageBox(mainWindow ?? undefined, {
+        type: check.checkFailure === 'empty' ? 'info' : 'error',
+        title: appLocale.t(check.checkFailure === 'empty' ? 'dlgNoUpdatesTitle' : 'dlgUpdateCheckFailTitle'),
+        message: appLocale.t(check.checkFailure === 'empty' ? 'w3iNoRelease' : 'w3iReleaseAccess'),
+      });
+      return;
+    }
     if (check?.updateAvailable) {
       const startRes = await fetch(`${APP_URL}/api/update`, { method: 'POST' });
       if (!startRes.ok) throw new Error(`HTTP ${startRes.status}`);

@@ -14,17 +14,16 @@ on:
         type: string
 
 permissions:
-  contents: write
+  contents: read
 
 env:
   APP_PRODUCT_ID: w3i
-  PUBLISH_REPO: thisiscortex/w3i-dist
   RELEASE_REF: ${{ inputs.tag || github.ref_name }}
   RELEASE_TAG: ${{ inputs.tag || (github.ref_type == 'tag' && github.ref_name || '') }}
   NODE_OPTIONS: --max-old-space-size=8192
 
 jobs:
-  verify-installer-sync:
+  verify-distribution:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -35,25 +34,16 @@ jobs:
           if [ -n "$RELEASE_TAG" ]; then
             [[ "$RELEASE_TAG" =~ ^w3i-v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "Invalid W3I release tag"; exit 1; }
           fi
-      - name: Verify public raw installer sync
-        run: |
-          set -euo pipefail
-          DIST_REPO="$(node -p "require('./products/${APP_PRODUCT_ID}/profile.json').release.distributionRepository")"
-          for attempt in {1..12}; do
-            ok=true
-            for file in install.sh install.ps1; do
-              remote="$(mktemp)"
-              if ! curl --fail --silent --show-error "https://raw.githubusercontent.com/${DIST_REPO}/main/${file}" -o "$remote" || ! cmp -s "$file" "$remote"; then ok=false; fi
-              rm -f "$remote"
-            done
-            if [ "$ok" = true ]; then exit 0; fi
-            sleep 5
-          done
-          echo "::error::Public raw installer sync is stale. Run Sync installers to dist repo before releasing."
-          exit 1
+      - name: Verify standalone installer defaults
+        run: node scripts/release-repository.mjs --check
+      - name: Verify private distribution access
+        if: env.RELEASE_TAG != ''
+        env:
+          GH_TOKEN: ${{ secrets.DIST_REPO_TOKEN }}
+        run: node scripts/release-repository.mjs --check-private
 
   build:
-    needs: verify-installer-sync
+    needs: verify-distribution
     strategy:
       fail-fast: true
       matrix:
@@ -117,7 +107,7 @@ jobs:
           if-no-files-found: error
 
   support-bundle:
-    needs: verify-installer-sync
+    needs: verify-distribution
     runs-on: macos-15
     steps:
       - uses: actions/checkout@v4
@@ -204,32 +194,13 @@ jobs:
           name: support
           path: artifacts
       - name: Validate complete release set
+        env:
+          GH_TOKEN: ${{ secrets.DIST_REPO_TOKEN }}
         run: |
           APP_NAME="$(node -p "require('./products/${APP_PRODUCT_ID}/profile.json').productName")"
-          DIST_REPO="$(node -p "require('./products/${APP_PRODUCT_ID}/profile.json').release.distributionRepository")"
+          DIST_REPO="$(node scripts/release-repository.mjs --check-private)"
           for file in "$APP_NAME-arm64.zip" "$APP_NAME-x64.zip" support.tar.gz install.sh; do test -s "artifacts/$file"; done
           echo "DIST_REPO=$DIST_REPO" >> "$GITHUB_ENV"
-      - name: Refuse rewriting a published source tag
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          if draft="$(gh release view '${{ env.RELEASE_TAG }}' --repo '${{ github.repository }}' --json isDraft --jq .isDraft 2>release-check.err)"; then
-            test "$draft" = true || { echo "Use a new tag; this release is already published."; exit 1; }
-          elif ! grep -qi 'release not found\|HTTP 404' release-check.err; then
-            cat release-check.err >&2; exit 1
-          fi
-      - name: Stage private source release
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: ${{ env.RELEASE_TAG }}
-          draft: true
-          prerelease: ${{ vars.INTEL_MAC_RELEASE_QUALIFIED != 'true' }}
-          fail_on_unmatched_files: true
-          files: artifacts/*
-      - name: Publish complete private release
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: gh release edit '${{ env.RELEASE_TAG }}' --repo '${{ github.repository }}' --draft=false
       - name: Refuse rewriting a published distribution tag
         env:
           GH_TOKEN: ${{ secrets.DIST_REPO_TOKEN }}
@@ -239,7 +210,7 @@ jobs:
           elif ! grep -qi 'release not found\|HTTP 404' release-check.err; then
             cat release-check.err >&2; exit 1
           fi
-      - name: Stage public distribution release
+      - name: Stage private distribution release
         uses: softprops/action-gh-release@v2
         with:
           repository: ${{ env.DIST_REPO }}
@@ -249,7 +220,7 @@ jobs:
           prerelease: ${{ vars.INTEL_MAC_RELEASE_QUALIFIED != 'true' }}
           fail_on_unmatched_files: true
           files: artifacts/*
-      - name: Publish complete public release
+      - name: Publish private W3I release
         env:
           GH_TOKEN: ${{ secrets.DIST_REPO_TOKEN }}
         run: gh release edit '${{ env.RELEASE_TAG }}' --repo "$DIST_REPO" --draft=false

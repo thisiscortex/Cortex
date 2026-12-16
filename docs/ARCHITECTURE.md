@@ -2102,9 +2102,8 @@ Repositories containing prereleases only redirect `/releases/latest` back to
 `/releases`; Cortex treats that as no stable update, and malformed tags fail
 closed instead of producing an update offer.
 
-The `w3i-main` distribution channel uses `w3i-vX.Y.Z` source tags and mirrors
-the complete macOS/Windows release asset sets to
-`thisiscortex/w3i-dist`. Both CI and the local release drivers write that
+The `w3i-main` distribution channel uses `w3i-vX.Y.Z` source tags and publishes
+the macOS/Windows assets to the private repository in the W3I profile. Both CI and the local release drivers write that
 repository into the packaged `version.json.publishRepo`; the updater therefore
 accepts only W3I release redirects and cannot cross onto the generic Cortex
 channel. The tag normalizer accepts an alphanumeric channel prefix so `w3i-v`

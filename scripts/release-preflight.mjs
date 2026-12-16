@@ -6,6 +6,7 @@
 // Usage: bun run release:preflight cortex-vX.Y.Z [--clone ../cortex-release] [--commit <sha>]
 import { execFileSync, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
+import { checkRemote, w3iRepository } from './release-repository.mjs';
 import os from 'node:os';
 import path from 'node:path';
 import { releasePreflightRoot } from './release-preflight-path.mjs';
@@ -40,14 +41,12 @@ if (process.env.CORTEX_RELEASE_SKIP_SENTRY && !skipSentry) {
 }
 const clone = path.resolve(root, option('clone', product === 'cortex' ? '../cortex-release' : '../w3i-release'));
 
-// Same derivation as the release scripts: releases go to the source repository
-// itself (the GitHub origin), for both products, unless PUBLISH_REPO says otherwise.
+// Source tags stay on origin. W3I assets live in the private distribution repository.
 const origin = git('remote', 'get-url', 'origin');
 const sourceRepo = (/github\.com[:/](.+?)(?:\.git)?$/.exec(origin) || [])[1] || '';
-const distRepo = process.env.PUBLISH_REPO || sourceRepo;
-report(sourceRepo ? 'OK' : 'FAIL', 'source repository', sourceRepo || `origin is not a GitHub URL: ${origin}`);
-console.log(`     release repository: ${distRepo}`);
+report(sourceRepo ? 'OK' : 'FAIL', 'source repository', sourceRepo || 'Expected a GitHub origin');
 
+// Check the exact release commit even if preflight runs from the other product branch.
 // 1. Release commit: origin/<branch> as last fetched (run `git fetch -q origin` first), or --commit.
 const commitRef = option('commit', `origin/${branch}`);
 let commit = '';
@@ -57,6 +56,18 @@ try {
 } catch {
   report('FAIL', 'release commit', `cannot resolve ${commitRef}`);
 }
+
+let distRepo = process.env.PUBLISH_REPO || sourceRepo;
+if (product === 'w3i' && commit) {
+  distRepo = w3iRepository(JSON.parse(git('show', commit + ':products/w3i/profile.json')));
+  if (process.env.PUBLISH_REPO && process.env.PUBLISH_REPO !== distRepo) {
+    report('FAIL', 'W3I distribution', 'Unset the conflicting PUBLISH_REPO override.');
+  }
+  if (!git('show', commit + ':release-macos-local.sh').includes('release-repository.mjs --check')) {
+    report('FAIL', 'W3I routing', 'The selected commit predates private distribution routing.');
+  }
+}
+console.log('     release repository: ' + distRepo);
 
 // 2. The tag must be unused everywhere (a local tag at the release commit is fine).
 const remoteTags = run('git', ['ls-remote', '--tags', 'origin', `${product}-v*`]);
@@ -80,6 +91,14 @@ if (localTag.status === 0) {
 const auth = run('gh', ['auth', 'status']);
 report(auth.status === 0 ? 'OK' : 'FAIL', 'gh auth', auth.status === 0 ? '' : 'run `gh auth login`');
 if (auth.status === 0) {
+  if (product === 'w3i') {
+    try {
+      checkRemote(sourceRepo, distRepo);
+      report('OK', 'private W3I distribution', distRepo);
+    } catch {
+      report('FAIL', 'private W3I distribution', 'Check the exact owner, visibility, write permission and default branch of ' + distRepo);
+    }
+  }
   const view = run('gh', ['release', 'view', tag, '--repo', distRepo, '--json', 'isDraft']);
   if (view.status === 0) report('FAIL', 'no release for tag', `${distRepo} already has ${tag} (${JSON.parse(view.stdout).isDraft ? 'draft' : 'published'})`);
   else if (/not found/i.test(view.stderr)) report('OK', 'no release for tag', `${tag} not in ${distRepo}`);

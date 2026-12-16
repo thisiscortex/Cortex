@@ -133,10 +133,9 @@ assert.ok(
   !updater.includes('raw.githubusercontent.com/${PUBLIC_REPO}/main/install.sh'),
   'the in-app updater must use the installer published with the latest release',
 );
-// Releases live in the private source repository, so the documented install
-// command fetches install.sh through the authenticated contents API.
-requireText(readme, 'api.github.com/repos/thisiscortex/Cortex-AI/contents/install.sh?ref=w3i-main');
-requireText(readme, 'Authorization: Bearer $GH_TOKEN');
+const dist = JSON.parse(readSource('products/w3i/profile.json')).release.distributionRepository;
+requireText(readme, 'gh release download --repo ' + dist + ' -p install.sh');
+requireText(readme, 'gh auth login');
 requireText(updater, "{ match: 'Preparing update assets', progress: 18, label: 'Downloading update' }");
 requireText(updater, "{ match: 'Installing W3I.app', progress: 28, label: 'Restarting into the new app' }");
 requireText(updater, "{ match: 'Installing Cortex.app', progress: 28, label: 'Restarting into the new app' }");
@@ -185,11 +184,8 @@ assert.equal(
   2,
   'both update surfaces must display the active product update-log path',
 );
-requireText(
-  electronMain,
-  '`${ACTIVE_PRODUCT_PROFILE.marketingName} is up to date (version ${check.current}).`',
-);
-requireText(electronMain, '`${ACTIVE_PRODUCT_PROFILE.marketingName} is up to date.`');
+requireText(electronMain, "appLocale.t('dlgUpToDateVer', { app: ACTIVE_PRODUCT_PROFILE.marketingName, v: check.current })");
+requireText(electronMain, "appLocale.t('dlgUpToDatePlain', { app: ACTIVE_PRODUCT_PROFILE.marketingName })");
 requireText(aboutPage, 'updateRestartNote(status?.progress, t)');
 requireText(autoUpdater, 'updateRestartNote(status?.progress)');
 for (const surface of [aboutPage, autoUpdater]) {

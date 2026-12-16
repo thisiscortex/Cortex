@@ -6,6 +6,7 @@ $ErrorActionPreference = 'Stop'
 if ($env:OS -ne 'Windows_NT') { Write-Host 'Windows local release verifier: skipped'; return }
 $repoRoot = Split-Path -Parent $PSScriptRoot
 . (Join-Path $repoRoot 'release/windows-local-common.ps1')
+$distRepo = (Get-Content -Raw -LiteralPath (Join-Path $repoRoot 'products/w3i/profile.json') | ConvertFrom-Json).release.distributionRepository
 $qualifiedNode = (Resolve-ReleaseNode).Path
 $temporary = Join-Path ([IO.Path]::GetTempPath()) "cortex-release-test-$([Guid]::NewGuid())"
 $names = @('CORTEX_RELEASE_NODE_BIN', 'CORTEX_SOURCE_DIR', 'CORTEX_BUILDER_RELEASE',
@@ -114,7 +115,7 @@ function Invoke-RestMethod {
     return $asset
   }
   if ($Uri -like '*/releases/*/assets?*') { return $state.Assets.ToArray() }
-  if ($Method -eq 'Get' -and $Uri -eq 'https://api.github.com/repos/thisiscortex/w3i-dist') { return @{ private = $false } }
+  if ($Method -eq 'Get' -and $Uri -eq "https://api.github.com/repos/$distRepo") { return @{ private = $true; default_branch = 'main'; full_name = $distRepo; permissions = @{ push = $true } } }
   throw "Unexpected HTTP request: $Method $Uri"
 }
 function New-Fixture {
@@ -126,8 +127,10 @@ function New-Fixture {
   New-Item -ItemType Directory -Path (Join-Path $fixture 'scripts') -Force | Out-Null
   Copy-Item -LiteralPath (Join-Path $repoRoot 'scripts/release-candidate.mjs') -Destination (Join-Path $fixture 'scripts')
   [IO.File]::WriteAllText((Join-Path $fixture 'package.json'), '{"packageManager":"bun@1.3.14","build":{"appId":"com.local.cortex","productName":"Cortex"}}')
-  [IO.File]::WriteAllText((Join-Path $fixture 'install.ps1'), '# installer fixture')
-  $stamp = '{"tag":"v1.2.2","commit":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb","builtAt":"2026-10-01T00:00:00Z","publishRepo":"thisiscortex/w3i-dist"}'
+  [IO.File]::WriteAllText((Join-Path $fixture 'install.ps1'), "else { '$distRepo' }")
+  New-Item -ItemType Directory -Path (Join-Path $fixture 'products/w3i') -Force | Out-Null
+  Copy-Item (Join-Path $repoRoot 'products/w3i/profile.json') (Join-Path $fixture 'products/w3i')
+  $stamp = '{"tag":"v1.2.2","commit":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb","builtAt":"2026-10-01T00:00:00Z","publishRepo":"{repo}"}'.Replace('{repo}', $distRepo)
   [IO.File]::WriteAllText((Join-Path $fixture 'version.json'), $stamp, [Text.UTF8Encoding]::new($true))
   $global:CortexReleaseTest = @{ Dirty = @(' M version.json'); BuildCalls = 0; HttpCalls = 0; Deletes = 0; Gates = [Collections.Generic.List[string]]::new(); Candidate = [Collections.Generic.List[string]]::new(); Uploads = [Collections.Generic.List[string]]::new(); Assets = [Collections.Generic.List[object]]::new() }
   return $fixture
@@ -167,7 +170,7 @@ try {
   Run-Release $fixture
   Assert-That (($global:CortexReleaseTest.Uploads -join ',') -eq 'W3I-win-x64.zip,support.tar.gz,install.ps1,installer-artifacts.json') 'checksum declaration was not uploaded last'
   Assert-That (($global:CortexReleaseTest.Candidate -join ',') -eq 'open,open,asset,finalize') 'release candidate was not opened before the build, rejoined, then finalized last'
-  Assert-That ($global:CortexReleaseTest.FinalizeArgs -like '*--require macos,windows*--prerelease false*') 'release candidate does not wait for macOS on the production channel'
+  Assert-That ($global:CortexReleaseTest.FinalizeArgs -like '*--require macos,windows*--installers false*--prerelease false*') 'release candidate does not wait for macOS on the production channel'
   $builds = $global:CortexReleaseTest.BuildCalls
   Run-Release $fixture -PublishOnly
   Assert-That ($global:CortexReleaseTest.BuildCalls -eq $builds -and $global:CortexReleaseTest.Uploads.Count -eq 4 -and $global:CortexReleaseTest.Deletes -eq 0) 'publish resume rebuilt or replaced identical assets'

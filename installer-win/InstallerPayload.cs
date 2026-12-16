@@ -92,7 +92,7 @@ namespace CortexInstaller
             // Every graphical install resolves the current complete stable
             // release for its embedded product. Developer pins/offline paths
             // belong to direct script invocations, not double-click installs.
-            foreach (var variable in new[] { "CORTEX_TOKEN", "GH_TOKEN", "GITHUB_TOKEN", "CORTEX_VERSION", "CORTEX_LOCAL_DIR", "CORTEX_IN_APP_UPDATE" })
+            foreach (var variable in new[] { "CORTEX_TOKEN", "GH_TOKEN", "GITHUB_TOKEN", "CORTEX_VERSION", "CORTEX_LOCAL_DIR", "CORTEX_IN_APP_UPDATE", "CORTEX_SOURCE_REPO", "CORTEX_DATA_DIR" })
                 start.Environment.Remove(variable);
             start.Environment["CORTEX_PUBLIC_REPO"] = _releaseRepository;
             // PowerShell 7 parents can export a module path that omits the

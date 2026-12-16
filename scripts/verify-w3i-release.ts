@@ -9,7 +9,7 @@ import { normalizeLf } from './lib/verification-platform.mjs';
 
 const root = process.cwd();
 const require = createRequire(import.meta.url);
-const distributionRepository = 'thisiscortex/w3i-dist';
+
 const read = (relativePath: string) => normalizeLf(fs.readFileSync(path.join(root, relativePath), 'utf8'));
 const requireText = (source: string, expected: string, message = expected) => {
   assert.ok(source.includes(expected), `missing W3I release invariant: ${message}`);
@@ -21,6 +21,7 @@ const rejectText = (source: string, rejected: string, message = rejected) => {
 const sourcePackage = JSON.parse(read('package.json'));
 const profile = JSON.parse(read('products/w3i/profile.json'));
 assertW3iReleaseIdentity(sourcePackage, profile);
+const distributionRepository = profile.release.distributionRepository;
 assert.equal(profile.marketingName, 'Web3Intelligence');
 
 const {
@@ -105,7 +106,9 @@ requireText(w3iCatalog, 'Use W3I MetaMask to fund Hyperliquid vaults');
 for (const workflowPath of ['.github/workflows/release.yml', '.github/workflows/release-windows.yml']) {
   const workflow = read(workflowPath);
   requireText(workflow, 'APP_PRODUCT_ID: w3i');
-  requireText(workflow, distributionRepository);
+  requireText(workflow, 'release-repository.mjs --check-private');
+  requireText(workflow, 'secrets.DIST_REPO_TOKEN');
+  rejectText(workflow, 'github.repository }}');
   requireText(workflow, 'bun scripts/verify-w3i-release.ts');
   rejectText(workflow, 'appfactory123/cortex-ai-sessions-dist');
 }
@@ -130,7 +133,7 @@ requireText(localMacRelease, 'W3I-Installer.dmg');
 
 const macInstaller = read('install.sh');
 const windowsInstaller = read('install.ps1');
-requireText(macInstaller, `PUBLIC_REPO="\${CORTEX_PUBLIC_REPO:-${distributionRepository}}"`);
+requireText(macInstaller, `REPO="\${CORTEX_SOURCE_REPO:-${distributionRepository}}"`);
 requireText(macInstaller, 'APP_NAME="W3I"');
 requireText(macInstaller, profile.stateDirectoryName);
 requireText(windowsInstaller, `'${distributionRepository}'`);

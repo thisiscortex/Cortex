@@ -349,6 +349,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             /usr/bin/env \(INSTALL_VERSION_ENV)CORTEX_PUBLIC_REPO='\(INSTALL_REPO)' /bin/bash "$script" 2>&1
             """
         ]
+        // The signed W3I bundle carries its reviewed private installer. Builder
+        // channels without this resource keep the remote bootstrap above.
+        if let script = Bundle.main.path(forResource: "install", ofType: "sh") {
+            p.arguments = [script]
+            var env = ProcessInfo.processInfo.environment
+            for key in ["CORTEX_TOKEN", "GH_TOKEN", "GITHUB_TOKEN", "CORTEX_LOCAL_DIR", "CORTEX_IN_APP_UPDATE", "CORTEX_ARCH", "CORTEX_TAG_PREFIX", "CORTEX_DATA_DIR"] {
+                env.removeValue(forKey: key)
+            }
+            env["CORTEX_PUBLIC_REPO"] = INSTALL_REPO
+            env["CORTEX_SOURCE_REPO"] = INSTALL_REPO
+            env["CORTEX_VERSION"] = INSTALL_PINNED ? INSTALL_TAG : nil
+            env["PATH"] = "/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
+            p.environment = env
+        }
         let pipe = Pipe()
         p.standardOutput = pipe
         p.standardError  = pipe

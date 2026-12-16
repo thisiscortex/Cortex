@@ -7,6 +7,24 @@ composition. Shared code never implies shared mutable state.
 Owners: `products/`, `lib/product/`, Electron profile/extensions modules,
 builder config and product workflows.
 
+## Private W3I distribution
+
+The W3I release commit owns the distribution repository in
+`products/w3i/profile.json`. The source remote owns the code tag. Direct
+macOS and Windows releases, manual workflows and installer defaults use
+the profile destination. See [release routing and rename steps](../../../docs/RELEASE.md#14-w3i).
+Cortex and personal Builder channels keep their existing routing.
+
+The official W3I DMG and EXE embed their reviewed installer scripts.
+W3I uses the user's GitHub CLI login to read private assets. The updater
+selects a stable W3I tag with uploaded platform, script and support assets,
+pins the script and payload to that tag and checks SHA-256 before execution.
+An empty release listing and a failed access check are distinct from a
+successful version comparison. Private distribution requires every client
+to have read access. Existing public-only clients need a manual upgrade.
+
+## Shared runtime boundaries
+
 Session fork/merge lineage is the narrow shared-state exception. Default branch
 or cross-branch integration is never changed implicitly.
 
@@ -17,6 +35,8 @@ Desktop ASAR packaging omits Zod's TypeScript sources for the opt-in
 `@zod/source` export condition. Packaged runtime imports use the compiled
 CommonJS and ES module exports. Verify the packaged macOS ASAR with
 `scripts/verify-bundle-budget.mjs`.
+
+For Cortex, the remote bootstrap works as follows.
 
 The native macOS installer downloads the release script to a temporary file
 before execution. A failed or empty download returns an error to the installer

@@ -2,26 +2,29 @@
 param()
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
+$distRepo = (Get-Content -Raw -LiteralPath (Join-Path $root 'products/w3i/profile.json') | ConvertFrom-Json).release.distributionRepository
 $scratch = Join-Path $root ('installer-win\obj\fixture-' + [Guid]::NewGuid().ToString('N'))
 $fixtureProject = Join-Path $root 'installer-win\tests\FixtureHarness.csproj'
 $marker = Join-Path $scratch 'approved.txt'
 New-Item -ItemType Directory -Force -Path $scratch | Out-Null
 $previousChannel = @{}
-foreach ($variable in @('CORTEX_VERSION', 'CORTEX_LOCAL_DIR', 'CORTEX_PUBLIC_REPO', 'CORTEX_IN_APP_UPDATE', 'GH_TOKEN')) {
+foreach ($variable in @('CORTEX_VERSION', 'CORTEX_LOCAL_DIR', 'CORTEX_SOURCE_REPO', 'CORTEX_PUBLIC_REPO', 'CORTEX_IN_APP_UPDATE', 'GH_TOKEN')) {
   $previousChannel[$variable] = [Environment]::GetEnvironmentVariable($variable, 'Process')
 }
 try {
   $env:CORTEX_VERSION = 'cortex-v1.0.160'
   $env:CORTEX_LOCAL_DIR = 'C:\stale-version-160'
+  $env:CORTEX_SOURCE_REPO = 'wrong/old-channel'
   $env:CORTEX_PUBLIC_REPO = 'wrong/old-channel'
   $env:CORTEX_IN_APP_UPDATE = '1'
   $env:GH_TOKEN = 'fixture-not-a-token'
+  if ($distRepo -notmatch '^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$') { throw 'Invalid W3I repository' }
   $fixtureScript = @'
-if ($env:CORTEX_VERSION -or $env:CORTEX_LOCAL_DIR -or $env:GH_TOKEN -or $env:CORTEX_IN_APP_UPDATE -or $env:CORTEX_PUBLIC_REPO -ne 'thisiscortex/w3i-dist') { throw 'Graphical child inherited stale release selection.' }
+if ($env:CORTEX_SOURCE_REPO -or $env:CORTEX_VERSION -or $env:CORTEX_LOCAL_DIR -or $env:GH_TOKEN -or $env:CORTEX_IN_APP_UPDATE -or $env:CORTEX_PUBLIC_REPO -ne '__REPO__') { throw 'Graphical child inherited stale release selection.' }
 [IO.File]::WriteAllText('__MARKER__', 'approved')
 if (-not (Get-FileHash -LiteralPath '__MARKER__' -Algorithm SHA256).Hash) { throw 'Windows PowerShell module lookup failed.' }
 Write-Output 'fixture completed'; [Console]::Error.WriteLine('fixture stderr detail'); exit 0
-'@.Replace('__MARKER__', $marker.Replace("'", "''"))
+'@.Replace('__REPO__', $distRepo).Replace('__MARKER__', $marker.Replace("'", "''"))
   $utf8 = [Text.UTF8Encoding]::new($false)
   [IO.File]::WriteAllText((Join-Path $scratch 'install.ps1'), $fixtureScript, $utf8)
   [IO.File]::WriteAllText((Join-Path $scratch 'setup.ps1'), '# harmless fixture', $utf8)

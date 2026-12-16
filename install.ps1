@@ -1,8 +1,5 @@
-# W3I - Windows installer (public distribution, no token needed).
-#
-# Windows counterpart of install.sh. By default it downloads the prebuilt
-# Windows build anonymously from the PUBLIC distribution repo's newest stable
-# release with complete Windows assets - no GitHub token required:
+# W3I - Windows installer. Private releases require Contents read access.
+# See README.md for authenticated download instructions.
 #
 # Prefer the graphical installer, which embeds this reviewed script. Direct
 # script users download a local copy and run it with PowerShell -File.
@@ -14,13 +11,8 @@
 # environment, Google Chrome, and the Claude, Codex, Antigravity, and Grok CLIs
 # Cortex drives). Safe to re-run.
 #
-# Developers can instead pull an unreleased build from the PRIVATE source repo
-# by setting a GitHub token with read access (CORTEX_TOKEN / GH_TOKEN /
-# GITHUB_TOKEN); when a token is present the installer downloads from the private
-# repo via the authenticated API rather than the public dist repo.
-#
 # Overrides (env):
-#   CORTEX_TOKEN / GH_TOKEN / GITHUB_TOKEN   token -> pull from PRIVATE source repo
+#   CORTEX_TOKEN / GH_TOKEN / GITHUB_TOKEN   token -> pull from private distribution repo
 #   CORTEX_SOURCE_REPO   repo to download from with a token (owner/name)
 #   CORTEX_PUBLIC_REPO   repo to download from without a token (owner/name)
 #   CORTEX_VERSION       pin a release tag (default: latest)
@@ -39,7 +31,7 @@ $ProgressPreference = 'SilentlyContinue'   # hide Invoke-WebRequest's own progre
 try { [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12 } catch {}
 
 # -- Config ------------------------------------------------------------------
-$REPO        = if ($env:CORTEX_SOURCE_REPO) { $env:CORTEX_SOURCE_REPO } else { 'thisiscortex/Cortex-AI' }
+$REPO        = if ($env:CORTEX_SOURCE_REPO) { $env:CORTEX_SOURCE_REPO } else { 'thisiscortex/w3i-dist' }
 $PUBLIC_REPO = if ($env:CORTEX_PUBLIC_REPO) { $env:CORTEX_PUBLIC_REPO } else { $REPO }
 $APP_NAME    = 'W3I'
 $APP_USER_MODEL_ID = 'com.appfactory123.w3i'
@@ -172,7 +164,7 @@ New-Item -ItemType Directory -Force -Path $WORK | Out-Null
 # accepting any release payload; a partial upload or macOS-only tag is skipped.
 function Test-WindowsRelease {
   param($Release, [string[]]$RequiredAssets)
-  if ($Release.draft -or $Release.prerelease) { return $false }
+  if ($Release.tag_name -cnotmatch '^w3i-v\d+\.\d+\.\d+$' -or $Release.draft -ne $false -or $Release.prerelease -ne $false) { return $false }
   foreach ($requiredAsset in $RequiredAssets) {
     $matches = @($Release.assets | Where-Object { $_.name -eq $requiredAsset })
     if ($matches.Count -ne 1 -or $matches[0].state -ne 'uploaded' -or
@@ -182,22 +174,41 @@ function Test-WindowsRelease {
 }
 
 function Get-WindowsRelease {
-  param([string]$Repository, [string[]]$RequiredAssets, [string]$Tag = '', [hashtable]$Headers = @{})
+  param([string]$Repository, [string[]]$RequiredAssets, [string]$Tag = '', [hashtable]$Headers = @{}, [switch]$UseGh)
   if ($Repository -notmatch '^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$') { throw 'Invalid release repository.' }
   $requestHeaders = @{ Accept = 'application/vnd.github+json'; 'User-Agent' = 'cortex-windows-installer' }
   foreach ($key in $Headers.Keys) { $requestHeaders[$key] = $Headers[$key] }
+  function Read-W3iRelease([string]$endpoint) {
+    if (-not $UseGh) {
+      $response = Invoke-RestMethod -Uri "https://api.github.com/$endpoint" -Headers $requestHeaders -TimeoutSec 15
+      foreach ($record in $response) { $record }
+      return
+    }
+    $json = & gh.exe api --hostname github.com $endpoint
+    if ($LASTEXITCODE -ne 0) { throw 'Check GitHub CLI login and read access to the private W3I repository.' }
+    $result = ($json -join [Environment]::NewLine) | ConvertFrom-Json
+    foreach ($row in @($result)) {
+      if ($row -and -not ([string]$row.url).StartsWith("https://api.github.com/repos/$Repository/releases/")) { throw 'W3I release repository mismatch.' }
+    }
+    return $result
+  }
   if ($Tag) {
-    $release = Invoke-RestMethod -Uri "https://api.github.com/repos/$Repository/releases/tags/$([Uri]::EscapeDataString($Tag))" -Headers $requestHeaders -TimeoutSec 15
+    if ($Tag -cnotmatch '^w3i-v\d+\.\d+\.\d+$') { throw 'Invalid W3I release tag.' }
+    $release = Read-W3iRelease "repos/$Repository/releases/tags/$Tag"
+    if ($release.tag_name -cne $Tag) { throw "W3I release tag mismatch." }
     if (-not (Test-WindowsRelease $release $RequiredAssets)) { throw "Release $Tag is not a complete stable Windows release with SHA-256 metadata." }
     return $release
   }
   for ($page = 1; $page -le 20; $page++) {
     # Invoke-RestMethod emits a JSON array as one pipeline object. Assign first
     # so foreach enumerates releases rather than inspecting the whole array.
-    $releases = Invoke-RestMethod -Uri "https://api.github.com/repos/$Repository/releases?per_page=100&page=$page" -Headers $requestHeaders -TimeoutSec 15
+    $releases = @(Read-W3iRelease "repos/$Repository/releases?per_page=100&page=$page")
+    $best = $null
     foreach ($release in @($releases)) {
-      if (Test-WindowsRelease $release $RequiredAssets) { return $release }
+      if ((Test-WindowsRelease $release $RequiredAssets) -and
+          (-not $best -or [version]($release.tag_name.Substring(5)) -gt [version]($best.tag_name.Substring(5)))) { $best = $release }
     }
+    if ($best) { return $best }
     if (@($releases).Count -lt 100) { break }
   }
   throw "No complete stable Windows release found in $Repository."
@@ -233,8 +244,18 @@ $SOURCE_REPO  = $PUBLIC_REPO
 $TAG          = ''
 if (-not $env:CORTEX_LOCAL_DIR) {
   Step 'Locating release'
-  if ($TOKEN) {
-    # Authenticated: hit the PRIVATE source repo's API and parse the JSON.
+  # Official W3I uses the signed-in CLI. A Builder profile may instead
+  # specify its own public channel and must not inherit private credentials.
+  $usePrivateGh = $PUBLIC_REPO -eq $REPO -and (-not $TOKEN -or $env:CORTEX_IN_APP_UPDATE -eq '1')
+  if ($usePrivateGh) {
+    if (-not (Get-Command gh.exe -CommandType Application -ErrorAction SilentlyContinue)) { Die 'Install GitHub CLI and run gh auth login to access W3I.' }
+    $env:GH_PROMPT_DISABLED = '1'
+    try { $REL_JSON = Get-WindowsRelease -Repository $REPO -RequiredAssets @($APP_ZIP, $SUPPORT_TAR, 'install.ps1') -Tag $env:CORTEX_VERSION -UseGh }
+    catch { Die "Could not select a private W3I release. $($_.Exception.Message)" }
+    $TAG = $REL_JSON.tag_name
+  }
+  elseif ($TOKEN) {
+    # Authenticated: hit the private distribution repo's API and parse the JSON.
     $SOURCE_REPO = $REPO
     $headers = @{ Authorization = "Bearer $TOKEN"; Accept = 'application/vnd.github+json'; 'User-Agent' = 'cortex-installer' }
     try {
@@ -266,6 +287,11 @@ function Dl ($name, $dest) {
     try { Assert-InstallerArtifact -Path $src -ExpectedHash $localHash } catch { Die $_.Exception.Message }
     Copy-Item -LiteralPath $src -Destination $dest -Force
     try { Assert-InstallerArtifact -Path $dest -ExpectedHash $localHash } catch { Die $_.Exception.Message }
+  }
+  elseif ($usePrivateGh) {
+    $asset = $REL_JSON.assets | Where-Object { $_.name -eq $name } | Select-Object -First 1
+    & gh.exe release download $TAG --repo "github.com/$REPO" -p $name -O $dest
+    if ($LASTEXITCODE -ne 0) { Die "W3I download failed for $name" }
   }
   elseif ($TOKEN) {
     $asset = $REL_JSON.assets | Where-Object { $_.name -eq $name } | Select-Object -First 1

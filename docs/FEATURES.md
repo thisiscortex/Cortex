@@ -7251,7 +7251,7 @@ Known IDs:
   and neither moves funds nor clears or locks the shared MetaMask vault.
   Complete W3I desktop
   releases use `w3i-v*` tags, publish the macOS/Windows app, support, and
-  installer assets to `thisiscortex/w3i-dist`, and embed that same repository
+  installer assets to the private repository in the W3I profile, and embed that same repository
   as the installed build's exclusive self-update channel. The checked-in branch
   is itself `w3i` / `com.appfactory123.w3i` / `W3I`, and release preparation
   rejects a Cortex manifest instead of silently rebranding it. Packaging keeps that identity and
