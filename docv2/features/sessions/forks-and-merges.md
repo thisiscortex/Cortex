@@ -14,3 +14,12 @@ remain in provider stores. Cross-product sharing is limited to this lineage.
 
 Verify: fork source/service/stream/first-send and merge regressions, session
 metadata verifier, typecheck, and real cross-provider child readback.
+
+## Displaying inherited history
+
+The inherited prefix is rendered only after the fork's own transcript is loaded
+back to its first page (`forkLineagePresentation` in
+`components/session-fork/lineage.ts`). Scrolling up loads the fork's older pages
+first, then shows the inherited messages and their older pages. Prepending the
+prefix to a partial window would hide the unloaded part of the fork between the
+parent's messages and the newest page.

@@ -243,7 +243,7 @@ import {DiscardForkDraftButton} from './session-fork/DiscardForkDraftButton';
 import {PendingMergeBanner} from './session-fork/PendingMergeBanner';
 import {usePendingMerge} from './session-fork/usePendingMerge';
 import {mergedTurnsFromHistory} from './session-fork/mergedTurns';
-import {forkLineageMessages, forkParentChat} from './session-fork/lineage';
+import {forkLineageMessages, forkLineagePresentation, forkParentChat} from './session-fork/lineage';
 import {hasForkTargetLink, removePreparedForkDraft, restoreLatestPreparedForkDraft, saveForkTargetLink, savePreparedForkDraft} from './session-fork/targetLinks';
 import {useForkLineagePaging} from './session-fork/useForkLineagePaging';
 import {EMPTY_FORK_INFO, forkTitle, type ForkInfoMap} from './session-fork/forkTree';
@@ -1839,11 +1839,13 @@ export default function SessionsApp({ initialSettings }: { initialSettings: AppS
         && !current.loading
         && page === current.page
         && current.transcriptReady === (value.settingsReady !== false)
+        && current.workerEarlierPending === value.hasEarlier
         && current.providerTurnLifecycle === lifecycle
         && current.providerTurnActive === providerTurnActive) return current;
       return {
         ...current,
         messages,
+        workerEarlierPending: value.hasEarlier,
         loading: false,
         transcriptReady: value.settingsReady !== false,
         cwd: value.conversation.cwd,
@@ -4072,6 +4074,7 @@ export default function SessionsApp({ initialSettings }: { initialSettings: AppS
         providerTurnActive: false,
         transcriptReady: !workerPagedUrl,
         providerTurnLifecycle: preview ? 'unavailable' : undefined,
+        workerEarlierPending: workerPagedUrl && !base.initialMessages ? true : undefined,
       }, adoption);
       if (!viewOwner) return;
       const startForkLineageGateTimeout = !lineageSessionId ? undefined : loadForkLineageForOpen({
@@ -4206,6 +4209,9 @@ export default function SessionsApp({ initialSettings }: { initialSettings: AppS
           // The lineage request runs beside this one and may already have landed.
           forkLineage: base.forkLineage ?? current.forkLineage,
           forkLineagePending: current.forkLineagePending,
+          workerEarlierPending: !workerPagedUrl ? undefined
+            : current.transcriptReady || !workerProjection ? current.workerEarlierPending
+            : (page?.pageStart ?? 0) > 0,
           // The polling bridge owns the assembled window. The opening GET is
           // latest-page-only and must not shrink an already restored history.
           messages: workerPagedUrl && current.messages !== null ? current.messages : reconciled,
@@ -4343,6 +4349,7 @@ export default function SessionsApp({ initialSettings }: { initialSettings: AppS
             [...incoming, ...(current.messages || [])],
             current.messages,
           ),
+          ...(current.workerEarlierPending === undefined ? {} : { workerEarlierPending: nextStart > 0 }),
           page: {
             ...current.page,
             pageStart: nextStart,
@@ -7714,21 +7721,24 @@ export default function SessionsApp({ initialSettings }: { initialSettings: AppS
   const displayedChatError = activeBrowserWebRecovery
     ? chat.error || 'The previous message has not been confirmed by the provider.'
     : chat.error;
+  const { visible: visibleForkLineage, heldBackCount: heldBackForkMessageCount } = forkLineagePresentation(chat);
   const displayedMessages = useMemo(
     () => chat.forkLineagePending ? null : sameConversationViewOwner(conversationView.owner, activeViewOwnerRef.current)
       ? forkLineageMessages(
-          chat.forkLineage,
+          visibleForkLineage,
           rewindPreview && rewindPreview.key === activeKey && chat.messages
             ? messagesBeforeRewind(chat.messages, rewindPreview.target.identity)
             : chat.messages,
         )
       : [],
-    [activeKey, chat.forkLineage, chat.forkLineagePending, chat.messages, conversationView.owner, rewindPreview],
+    [activeKey, visibleForkLineage, chat.forkLineagePending, chat.messages, conversationView.owner, rewindPreview],
   );
   const mergedTurns = useMemo(() => mergedTurnsFromHistory(pendingMerge.history), [pendingMerge.history]);
   const forkLineagePaging = useForkLineagePaging(chat.forkLineage, apiClient.fetch);
   const providerEarlierMessageCount = workerTranscriptUrl ? 0 : chat.page?.pageStart ?? 0;
-  const combinedEarlierMessageCount = providerEarlierMessageCount + forkLineagePaging.earlierCount;
+  const combinedEarlierMessageCount = providerEarlierMessageCount + forkLineagePaging.earlierCount + heldBackForkMessageCount;
+  // Older inherited pages are read only after the child's own pages run out.
+  const forkEarlierMessageCount = visibleForkLineage ? forkLineagePaging.earlierCount : 0;
   const taskNotificationPendingKind = useMemo<'approval' | 'question' | null>(() => {
     if (pendingApproval) return pendingApproval.kind === 'question' ? 'question' : 'approval';
     if (responding || !displayedMessages?.length) return null;
@@ -8390,13 +8400,13 @@ export default function SessionsApp({ initialSettings }: { initialSettings: AppS
               setMcpModalOpen(true);
             }}
             messages={displayedMessages}
-            readOnlyMessageCount={chat.forkLineage?.inheritedMessages.length ?? 0}
+            readOnlyMessageCount={visibleForkLineage?.inheritedMessages.length ?? 0}
             mergedTurns={mergedTurns}
             conversationKey={activeKey}
             conversationEpoch={activeViewOwner.epoch}
             composerAdoptionKey={composerAdoptionKey}
             earlierMessageCount={chat.page || chat.forkLineage ? combinedEarlierMessageCount : undefined}
-            hasEarlierMessages={workerHasEarlier || forkLineagePaging.earlierCount > 0}
+            hasEarlierMessages={workerHasEarlier || forkEarlierMessageCount > 0}
             loadingEarlierMessages={workerLoadingEarlier || chat.page?.loadingEarlier || forkLineagePaging.loading}
             historyLoadProgress={workerHistoryLoadProgress}
             onLoadEarlierMessages={workerHasEarlier
@@ -8408,7 +8418,7 @@ export default function SessionsApp({ initialSettings }: { initialSettings: AppS
               }
               : providerEarlierMessageCount > 0
                 ? loadEarlierMessages
-                : forkLineagePaging.earlierCount > 0
+                : forkEarlierMessageCount > 0
                   ? async () => {
                     const next = await forkLineagePaging.loadEarlier();
                     if (!next) return false;
