@@ -23,3 +23,9 @@ back to its first page (`forkLineagePresentation` in
 first, then shows the inherited messages and their older pages. Prepending the
 prefix to a partial window would hide the unloaded part of the fork between the
 parent's messages and the newest page.
+
+A provider transcript holds only a session's own turns. When the source of a
+new fork is itself a fork, `lib/session-fork/inherited.ts` prepends the source's
+inherited history, so each new archive is flat. Archives published before that
+get their missing ancestors prepended on read (status, history pages and the
+first-send bootstrap); the stored archive is not rewritten.

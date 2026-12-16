@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import type { EngineKind } from '@/lib/engines/types';
 import { verifySessionForkFirstSendCapability } from './capability';
+import { readSessionForkLineage } from './inherited';
 import { readSessionForkSnapshot } from './snapshot';
 import { compileSessionForkBootstrap, type SessionForkBootstrapContext } from './context';
 import { sessionForkTargetCwd } from './folder-fork';
@@ -86,7 +87,7 @@ export function compileAuthorizedSessionForkBootstrap(input: {
   readonly reservedTokens?: number;
   readonly root?: string;
 }): SessionForkBootstrapContext {
-  const snapshot = readSessionForkSnapshot({ forkId: input.authority.forkId, root: input.root });
+  const snapshot = readSessionForkLineage({ forkId: input.authority.forkId, root: input.root });
   if (snapshot.manifest.messagesDigest !== input.authority.archiveDigest) {
     throw new SessionForkFirstSendAuthorityError('draft_unavailable', 'The fork archive changed before first send.');
   }

@@ -9,6 +9,7 @@ import { isSessionTurnQuarantined, sessionTurnOwner } from '@/lib/session-turn-g
 import { createSessionForkBoundary, SessionForkBoundaryError } from './boundary';
 import { prepareDurablePortableForkDraft } from './durable-prepare';
 import { sessionForkRequestDigest } from './idempotency';
+import { sessionForkInheritedMessages } from './inherited';
 import { SESSION_FORK_CAPABILITIES } from './registry';
 import { isSessionForkMessageCutoff } from './message-cutoff';
 import { resolveSessionForkMessageCount } from './resolve-message-cutoff';
@@ -82,11 +83,15 @@ export function prepareSessionForkRequest(input: {
   try { after = fs.statSync(filePath); } catch { throw new SessionForkServiceError('source_changed', 'The fork source changed while it was read.'); }
   const sourceRevision = revision(before);
   if (revision(after) !== sourceRevision) throw new SessionForkServiceError('source_changed', 'The fork source changed while it was read.');
-  const completedMessageCount = input.cutoff === undefined ? conversation.messages.length
+  const ownMessageCount = input.cutoff === undefined ? conversation.messages.length
     : resolveSessionForkMessageCount(conversation.messages, input.cutoff);
-  if (completedMessageCount === null) {
+  if (ownMessageCount === null) {
     throw new SessionForkServiceError('conflict', 'The selected turn is missing, changed or ambiguous. Reopen the parent and select it again.');
   }
+  // A source that is itself a fork keeps its inherited turns outside its transcript.
+  const inherited = sessionForkInheritedMessages({ provider: input.sourceProvider, sessionId: input.sourceSessionId, root: input.root });
+  const messages = inherited.length ? [...inherited, ...conversation.messages] : conversation.messages;
+  const completedMessageCount = inherited.length + ownMessageCount;
   // A selected visible turn has an exact logical prefix, but no portable byte
   // offset across providers. Do not falsely label the whole-file end as its end.
   const byteBoundary = input.cutoff === undefined ? { recordStartByte: 0, recordEndByte: before.size } : {};
@@ -101,7 +106,7 @@ export function prepareSessionForkRequest(input: {
     boundary = createSessionForkBoundary({
       source,
       sourceRevision,
-      messages: conversation.messages,
+      messages,
       completedMessageCount,
       activeTurn: false,
       ...byteBoundary,
@@ -129,12 +134,12 @@ export function prepareSessionForkRequest(input: {
     currentBoundaryInput: {
       source,
       sourceRevision,
-      messages: conversation.messages,
+      messages,
       completedMessageCount,
       activeTurn: false,
       ...byteBoundary,
     },
-    messages: conversation.messages.slice(0, completedMessageCount),
+    messages: messages.slice(0, completedMessageCount),
     cwd,
     root: input.root,
   });
