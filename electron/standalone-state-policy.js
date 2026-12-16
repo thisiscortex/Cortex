@@ -129,11 +129,17 @@ const FORBIDDEN_STANDALONE_SUBTREES = Object.freeze([
   'telegram-autoreply',
 ]);
 
-// Only reviewed, tracked source files are allowed in these two mixed roots.
-// Everything else is development-agent state or private Accountant data. This
+// Only reviewed, tracked source files are allowed in these roots. This
 // allowlist makes future files fail closed without banning `.claude` or every
 // JSON/CSV file in the application.
 const SCOPED_STANDALONE_SOURCE_ALLOWLISTS = Object.freeze({
+  // Native Electron menus read these catalogs from the packaged standalone tree.
+  messages: Object.freeze([
+    'messages',
+    'messages/en.json',
+    'messages/vi.json',
+    'messages/fr.json',
+  ]),
   '.claude': Object.freeze([
     '.claude',
     '.claude/launch.json',
