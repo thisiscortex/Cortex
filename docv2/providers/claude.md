@@ -12,6 +12,15 @@ Stable guidance uses `--append-system-prompt`. Supported binaries also receive
 style/Ponytail guidance instead of a first-turn snapshot. User-overridden older
 binaries keep the append path without that flag.
 
+Claude's prompt cache is a prefix match, so any byte that changes in the appended
+system prompt re-bills the whole conversation history. Guidance derived from the
+current message (Mini App authoring, inline capability guides, the council hint)
+is passed as `turnGuidance`, and query-dependent Brain evidence as
+`turnReference`; `lib/engines/claude-turn-guidance.ts` puts both in the hidden
+blocks of the user message. A prompt that starts with `/` is the exception: the
+CLI only parses a slash command at the start, so its guidance stays in the system
+prompt. Do not add message-dependent text to Claude's `systemPrompt`.
+
 MCP configuration is built per turn. Computer, Obsidian, App MCPs and product
 capabilities remain opt-in/predicate-bound. A held CLI process may serve the next
 turn only while its transcript fingerprint, spawn key and MCP health remain

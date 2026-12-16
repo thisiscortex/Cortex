@@ -135,6 +135,10 @@ export interface RunTurnInput {
   // system/developer-instruction channel. Per-turn page state and other
   // untrusted runtime data must remain in `prompt`, not here.
   systemPrompt?: string;
+  /** Claude only: host guidance derived from this message, kept out of `systemPrompt` to preserve its prompt cache. */
+  turnGuidance?: string;
+  /** Claude only: untrusted reference material retrieved for this message. */
+  turnReference?: string;
   cwd?: string;
   model?: string;
   reasoning?: ReasoningLevel;

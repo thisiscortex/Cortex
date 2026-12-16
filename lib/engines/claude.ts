@@ -1,4 +1,5 @@
 import { debugEnvNames, startDebugTrace, type DebugTraceHandle } from '@/lib/session-debug/store';
+import { claudeTurnInputs } from './claude-turn-guidance';
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
@@ -253,6 +254,8 @@ export async function runClaudeTurn({
   slug,
   prompt,
   systemPrompt,
+  turnGuidance,
+  turnReference,
   cwd: inputCwd,
   model,
   reasoning,
@@ -415,7 +418,8 @@ export async function runClaudeTurn({
       ? { cortex_automations: { command: nativeAutomationSpec.nodeBin, args: [nativeAutomationSpec.serverPath], env: nativeAutomationSpec.env } }
       : {}),
   };
-  const turnSystemPrompt = withObsidianGuidance(systemPrompt, obsidianSpec);
+  const turnInputs = claudeTurnInputs({ prompt, systemPrompt, turnGuidance, turnReference });
+  const turnSystemPrompt = withObsidianGuidance(turnInputs.systemPrompt, obsidianSpec);
   const mcpArgs = Object.keys(mcpServers).length
     ? ['--mcp-config', JSON.stringify({ mcpServers })]
     : [];
@@ -703,12 +707,12 @@ export async function runClaudeTurn({
           debugTrace.record('spawn', reused
             ? 'Reused held Claude process (no new spawn)'
             : `${command} ${[...commandArgs, '--input-format', 'stream-json', '--replay-user-messages'].join(' ')}\ncwd: ${cwd}\nenv names: ${debugEnvNames(cliEnv as Record<string, string | undefined>).join(', ')}`);
-          debugTrace.record('stdin', prompt);
+          debugTrace.record('stdin', turnInputs.prompt);
         },
         sessionId,
         spawnKey: metrics.spawnKey,
         spawnInput: { command, args: [...commandArgs, '--input-format', 'stream-json', '--replay-user-messages'], cwd, env: claudeChildEnv(cliEnv) },
-        prompt,
+        prompt: turnInputs.prompt,
         signal,
         onEvent: onTracedEvent,
         // Only the suggestion: the turn's stream is closed, so nothing else may reach `onEvent`.
@@ -722,8 +726,8 @@ export async function runClaudeTurn({
     } else {
       if (sessionId) await releaseHeldClaudeSession(sessionId, 'one_shot_turn');
       debugTrace.record('spawn', `${command} ${commandArgs.join(' ')}\ncwd: ${cwd}\nenv names: ${debugEnvNames(cliEnv as Record<string, string | undefined>).join(', ')}`);
-      debugTrace.record('stdin', prompt);
-      ({ stdout } = await spawnAndStream(command, commandArgs, cwd, 'Claude', cliEnv, signal, onTracedEvent, prompt, debugTrace));
+      debugTrace.record('stdin', turnInputs.prompt);
+      ({ stdout } = await spawnAndStream(command, commandArgs, cwd, 'Claude', cliEnv, signal, onTracedEvent, turnInputs.prompt, debugTrace));
     }
     metricsOutcome = 'completed';
   } catch (error) {

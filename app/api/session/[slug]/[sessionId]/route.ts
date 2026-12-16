@@ -95,6 +95,7 @@ import { chromeDevToolsMcpRuntimeStatus } from '@/lib/chrome-devtools-mcp';
 import { chromeDevToolsTargetSystemPrompt, normalizeChromeDevToolsTarget } from '@/lib/chrome-devtools-target';
 import { handleGoalAwareTurn } from '@/lib/goal-loop';
 import { resolvePerspectiveForTurn } from '@/lib/perspectives/resolve';
+import { claudePerspectiveForTurn } from '@/lib/engines/claude-turn-guidance';
 import { deleteBrainHistory } from '@/lib/perspectives/history';
 import { resolveResponseStyleForTurn } from '@/lib/response-style/resolve';
 import { parseResponseStyleCommand, responseStyleOverrideForCommand } from '@/lib/response-style/commands';
@@ -778,11 +779,19 @@ export async function POST(
   }
   const capabilityOrigin = new URL(req.url).origin;
   const capabilitySurface = cortexBuilder ? 'builder' : 'cortex';
+  // Message-dependent guidance would change Claude's system prompt and drop its prompt cache.
+  const claudeTurn = providerKind === 'claude';
+  const turnGuidance = claudeTurn
+    ? [
+        installedAppAuthoringSystemPrompt(message),
+        cortexSkillInlineForMessage(message, capabilityOrigin, capabilitySurface, contextBackend),
+      ].filter(Boolean).join('\n\n')
+    : '';
   systemPrompt = [
     systemPrompt,
     ponytailSupportedForProvider(providerKind) ? ponytailSystemPrompt(sessionSettings.ponytailMode) : '',
     workspaceSystemPrompt(sessionCwd),
-    installedAppAuthoringSystemPrompt(message),
+    claudeTurn ? '' : installedAppAuthoringSystemPrompt(message),
     cortexBuilder ? builderSystemPromptForCwd(sessionCwd) : '',
     chromeDevToolsMcpRuntimeStatus().installed && !museSubscriptionTurn ? chromeDevToolsTargetSystemPrompt(sessionSettings.chromeDevToolsTarget) : '',
     conciergeMcpEnabled ? LOCAL_CONCIERGE_PROVIDER_SYSTEM_PROMPT : '',
@@ -790,7 +799,7 @@ export async function POST(
     // A leading `/name` or explicit Sites Hosting invocation is known here, so
     // it ships with the turn instead of costing the model a discovery round
     // trip to fetch what Cortex could just hand it.
-    cortexSkillInlineForMessage(message, capabilityOrigin, capabilitySurface, contextBackend),
+    claudeTurn ? '' : cortexSkillInlineForMessage(message, capabilityOrigin, capabilitySurface, contextBackend),
     // Recomputed every turn, not just the first: a long or resumed
     // conversation about a bot should not need the reminder to still be
     // sitting in scrollback for the model to see it.
@@ -1080,6 +1089,9 @@ export async function POST(
                   workspaceRoot: sessionCwd || undefined,
                   mutations: permissionMode !== 'plan',
                 });
+                const claudePerspective = claudeTurn && !voiceTurn && !cortexBuilder && surface !== 'chat-hud'
+                  ? claudePerspectiveForTurn({ provider: providerKind, sessionId: retrySessionId || sessionId, providerHomeKey: identity.providerHomeKey, query: visiblePrompt })
+                  : null;
                 try {
                   return await engine.runTurn({
                 chatGptWebAccess: 'cortex-chat',
@@ -1089,10 +1101,13 @@ export async function POST(
                 // Resolve inside the controlled callback: goal continuations and
                 // resumed provider runs must observe a newly installed, removed,
                 // or overridden style at their own turn boundary.
+                turnGuidance,
+                turnReference: claudePerspective?.turnReference,
                 systemPrompt: [
                   systemPrompt,
                   !voiceTurn && !cortexBuilder && surface !== 'chat-hud'
-                    ? resolvePerspectiveForTurn({ provider: providerKind, sessionId: retrySessionId || sessionId, providerHomeKey: identity.providerHomeKey, query: visiblePrompt }).systemPrompt
+                    ? claudePerspective?.resolution.systemPrompt
+                      ?? resolvePerspectiveForTurn({ provider: providerKind, sessionId: retrySessionId || sessionId, providerHomeKey: identity.providerHomeKey, query: visiblePrompt }).systemPrompt
                     : '',
                   !voiceTurn && !cortexBuilder && surface !== 'chat-hud'
                     ? resolveResponseStyleForTurn({ provider: providerKind, sessionId: retrySessionId || sessionId, providerHomeKey: identity.providerHomeKey }).systemPrompt

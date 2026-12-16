@@ -509,6 +509,22 @@ async function verifyGrok(): Promise<void> {
   console.log('✓ Grok routes stable guidance through --rules and hides raw-memory generated titles');
 }
 
+async function verifyClaudeTurnGuidance(): Promise<void> {
+  // Claude's prompt cache is a prefix match: per-message guidance rides the message.
+  const { claudeTurnInputs } = await import('../lib/engines/claude-turn-guidance');
+  const { stripBrowserMemory } = await import('../lib/browser-memory');
+  assert.deepEqual(claudeTurnInputs({ prompt: 'hello', systemPrompt: 'stable' }), { prompt: 'hello', systemPrompt: 'stable' });
+  const guided = claudeTurnInputs({ prompt: 'build a dashboard app', systemPrompt: 'stable', turnGuidance: 'per-message guidance' });
+  assert.equal(guided.systemPrompt, 'stable');
+  assert.match(guided.prompt, /per-message guidance/);
+  assert.equal(stripBrowserMemory(guided.prompt), 'build a dashboard app');
+  assert.deepEqual(
+    claudeTurnInputs({ prompt: '/memory show', systemPrompt: 'stable', turnGuidance: 'per-message guidance' }),
+    { prompt: '/memory show', systemPrompt: 'stable\n\nper-message guidance' },
+  );
+  console.log('✓ Claude keeps per-message guidance out of the cached system prompt');
+}
+
 async function verifyCodex(): Promise<void> {
   const { runAppServerTurn } = await import('../lib/engines/codex-app-server');
   const first = await runAppServerTurn({
@@ -736,6 +752,7 @@ try {
   verifyWorkspaceDefaultTarget();
   verifyInstalledAppAuthoringGuidance();
   await verifyClaude();
+  await verifyClaudeTurnGuidance();
   await verifyCodex();
   await verifyCodexGuidanceReinjection();
   await verifyCodexHiddenTurnContext();
