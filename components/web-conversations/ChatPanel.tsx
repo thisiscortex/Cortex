@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { ExternalLink, RefreshCw } from 'lucide-react';
 import { supportsServerChatLock, type UiConversationSource } from '@/lib/ui-conversation-sources';
+import { GROK_WEB_LOGIN_REQUIRED_CODE } from '@/lib/web-conversation-types';
 import { openClaudeDesktopAction, openExternalUrl } from '@/lib/browser-actions';
 import { timeAgo } from '../format';
 import type { OpenChat } from '../session-workspace/types';
@@ -66,10 +67,11 @@ interface ListError {
   /** Server-suggested fix: download the app, or open an installed one. */
   actionUrl?: string;
   actionKind?: string;
+  code?: string;
 }
 
 class ListRequestError extends Error {
-  constructor(message: string, readonly actionUrl?: string, readonly actionKind?: string) {
+  constructor(message: string, readonly actionUrl?: string, readonly actionKind?: string, readonly code?: string) {
     super(message);
   }
 }
@@ -99,11 +101,13 @@ export default function ChatPanel({
   activeKey,
   openChat,
   onOpenWebConversation,
+  onGrokLogin,
 }: {
   active: boolean;
   source: UiConversationSource;
   activeKey: string | null;
   openChat: OpenChat;
+  onGrokLogin: () => Promise<void>;
   onOpenWebConversation: (source: UiConversationSource, id: string, name: string) => void;
 }) {
   const t = useTranslations('webConversations');
@@ -128,6 +132,7 @@ export default function ChatPanel({
             message || t('failedToLoadConversationsFallback', { productName: PRODUCT_NAME[source] }),
             typeof data?.actionUrl === 'string' ? data.actionUrl : undefined,
             typeof data?.actionKind === 'string' ? data.actionKind : undefined,
+            typeof data?.code === 'string' ? data.code : undefined,
           );
         }
         const summaries = readSummaries(data);
@@ -140,7 +145,7 @@ export default function ChatPanel({
         setError({
           source,
           message: value instanceof Error ? value.message : String(value),
-          ...(value instanceof ListRequestError ? { actionUrl: value.actionUrl, actionKind: value.actionKind } : {}),
+          ...(value instanceof ListRequestError ? { actionUrl: value.actionUrl, actionKind: value.actionKind, code: value.code } : {}),
         });
       });
     return () => controller.abort();
@@ -198,19 +203,32 @@ export default function ChatPanel({
 
   if (currentError) {
     const { actionUrl, actionKind } = currentError;
+    const needsGrokLogin = source === 'grok-web' && currentError.code === GROK_WEB_LOGIN_REQUIRED_CODE;
+    const needsGrokVerification = source === 'grok-web' && currentError.code === 'GROK_WEB_ANTIBOT';
+    const useGrokBrowser = needsGrokLogin || needsGrokVerification;
+    const message = needsGrokLogin ? t('grokHistorySignIn')
+      : needsGrokVerification ? t('grokHistoryVerify') : currentError.message;
     const openAction = () => {
+      if (useGrokBrowser) {
+        void onGrokLogin().catch(() => {
+          setError((previous) => previous === currentError
+            ? { source, message: t('couldNotOpenProduct', { productName: APP_NAME[source] }) }
+            : previous);
+        });
+        return;
+      }
       if (!actionUrl) return;
       // Claude's action may open the installed desktop app rather than a URL.
       void (source === 'claude' ? openClaudeDesktopAction({ actionKind, actionUrl }) : openExternalUrl(actionUrl));
     };
     return (
-      <div className="loading" style={{ color: '#f87171' }}>
-        <div>{currentError.message}</div>
-        <div style={{ display: 'flex', gap: 8, justifyContent: 'center', marginTop: 10 }}>
-          {actionUrl && (
+      <div className="loading" style={{ color: useGrokBrowser ? 'var(--cortex-text-muted)' : '#f87171' }}>
+        <div>{message}</div>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, justifyContent: 'center', marginTop: 10 }}>
+          {(useGrokBrowser || actionUrl) && (
             <button type="button" onClick={openAction} style={{ ...ERROR_ACTION_STYLE, background: '#34d399', border: '1px solid #34d399', color: '#04130d' }}>
               <ExternalLink size={13} strokeWidth={2.3} aria-hidden="true" />
-              {t(actionKind === 'download' ? 'downloadProduct' : 'openProduct', { productName: APP_NAME[source] })}
+              {needsGrokLogin ? t('signInGrok') : t(actionKind === 'download' ? 'downloadProduct' : 'openProduct', { productName: APP_NAME[source] })}
             </button>
           )}
           <button type="button" onClick={retry} style={ERROR_ACTION_STYLE}>

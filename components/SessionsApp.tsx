@@ -403,7 +403,7 @@ import {normalizeFontScale} from './font-scale';
 import WebConversationPopup from './WebConversationPopup';
 import SideChatLauncher, {isSideChatKind, type SideChatKind} from './SideChatLauncher';
 import type {WebConversationDetail, WebConversationSource, WebConversationSummary} from '@/lib/web-conversation-types';
-import type {UiConversationSource} from '@/lib/ui-conversation-sources';
+import {SIDEBAR_CHAT_SOURCE, type UiConversationSource} from '@/lib/ui-conversation-sources';
 import {assistantTurnModels} from '@/lib/turn-model';
 import {type DesktopPetMainBridge, getDesktopPetMainBridge, type PetActivity,} from '@/lib/pets/types';
 import {
@@ -1348,7 +1348,7 @@ export default function SessionsApp({ initialSettings }: { initialSettings: AppS
   const t_turnLimit = useTranslations('turnLimit');
   const t_chat = useTranslations('chat');
 
-  const [tab, setTab] = useState<Tab>('local');
+  const [requestedTab, setTab] = useState<Tab>('local');
   const [taskNotificationRevealRequest, setTaskNotificationRevealRequest] = useState<TaskNotificationSidebarRevealRequest | null>(null);
   // Side chats are selected independently of the active local provider. The
   // choice is persisted per provider, while the open/closed state remains
@@ -1379,6 +1379,8 @@ export default function SessionsApp({ initialSettings }: { initialSettings: AppS
   const [provider, setProvider] = useState<Provider>(
     isProvider(initialSettings.defaultProvider) ? initialSettings.defaultProvider : 'claude',
   );
+  const sidebarSource = SIDEBAR_CHAT_SOURCE[provider];
+  const tab = requestedTab === 'chat' && !sidebarSource ? 'local' : requestedTab;
   const [conversationView, setConversationView] = useState(() => initialConversationView(INITIAL_CHAT));
   const activeViewOwner = conversationView.owner;
   const activeKey = activeViewOwner.key;
@@ -3520,17 +3522,6 @@ export default function SessionsApp({ initialSettings }: { initialSettings: AppS
 
   useEffect(() => {
     setSideChatOpen(false);
-    if (tab === 'autoreply') return;
-    const allowed: Record<Provider, Tab[]> = {
-      claude: ['chat', 'local'],
-      codex: ['chat', 'local'],
-      meta: ['chat', 'local'],
-      local: ['chat', 'local'],
-      antigravity: ['chat', 'local'],
-      grok: ['chat', 'local'],
-      kimi: ['chat', 'local'],
-    };
-    if (!allowed[provider].includes(tab)) setTab('local');
   }, [provider, tab]);
 
   // Load App Store install state once on open. Exposed as a callback so the
@@ -8066,15 +8057,17 @@ export default function SessionsApp({ initialSettings }: { initialSettings: AppS
               {t_sidebar('autoReply')}
             </button>
           )}
-          <button
-            type="button"
-            role="tab"
-            aria-selected={tab === 'chat'}
-            className={`tab ${providerTabClass(provider)}${tab === 'chat' ? ' active' : ''}`}
-            onClick={() => setTab('chat')}
-          >
-            {t_sidebar('chat')}
-          </button>
+          {sidebarSource && (
+            <button
+              type="button"
+              role="tab"
+              aria-selected={tab === 'chat'}
+              className={`tab ${providerTabClass(provider)}${tab === 'chat' ? ' active' : ''}`}
+              onClick={() => setTab('chat')}
+            >
+              {t_sidebar('chat')}
+            </button>
+          )}
           <button
             type="button"
             role="tab"
@@ -8134,15 +8127,18 @@ export default function SessionsApp({ initialSettings }: { initialSettings: AppS
               />
             </div>
           )}
-          <div style={{ display: tab === 'chat' ? 'block' : 'none' }}>
-            <ChatPanel
-              active={tab === 'chat'}
-              source={activeSideChat}
-              activeKey={activeKey}
-              openChat={openChat}
-              onOpenWebConversation={openSideChatConversation}
-            />
-          </div>
+          {sidebarSource && (
+            <div style={{ display: tab === 'chat' ? 'block' : 'none' }}>
+              <ChatPanel
+                active={tab === 'chat'}
+                source={sidebarSource}
+                onGrokLogin={() => openWebConversationLogin('grok-web', 'https://grok.com/')}
+                activeKey={activeKey}
+                openChat={openChat}
+                onOpenWebConversation={openSideChatConversation}
+              />
+            </div>
+          )}
           <div style={{ display: tab === 'local' ? 'block' : 'none' }}>
             <NewLocalSession openAgentDraft={openAgentDraft} provider={provider} onNewFolder={startNewFolder} />
             <LocalPanel
