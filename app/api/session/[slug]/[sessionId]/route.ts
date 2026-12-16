@@ -27,6 +27,7 @@ import { resolveFastModeTurnConfig } from '@/lib/agent-fast-mode';
 import { browserMemoryFromBody, runtimeMemoryForSurface, systemPromptFromBody, withRuntimeMemory } from '@/lib/browser-memory';
 import { withSurfaceContext, surfaceContextBlockFor } from '@/lib/surface-context';
 import { memoryContextForTurn } from '@/lib/memory';
+import { memoryForResumedTurn } from '@/lib/memory/delivered';
 import { compileSessionMergeArchive, consumePendingMerges, readPendingMergesForParent, SESSION_MERGE_SYSTEM_PROMPT } from '@/lib/session-fork/merge';
 import {
   claudeCliLoginRequiredPayload,
@@ -839,7 +840,10 @@ export async function POST(
   // Long-term memory rides in the same hidden runtime block as browser context
   // (stripBrowserMemory already keeps that block out of transcripts and titles),
   // so it never appears as user-authored text in the UI.
-  const longTermMemory = memoryContextForTurn({ projectSlug: slug, query: visiblePrompt });
+  const longTermMemory = await memoryForResumedTurn(
+    memoryContextForTurn({ projectSlug: slug, query: visiblePrompt }),
+    { provider: providerKind, slug, sessionId },
+  );
   // Turns merged back from a continue-fork child ride this turn only; they are
   // consumed once the turn completes, so a failed turn keeps them pending.
   const pendingMerges = voiceTurn ? [] : readPendingMergesForParent({ provider: providerKind, sessionId });

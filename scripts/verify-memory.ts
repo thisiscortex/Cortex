@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { claudeContextUserText, codexContextUserText, withoutHeldBeliefs } from '../lib/memory/delivered';
 import { MEMORY_SYSTEM_PROMPT, parseMemoryJson } from '../lib/memory/extractor';
 import {
   effectiveStatus,
@@ -360,6 +361,45 @@ function candidate(overrides: Partial<MemoryCandidate> = {}): MemoryCandidate {
   assert.match(MEMORY_SYSTEM_PROMPT, /never from trigger phrases/i, 'intent must be judged from meaning, not keywords');
   assert.match(MEMORY_SYSTEM_PROMPT, /may be in any language/i, 'the transcript language must be explicitly unconstrained');
   assert.match(MEMORY_SYSTEM_PROMPT, /"subject".*Always write it in English/s, 'subject stays a canonical key so topics collide across languages');
+}
+
+// ── A resumed turn resends only the beliefs its context no longer holds ────
+{
+  const a = '- [preference] Use bun.';
+  const b = '- [constraint] Never force-push. — agreed earlier';
+  const block = (...records: string[]) => ['<cortex_memory>', 'Stored beliefs.', '', ...records, '</cortex_memory>'].join('\n');
+  const jsonl = (...rows: unknown[]) => rows.map((row) => JSON.stringify(row)).join('\n');
+  const user = (uuid: string, parentUuid: string | null, content: string) =>
+    ({ type: 'user', uuid, parentUuid, message: { role: 'user', content } });
+  const claude = (...rows: unknown[]) => withoutHeldBeliefs(block(a, b), claudeContextUserText(jsonl(...rows)));
+
+  assert.equal(claude(), block(a, b), 'an empty history gets everything');
+  assert.equal(claude(user('1', null, block(a, b))), '', 'held beliefs are not sent again');
+  assert.equal(claude(user('1', null, block(a))), block(b), 'only the belief that is new is sent');
+  assert.equal(claude(user('1', null, block('- [preference] Use bun. — reworded', b))), block(a), 'a changed belief is sent again');
+  assert.equal(
+    claude(user('1', null, block(a, b)), { type: 'system', subtype: 'compact_boundary', uuid: '2', parentUuid: null }, user('3', '2', 'go on')),
+    block(a, b),
+    'compaction drops what came before it',
+  );
+  assert.equal(
+    claude(user('1', null, 'hi'), user('2', '1', block(a, b)), user('3', '1', 'rewound')),
+    block(a, b),
+    'a turn abandoned by a rewind holds nothing',
+  );
+  assert.equal(
+    claude({ ...user('1', null, block(a, b)), isSidechain: true }),
+    block(a, b),
+    'a sub-agent holding the beliefs does not count',
+  );
+
+  const item = (text: string) => ({ type: 'message', role: 'user', content: [{ type: 'input_text', text }] });
+  const sent = { type: 'response_item', payload: item(block(a, b)) };
+  const codex = (...rows: unknown[]) => withoutHeldBeliefs(block(a, b), codexContextUserText(jsonl(...rows)));
+  assert.equal(codex(sent), '');
+  assert.equal(codex(sent, { type: 'compacted', payload: { replacement_history: [] } }), block(a, b));
+  assert.equal(codex(sent, { type: 'compacted', payload: { replacement_history: [item(block(a))] } }), block(b));
+  assert.equal(codex(sent, { type: 'event_msg', payload: { type: 'thread_rolled_back' } }), block(a, b));
 }
 
 console.log('verify-memory: OK');
