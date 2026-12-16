@@ -11,6 +11,14 @@ Codex app-server path. Actual model/tool quality is limited by the selected
 endpoint. Tool probing and the adapter fail explicitly when the endpoint cannot
 support the required Responses behavior.
 
+Codex groups each MCP server's tools under one Responses `namespace` entry, which
+chat completions has no equivalent for. The adapter flattens `mcp__*` namespaces
+into `<namespace>__<tool>` functions, maps a model's call back to
+`{ namespace, name }` (Codex rejects the flat name), and keeps earlier calls in
+the replayed history. The first-party `cortex` server is cut to its browser tools
+and `capability_snapshot` (`NAMESPACE_TOOL_ALLOWLIST`): its full catalog is ~18k
+tokens per request. Other MCP servers are forwarded whole.
+
 ## Boundaries
 
 - Provider credentials/config remain in the Local LLM settings path.

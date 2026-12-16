@@ -29,6 +29,25 @@ export interface LocalRecoveredToolCall {
 }
 
 const histories = new Map<string, ChatMessage[]>();
+const MCP_NAMESPACE_PREFIX = 'mcp__';
+/**
+ * Namespaces whose full catalog does not fit a local model's context: Cortex's
+ * own server alone is ~18k tokens of schema, resent on every request. A
+ * namespace absent from this map is forwarded whole.
+ */
+const NAMESPACE_TOOL_ALLOWLIST: Readonly<Record<string, ReadonlySet<string>>> = Object.freeze({
+  mcp__cortex: new Set([
+    'capability_snapshot',
+    'browser_act',
+    'browser_command',
+    'browser_context',
+    'browser_inject',
+    'browser_navigate',
+    'browser_read',
+    'browser_status',
+    'browser_upload_file',
+  ]),
+});
 const WINDOWS_TEXT_TOOL_ALIASES: Readonly<Record<string, string>> = Object.freeze({
   execute_phone_call: 'call_direct_number_from_user_message',
 });
@@ -99,7 +118,9 @@ async function handleResponsesRequest(
     : [];
   const inputMessages = responsesInputToChatMessages(body);
   const messages = baseHistory.length ? baseHistory.concat(inputMessages) : inputMessages;
-  const tools = options.settings.supportsTools === true ? responsesToolsToChatTools(body.tools) : [];
+  const { tools, routes } = options.settings.supportsTools === true
+    ? responsesToolsToChatTools(body.tools)
+    : { tools: [], routes: new Map<string, ToolRoute>() };
   const model = typeof body.model === 'string' && body.model ? body.model : options.model;
   if (!model) throw Object.assign(new Error('No local model selected'), { status: 400 });
 
@@ -116,7 +137,7 @@ async function handleResponsesRequest(
 
   if (body.stream === false) {
     const result = await runChatCompletion({ options, model, messages, tools });
-    const output = responseOutputFromChat(result);
+    const output = responseOutputFromChat(result, routes);
     histories.set(responseId, messages.concat(historyAssistantFromChat(result)));
     writeJson(res, 200, { ...responseBase, status: 'completed', output });
     return;
@@ -125,7 +146,7 @@ async function handleResponsesRequest(
   writeSseHeaders(res);
   writeSse(res, 'response.created', { type: 'response.created', response: responseBase });
 
-  const streamer = createResponsesStreamer(res, responseId, responseBase);
+  const streamer = createResponsesStreamer(res, responseId, responseBase, routes);
   let result: { text: string; toolCalls: any[] };
   try {
     result = await runChatCompletion({
@@ -174,6 +195,21 @@ function appendResponsesInput(out: ChatMessage[], input: any): void {
       });
       continue;
     }
+    if (item.type === 'function_call' && typeof item.name === 'string') {
+      const call = {
+        id: item.call_id || item.id,
+        type: 'function',
+        function: {
+          name: chatToolName(item.namespace, item.name),
+          arguments: typeof item.arguments === 'string' ? item.arguments : '{}',
+        },
+      };
+      // Chat completions carries calls on the assistant message that made them.
+      const previous = out[out.length - 1];
+      if (previous?.role === 'assistant') (previous.tool_calls ??= []).push(call);
+      else out.push({ role: 'assistant', content: null, tool_calls: [call] });
+      continue;
+    }
     const role = chatRole(item.role);
     if (role) {
       out.push({ role, content: contentText(item.content ?? item.text ?? item) });
@@ -181,26 +217,46 @@ function appendResponsesInput(out: ChatMessage[], input: any): void {
   }
 }
 
-function responsesToolsToChatTools(value: any): any[] {
-  if (!Array.isArray(value)) return [];
-  return value
-    .map((tool) => {
-      if (!tool || typeof tool !== 'object') return null;
-      const fn = tool.function && typeof tool.function === 'object' ? tool.function : tool;
-      const name = typeof fn.name === 'string' ? fn.name : undefined;
-      if (!name) return null;
-      return {
-        type: 'function',
-        function: {
-          name,
-          description: typeof fn.description === 'string' ? fn.description : '',
-          parameters: fn.parameters && typeof fn.parameters === 'object'
-            ? fn.parameters
-            : { type: 'object', properties: {} },
-        },
-      };
-    })
-    .filter(Boolean);
+/** How Codex addresses a tool that was flattened into one chat function name. */
+type ToolRoute = { namespace: string; name: string };
+
+function chatToolName(namespace: unknown, name: string): string {
+  return typeof namespace === 'string' && namespace ? `${namespace}__${name}` : name;
+}
+
+function responsesToolsToChatTools(value: any): { tools: any[]; routes: Map<string, ToolRoute> } {
+  const tools: any[] = [];
+  const routes = new Map<string, ToolRoute>();
+  const add = (tool: any, namespace?: string) => {
+    if (!tool || typeof tool !== 'object') return;
+    const fn = tool.function && typeof tool.function === 'object' ? tool.function : tool;
+    if (typeof fn.name !== 'string' || !fn.name) return;
+    const name = chatToolName(namespace, fn.name);
+    if (namespace) routes.set(name, { namespace, name: fn.name });
+    tools.push({
+      type: 'function',
+      function: {
+        name,
+        description: typeof fn.description === 'string' ? fn.description : '',
+        parameters: fn.parameters && typeof fn.parameters === 'object'
+          ? fn.parameters
+          : { type: 'object', properties: {} },
+      },
+    });
+  };
+  for (const tool of Array.isArray(value) ? value : []) {
+    // Codex groups each MCP server's tools under one `namespace` entry.
+    if (tool?.type === 'namespace' && typeof tool.name === 'string'
+      && tool.name.startsWith(MCP_NAMESPACE_PREFIX) && Array.isArray(tool.tools)) {
+      const allowed = NAMESPACE_TOOL_ALLOWLIST[tool.name];
+      for (const child of tool.tools) {
+        if (!allowed || allowed.has(child?.name)) add(child, tool.name);
+      }
+      continue;
+    }
+    add(tool);
+  }
+  return { tools, routes };
 }
 
 async function runChatCompletion({
@@ -411,7 +467,12 @@ function normalizeToolArguments(value: unknown): string | null {
   }
 }
 
-function createResponsesStreamer(res: ServerResponse, responseId: string, responseBase: any) {
+function createResponsesStreamer(
+  res: ServerResponse,
+  responseId: string,
+  responseBase: any,
+  routes: ReadonlyMap<string, ToolRoute>,
+) {
   const messageId = `msg_${randomUUID()}`;
   let textStarted = false;
   let text = '';
@@ -487,7 +548,7 @@ function createResponsesStreamer(res: ServerResponse, responseId: string, respon
         type: 'function_call',
         status: 'completed',
         call_id: call.id,
-        name: call.name,
+        ...(routes.get(call.name) ?? { name: call.name }),
         arguments: call.arguments,
       };
       const outputIndex = output.length;
@@ -525,7 +586,10 @@ function createResponsesStreamer(res: ServerResponse, responseId: string, respon
   return { textDelta, finish };
 }
 
-function responseOutputFromChat(result: { text: string; toolCalls: any[] }): any[] {
+function responseOutputFromChat(
+  result: { text: string; toolCalls: any[] },
+  routes: ReadonlyMap<string, ToolRoute>,
+): any[] {
   const output: any[] = [];
   if (result.text) {
     output.push({
@@ -542,7 +606,7 @@ function responseOutputFromChat(result: { text: string; toolCalls: any[] }): any
       type: 'function_call',
       status: 'completed',
       call_id: call.id,
-      name: call.name,
+      ...(routes.get(call.name) ?? { name: call.name }),
       arguments: call.arguments,
     });
   }
