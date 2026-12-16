@@ -2,6 +2,36 @@
   "schema": 1,
   "releases": [
     {
+      "tag": "1.1.2",
+      "date": "2026-12-16",
+      "items": [
+        {
+          "kind": "new",
+          "text": {
+            "en": "Approve browser scripts once per chat session for the same tab, site and execution world. Reset permissions to revoke access.",
+            "vi": "Duyệt script trình duyệt một lần cho cả phiên chat trong cùng tab, địa chỉ gốc và môi trường chạy. Đặt lại quyền để thu hồi.",
+            "fr": "Approuvez les scripts pour toute la discussion dans le même onglet, sur la même origine et dans le même contexte d’exécution. Réinitialisez les autorisations pour révoquer cet accès."
+          }
+        },
+        {
+          "kind": "fixed",
+          "text": {
+            "en": "Meta, Kimi and Local now show their own sessions instead of ChatGPT history. Grok guides you to sign in through the built-in browser.",
+            "vi": "Meta, Kimi và Local hiển thị đúng phiên riêng, không còn lẫn lịch sử ChatGPT. Grok hướng dẫn đăng nhập qua trình duyệt tích hợp.",
+            "fr": "Meta, Kimi et Local affichent leurs propres sessions au lieu de l’historique ChatGPT. Grok vous invite à vous connecter dans le navigateur intégré."
+          }
+        },
+        {
+          "kind": "improved",
+          "text": {
+            "en": "Reflex now tracks app opens separately from subscriptions and only registers enabled providers for notifications.",
+            "vi": "Reflex ghi nhận lượt mở ứng dụng riêng và chỉ đăng ký nhận thông báo cho các nhà cung cấp đã bật.",
+            "fr": "Reflex distingue les ouvertures de l’application des abonnements et limite les notifications aux fournisseurs activés."
+          }
+        }
+      ]
+    },
+    {
       "tag": "1.1.1",
       "date": "2026-12-16",
       "items": [
