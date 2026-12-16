@@ -162,7 +162,7 @@ function approvalFromEvent(event: SessionStreamApprovalEvent, url: string): Pend
     questions,
     availableDecisions: Array.isArray(event.availableDecisions)
       ? event.availableDecisions.filter((decision): decision is import('./engines/types').ApprovalUiDecision => (
-        decision === 'allow' || decision === 'allow_always' || decision === 'approve_all'
+        decision === 'allow' || decision === 'allow_always' || decision === 'approve_all' || decision === 'allow_session_injections'
         || decision === 'deny' || decision === 'reply_in_chat'
       ))
       : undefined,

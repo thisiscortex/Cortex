@@ -29,6 +29,8 @@ interface PendingApproval {
   generation: number;
   questions?: AskQuestion[];
   prompt?: SessionStreamApprovalEvent;
+  injectionScope?: string;
+  mandatory?: boolean;
 }
 
 /** Answers are indexed by the question's zero-based position, not its text. */
@@ -47,7 +49,12 @@ interface ApprovalTurn {
   grantSessionId?: string;
 }
 
+// Electron page IDs are process-local. Never persist these grants to disk.
+type BrowserSessionGrants = Map<string, Map<string, Set<string>>>;
+
 declare global {
+  // eslint-disable-next-line no-var
+  var __cortexBrowserSessionGrants: BrowserSessionGrants | undefined;
   // eslint-disable-next-line no-var
   var __claudeSessionApprovals: Map<string, PendingApproval> | undefined;
   // eslint-disable-next-line no-var
@@ -56,6 +63,25 @@ declare global {
   var __claudeSessionApprovalIndex: Map<string, Set<string>> | undefined;
   // eslint-disable-next-line no-var
   var __claudeSessionQuestionAnswers: Map<string, QuestionAnswers> | undefined;
+}
+
+const browserGrants: BrowserSessionGrants = globalThis.__cortexBrowserSessionGrants ??= new Map();
+
+function injectionGrants(turn: ApprovalTurn, create = false) {
+  const { sessionId, browserWorkspaceOwner: owner } = turn;
+  if (!owner) return undefined;
+  let workspaces = browserGrants.get(sessionId);
+  if (!workspaces) {
+    if (!create) return undefined;
+    workspaces = new Map();
+    browserGrants.set(sessionId, workspaces);
+  }
+  let grants = workspaces.get(owner);
+  if (!grants && create) {
+    grants = new Set<string>();
+    workspaces.set(owner, grants);
+  }
+  return grants;
 }
 
 const registry = globalThis.__claudeSessionApprovals || new Map<string, PendingApproval>();
@@ -183,8 +209,17 @@ export function rebindApprovalTurnSession(
   const turn = turns.get(turnId);
   if (!turn || !sessionId) return false;
   const previousSessionId = turn.sessionId;
+  // A new chat's first tab moves from its draft workspace into the durable
+  // workspace. Never copy permissions between two existing conversations.
+  const draftGrants = previousSessionId === turnId && previousSessionId !== sessionId
+    ? injectionGrants(turn) : undefined;
   turn.sessionId = sessionId;
   if (options.browserWorkspaceOwner) turn.browserWorkspaceOwner = options.browserWorkspaceOwner;
+  if (draftGrants) {
+    const destination = injectionGrants(turn, true);
+    for (const scope of draftGrants) destination?.add(scope);
+    browserGrants.delete(previousSessionId);
+  }
   if (options.settingsIdentity) turn.settingsIdentity = options.settingsIdentity;
   removeTurnFromSessionIndex(previousSessionId, turnId);
   addTurnToSessionIndex(sessionId, turnId);
@@ -252,11 +287,16 @@ export async function requestApproval(
 export async function requestMandatoryApproval(
   turnId: string,
   approval: ApprovalRequest,
-  options: ApprovalWaitOptions = {},
+  options: ApprovalWaitOptions & { injectionScope?: string } = {},
 ): Promise<ApprovalDecision> {
   const turn = turns.get(turnId);
   if (!turn || options.signal?.aborted) return 'deny';
+  const scope = turn.browserWorkspaceOwner ? options.injectionScope : undefined;
+  if (scope && injectionGrants(turn)?.has(scope)) return 'allow';
   const { id, promise } = createPending(turnId, turn.generation);
+  const pending = registry.get(id)!;
+  pending.mandatory = true;
+  pending.injectionScope = scope;
   turn.pendingIds.add(id);
   sendApproval(turn, {
     type: 'approval',
@@ -270,7 +310,7 @@ export async function requestMandatoryApproval(
     source: approval.source,
     scopeKey: approval.scopeKey,
     networkTarget: approval.networkTarget,
-    availableDecisions: approval.availableDecisions ?? ['allow', 'deny'],
+    availableDecisions: scope ? ['allow', 'allow_session_injections', 'deny'] : approval.availableDecisions ?? ['allow', 'deny'],
   });
   const decision = await withdrawOnAbort(id, promise, options.signal);
   turn.pendingIds.delete(id);
@@ -338,6 +378,7 @@ export function resolveSessionApprovals(sessionId: string, decision: ApprovalDec
 }
 
 export function clearSessionApprovalGrants(sessionId: string): void {
+  browserGrants.delete(sessionId);
   clearRememberedApprovals(sessionId);
 }
 
@@ -349,7 +390,7 @@ export function resolveApprovalUiDecision(id: string, decision: ApprovalUiDecisi
   const pending = registry.get(id);
   if (!pending) return false;
   const uiDecisions = pending.prompt?.availableDecisions?.filter((candidate): candidate is ApprovalUiDecision => (
-    candidate === 'allow' || candidate === 'allow_always' || candidate === 'approve_all'
+    candidate === 'allow' || candidate === 'allow_always' || candidate === 'approve_all' || candidate === 'allow_session_injections'
     || candidate === 'deny' || candidate === 'reply_in_chat'
   ));
   if (uiDecisions?.length && !uiDecisions.includes(decision)) return false;
@@ -357,6 +398,18 @@ export function resolveApprovalUiDecision(id: string, decision: ApprovalUiDecisi
   // still dismiss one, but it must never convert allow/approve-all into an
   // answerless response.
   if (pending.questions) return decision === 'deny' ? resolvePending(id, 'deny') : false;
+  if (decision === 'allow_session_injections') {
+    const scope = pending.injectionScope;
+    const turn = pending.turnId && turns.get(pending.turnId);
+    if (!scope || !turn || turn.generation !== pending.generation) return false;
+    const grants = injectionGrants(turn, true);
+    if (!grants) return false;
+    grants.add(scope);
+    for (const other of turn.pendingIds) {
+      if (registry.get(other)?.injectionScope === scope) resolvePending(other, 'allow');
+    }
+    return true;
+  }
   if (decision !== 'approve_all') return resolvePending(id, decision);
   const turn = pending.turnId ? turns.get(pending.turnId) : undefined;
   if (!turn || pending.generation !== turn.generation) return false;
@@ -389,13 +442,19 @@ async function withdrawOnAbort(
 export function resolveTurnApprovals(turnId: string, decision: ApprovalDecision): void {
   const turn = turns.get(turnId);
   if (!turn) return;
-  for (const id of turn.pendingIds) resolvePending(id, decision);
-  turn.pendingIds.clear();
+  for (const id of turn.pendingIds) {
+    // Switching to Full must never answer an independent host confirmation.
+    if (decision !== 'deny' && registry.get(id)?.mandatory) continue;
+    resolvePending(id, decision);
+    turn.pendingIds.delete(id);
+  }
 }
 
 export function unregisterApprovalTurn(turnId: string, decision: ApprovalDecision = 'deny'): void {
   const turn = turns.get(turnId);
   resolveTurnApprovals(turnId, decision);
+  if (decision !== 'deny') resolveTurnApprovals(turnId, 'deny');
+  if (turn?.sessionId === turnId) browserGrants.delete(turnId);
   turns.delete(turnId);
   if (turn) removeTurnFromSessionIndex(turn.sessionId, turnId);
 }

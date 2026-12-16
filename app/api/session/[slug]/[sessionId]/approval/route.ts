@@ -5,7 +5,7 @@ import type { ApprovalUiDecision } from '@/lib/engines/types';
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
-const DECISIONS = new Set<ApprovalUiDecision>(['allow', 'allow_always', 'approve_all', 'deny', 'reply_in_chat']);
+const DECISIONS = new Set<ApprovalUiDecision>(['allow', 'allow_always', 'approve_all', 'allow_session_injections', 'deny', 'reply_in_chat']);
 
 export async function POST(req: Request) {
   const parsed = await req.json().catch(() => ({}));

@@ -4716,6 +4716,8 @@ function createInternalBrowserController({
       case 'devtools-cleanup':
         await browserDevtools.cleanup(String(body.__cortexDevtoolsOwner || 'renderer'));
         return { cleaned: true };
+      case 'inject-target':
+        return browserInjection.target(body);
       case 'inject-run':
         return browserInjection.run(body);
       case 'inject-register':

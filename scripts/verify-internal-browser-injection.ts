@@ -99,7 +99,7 @@ class FakeWebContents extends EventEmitter {
     this.executed.push({ world, code });
     if (this.hang) return new Promise(() => {});
     const pageConsole = { error: () => {}, log: () => {}, warn: () => {} };
-    return Promise.resolve(vm.runInNewContext(code, { location: { href: this.url }, document: { title: 'Example' }, console: pageConsole }));
+    return Promise.resolve(vm.runInNewContext(code, { location: { href: this.url, origin: new URL(this.url).origin }, document: { title: 'Example' }, console: pageConsole }));
   }
 
   executeJavaScript(code: string) { return this.evaluate('main', code); }
@@ -127,6 +127,12 @@ const injection = createInternalBrowserInjection({
 for (const page of pages) injection.wirePage(page);
 
 // run
+const target = injection.target({});
+assert.deepEqual(target, { pageId: 'p1', origin: 'https://example.com' });
+await assert.rejects(injection.run({
+  source: 'return 1;', pageId: 'p2', __cortexApprovedOrigin: target.origin,
+}), /origin changed/);
+assert.equal(pages[1].webContents.executed.length, 0);
 const ran = await injection.run({ source: 'return document.title;' });
 assert.deepEqual(ran, { pageId: 'p1', url: 'https://example.com/app/1', world: 'isolated', value: 'Example' });
 assert.equal(pages[0].webContents.executed.at(-1)?.world, 1005, 'isolated is the default world');

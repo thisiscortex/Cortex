@@ -272,6 +272,60 @@ try {
     newRoute.match(/if \(!forkAuthority\) rebindApprovalTurnSession\(turnId, /g)?.length, 2,
     'new non-fork sessions must rebind approvals mid-turn and on completion');
 
+  const scripts: any[] = [];
+  const start = (sessionId = 'browser-chat', browserWorkspaceOwner = 'session:codex:browser-chat') => approvals.registerApprovalTurn({
+    turnId: 'browser', sessionId, browserWorkspaceOwner, send: (event) => scripts.push(event),
+  });
+  const inject = (injectionScope: string) => approvals.requestMandatoryApproval('browser',
+    { kind: 'tool', title: 'Run script', signature: 'inject-run', source: 'provider-mcp' }, { injectionScope });
+  start();
+  const once = inject('tab1');
+  assert.equal(approvals.resolveApprovalUiDecision(scripts.at(-1).id, 'allow'), true);
+  assert.equal(await once, 'allow');
+  const a = inject('tab1');
+  const card = scripts.at(-1);
+  assert.deepEqual(card.availableDecisions, ['allow', 'allow_session_injections', 'deny']);
+  const b = inject('tab1');
+  const other = inject('tab2');
+  const otherId = scripts.at(-1).id;
+  approvals.resolveSessionApprovals('browser-chat', 'allow_always');
+  assert.equal(approvals.resolveApprovalUiDecision(card.id, 'approve_all'), false);
+  assert.equal(approvals.resolveApprovalUiDecision(card.id, 'allow_session_injections'), true);
+  assert.deepEqual(await Promise.all([a, b, inject('tab1')]), ['allow', 'allow', 'allow']);
+  assert.equal(approvals.pendingApprovalForTurn('browser')?.id, otherId);
+  assert.equal(approvals.approvalTurnPermissionMode('browser'), 'default');
+  approvals.unregisterApprovalTurn('browser');
+  assert.equal(await other, 'deny');
+  const expectPrompt = async () => {
+    const fresh = inject('tab1');
+    assert.ok(approvals.pendingApprovalForTurn('browser'));
+    approvals.unregisterApprovalTurn('browser');
+    assert.equal(await fresh, 'deny');
+  };
+  start('other-chat');
+  await expectPrompt();
+  start('browser-chat', 'session:claude:browser-chat');
+  await expectPrompt();
+  start();
+  const resumed = inject('tab1');
+  assert.equal(approvals.pendingApprovalForTurn('browser'), null);
+  assert.equal(await resumed, 'allow');
+  approvals.clearSessionApprovalGrants('browser-chat');
+  await expectPrompt();
+
+  start('browser', 'conversation:draft:codex:test');
+  const draft = inject('tab1');
+  assert.ok(approvals.resolveApprovalUiDecision(scripts.at(-1).id, 'allow_session_injections'));
+  assert.equal(await draft, 'allow');
+  approvals.rebindApprovalTurnSession('browser', 'browser-chat', { browserWorkspaceOwner: 'session:codex:browser-chat' });
+  approvals.unregisterApprovalTurn('browser');
+  start();
+  const adopted = inject('tab1');
+  assert.equal(approvals.pendingApprovalForTurn('browser'), null);
+  assert.equal(await adopted, 'allow');
+  approvals.unregisterApprovalTurn('browser');
+  approvals.clearSessionApprovalGrants('browser-chat');
+
   approvals.unregisterSessionApprovals('session-1');
   console.log('PASS: approval modes, atomic approve-all resolution, trusted-browser parser, and two-step voice policy');
 } finally {

@@ -25,7 +25,7 @@ export function ApprovalInline({
   const ui = useTranslations('interfaceLabels');
   const t = useTranslations('chat');
   const recognizedDecisions = availableDecisions?.filter((decision) => (
-    decision === 'allow' || decision === 'allow_always' || decision === 'approve_all'
+    decision === 'allow' || decision === 'allow_always' || decision === 'approve_all' || decision === 'allow_session_injections'
     || decision === 'deny' || decision === 'reply_in_chat'
   ));
   const offeredDecisions = recognizedDecisions?.length ? recognizedDecisions : undefined;
@@ -92,6 +92,12 @@ export function ApprovalInline({
               <p>{approval.reason}</p>
             </div>
           )}
+          {offeredDecisions?.includes('allow_session_injections') && approval.body && (
+            <details>
+              <summary>{t('reviewInjection')}</summary>
+              <pre className="approval-code">{approval.body}</pre>
+            </details>
+          )}
           {offersReplyInChat && approval.body && (
             <div className="approval-plan-body">{formatText(approval.body)}</div>
           )}
@@ -102,6 +108,11 @@ export function ApprovalInline({
             {allows('allow_always') && <button type="button" disabled={disabled} className="approval-primary" onClick={() => onDecision('allow_always')}>
               {t('alwaysAllowThisAction')}
             </button>}
+            {offeredDecisions?.includes('allow_session_injections') && (
+              <button type="button" disabled={disabled} className="approval-primary" onClick={() => onDecision('allow_session_injections')}>
+                {t('approveSessionInjections')}
+              </button>
+            )}
             {allows('approve_all') && <button type="button" disabled={disabled} className="approval-primary" onClick={() => onDecision('approve_all')}>
               {t('approveAllForConversation')}
             </button>}

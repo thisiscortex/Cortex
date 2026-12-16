@@ -1136,6 +1136,8 @@
     "allowOnce": "Cho phép một lần",
     "alwaysAllowThisAction": "Luôn cho phép thao tác này",
     "approveAllDescription": "Skip prompts · provider sandbox stays on",
+    "approveSessionInjections": "Duyệt tất cả script cho phiên này",
+    "reviewInjection": "Xem mã script",
     "approveAllForConversation": "Duyệt tất cả trong cuộc trò chuyện này",
     "approvePlanAndContinue": "Duyệt kế hoạch và tiếp tục",
     "assistantHasAQuestion": "The assistant has a question",

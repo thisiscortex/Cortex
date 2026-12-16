@@ -124,6 +124,7 @@ export async function POST(req: Request): Promise<Response> {
     // Only this route may name an injection owner or bridge target; both are
     // derived below from the validated capability, never taken from the body.
     delete body.__cortexInjectionOwner;
+    delete body.__cortexApprovedOrigin;
     delete body.__cortexBridgeTarget;
     if (isBrowserInjectionAction(action)) {
       if (!agentCapability) throw new BrowserRouteError('Cortex Browser script injection requires an authenticated provider turn', 403);
@@ -138,13 +139,32 @@ export async function POST(req: Request): Promise<Response> {
         ? browserBridgeTarget(turnId, agentSessionId)
         : null;
       if (isMandatoryBrowserInjectionAction(action)) {
+        let injectionScope: string | undefined;
+        if (action === 'inject-run') {
+          const owner = browserWorkspaceOwner(agentCapability);
+          if (!owner) throw new BrowserRouteError('Browser workspace unavailable', 403);
+          const response = await proxyToElectronBrowser(req, {
+            action: 'inject-target', pageId: body.pageId, __cortexWorkspaceOwner: owner,
+          }, injectionBridgeHeaders());
+          if (!response) throw new BrowserRouteError('Cortex Browser requires the Cortex desktop app.', 503);
+          if (!response.ok) return response;
+          const target = await response.json();
+          if (!target?.pageId || typeof target.pageId !== 'string' || typeof target.origin !== 'string'
+            || !/^https?:\/\//.test(target.origin) || new URL(target.origin).origin !== target.origin) {
+            throw new BrowserRouteError('Invalid browser injection target', 409);
+          }
+          body.pageId = target.pageId;
+          body.__cortexApprovedOrigin = target.origin;
+          injectionScope = JSON.stringify([target.pageId, target.origin, body.world ?? 'isolated']);
+          if (approvalTurnSessionId(turnId) !== agentSessionId) throw new BrowserRouteError('Browser turn changed', 403);
+        }
         const code = String(action === 'inject-register-css' ? body.css : body.source);
         const decision = await requestMandatoryApproval(turnId, {
           kind: 'tool',
           title: browserInjectionApprovalTitle(action),
           command: `cortex.${action}`,
           reason: action === 'inject-run'
-            ? 'This runs code inside the signed-in Cortex Browser page and can read what that page can read.'
+            ? `Scripts can read and change the signed-in page. Approve all covers different scripts only on ${body.__cortexApprovedOrigin} in this tab and world (${body.world ?? 'isolated'}) for this chat session, until permissions are reset or Cortex restarts.`
             : 'This keeps code running in every matching signed-in Cortex Browser page until it is removed or expires.',
           body: browserInjectionApprovalBody(action, body, code, bridgeTarget),
           signature: `cortex-browser-inject:${action}:${createHash('sha256').update(JSON.stringify({
@@ -153,8 +173,9 @@ export async function POST(req: Request): Promise<Response> {
           })).digest('hex')}`,
           source: 'provider-mcp',
           scopeKey: action,
-        }, { signal: req.signal });
+        }, { signal: req.signal, injectionScope });
         assertApprovalStillAwaited(req);
+        if (approvalTurnSessionId(turnId) !== agentSessionId) throw new BrowserRouteError('Browser turn changed', 403);
         if (decision !== 'allow') throw new BrowserRouteError('Cortex Browser script injection was denied', 403);
       }
       // Registrations belong to the session (the capability), so later turns
