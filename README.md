@@ -62,7 +62,7 @@ product; `docs/` remains a checksum-preserved compatibility reference.
 
 ## Install
 
-Releases live in the private `thisiscortex/Cortex-AI` repository, so installers
+Releases live in the private `thisiscortex/Cortex` repository, so installers
 need a GitHub token with Contents: read access. The macOS installer requires
 macOS 12+ and selects an Apple Silicon or Intel artifact. Intel rollout requires
 a qualified prerelease tag (see [tester guide](plans/intel-mac-support/TESTER_GUIDE.md));
@@ -71,7 +71,7 @@ older stable releases may have no Intel zip. On Apple Silicon, run:
 ```bash
 export GH_TOKEN=<token>
 curl -fsSL -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github.raw" \
-  "https://api.github.com/repos/thisiscortex/Cortex-AI/contents/install.sh?ref=main" | bash
+  "https://api.github.com/repos/thisiscortex/Cortex/contents/install.sh?ref=main" | bash
 ```
 
 Pin a version with `?ref=cortex-vX.Y.Z` and `| CORTEX_VERSION=cortex-vX.Y.Z bash`.
@@ -103,7 +103,7 @@ $env:GH_TOKEN = gh auth token
 curl.exe -fsSL `
   -H "Authorization: Bearer $env:GH_TOKEN" `
   -H "Accept: application/vnd.github.raw" `
-  "https://api.github.com/repos/thisiscortex/Cortex-AI/contents/install.ps1?ref=main" `
+  "https://api.github.com/repos/thisiscortex/Cortex/contents/install.ps1?ref=main" `
   -o "$env:TEMP\cortex-install.ps1"
 if ($LASTEXITCODE -ne 0) { throw 'Could not download install.ps1' }
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$env:TEMP\cortex-install.ps1"
@@ -146,7 +146,7 @@ The authenticated script path is canonical for private releases.
 > export GH_TOKEN=ghp_xxx
 > curl -fsSL -H "Authorization: token $GH_TOKEN" \
 >   -H "Accept: application/vnd.github.raw" \
->   https://api.github.com/repos/thisiscortex/Cortex-AI/contents/install.sh | bash
+>   https://api.github.com/repos/thisiscortex/Cortex/contents/install.sh | bash
 > ```
 
 To build from source instead, follow the steps below.
