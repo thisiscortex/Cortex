@@ -15,8 +15,9 @@ Verify: Reflex/provider/sidecar/scheduler tests and a real test event through a
 disposable session.
 
 Hosted `/api/resume-subscribe` receives two actions. `track` records signed-in
-Claude/Codex accounts on app open, whether or not Reflex is on, and grants
-nothing. `add` puts an email + provider on the webhook allowlist and is sent
+Claude, Codex and Grok accounts on app open, whether or not Reflex is on, and
+grants nothing (Grok's email comes from `$GROK_HOME/auth.json`; Kimi,
+Antigravity and Muse expose no local account email and are not tracked). `add` puts an email + provider on the webhook allowlist and is sent
 only for providers the user has turned Reflex on for. Each
 shop/action/provider/email is sent at most once per server process after it
 succeeds; a failed send is retried by the next caller (`registerEmail` in

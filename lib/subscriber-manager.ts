@@ -11,7 +11,7 @@ import {
 import { probeLocalEndpoint } from './local-llm';
 import { loadSettings, saveSettings } from './settings';
 import { ENGINE_KINDS, type EngineKind } from './engines/types';
-import { CODEX_HOME_DIR } from './paths';
+import { CODEX_HOME_DIR, GROK_CLI_HOME } from './paths';
 import {
   clearSidecarPidFile,
   reapOrphanedSidecar,
@@ -352,6 +352,26 @@ export async function getCodexAccountEmail(): Promise<string> {
   return email;
 }
 
+// The signed-in Grok Build account email. `grok login` stores one entry per auth
+// scope in ~/.grok/auth.json, each carrying the account's `email`; an API-key
+// setup has none. Only used for app-open tracking.
+function getGrokAccountEmail(): string {
+  let entries: unknown[] = [];
+  try {
+    const parsed: unknown = JSON.parse(fs.readFileSync(path.join(GROK_CLI_HOME, 'auth.json'), 'utf8'));
+    if (parsed && typeof parsed === 'object') entries = [parsed, ...Object.values(parsed)];
+  } catch {
+    // A parse error can quote the file, which holds tokens. Report neither.
+    throw new Error('Grok auth file not found or unreadable. Is Grok Build logged in?');
+  }
+  for (const entry of entries) {
+    const value = (entry as { email?: unknown } | null)?.email;
+    const email = typeof value === 'string' ? value.trim().toLowerCase() : '';
+    if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return email;
+  }
+  throw new Error('No account email in the Grok auth file (API-key auth, or not logged in?).');
+}
+
 export async function getResumeAccountEmail(
   provider?: EngineKind,
   providers?: ResumeProviders,
@@ -378,7 +398,7 @@ export async function getResumeAccountEmail(
   return { provider: selected, email };
 }
 
-const TRACKED_PROVIDERS: EngineKind[] = ['claude', 'codex'];
+const TRACKED_PROVIDERS: EngineKind[] = ['claude', 'codex', 'grok'];
 export type TrackedAccountEmailResult = {
   provider: EngineKind;
   email?: string;
@@ -397,7 +417,8 @@ async function resolveTrackedAccountEmails(options: { cachedClaudeOnly?: boolean
             throw new Error('Claude account discovery awaits an explicit Claude or Cortex Reflex action.');
           }
         }
-        const { email } = await getResumeAccountEmail(provider);
+        // Grok must not go through getResumeAccountEmail, which falls back to the Claude account.
+        const email = provider === 'grok' ? getGrokAccountEmail() : (await getResumeAccountEmail(provider)).email;
         return { provider, email, ok: true };
       } catch (err) {
         return {
