@@ -69,3 +69,19 @@ test('raw provider decision aliases fall back to legacy approval buttons', () =>
   expect(html).toContain('Deny');
   expect(html).not.toContain('Reply in chat');
 });
+
+test('session script approval exposes code without conversation-wide Full mode', () => {
+  const html = renderToStaticMarkup(
+    <NextIntlClientProvider locale="en" messages={en} timeZone="UTC">
+      <ApprovalInline
+        approval={{ kind: 'tool', title: 'Run a script', body: 'return document.title;' }}
+        availableDecisions={['allow', 'allow_session_injections', 'deny']}
+        onDecision={() => {}}
+      />
+    </NextIntlClientProvider>,
+  );
+  expect(html).toContain('Approve all scripts for this session');
+  expect(html).toContain('return document.title;');
+  expect(html).not.toContain('Approve all for conversation');
+  expect(html).not.toContain('Always allow this action');
+});

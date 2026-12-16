@@ -1076,6 +1076,8 @@
     "alwaysAllowThisAction": "Toujours autoriser cette action",
     "approveAll": "Tout approuver",
     "approveAllDescription": "Skip prompts · provider sandbox stays on",
+    "approveSessionInjections": "Approuver tous les scripts pour cette session",
+    "reviewInjection": "Voir le script",
     "approveAllForConversation": "Tout approuver pour cette discussion",
     "approvePlanAndContinue": "Approuver le plan et continuer",
     "assistantHasAQuestion": "The assistant has a question",

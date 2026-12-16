@@ -255,7 +255,7 @@ export async function createSessionStreamed(
         questions,
         availableDecisions: Array.isArray(msg.availableDecisions)
           ? msg.availableDecisions.filter((decision: unknown): decision is ApprovalUiDecision => (
-            decision === 'allow' || decision === 'allow_always' || decision === 'approve_all'
+            decision === 'allow' || decision === 'allow_always' || decision === 'approve_all' || decision === 'allow_session_injections'
             || decision === 'deny' || decision === 'reply_in_chat'
           ))
           : undefined,

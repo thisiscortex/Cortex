@@ -340,14 +340,28 @@ function createInternalBrowserInjection({
     await Promise.all(getPages().map((page) => detachEntryFromPage(entry, page)));
   }
 
+  function target(body) {
+    const page = targetPage(typeof body.pageId === 'string' ? body.pageId : undefined);
+    const url = page.webContents.getURL();
+    if (!isEligibleUrl(url)) throw statusError('Scripts can only be injected into http(s) pages.', 409);
+    return { pageId: page.id, origin: new URL(url).origin };
+  }
+
   async function run(body) {
     const page = targetPage(typeof body.pageId === 'string' ? body.pageId : undefined);
     const source = requiredScriptBody(body.source);
     const world = normalizeWorld(body.world);
     const url = page.webContents.getURL();
     if (!isEligibleUrl(url)) throw statusError('Scripts can only be injected into http(s) pages.', 409);
+    const origin = new URL(url).origin;
+    if (body.__cortexApprovedOrigin !== undefined && body.__cortexApprovedOrigin !== origin) {
+      throw statusError('Browser origin changed after approval. Retry on the new page.', 409);
+    }
+    // Electron may defer execution until navigation finishes.
+    const code = `if (location.origin !== ${JSON.stringify(origin)}) throw new Error("Browser origin changed");
+${runScriptCode(source)}`;
     const value = await withTimeout(
-      executeInWorld(page.webContents, world, runScriptCode(source)),
+      executeInWorld(page.webContents, world, code),
       runTimeoutMs,
       `Injected script did not finish within ${Math.round(runTimeoutMs / 1000)} seconds.`,
       'CORTEX_BROWSER_INJECT_TIMEOUT',
@@ -460,7 +474,7 @@ function createInternalBrowserInjection({
     cdpIdentifiers.delete(page.id);
   }
 
-  return { run, register, list, remove, wirePage, onDebuggerAttached, onDebuggerDetached };
+  return { target, run, register, list, remove, wirePage, onDebuggerAttached, onDebuggerDetached };
 }
 
 module.exports = {

@@ -13,3 +13,8 @@ Owners: `lib/approval-registry.ts`, `lib/approvals.ts`,
 
 Verify: approval verifier, new/existing-session smoke, Plan exit review, Full
 mode and Stop/timeout/foreign-response denial.
+
+The Browser card's `allow_session_injections` decision is offered only for
+[one-shot scripts](../browser/internal-browser.md#script-approval). It never
+changes the chat permission mode or writes grants to disk. Switching to Full
+leaves pending mandatory confirmations unanswered.
