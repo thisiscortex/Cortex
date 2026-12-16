@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { readSessionForkContextPage } from '@/lib/session-fork/context';
+import { withSessionForkDisplayMetadata } from '@/lib/session-fork/display-metadata';
 import { SessionForkSnapshotError } from '@/lib/session-fork/snapshot';
 
 export const runtime = 'nodejs';
@@ -24,7 +25,9 @@ export async function GET(request: Request, context: { params: Promise<{ forkId:
     return NextResponse.json({ error: 'The fork history range is invalid.', code: 'fork_history_invalid' }, { status: 400, headers: { 'Cache-Control': 'no-store' } });
   }
   try {
-    return NextResponse.json(readSessionForkContextPage({ forkId, cursor, limit, direction }), { headers: { 'Cache-Control': 'no-store' } });
+    const page = readSessionForkContextPage({ forkId, cursor, limit, direction });
+    const messages = withSessionForkDisplayMetadata({ forkId, start: page.start, messages: page.messages });
+    return NextResponse.json({ ...page, messages }, { headers: { 'Cache-Control': 'no-store' } });
   } catch (error) {
     if (error instanceof SessionForkSnapshotError && error.code === 'snapshot_missing') {
       return NextResponse.json({ error: 'The fork draft was not found.', code: 'fork_not_found' }, { status: 404, headers: { 'Cache-Control': 'no-store' } });

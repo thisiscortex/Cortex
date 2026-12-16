@@ -29,3 +29,10 @@ new fork is itself a fork, `lib/session-fork/inherited.ts` prepends the source's
 inherited history, so each new archive is flat. Archives published before that
 get their missing ancestors prepended on read (status, history pages and the
 first-send bootstrap); the stored archive is not rewritten.
+
+The archive holds only role and text. Timestamps and models for rendering
+inherited messages live beside it in `message-display.json`
+(`lib/session-fork/display-metadata.ts`), written when the fork is prepared. A
+fork without that file resolves them from its parent transcript on first
+history read; if the parent is gone, its messages render without a date. They
+are not part of the archive digest or the first-send context.

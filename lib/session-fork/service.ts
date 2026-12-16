@@ -7,6 +7,7 @@ import type { Engine, EngineKind } from '@/lib/engines/types';
 import { sessionCatalogHomeIdentity } from '@/lib/session-catalog/service';
 import { isSessionTurnQuarantined, sessionTurnOwner } from '@/lib/session-turn-gate';
 import { createSessionForkBoundary, SessionForkBoundaryError } from './boundary';
+import { captureSessionForkDisplayMetadata } from './display-metadata';
 import { prepareDurablePortableForkDraft } from './durable-prepare';
 import { sessionForkRequestDigest } from './idempotency';
 import { sessionForkInheritedMessages } from './inherited';
@@ -143,6 +144,7 @@ export function prepareSessionForkRequest(input: {
     cwd,
     root: input.root,
   });
+  captureSessionForkDisplayMetadata({ forkId: prepared.manifest.forkId, sourceMessages: conversation.messages, root: input.root });
   captureCortexSessionMetadata({
     provider: input.sourceProvider, sessionId: input.sourceSessionId, slug: input.sourceSlug, cwd,
     origin: { kind: 'fork', forkId: prepared.manifest.forkId },
