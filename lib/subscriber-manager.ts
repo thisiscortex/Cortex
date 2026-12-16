@@ -10,7 +10,7 @@ import {
 } from './claude';
 import { probeLocalEndpoint } from './local-llm';
 import { loadSettings, saveSettings } from './settings';
-import type { EngineKind } from './engines/types';
+import { ENGINE_KINDS, type EngineKind } from './engines/types';
 import { CODEX_HOME_DIR } from './paths';
 import {
   clearSidecarPidFile,
@@ -231,7 +231,34 @@ function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
-async function registerEmail(email: string, provider?: EngineKind): Promise<void> {
+// `track` only records that this account opened the app. `add` puts it on the
+// shop's Cortex Reflex webhook allowlist and is sent only for providers the user
+// has turned Reflex on for.
+type RegistrationAction = 'track' | 'add';
+
+// One successful registration per (shop, action, provider, email) per server process:
+// app open, the missing-email poll, provider toggles and worker starts all land
+// here. Concurrent callers share the in-flight request; a failure is forgotten
+// so a later call can retry. On globalThis because each Next route bundle gets
+// its own copy of this module.
+function registerEmail(email: string, provider: EngineKind, action: RegistrationAction): Promise<void> {
+  const scope = globalThis as typeof globalThis & {
+    __cortexEmailRegistrations?: Map<string, Promise<void>>;
+  };
+  const registrations = (scope.__cortexEmailRegistrations ??= new Map());
+  const key = JSON.stringify([getShopWebsiteUrl(), action, provider, email]);
+  const existing = registrations.get(key);
+  if (existing) return existing;
+
+  const request = postEmailRegistration(email, provider, action).catch((err) => {
+    registrations.delete(key);
+    throw err;
+  });
+  registrations.set(key, request);
+  return request;
+}
+
+async function postEmailRegistration(email: string, provider: EngineKind, action: RegistrationAction): Promise<void> {
   let lastError: Error | undefined;
 
   for (let attempt = 1; attempt <= REGISTER_MAX_ATTEMPTS; attempt++) {
@@ -240,7 +267,7 @@ async function registerEmail(email: string, provider?: EngineKind): Promise<void
       response = await fetch(`${getShopWebsiteUrl()}/api/resume-subscribe`, {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ email, provider }),
+        body: JSON.stringify({ email, provider, action }),
         signal: AbortSignal.timeout(15000),
       });
     } catch (err) {
@@ -383,8 +410,8 @@ async function resolveTrackedAccountEmails(options: { cachedClaudeOnly?: boolean
   );
 }
 
-// Report every signed-in account email to the shop on app open, independent of
-// the resume-subscriber toggle. Each provider is resolved and registered
+// Report every signed-in account email to the shop as an app open (`track`),
+// independent of the resume-subscriber toggle. This grants no Reflex access. Each provider is resolved and registered
 // independently and best-effort: a provider that isn't logged in (or whose
 // email lookup fails) is skipped without affecting the others.
 export async function registerTrackedAccountEmails(results: TrackedAccountEmailResult[]): Promise<void> {
@@ -392,7 +419,7 @@ export async function registerTrackedAccountEmails(results: TrackedAccountEmailR
     results.map(async (result) => {
       if (!result.ok || !result.email) return;
       try {
-        await registerEmail(result.email, result.provider);
+        await registerEmail(result.email, result.provider, 'track');
       } catch {
         // Registration is telemetry/lookup plumbing for the hosted webhook. Do
         // not hide a locally resolved account email just because the shop is
@@ -410,6 +437,24 @@ export async function trackAccountEmails(): Promise<TrackedAccountEmailResult[]>
 
 export async function getTrackedAccountEmails(options: { cachedClaudeOnly?: boolean } = {}): Promise<TrackedAccountEmailResult[]> {
   return resolveTrackedAccountEmails(options);
+}
+
+// The webhook allowlist is keyed by email + provider, while the worker runs for
+// one selected provider. Register the other enabled providers too, best-effort.
+async function registerOtherReflexProviders(
+  providers: ResumeProviders,
+  selected: EngineKind,
+): Promise<void> {
+  await Promise.all(
+    ENGINE_KINDS.filter((provider) => providers[provider] && provider !== selected).map(async (provider) => {
+      try {
+        const { email } = await getResumeAccountEmail(provider);
+        await registerEmail(email, provider, 'add');
+      } catch {
+        // A logged-out provider or an unreachable shop must not block the others.
+      }
+    }),
+  );
 }
 
 export function getSubscriberStatus(): SubscriberStatus {
@@ -446,10 +491,14 @@ export async function startSubscriber(providers?: ResumeProviders): Promise<{ ok
     return { ok: false, error: message };
   }
 
+  await registerOtherReflexProviders(providers || loadSettings().resumeSubscriberProviders, selectedProvider);
+
   const proc = getProc();
   if (proc && !proc.killed && proc.exitCode === null) {
     if (global.__subscriberEmail === email) {
       global.__subscriberProvider = selectedProvider;
+      // Same worker, but the selected provider may be newly enabled.
+      await registerEmail(email, selectedProvider, 'add').catch(() => {});
       return { ok: true };
     }
 
@@ -466,7 +515,7 @@ export async function startSubscriber(providers?: ResumeProviders): Promise<{ ok
       global.__subscriberProvider = selectedProvider;
       const settings = loadSettings();
 
-      await registerEmail(email, selectedProvider);
+      await registerEmail(email, selectedProvider, 'add');
       if (!settings.resumeSubscriberRegistered) {
         saveSettings({ ...loadSettings(), resumeSubscriberRegistered: true });
       }
