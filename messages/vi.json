@@ -1736,6 +1736,8 @@
     "loadingChats": "Đang tải các cuộc trò chuyện {productName}…",
     "noChats": "Không có cuộc trò chuyện {productName} nào.",
     "untitledChat": "Cuộc trò chuyện chưa đặt tên",
+    "grokHistoryVerify": "Mở Grok để xác minh trình duyệt, rồi thử lại.",
+    "grokHistorySignIn": "Đăng nhập Grok để xem lịch sử trò chuyện.",
     "signInGrok": "Đăng nhập Grok"
   },
   "scheduledTasks": {

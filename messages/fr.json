@@ -1704,6 +1704,8 @@
     "loadingChats": "Chargement des discussions {productName}…",
     "noChats": "Aucune discussion {productName} trouvée.",
     "untitledChat": "Discussion sans titre",
+    "grokHistoryVerify": "Ouvrez Grok pour vérifier le navigateur, puis réessayez.",
+    "grokHistorySignIn": "Connectez-vous à Grok pour voir vos conversations.",
     "signInGrok": "Se connecter à Grok"
   },
   "scheduledTasks": {

@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { SIDEBAR_CHAT_SOURCE } from '../lib/ui-conversation-sources';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -968,6 +969,17 @@ function verifyUiWiring() {
   const internalBrowserMain = fs.readFileSync(path.join(ROOT, 'electron', 'internal-browser-main.js'), 'utf8');
   assert.match(sessionsApp, /source="gemini"/);
   assert.match(sessionsApp, /source="grok-web"/);
+  assert.deepEqual(SIDEBAR_CHAT_SOURCE, {
+    claude: 'claude', codex: 'chatgpt', antigravity: 'gemini', grok: 'grok-web',
+    meta: null, kimi: null, local: null,
+  });
+  assert.ok(sessionsApp.includes("requestedTab === 'chat' && !sidebarSource ? 'local' : requestedTab"));
+  assert.match(sessionsApp, /<ChatPanel\s+active=\{tab === 'chat'\}\s+source=\{sidebarSource\}/);
+  const historyPanel = fs.readFileSync(path.join(ROOT, 'components/web-conversations/ChatPanel.tsx'), 'utf8');
+  assert.ok(historyPanel.includes("source === 'grok-web' && currentError.code === GROK_WEB_LOGIN_REQUIRED_CODE"));
+  assert.ok(historyPanel.includes("source === 'grok-web' && currentError.code === 'GROK_WEB_ANTIBOT'"));
+  assert.ok(historyPanel.includes("needsGrokLogin ? t('grokHistorySignIn')"));
+  assert.ok(sessionsApp.includes("openWebConversationLogin('grok-web', 'https://grok.com/')"));
   assert.match(sessionsApp, /const activeSideChat = sideChatByProvider\[provider\] \?\? DEFAULT_SIDE_CHAT_BY_PROVIDER\[provider\];/);
   assert.match(sessionsApp, /active=\{activeSideChat === 'gemini'\}/);
   assert.match(sessionsApp, /active=\{activeSideChat === 'grok-web'\}/);

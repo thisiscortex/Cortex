@@ -1704,6 +1704,8 @@
     "loadingChats": "Loading {productName} chats…",
     "noChats": "No {productName} chats found.",
     "untitledChat": "Untitled chat",
+    "grokHistoryVerify": "Open Grok to complete the browser check, then retry.",
+    "grokHistorySignIn": "Sign in to Grok to see your chats.",
     "signInGrok": "Sign in to Grok"
   },
   "scheduledTasks": {
