@@ -1,4 +1,5 @@
 'use client';
+import { browserContextDedupeKey } from '@/lib/browser-context-dedupe';
 import { useMcpSessionDraft } from './session-workspace/hooks/useMcpSessionDraft';
 import { useSidebarAgent } from './session-workspace/hooks/useSidebarAgent';
 import { useSidebarDragAutoScroll } from './session-workspace/hooks/useSidebarDragAutoScroll';
@@ -2325,7 +2326,7 @@ export default function SessionsApp({ initialSettings }: { initialSettings: AppS
     const context = await attachBrowserContextToPrompt(text, options);
     if (
       context.contextMemory &&
-      context.contextMemory === browserContextMemoryByKeyRef.current.get(key)
+      browserContextDedupeKey(context.contextMemory) === browserContextMemoryByKeyRef.current.get(key)
     ) {
       return {
         ...context,
@@ -2339,7 +2340,7 @@ export default function SessionsApp({ initialSettings }: { initialSettings: AppS
 
   const noteBrowserMemorySent = useCallback((key: string, context: BrowserPromptContext) => {
     if (context.contextMemory && context.browserMemory?.includes(context.contextMemory)) {
-      browserContextMemoryByKeyRef.current.set(key, context.contextMemory);
+      browserContextMemoryByKeyRef.current.set(key, browserContextDedupeKey(context.contextMemory));
     }
   }, []);
 

@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { browserContextDedupeKey } from '../lib/browser-context-dedupe';
 import { claudeContextUserText, codexContextUserText, withoutHeldBeliefs } from '../lib/memory/delivered';
 import { MEMORY_SYSTEM_PROMPT, parseMemoryJson } from '../lib/memory/extractor';
 import {
@@ -400,6 +401,29 @@ function candidate(overrides: Partial<MemoryCandidate> = {}): MemoryCandidate {
   assert.equal(codex(sent, { type: 'compacted', payload: { replacement_history: [] } }), block(a, b));
   assert.equal(codex(sent, { type: 'compacted', payload: { replacement_history: [item(block(a))] } }), block(b));
   assert.equal(codex(sent, { type: 'event_msg', payload: { type: 'thread_rolled_back' } }), block(a, b));
+}
+
+// ── Browser context is re-attached for a real change, not for background traffic
+{
+  const context = (url: string, events: number, warning = 'Recent console warnings/errors: none recorded.') => [
+    'Current internal browser page:',
+    `URL: ${url}`,
+    'Native webview diagnostics context:',
+    `Network request memory: ${events} retained event(s). These entries persist across navigations.`,
+    `Console memory: ${events} retained event(s).`,
+    events ? 'Recent network events:' : 'Recent network events: none recorded.',
+    ...Array.from({ length: events }, (_, index) => `- #${index} [request] GET ${url}ping`),
+    warning,
+  ].join('\n');
+  const key = browserContextDedupeKey;
+  assert.equal(key(context('http://a.test/', 3)), key(context('http://a.test/', 9)));
+  assert.equal(key(context('http://a.test/', 0)), key(context('http://a.test/', 9)));
+  assert.notEqual(key(context('http://a.test/', 3)), key(context('http://b.test/', 3)), 'navigation re-attaches');
+  assert.notEqual(
+    key(context('http://a.test/', 3)),
+    key(context('http://a.test/', 3, 'Recent console warnings/errors:\n- [error] boom')),
+    'a new console error re-attaches',
+  );
 }
 
 console.log('verify-memory: OK');
