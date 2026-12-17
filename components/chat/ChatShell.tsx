@@ -196,6 +196,7 @@ export function ChatShell({
   voiceFilter,
   voicePersona,
   voiceComputerControl,
+  onEnableComputerControlForVoice,
   voiceObsidian,
   voiceCapforge,
   voiceCortexBuilder,
@@ -864,6 +865,7 @@ export function ChatShell({
               voiceFilter={voiceFilter}
               voicePersona={voicePersona}
               voiceComputerControl={voiceComputerControl}
+              onEnableComputerControlForVoice={onEnableComputerControlForVoice}
               voiceObsidian={voiceObsidian}
               voiceCapforge={voiceCapforge}
               voiceCortexBuilder={voiceCortexBuilder}

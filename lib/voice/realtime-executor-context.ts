@@ -43,8 +43,20 @@ const STANDALONE_CONTINUATION_INSTRUCTIONS = [
 // system prompt; it affects only active Chat HUD voice handoffs.
 const CHAT_HUD_REALTIME_COMPUTER_INSTRUCTIONS = [
   'This is a Chat HUD desktop-control turn. When the user asks to capture, see, inspect, or analyze the current screen, immediately call `mcp__computer_control__computer_use` with `{ action: "capture", mode: "vision" }` before replying.',
+  'When the user asks the computer to act (open an app, click, type, scroll, press keys), carry out the action through the computer_use tool instead of describing how to do it. Spoken Vietnamese requests count the same as English ones: "mở", "chụp màn hình", "nhấn", "bấm", "gõ", "đóng", "tìm" are computer commands, not chat.',
   'Do not infer that screen capture, computer control, or a permission session is unavailable or expired from conversation history. Only report a computer-control failure after that tool call returns an error, and describe the returned error accurately.',
 ].join('\n');
+
+/**
+ * The computer-use block for a realtime executor turn. Non-empty only when
+ * the turn genuinely carries the tool (Chat HUD surface plus explicit
+ * Computer opt-in); anything else must not be told to call it.
+ */
+export function computerInstructionForTurn(input: { surface?: string; computerControl?: boolean }): string {
+  return input.surface === 'chat-hud' && input.computerControl === true
+    ? CHAT_HUD_REALTIME_COMPUTER_INSTRUCTIONS
+    : '';
+}
 
 export interface RealtimeExecutorContext {
   prompt: string;
@@ -182,7 +194,7 @@ export async function realtimeExecutorContext(input: {
       // Only when the turn genuinely carries the tool. Instructing the executor
       // to call a capture tool that was never attached is what makes it invent
       // a permission or session failure instead of reporting a real one.
-      input.surface === 'chat-hud' && input.computerControl ? CHAT_HUD_REALTIME_COMPUTER_INSTRUCTIONS : '',
+      computerInstructionForTurn(input),
       preflight.multiSource ? MULTI_SOURCE_RESEARCH_INSTRUCTIONS : '',
       cortexSkillContextForSurface(input.provider, input.origin, capabilitySurface),
     ].filter(Boolean).join('\n\n'),

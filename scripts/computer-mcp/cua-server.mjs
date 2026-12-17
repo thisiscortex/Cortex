@@ -16,9 +16,12 @@ import os from 'node:os';
 import path from 'node:path';
 
 import { resolveCuaCapability } from './cua-capability.mjs';
+import { appendChainedLine, elapsedMs } from './audit-chain.mjs';
+import { GUARD_RUNNING, guardRefusalMessage, readGuardState } from './guard-state.mjs';
 import { resolveCuaTool, isMutatingCuaAction } from './cua-schema.mjs';
 import { providerCanMutateCua } from './cua-policy.mjs';
 import { handleCuaTool } from './cua-bridge.mjs';
+import { announceTool } from './computer-caption.mjs';
 
 const CUA_AVAILABLE = resolveCuaCapability();
 const CUA_IMAGE_POLICY = process.env.CC_IMAGE_POLICY || 'ax-only';
@@ -103,22 +106,14 @@ function guardAction(args) {
 }
 
 function mutationAllowedNow() {
-  if (stopFileActive()) throw new Error('computer-control is stopped for this session');
+  const guard = readGuardState(STOP_FILE, STOP_FILE_MAX_AGE_MS);
+  if (guard.state !== GUARD_RUNNING) throw new Error(guardRefusalMessage(guard));
   const now = Date.now();
   while (mutationTimestamps.length && now - mutationTimestamps[0] > 60_000) mutationTimestamps.shift();
   if (mutationTimestamps.filter((ts) => now - ts <= 1000).length >= RATE_LIMIT_SECOND || mutationTimestamps.length >= RATE_LIMIT_MINUTE) {
     throw new Error('computer-use mutating action rate limit exceeded');
   }
   mutationTimestamps.push(now);
-}
-
-function stopFileActive() {
-  try {
-    const stat = fs.statSync(STOP_FILE);
-    return Date.now() - stat.mtimeMs <= STOP_FILE_MAX_AGE_MS;
-  } catch {
-    return false;
-  }
 }
 
 function appendAuditLine(args, outcome) {
@@ -140,11 +135,10 @@ function appendAuditLine(args, outcome) {
     steps: args?.steps,
   };
   try {
-    fs.mkdirSync(LOG_DIR, { recursive: true });
-    fs.appendFileSync(path.join(LOG_DIR, 'computer-control.jsonl'), `${JSON.stringify({
+    appendChainedLine(path.join(LOG_DIR, 'computer-control.jsonl'), {
       ts: new Date().toISOString(), session: SESSION_ID, tool: 'computer_use',
       args: redactedArgs, ...outcome,
-    })}\n`);
+    });
   } catch {
     // Audit failure must not leak captured/typed content or crash the MCP child.
   }
@@ -190,7 +184,9 @@ server.setRequestHandler(CallToolRequestSchema, async (req) => {
   if (!CUA_AVAILABLE) {
     return { content: [{ type: 'text', text: 'Error: computer_use is unavailable because the CuaDriver installation is not eligible.' }], isError: true };
   }
+  const callStartedAt = Date.now();
   try {
+    announceTool('computer_use', args);
     if (isMutatingCuaAction(args?.action)) mutationAllowedNow();
     const result = await handleCuaTool(args, {
       imagePolicy: CUA_IMAGE_POLICY,
@@ -205,10 +201,10 @@ server.setRequestHandler(CallToolRequestSchema, async (req) => {
       resolveCoordinates,
       guardAction,
     });
-    if (isMutatingCuaAction(args?.action)) appendAuditLine(args, { ok: result?.isError !== true });
+    if (isMutatingCuaAction(args?.action)) appendAuditLine(args, { ok: result?.isError !== true, durationMs: elapsedMs(callStartedAt) });
     return result;
   } catch (error) {
-    if (isMutatingCuaAction(args?.action)) appendAuditLine(args, { ok: false, error: error?.code || 'computer_use_failed' });
+    if (isMutatingCuaAction(args?.action)) appendAuditLine(args, { ok: false, error: error?.code || 'computer_use_failed', durationMs: elapsedMs(callStartedAt) });
     return { content: [{ type: 'text', text: `Error: ${error?.message || String(error)}` }], isError: true };
   }
 });

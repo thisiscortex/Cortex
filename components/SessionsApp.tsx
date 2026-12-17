@@ -8364,6 +8364,7 @@ export default function SessionsApp({ initialSettings }: { initialSettings: AppS
             voicePersona={activeSessionProvider && isAgentCliSource(chat.source) ? selectedVoicePersona : undefined}
             ponytailMode={isAgentCliSource(chat.source) ? ponytailMode : undefined}
             voiceComputerControl={isAgentCliSource(chat.source) ? computerControlEnabled : false}
+            onEnableComputerControlForVoice={isAgentCliSource(chat.source) ? () => void setComputerControlSetting(true) : undefined}
             voiceObsidian={isAgentCliSource(chat.source) ? obsidianEnabled : false}
             voiceCapforge={isAgentCliSource(chat.source) ? capforgeEnabled : false}
             voiceSessionId={isAgentCliSource(chat.source) ? activeLocalIds?.sessionId : null}
