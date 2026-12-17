@@ -1,3 +1,4 @@
+// @ts-expect-error Bun provides this module in the test runner.
 import { describe, expect, test } from 'bun:test';
 import { diveVoiceComputerControl, shouldShowComputerVoiceNudge } from './computer-voice-nudge';
 

@@ -53,6 +53,9 @@ out this repository read-only; paths of vendored sources are registered there.
   claim.
 - Provider context: [`provider-context.md`](provider-context.md).
 - TypeScript contract: focused verifier + `bunx tsc --noEmit`.
+  Bun-only test imports may use a line-scoped suppression for `bun:test` to
+  keep Bun runtime declarations out of the Node/Electron type environment.
+  Run those tests with `bun test`.
 - Electron JavaScript: `node --check` every touched file plus native smoke.
 - Bundling/packaging: build and inspect the served/packaged artifact.
 - Release: follow `docs/RELEASE.md` and mandatory preflight before long work.

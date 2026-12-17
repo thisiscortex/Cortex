@@ -1,3 +1,4 @@
+// @ts-expect-error Bun provides this module in the test runner.
 import { describe, expect, test } from 'bun:test';
 
 import { computerInstructionForTurn } from './realtime-executor-context';
