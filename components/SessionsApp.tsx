@@ -437,6 +437,7 @@ import {LocalVoiceTurnPlayback} from '@/lib/voice/local-turn-playback';
 import {AppProgramIndicator} from '@/components/app-program/AppProgramIndicator';
 import VoiceModelGateHost from '@/components/voice-model-gate/VoiceModelGateHost';
 import {voiceApprovalPrompt} from '@/lib/voice/approval';
+import {isDivePlanEligible} from '@/lib/voice/dive-plan-gate';
 import {attentionPollDelay} from '@/lib/poll-attention';
 import {
   applySessionStreamEvent,
@@ -1971,6 +1972,20 @@ export default function SessionsApp({ initialSettings }: { initialSettings: AppS
   const draftResponseStyleOverrideRef = useRef(draftResponseStyleOverride);
   draftResponseStyleOverrideRef.current = draftResponseStyleOverride;
   const [computerControlEnabled, setComputerControlEnabled] = useState(false);
+  // Dive (Skydive-style voice computer-use) opens only on an eligible
+  // ChatGPT subscription (pro). Anything else disables the button.
+  const [diveEligible, setDiveEligible] = useState(false);
+  useEffect(() => {
+    if (!isAgentCliSource(chat.source)) { setDiveEligible(false); return; }
+    let dead = false;
+    fetch('/api/usage/quota/live?provider=codex', { cache: 'no-store' })
+      .then(async (response) => {
+        const data = await response.json().catch(() => null);
+        if (!dead) setDiveEligible(isDivePlanEligible(data?.quota?.planType));
+      })
+      .catch(() => { if (!dead) setDiveEligible(false); });
+    return () => { dead = true; };
+  }, [chat.source]);
   const [obsidianEnabled, setObsidianEnabled] = useState(false);
   const [capforgeEnabled, setCapforgeEnabled] = useState(false);
   const [reaEnabled, setReaEnabled] = useState(false);
@@ -8365,6 +8380,7 @@ export default function SessionsApp({ initialSettings }: { initialSettings: AppS
             ponytailMode={isAgentCliSource(chat.source) ? ponytailMode : undefined}
             voiceComputerControl={isAgentCliSource(chat.source) ? computerControlEnabled : false}
             onEnableComputerControlForVoice={isAgentCliSource(chat.source) ? () => void setComputerControlSetting(true) : undefined}
+            diveEligible={diveEligible}
             voiceObsidian={isAgentCliSource(chat.source) ? obsidianEnabled : false}
             voiceCapforge={isAgentCliSource(chat.source) ? capforgeEnabled : false}
             voiceSessionId={isAgentCliSource(chat.source) ? activeLocalIds?.sessionId : null}

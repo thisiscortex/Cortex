@@ -284,6 +284,7 @@ export function ChatInput({
   voicePersona,
   voiceComputerControl = false,
   onEnableComputerControlForVoice,
+  diveEligible = true,
   voiceObsidian = false,
   voiceCapforge = false,
   voiceCortexBuilder = false,
@@ -360,6 +361,7 @@ export function ChatInput({
   voicePersona?: RealtimePersonaId;
   voiceComputerControl?: boolean;
   onEnableComputerControlForVoice?: () => void;
+  diveEligible?: boolean;
   voiceObsidian?: boolean;
   voiceCapforge?: boolean;
   voiceCortexBuilder?: boolean;
@@ -3286,7 +3288,7 @@ export function ChatInput({
                 <ComposerVoiceButton state={liveVoiceState} brand={liveVoiceBrand} persona={effectiveVoicePersona}
                   disabled={liveVoiceInstalling || localVoiceRepairStarting || ((liveVoiceState === 'idle' || liveVoiceState === 'error') && (busy || voiceBusy))}
                   onClick={toggleLiveVoice} />
-                <ComposerDiveButton computerOn={voiceComputerControl}
+                <ComposerDiveButton computerOn={voiceComputerControl} eligible={diveEligible}
                   disabled={liveVoiceInstalling || localVoiceRepairStarting || ((liveVoiceState === 'idle' || liveVoiceState === 'error') && (busy || voiceBusy))}
                   onClick={startDiveVoice} />
               </>

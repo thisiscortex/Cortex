@@ -8,6 +8,7 @@ export interface LiveQuotaSnapshot {
   primary?: UsageQuotaWindow;
   secondary?: UsageQuotaWindow;
   additionalLimits?: UsageQuotaBucket[];
+  planType?: string | null;
 }
 
 export interface LiveQuotaResponse {

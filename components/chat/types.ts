@@ -276,6 +276,7 @@ export interface ChatViewProps {
   voicePersona?: RealtimePersonaId;
   voiceComputerControl?: boolean;
   onEnableComputerControlForVoice?: () => void;
+  diveEligible?: boolean;
   voiceObsidian?: boolean;
   voiceCapforge?: boolean;
   voiceCortexBuilder?: boolean;
