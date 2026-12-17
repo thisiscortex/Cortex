@@ -1843,6 +1843,7 @@ function composeControlCallbacks(
     onSessionResumable: both(first.onSessionResumable, second?.onSessionResumable),
     onNativeSteerReady: both(first.onNativeSteerReady, second?.onNativeSteerReady),
     onNativeSteerClosed: both(first.onNativeSteerClosed, second?.onNativeSteerClosed),
+    onToolsInFlight: both(first.onToolsInFlight, second?.onToolsInFlight),
   };
 }
 

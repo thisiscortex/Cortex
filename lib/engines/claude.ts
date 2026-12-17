@@ -472,6 +472,8 @@ export async function runClaudeTurn({
   const toolBlocks = new Map<number, { name: string; input: unknown; json: string; id: string }>();
   const computerUseCalls = new Map<string, ComputerUsePresentation>();
   const toolNamesById = new Map<string, string>();
+  const toolsInFlight = new Set<string>();
+  const reportToolsInFlight = () => control?.onToolsInFlight?.(toolsInFlight.size);
   let mcpTransportUnhealthy = false;
   const childActivitySeen = new Set<string>();
   const thinkingBlocks = new Set<number>();
@@ -590,6 +592,11 @@ export async function runClaudeTurn({
           // Carried so a later tool_result can be matched back to this call.
           id: String(inner.content_block.id || ''),
         });
+        const startedToolId = String(inner.content_block.id || '');
+        if (startedToolId) {
+          toolsInFlight.add(startedToolId);
+          reportToolsInFlight();
+        }
       } else if (inner?.type === 'content_block_start' && inner.content_block?.type === 'thinking') {
         thinkingBlocks.add(blockIndex);
         const text = String(inner.content_block.thinking || '');
@@ -642,6 +649,7 @@ export async function runClaudeTurn({
       for (const block of event.message?.content ?? []) {
         if (block?.type !== 'tool_result' || !block.tool_use_id) continue;
         const toolUseId = String(block.tool_use_id);
+        if (toolsInFlight.delete(toolUseId)) reportToolsInFlight();
         const toolName = toolNamesById.get(toolUseId) || '';
         if (block.is_error === true && isClaudeMcpTool(toolName)
           && /(?:transport|connection) closed/i.test(claudeToolResultText(block.content))) {

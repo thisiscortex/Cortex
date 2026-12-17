@@ -118,6 +118,8 @@ export interface RunTurnControlCallbacks {
   onSessionResumable?: (sessionId: string) => void;
   onNativeSteerReady?: (target: NativeSteerTarget) => void;
   onNativeSteerClosed?: (target?: NativeSteerTarget) => void;
+  /** How many tool calls the provider has started and not yet answered. Absent for providers that do not report it. */
+  onToolsInFlight?: (count: number) => void;
 }
 
 /** Host-derived provider transport setting. Renderer requests never supply tier ids. */
