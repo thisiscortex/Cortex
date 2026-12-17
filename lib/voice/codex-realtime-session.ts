@@ -1847,6 +1847,7 @@ function composeControlCallbacks(
     onSessionResumable: both(first.onSessionResumable, second?.onSessionResumable),
     onNativeSteerReady: both(first.onNativeSteerReady, second?.onNativeSteerReady),
     onNativeSteerClosed: both(first.onNativeSteerClosed, second?.onNativeSteerClosed),
+    onToolsInFlight: both(first.onToolsInFlight, second?.onToolsInFlight),
   };
 }
 
@@ -1912,6 +1913,7 @@ async function relaySteerContext(session: RealtimeSession, message: string): Pro
     origin: session.browserBaseUrl,
     provider: session.provider,
     projectSlug: session.slug || relayExecutorFallbackSlug(session.provider, session.cwd),
+    resumeSessionId: session.executorContinuation ? undefined : session.sessionId,
     cwd: session.cwd,
     cortexBuilder: session.cortexBuilder,
     surface: session.surface,
@@ -2303,6 +2305,7 @@ async function runRelayJob(session: RealtimeSession, job: RelayJob): Promise<Rec
       origin: session.browserBaseUrl,
       provider: session.provider,
       projectSlug: session.slug || relayExecutorFallbackSlug(session.provider, session.cwd),
+      resumeSessionId: mintExecutorSession ? undefined : session.sessionId,
       cwd: session.cwd,
       ponytailMode: session.ponytailMode,
       cortexBuilder: session.cortexBuilder,

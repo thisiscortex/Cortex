@@ -122,6 +122,7 @@ export async function readLiveUsageQuota(provider: LiveQuotaProvider): Promise<L
       primary: quota.primary,
       secondary: quota.secondary,
       additionalLimits: quota.additionalLimits,
+      planType: quota.planType ?? null,
     } : null,
   };
 }

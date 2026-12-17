@@ -133,6 +133,19 @@ try {
   assert.match(active.systemPrompt, /Codex, Claude, Cortex, the underlying provider, roleplay or simulation/);
   assert.match(active.systemPrompt, /Do not imitate voice, accent or catchphrases/);
   assert.match(active.systemPrompt, /characteristic priority order/);
+  // Claude: the query-dependent evidence must not reach the cached system prompt.
+  const { claudePerspectiveForTurn, claudeTurnInputs } = await import('../lib/engines/claude-turn-guidance');
+  setSessionSettings('fixture-claude', { perspectiveRef: { id: manifest.id, revision: manifest.revision } });
+  const claudeWithEvidence = claudePerspectiveForTurn({ provider: 'claude', sessionId: 'fixture-claude', query: 'How should evidence and assumptions guide this decision?' });
+  const claudeWithoutEvidence = claudePerspectiveForTurn({ provider: 'claude', sessionId: 'fixture-claude' });
+  assert.match(claudeWithEvidence.resolution.systemPrompt, /exact persona label "Fixture Expert"/);
+  assert.equal(claudeWithEvidence.resolution.systemPrompt, claudeWithoutEvidence.resolution.systemPrompt);
+  assert.match(claudeWithEvidence.turnReference, /<cortex_perspective_evidence trust="untrusted">/);
+  assert.match(claudeWithEvidence.turnReference, /Evidence based principle/i);
+  assert.equal(claudeWithoutEvidence.turnReference, '');
+  const claudeInputs = claudeTurnInputs({ prompt: 'Decide this.', systemPrompt: 'stable', turnReference: claudeWithEvidence.turnReference });
+  assert.equal(claudeInputs.systemPrompt, 'stable');
+  assert.match(claudeInputs.prompt, /cortex_perspective_evidence/);
   const unsupported = resolvePerspectiveForTurn({ provider: 'grok', sessionId: 'fixture-session' });
   assert.equal(unsupported.supported, false);
   const normal = resolvePerspectiveForTurn({ provider: 'codex', sessionId: 'missing-session' });

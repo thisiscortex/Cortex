@@ -27,6 +27,7 @@ import { resolveFastModeTurnConfig } from '@/lib/agent-fast-mode';
 import { browserMemoryFromBody, runtimeMemoryForSurface, systemPromptFromBody, withRuntimeMemory } from '@/lib/browser-memory';
 import { withSurfaceContext, surfaceContextBlockFor } from '@/lib/surface-context';
 import { memoryContextForTurn } from '@/lib/memory';
+import { browserContextForResumedTurn, memoryForResumedTurn } from '@/lib/memory/delivered';
 import { compileSessionMergeArchive, consumePendingMerges, readPendingMergesForParent, SESSION_MERGE_SYSTEM_PROMPT } from '@/lib/session-fork/merge';
 import {
   claudeCliLoginRequiredPayload,
@@ -95,6 +96,7 @@ import { chromeDevToolsMcpRuntimeStatus } from '@/lib/chrome-devtools-mcp';
 import { chromeDevToolsTargetSystemPrompt, normalizeChromeDevToolsTarget } from '@/lib/chrome-devtools-target';
 import { handleGoalAwareTurn } from '@/lib/goal-loop';
 import { resolvePerspectiveForTurn } from '@/lib/perspectives/resolve';
+import { claudePerspectiveForTurn } from '@/lib/engines/claude-turn-guidance';
 import { deleteBrainHistory } from '@/lib/perspectives/history';
 import { resolveResponseStyleForTurn } from '@/lib/response-style/resolve';
 import { parseResponseStyleCommand, responseStyleOverrideForCommand } from '@/lib/response-style/commands';
@@ -781,11 +783,19 @@ export async function POST(
   }
   const capabilityOrigin = new URL(req.url).origin;
   const capabilitySurface = cortexBuilder ? 'builder' : 'cortex';
+  // Message-dependent guidance would change Claude's system prompt and drop its prompt cache.
+  const claudeTurn = providerKind === 'claude';
+  const turnGuidance = claudeTurn
+    ? [
+        installedAppAuthoringSystemPrompt(message),
+        cortexSkillInlineForMessage(message, capabilityOrigin, capabilitySurface, contextBackend),
+      ].filter(Boolean).join('\n\n')
+    : '';
   systemPrompt = [
     systemPrompt,
     ponytailSupportedForProvider(providerKind) ? ponytailSystemPrompt(sessionSettings.ponytailMode) : '',
     workspaceSystemPrompt(sessionCwd),
-    installedAppAuthoringSystemPrompt(message),
+    claudeTurn ? '' : installedAppAuthoringSystemPrompt(message),
     cortexBuilder ? builderSystemPromptForCwd(sessionCwd) : '',
     chromeDevToolsMcpRuntimeStatus().installed && !museSubscriptionTurn ? chromeDevToolsTargetSystemPrompt(sessionSettings.chromeDevToolsTarget) : '',
     conciergeMcpEnabled ? LOCAL_CONCIERGE_PROVIDER_SYSTEM_PROMPT : '',
@@ -793,7 +803,7 @@ export async function POST(
     // A leading `/name` or explicit Sites Hosting invocation is known here, so
     // it ships with the turn instead of costing the model a discovery round
     // trip to fetch what Cortex could just hand it.
-    cortexSkillInlineForMessage(message, capabilityOrigin, capabilitySurface, contextBackend),
+    claudeTurn ? '' : cortexSkillInlineForMessage(message, capabilityOrigin, capabilitySurface, contextBackend),
     // Recomputed every turn, not just the first: a long or resumed
     // conversation about a bot should not need the reminder to still be
     // sitting in scrollback for the model to see it.
@@ -833,13 +843,20 @@ export async function POST(
   // Long-term memory rides in the same hidden runtime block as browser context
   // (stripBrowserMemory already keeps that block out of transcripts and titles),
   // so it never appears as user-authored text in the UI.
-  const longTermMemory = memoryContextForTurn({ projectSlug: slug, query: visiblePrompt });
+  const longTermMemory = await memoryForResumedTurn(
+    memoryContextForTurn({ projectSlug: slug, query: visiblePrompt }),
+    { provider: providerKind, slug, sessionId },
+  );
   // Turns merged back from a continue-fork child ride this turn only; they are
   // consumed once the turn completes, so a failed turn keeps them pending.
   const pendingMerges = voiceTurn ? [] : readPendingMergesForParent({ provider: providerKind, sessionId });
   const mergeArchive = pendingMerges.length ? compileSessionMergeArchive(pendingMerges) : '';
   if (mergeArchive) systemPrompt = [systemPrompt, SESSION_MERGE_SYSTEM_PROMPT].filter(Boolean).join('\n\n');
-  const runtimeMemory = runtimeMemoryForSurface([browserMemory, longTermMemory, mergeArchive].filter(Boolean).join('\n\n'), surface);
+  // A slash command must stay the first thing in the prompt.
+  const restoredBrowserMemory = message.startsWith('/')
+    ? ''
+    : await browserContextForResumedTurn(browserMemoryFromBody(body.heldBrowserMemory), { provider: providerKind, slug, sessionId });
+  const runtimeMemory = runtimeMemoryForSurface([browserMemory, restoredBrowserMemory, longTermMemory, mergeArchive].filter(Boolean).join('\n\n'), surface);
   // Host-authored surface context (e.g. "this is the Chat HUD") is trusted and
   // must be ordered ahead of the untrusted runtime-memory block below it.
   const prompt = withSurfaceContext(withRuntimeMemory(visiblePrompt, runtimeMemory), surfaceContextBlockFor(surface));
@@ -1083,6 +1100,9 @@ export async function POST(
                   workspaceRoot: sessionCwd || undefined,
                   mutations: permissionMode !== 'plan',
                 });
+                const claudePerspective = claudeTurn && !voiceTurn && !cortexBuilder && surface !== 'chat-hud'
+                  ? claudePerspectiveForTurn({ provider: providerKind, sessionId: retrySessionId || sessionId, providerHomeKey: identity.providerHomeKey, query: visiblePrompt })
+                  : null;
                 try {
                   return await engine.runTurn({
                 chatGptWebAccess: 'cortex-chat',
@@ -1092,10 +1112,13 @@ export async function POST(
                 // Resolve inside the controlled callback: goal continuations and
                 // resumed provider runs must observe a newly installed, removed,
                 // or overridden style at their own turn boundary.
+                turnGuidance,
+                turnReference: claudePerspective?.turnReference,
                 systemPrompt: [
                   systemPrompt,
                   !voiceTurn && !cortexBuilder && surface !== 'chat-hud'
-                    ? resolvePerspectiveForTurn({ provider: providerKind, sessionId: retrySessionId || sessionId, providerHomeKey: identity.providerHomeKey, query: visiblePrompt }).systemPrompt
+                    ? claudePerspective?.resolution.systemPrompt
+                      ?? resolvePerspectiveForTurn({ provider: providerKind, sessionId: retrySessionId || sessionId, providerHomeKey: identity.providerHomeKey, query: visiblePrompt }).systemPrompt
                     : '',
                   !voiceTurn && !cortexBuilder && surface !== 'chat-hud'
                     ? resolveResponseStyleForTurn({ provider: providerKind, sessionId: retrySessionId || sessionId, providerHomeKey: identity.providerHomeKey }).systemPrompt

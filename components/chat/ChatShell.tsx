@@ -197,6 +197,8 @@ export function ChatShell({
   voicePersona,
   liveVoiceRequest,
   voiceComputerControl,
+  onEnableComputerControlForVoice,
+  diveEligible,
   voiceObsidian,
   voiceCapforge,
   voiceCortexBuilder,
@@ -866,6 +868,8 @@ export function ChatShell({
               voicePersona={voicePersona}
               liveVoiceRequest={liveVoiceRequest}
               voiceComputerControl={voiceComputerControl}
+              onEnableComputerControlForVoice={onEnableComputerControlForVoice}
+              diveEligible={diveEligible}
               voiceObsidian={voiceObsidian}
               voiceCapforge={voiceCapforge}
               voiceCortexBuilder={voiceCortexBuilder}

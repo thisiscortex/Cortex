@@ -52,6 +52,9 @@ export async function runControlledTurn({
       onNativeSteerClosed(target) {
         control.clearNativeSteer(target);
       },
+      onToolsInFlight(count) {
+        control.setToolsInFlight(count);
+      },
     };
 
     try {

@@ -24,6 +24,8 @@
  * isn't loaded unless the current session opted into computer control.
  */
 import '../action-log/tap.mjs';
+import { patchRecordingStep } from './recording-patch.mjs';
+import { announceTool } from './computer-caption.mjs';
 import path from 'path';
 import fs from 'fs';
 import os from 'os';
@@ -43,6 +45,13 @@ import {
   takeScreenshot,
 } from './platform.mjs';
 import { resolveCuaCapability } from './cua-capability.mjs';
+import { createScreenshotGate, screenshotKey } from './screenshot-gate.mjs';
+import { readCache, ensurePublisher } from './screen-stream-cache.mjs';
+import { SCREEN_LOOP_RULES } from './loop-rules.mjs';
+import { resolveDeadlineMs, withToolDeadline } from './tool-deadline.mjs';
+import { appendChainedLine, elapsedMs } from './audit-chain.mjs';
+import { GUARD_RUNNING, guardRefusalMessage, readGuardState } from './guard-state.mjs';
+import { describeReplayFailure, formatReplayFailure } from './replay-heal.mjs';
 import { resolveCuaTool, isMutatingCuaAction } from './cua-schema.mjs';
 import { providerCanMutateCua } from './cua-policy.mjs';
 import { handleCuaTool } from './cua-bridge.mjs';
@@ -52,6 +61,34 @@ mouse.config.autoDelayMs = 2;
 keyboard.config.autoDelayMs = 2;
 
 const BUTTONS = { left: Button.LEFT, right: Button.RIGHT, middle: Button.MIDDLE };
+// Change-gated screenshots (PLAN.md step 2): repeat captures of identical
+// pixels answer with a short marker instead of the full image.
+const screenshotGate = createScreenshotGate();
+
+// Voice-turn smoothness (Skydive-style stream): full-screen captures prefer
+// the warm frame from the shared screen stream instead of paying ~400 ms
+// for a fresh screencapture. Region/display captures bypass the stream.
+// The publisher is ensured lazily and best-effort; any failure falls back
+// to a direct capture.
+function readWarmScreenshot(args) {
+  if (args?.region != null || args?.display != null) return null;
+  try {
+    ensurePublisher();
+    const cached = readCache();
+    if (!cached) return null;
+    return cached.bytes.toString('base64');
+  } catch {
+    return null;
+  }
+}
+
+function gatedScreenshotResult(data, args) {
+  const key = screenshotKey({ display: args?.display, region: args?.region });
+  if (!screenshotGate.check(key, Buffer.from(data, 'base64')).changed) {
+    return { content: [{ type: 'text', text: JSON.stringify({ unchanged: true }) }] };
+  }
+  return { content: [{ type: 'image', data, mimeType: 'image/png' }] };
+}
 const MAX_WAIT_MS = 10_000;
 const STUCK_INPUT_RELEASE_MS = 30_000;
 const STOP_FILE_MAX_AGE_MS = 10 * 60 * 1000;
@@ -95,6 +132,7 @@ const MUTATING_TOOLS = new Set([
   'stop_recording',
   'replay_recording',
   'rename_recording',
+  'patch_recording_step',
   'delete_recording',
 ]);
 
@@ -174,14 +212,6 @@ function requiredKeyToken(key) {
   return { token: token.toLowerCase(), resolved };
 }
 
-function safeJson(value) {
-  try {
-    return JSON.stringify(value);
-  } catch {
-    return JSON.stringify(String(value));
-  }
-}
-
 function redactArgs(name, args) {
   const out = { ...(args || {}) };
   for (const key of ['text']) {
@@ -212,8 +242,7 @@ function appendAuditLine(name, args, outcome) {
     ...outcome,
   };
   try {
-    fs.mkdirSync(LOG_DIR, { recursive: true });
-    fs.appendFileSync(path.join(LOG_DIR, 'computer-control.jsonl'), safeJson(entry) + '\n');
+    appendChainedLine(path.join(LOG_DIR, 'computer-control.jsonl'), entry);
   } catch (err) {
     process.stderr.write(`[computer-control] audit log failed: ${err.message}\n`);
   }
@@ -266,7 +295,8 @@ async function checkFailsafeCorner() {
 }
 
 async function guardMutatingTool(_name, args = {}) {
-  if (stopFileActive()) throw new Error('computer-control is stopped for this session');
+  const guard = readGuardState(STOP_FILE, STOP_FILE_MAX_AGE_MS);
+  if (guard.state !== GUARD_RUNNING) throw new Error(guardRefusalMessage(guard));
   checkRateLimit();
   if (ACTION_PROXY_URL && args.backend !== 'pyautogui') return;
   await checkFailsafeCorner();
@@ -285,7 +315,7 @@ const TOOLS = [
   },
   {
     name: 'screenshot',
-    description: 'Capture the screen and return it as a PNG image so you can see the desktop. Optional region crops to x/y/width/height.',
+    description: `Capture the screen and return it as a PNG image so you can see the desktop. Optional region crops to x/y/width/height. A repeat capture can answer unchanged instead of the image. ${SCREEN_LOOP_RULES}`,
     inputSchema: {
       type: 'object',
       properties: {
@@ -543,6 +573,20 @@ const TOOLS = [
         newName: { type: 'string', description: 'New recording name. It will be slugified.' },
       },
       required: ['name', 'newName'],
+    },
+  },
+  {
+    name: 'patch_recording_step',
+    description: 'Edit one recorded step in place (1-based step number): shallow-merge new args into the step args and stamp edited provenance. Use after a failed replay to fix the step instead of re-recording.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        name: { type: 'string', description: 'Recording name.' },
+        step: { type: 'number', description: '1-based step number to patch (see get_recording).' },
+        args: { type: 'object', description: 'New args, shallow-merged into the step args.' },
+        note: { type: 'string', description: 'Why this step was edited (stored as edited.note).' },
+      },
+      required: ['name', 'step'],
     },
   },
 ];
@@ -864,7 +908,7 @@ async function handlePyautogui(name, args) {
     }
     case 'screenshot': {
       const { data } = await withChatHudCaptureGuard(() => pyCall('screenshot', { region: args.region, display: args.display }));
-      return { content: [{ type: 'image', data, mimeType: 'image/png' }] };
+      return gatedScreenshotResult(data, args);
     }
     case 'move_mouse':
       await pyCall('move_mouse', { x: args.x, y: args.y });
@@ -1929,10 +1973,14 @@ async function replayRecording(args) {
         await handleTool(replayStep.tool, prepared.args);
         if (isBrowserLaunchClick) focusBrowserAddressBeforeText = true;
       } catch (err) {
-        throw new Error(
-          `Replay of "${slug}" failed at ${stepLabel}: ${err.message}. ` +
-          'Use get_recording to inspect the remaining steps and continue manually, or retry with fromStep.',
-        );
+        throw new Error(formatReplayFailure(describeReplayFailure({
+          slug,
+          stepLabel,
+          stepIndex: i,
+          stepCount: recording.steps.length,
+          reason: err.message,
+          failedStep: recording.steps[i] ?? null,
+        })));
       }
     }
     writeReplayState({
@@ -2005,6 +2053,13 @@ function renameRecording(args) {
   return { content: [{ type: 'text', text: `Renamed recording "${previousName}" to "${target.slug}".` }] };
 }
 
+function patchStoredRecordingStep(args) {
+  const { slug, file, recording } = loadRecording(args.name);
+  const updated = patchRecordingStep(recording, args.step, { args: args.args, note: args.note });
+  fs.writeFileSync(file, JSON.stringify(updated, null, 2));
+  return { content: [{ type: 'text', text: `Patched step ${args.step} of recording \"${slug}\".` }] };
+}
+
 async function handleRecordingTool(name, args) {
   switch (name) {
     case 'start_recording': return startRecording(args);
@@ -2013,6 +2068,7 @@ async function handleRecordingTool(name, args) {
     case 'get_recording': return { content: [{ type: 'text', text: loadRecording(args.name).raw }] };
     case 'replay_recording': return replayRecording(args);
     case 'rename_recording': return renameRecording(args);
+    case 'patch_recording_step': return patchStoredRecordingStep(args);
     case 'delete_recording': return deleteRecording(args);
     default: throw new Error(`Unknown recording tool: ${name}`);
   }
@@ -2020,7 +2076,7 @@ async function handleRecordingTool(name, args) {
 
 const RECORDING_TOOLS = new Set([
   'start_recording', 'stop_recording', 'list_recordings',
-  'get_recording', 'replay_recording', 'rename_recording', 'delete_recording',
+  'get_recording', 'replay_recording', 'rename_recording', 'patch_recording_step', 'delete_recording',
 ]);
 
 const ACTION_PROXY_TOOLS = new Set([
@@ -2120,6 +2176,7 @@ for ($i = 0; $i -lt ${count}; $i++) {
 
 async function handleTool(name, args) {
   touchStuckInputTimer();
+  announceTool(name, args);
   if (name === 'computer_use') {
     if (!CUA_AVAILABLE) throw new Error('computer_use is unavailable because the CuaDriver installation is not eligible.');
     return handleCuaTool(args, {
@@ -2149,8 +2206,9 @@ async function handleTool(name, args) {
       return { content: [{ type: 'text', text: JSON.stringify({ x: pos.x, y: pos.y }) }] };
     }
     case 'screenshot': {
-      const data = await withChatHudCaptureGuard(() => takeScreenshot({ region: args.region, display: args.display }));
-      return { content: [{ type: 'image', data, mimeType: 'image/png' }] };
+      const data = readWarmScreenshot(args)
+        ?? await withChatHudCaptureGuard(() => takeScreenshot({ region: args.region, display: args.display }));
+      return gatedScreenshotResult(data, args);
     }
     case 'move_mouse': {
       await mouse.setPosition(new Point(args.x, args.y));
@@ -2276,14 +2334,19 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({ tools: CUA_AVAIL
 server.setRequestHandler(CallToolRequestSchema, async (req) => {
   const { name, arguments: args = {} } = req.params;
   const mutating = MUTATING_TOOLS.has(name) || (name === 'computer_use' && isMutatingCuaAction(args?.action));
+  const startedAt = Date.now();
   try {
     if (mutating) await guardMutatingTool(name, args);
-    const result = await handleTool(name, args);
-    if (mutating) appendAuditLine(name, args, { ok: true });
+    const result = await withToolDeadline(
+      name,
+      () => handleTool(name, args),
+      resolveDeadlineMs(args, { envMs: process.env.CC_TOOL_DEADLINE_MS }),
+    );
+    if (mutating) appendAuditLine(name, args, { ok: true, durationMs: elapsedMs(startedAt) });
     return result;
   } catch (e) {
     await releaseAllPressed('tool error');
-    if (mutating) appendAuditLine(name, args, { ok: false, error: e.message || String(e) });
+    if (mutating) appendAuditLine(name, args, { ok: false, error: e.message || String(e), durationMs: elapsedMs(startedAt) });
     // Report failures as tool errors (not protocol errors) so the model can react.
     return { content: [{ type: 'text', text: `Error: ${e.message}` }], isError: true };
   }

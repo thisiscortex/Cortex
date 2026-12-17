@@ -42,6 +42,7 @@ import { chatGptWebError } from '@/lib/chatgpt-web-app/errors';
 import { isChatGptWebModel } from '@/lib/chatgpt-web-app/model-slug';
 import { DOPAMINE_CODEX_PLUGIN_DISABLE } from '@/lib/trading-skill-activation';
 import { humanizeToolJsonText } from './codex-text';
+import { cortexDeveloperGuidance, needsCortexGuidanceInjection } from './codex-developer-guidance';
 import {
   NETWORK_UNAVAILABLE_CODE,
   NETWORK_UNAVAILABLE_MESSAGE,
@@ -996,6 +997,7 @@ export async function runAppServerTurn({
   const systemPrompt = provider === 'codex' && visualizeGuidanceEnabled(codexHome || undefined)
     ? withVisualizeGuidance(obsidianPrompt)
     : obsidianPrompt;
+  const developerGuidance = systemPrompt ? cortexDeveloperGuidance(systemPrompt) : '';
   // Codex reads skills only from CODEX_HOME. The installer covers ~/.codex;
   // Cortex-owned isolated homes (such as Meta's) receive them here.
   if (obsidian && codexHome) {
@@ -1431,13 +1433,13 @@ export async function runAppServerTurn({
             threadId: sessionId,
             cwd,
             excludeTurns: true,
-            ...(systemPrompt ? { developerInstructions: systemPrompt } : {}),
+            ...(developerGuidance ? { developerInstructions: developerGuidance } : {}),
             ...threadPolicy,
           }))
         : await client.request('thread/start', {
             cwd,
             ...(model ? { model } : {}),
-            ...(systemPrompt ? { developerInstructions: systemPrompt } : {}),
+            ...(developerGuidance ? { developerInstructions: developerGuidance } : {}),
             ephemeral,
             ...(dynamicTools?.length ? { dynamicTools } : {}),
             ...threadPolicy,
@@ -1455,10 +1457,16 @@ export async function runAppServerTurn({
       ...(sessionId && sessionId !== threadId ? { requestedSessionId: sessionId } : {}),
     });
     trackLiveCodexThread(threadId, client);
-    if (resumesExistingThread && systemPrompt) {
-      if (systemPrompt.length > APP_SERVER_DEVELOPER_INSTRUCTION_MAX_CHARS) {
-        throw httpError(`${providerLabel} developer guidance exceeds Cortex's ${APP_SERVER_DEVELOPER_INSTRUCTION_MAX_CHARS}-character guidance limit`, 413);
-      }
+    if (resumesExistingThread && systemPrompt && systemPrompt.length > APP_SERVER_DEVELOPER_INSTRUCTION_MAX_CHARS) {
+      throw httpError(`${providerLabel} developer guidance exceeds Cortex's ${APP_SERVER_DEVELOPER_INSTRUCTION_MAX_CHARS}-character guidance limit`, 413);
+    }
+    // Codex keeps developer messages in the thread, so inject only when the
+    // newest guidance the model still sees differs (changed, compacted away,
+    // rewound, or written by an older Cortex).
+    if (resumesExistingThread && developerGuidance && await Promise.race([
+      needsCortexGuidanceInjection(() => client.request('thread/read', { threadId }), developerGuidance),
+      turnDone.then(() => true),
+    ])) {
       // `thread/inject_items` is the v2-native channel for a model-visible
       // Responses item. The developer role preserves the same thread id and
       // leaves user input/transcript rows untouched, unlike smuggling state
@@ -1469,7 +1477,7 @@ export async function runAppServerTurn({
         items: [{
           type: 'message',
           role: 'developer',
-          content: [{ type: 'input_text', text: systemPrompt }],
+          content: [{ type: 'input_text', text: developerGuidance }],
         }],
       });
       // A pre-turn RPC has no provider turn id to interrupt. Race it with the

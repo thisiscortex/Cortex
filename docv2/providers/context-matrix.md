@@ -9,7 +9,7 @@ live-provider proof.
 | Backend | Stable Cortex guidance | New turn | Resumed turn | Volatile hidden context |
 | --- | --- | --- | --- | --- |
 | Claude | `--append-system-prompt`; snapshot disabled when supported | current | current | prompt on stdin |
-| Codex | app-server `developerInstructions` | current | developer-role `thread/inject_items` before turn | separate user-role injection when supported; inline fallback |
+| Codex | app-server `developerInstructions` | current | developer-role `thread/inject_items` before turn, only when the thread's newest Cortex guidance differs | separate user-role injection when supported; inline fallback |
 | Meta API | Codex app-server developer instructions plus Meta identity | current | same as Codex | same as Codex |
 | Local | isolated Codex app-server developer instructions | current | same as Codex | same as Codex |
 | Antigravity | no native system channel; wrapped as hidden runtime memory | current, user trust tier | current, user trust tier | same prompt block |

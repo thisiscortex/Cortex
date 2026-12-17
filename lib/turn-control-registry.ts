@@ -6,6 +6,11 @@ import type {
 import { persistedTurnEndedAt, recordTurnEnded, recordTurnRunning } from './turn-endings';
 
 const RUNNING_TURN_LABEL_MAX_LENGTH = 72;
+// An interrupt-resume steer waits for running tool calls instead of killing
+// them: a command killed half way is rerun by the resumed turn. The pause lets
+// the provider write the tool's result into its transcript before the kill.
+const STEER_AFTER_TOOLS_SETTLE_MS = 600;
+const STEER_TOOL_WAIT_MAX_MS = 5 * 60_000;
 
 const PROVIDER_DISPLAY_NAMES: Record<EngineKind, string> = {
   claude: 'Claude',
@@ -58,6 +63,9 @@ interface ActiveTurnEntry {
   nativeTarget: NativeSteerTarget | null;
   pendingSteer: SteeringInput | null;
   transitionClientId: string | null;
+  toolsInFlight: number;
+  steerAbortTimer: NodeJS.Timeout | null;
+  steerAbortDeadline: number;
   receipts: Map<string, SteeringReceipt>;
   onEvent?: (event: unknown) => void;
   onSteerAccepted?: () => void;
@@ -130,6 +138,30 @@ export function isSteerableProvider(provider: EngineKind): provider is Exclude<E
 
 function interruptReason(reason: 'stop' | 'steer', clientMessageId?: string): TurnInterruptReason {
   return { type: 'cortex-turn-interrupt', reason, clientMessageId };
+}
+
+function clearSteerAbortTimer(entry: ActiveTurnEntry): void {
+  if (entry.steerAbortTimer) clearTimeout(entry.steerAbortTimer);
+  entry.steerAbortTimer = null;
+}
+
+/**
+ * Ends the current provider run so a steering message can resume the session.
+ * While the provider has tool calls running it waits for them, so a command is
+ * not killed part way and then repeated by the resumed turn. Stop never waits.
+ */
+function abortRunForSteer(entry: ActiveTurnEntry, clientMessageId: string): void {
+  clearSteerAbortTimer(entry);
+  const controller = entry.currentController;
+  if (!controller || controller.signal.aborted || entry.stopRequested) return;
+  if (entry.toolsInFlight > 0 && Date.now() < entry.steerAbortDeadline) {
+    // setToolsInFlight re-enters here when the last tool answers; the timer is
+    // only the bound for a provider that never reports it.
+    entry.steerAbortTimer = setTimeout(() => abortRunForSteer(entry, clientMessageId), entry.steerAbortDeadline - Date.now());
+    entry.steerAbortTimer.unref?.();
+    return;
+  }
+  controller.abort(interruptReason('steer', clientMessageId));
 }
 
 function emit(entry: ActiveTurnEntry, event: unknown): void {
@@ -214,6 +246,7 @@ export interface ActiveTurnControlHandle {
   markSessionIdentified(sessionId: string): void;
   markSessionResumable(sessionId: string): void;
   installNativeSteer(target: NativeSteerTarget): void;
+  setToolsInFlight(count: number): void;
   clearNativeSteer(target?: NativeSteerTarget): void;
   takePendingSteer(clientMessageId?: string): SteeringInput | null;
   markSteerApplied(input: SteeringInput, disposition?: SteeringDisposition): void;
@@ -288,6 +321,9 @@ export function registerActiveTurn({
     nativeTarget: null,
     pendingSteer: null,
     transitionClientId: null,
+    toolsInFlight: 0,
+    steerAbortTimer: null,
+    steerAbortDeadline: 0,
     receipts: new Map(),
     onEvent,
     onSteerAccepted,
@@ -304,14 +340,33 @@ export function registerActiveTurn({
         adoptSessionId(entry, runSessionId);
         entry.resumable = true;
       }
+      clearSteerAbortTimer(entry);
+      entry.toolsInFlight = 0;
       entry.currentController = controller;
       entry.nativeTarget = null;
       entry.state = entry.stopRequested ? 'stopping' : entry.pendingSteer ? 'steer-pending' : 'running';
       if (entry.stopRequested && !controller.signal.aborted) controller.abort(interruptReason('stop'));
     },
     endRun(controller) {
-      if (entry.currentController === controller) entry.currentController = null;
+      if (entry.currentController === controller) {
+        entry.currentController = null;
+        clearSteerAbortTimer(entry);
+      }
       entry.nativeTarget = null;
+    },
+    setToolsInFlight(count) {
+      entry.toolsInFlight = Math.max(0, Math.floor(count));
+      const pending = entry.pendingSteer;
+      if (!pending || entry.nativeTarget || entry.state !== 'redirecting') return;
+      // Let the finished tool's result reach the transcript, and let a model
+      // that chains another call start it, before deciding to interrupt.
+      clearSteerAbortTimer(entry);
+      if (entry.toolsInFlight > 0) return;
+      entry.steerAbortTimer = setTimeout(
+        () => abortRunForSteer(entry, pending.clientMessageId),
+        STEER_AFTER_TOOLS_SETTLE_MS,
+      );
+      entry.steerAbortTimer.unref?.();
     },
     markSessionIdentified(nextSessionId) {
       if (nextSessionId) adoptSessionId(entry, nextSessionId);
@@ -333,7 +388,8 @@ export function registerActiveTurn({
         entry.state = 'redirecting';
         const pending = entry.pendingSteer;
         updateReceipt(entry, pending.clientMessageId, 'interrupt-resume');
-        entry.currentController.abort(interruptReason('steer', pending.clientMessageId));
+        entry.steerAbortDeadline = Date.now() + STEER_TOOL_WAIT_MAX_MS;
+        abortRunForSteer(entry, pending.clientMessageId);
       }
     },
     installNativeSteer(target) {
@@ -367,6 +423,7 @@ export function registerActiveTurn({
       return entry.stopRequested;
     },
     finish(state) {
+      clearSteerAbortTimer(entry);
       entry.state = state;
       entry.currentController = null;
       entry.nativeTarget = null;
@@ -422,7 +479,8 @@ export async function requestTurnSteer(turnId: string, input: SteeringInput): Pr
     entry.state = 'redirecting';
     const accepted = receipt(entry, input, 'interrupt-resume');
     emit(entry, { type: 'steer_accepted', clientMessageId: input.clientMessageId, disposition: 'interrupt-resume' });
-    entry.currentController.abort(interruptReason('steer', input.clientMessageId));
+    entry.steerAbortDeadline = Date.now() + STEER_TOOL_WAIT_MAX_MS;
+    abortRunForSteer(entry, input.clientMessageId);
     return accepted;
   }
 
@@ -441,6 +499,7 @@ export function requestActiveTurnStop(turnId: string): boolean {
   entry.pendingSteer = null;
   entry.transitionClientId = null;
   entry.nativeTarget = null;
+  clearSteerAbortTimer(entry);
   try {
     entry.onStopRequested?.();
   } catch {
@@ -461,6 +520,7 @@ export function unregisterActiveTurn(turnId: string, state: 'completed' | 'faile
     rememberEndedTurn(entry.provider, entry.sessionId, endedAt);
     recordTurnEnded(entry.provider, entry.sessionId, endedAt);
   }
+  clearSteerAbortTimer(entry);
   entry.state = state;
   entry.currentController = null;
   entry.nativeTarget = null;

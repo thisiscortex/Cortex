@@ -362,6 +362,82 @@ async function verifyFallbackInterruptResume(): Promise<void> {
   unregisterActiveTurn(turnId);
 }
 
+async function verifySteerWaitsForRunningTools(): Promise<void> {
+  const turnId = 'verify-steer-waits-for-tools';
+  const prompts: string[] = [];
+  let currentSessionId: string | undefined = 'tool-session';
+  let toolsCallback!: (count: number) => void;
+  let firstRunStarted!: () => void;
+  const started = new Promise<void>((resolve) => { firstRunStarted = resolve; });
+  let firstRunAborted = false;
+  const control = registerActiveTurn({ turnId, provider: 'claude', sessionId: currentSessionId });
+  const resultPromise = runControlledTurn({
+    control,
+    initialPrompt: 'run the job',
+    getSessionId: () => currentSessionId,
+    setSessionId: (sessionId) => { currentSessionId = sessionId; },
+    async run({ prompt, signal, control: callbacks }) {
+      prompts.push(prompt);
+      if (prompts.length === 1) {
+        toolsCallback = callbacks.onToolsInFlight!;
+        toolsCallback(1);
+        firstRunStarted();
+        await new Promise<never>((_resolve, reject) => {
+          const interrupted = () => { firstRunAborted = true; reject(interruptErrorFromSignal(signal)); };
+          if (signal.aborted) interrupted();
+          else signal.addEventListener('abort', interrupted, { once: true });
+        });
+      }
+      return { slug: 'workspace', sessionId: 'tool-session', reply: 'redirected reply' };
+    },
+  });
+  await started;
+  const accepted = await requestTurnSteer(turnId, { clientMessageId: 'steer-during-tool', message: 'also say banana' });
+  assert.equal(accepted.disposition, 'interrupt-resume');
+  await new Promise((resolve) => setTimeout(resolve, 900));
+  assert.equal(firstRunAborted, false, 'a running tool must not be killed by a steer');
+  toolsCallback(2);
+  toolsCallback(1);
+  await new Promise((resolve) => setTimeout(resolve, 900));
+  assert.equal(firstRunAborted, false, 'a tool still running keeps the steer waiting');
+  toolsCallback(0);
+  await new Promise((resolve) => setTimeout(resolve, 150));
+  assert.equal(firstRunAborted, false, 'the provider gets a moment to record the tool result');
+  const result = await resultPromise;
+  assert.equal(result.reply, 'redirected reply');
+  assert.deepEqual(prompts, ['run the job', 'also say banana']);
+  assert.equal(firstRunAborted, true);
+  unregisterActiveTurn(turnId);
+
+  // A steer with no tool running redirects at once, and Stop never waits.
+  const stopTurnId = 'verify-stop-during-tool';
+  let stopRunAborted = false;
+  let stopRunStarted!: () => void;
+  const stopStarted = new Promise<void>((resolve) => { stopRunStarted = resolve; });
+  const stopControl = registerActiveTurn({ turnId: stopTurnId, provider: 'claude', sessionId: 'tool-session-2' });
+  const stopResult = runControlledTurn({
+    control: stopControl,
+    initialPrompt: 'run the job',
+    getSessionId: () => 'tool-session-2',
+    setSessionId: () => {},
+    async run({ signal, control: callbacks }) {
+      callbacks.onToolsInFlight!(1);
+      stopRunStarted();
+      await new Promise<never>((_resolve, reject) => {
+        signal.addEventListener('abort', () => { stopRunAborted = true; reject(interruptErrorFromSignal(signal)); }, { once: true });
+      });
+      throw new Error('unreachable');
+    },
+  });
+  await stopStarted;
+  await requestTurnSteer(stopTurnId, { clientMessageId: 'steer-then-stop', message: 'never mind' });
+  assert.equal(stopRunAborted, false);
+  requestActiveTurnStop(stopTurnId);
+  await assert.rejects(stopResult, (error) => isStopInterruptError(error));
+  assert.equal(stopRunAborted, true, 'Stop kills the running tool at once');
+  unregisterActiveTurn(stopTurnId);
+}
+
 async function verifyStopIsTerminal(): Promise<void> {
   const turnId = 'verify-stop-terminal';
   let currentSessionId: string | undefined = 'stop-session';
@@ -449,6 +525,7 @@ try {
   await verifyCodexAppServerRpc();
   await verifyGrokAcpRpc();
   await verifyFallbackInterruptResume();
+  await verifySteerWaitsForRunningTools();
   await verifyStopIsTerminal();
 } finally {
   disposeAppServerPool();

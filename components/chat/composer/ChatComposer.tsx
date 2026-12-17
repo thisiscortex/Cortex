@@ -1,4 +1,5 @@
 import { relayLocale } from '@/lib/voice/relay-phrases';
+import { diveVoiceComputerControl, shouldShowComputerVoiceNudge } from '@/lib/voice/computer-voice-nudge';
 import footerStyles from './composer-footer.module.css';
 import { ComposerWorkingDirectory } from './ComposerWorkingDirectory';
 import { useReplyComposer, type ReplyComposerApi } from '../selection-reply/useReplyComposer';
@@ -114,6 +115,7 @@ import {
 import { ComposerToolbar } from './ComposerToolbar';
 import { ComposerMenuGroup } from './ComposerMenuGroup';
 import { ComposerVoiceButton } from './ComposerVoiceButton';
+import { ComposerDiveButton } from './ComposerDiveButton';
 import { ComposerVoiceSessionControls } from './ComposerVoiceSessionControls';
 import { ComposerDictationButton } from './ComposerDictationButton';
 import { ComposerProjectControls } from './ComposerProjectControls';
@@ -283,6 +285,8 @@ export function ChatInput({
   voicePersona,
   liveVoiceRequest,
   voiceComputerControl = false,
+  onEnableComputerControlForVoice,
+  diveEligible = true,
   voiceObsidian = false,
   voiceCapforge = false,
   voiceCortexBuilder = false,
@@ -359,6 +363,8 @@ export function ChatInput({
   voicePersona?: RealtimePersonaId;
   liveVoiceRequest?: LiveVoiceRequest | null;
   voiceComputerControl?: boolean;
+  onEnableComputerControlForVoice?: () => void;
+  diveEligible?: boolean;
   voiceObsidian?: boolean;
   voiceCapforge?: boolean;
   voiceCortexBuilder?: boolean;
@@ -559,6 +565,8 @@ export function ChatInput({
   const liveVoiceBusyRetryTimerRef = useRef<number | null>(null);
   const liveVoiceBusyRetryAttemptsRef = useRef(0);
   const liveVoiceRequestedRef = useRef(false);
+  // Dive button override: force computer control for the call being started.
+  const diveComputerRef = useRef(false);
   const realtimeRecoveryNoticeRef = useRef(false);
   const realtimeRecoveryLocaleRef = useRef<'en'>('en');
   const latestStartLiveVoiceRef = useRef<((reconnecting?: boolean) => Promise<void>) | null>(null);
@@ -1228,6 +1236,7 @@ export function ChatInput({
     realtimeCreateAbort?.abort();
     const realtime = codexRealtimeRef.current;
     codexRealtimeRef.current = null;
+    diveComputerRef.current = false;
     const audioContext = liveAudioContextRef.current;
     liveAudioContextRef.current = null;
     liveTurnInFlightRef.current = false;
@@ -1830,7 +1839,7 @@ export function ChatInput({
         voiceMode: voiceMode ?? 'auto',
         voiceFilter: voiceFilterRef.current,
         voicePersona: liveVoiceCallPersonaRef.current ?? normalizeRealtimePersona(voicePersona),
-        computerControl: voiceComputerControl,
+        computerControl: diveVoiceComputerControl(voiceComputerControl, diveComputerRef.current),
         obsidian: voiceObsidian,
         capforge: voiceCapforge,
         cortexBuilder: voiceCortexBuilder,
@@ -2499,6 +2508,16 @@ export function ChatInput({
       return;
     }
     void startLiveVoice();
+  };
+
+  // Dedicated Dive entry: persist computer control for future calls AND force
+  // it for the call being started (the realtime flag is captured at creation).
+  const startDiveVoice = () => {
+    if (!voiceComputerControl) {
+      diveComputerRef.current = true;
+      void onEnableComputerControlForVoice?.();
+    }
+    toggleLiveVoice();
   };
 
   const changePermissionMode = async (next: PermissionMode, resetPermissions = false) => {
@@ -3299,6 +3318,7 @@ export function ChatInput({
               onStop={stopJarvisVoice}
               onBackToText={closeJarvisVoice}
               hidden={voiceMorph === 'to-text'}
+              computerOn={diveComputerRef.current || voiceComputerControl}
             />
           )}
         </div>
@@ -3308,9 +3328,14 @@ export function ChatInput({
           directAttachmentPicker={directAttachmentPicker}
           controls={{
             voice: liveVoiceEnabled && liveVoiceSupported ? (
-              <ComposerVoiceButton state={liveVoiceState} brand={liveVoiceBrand} persona={effectiveVoicePersona}
-                disabled={liveVoiceInstalling || localVoiceRepairStarting || ((liveVoiceState === 'idle' || liveVoiceState === 'error') && (busy || voiceBusy))}
-                onClick={toggleLiveVoice} />
+              <>
+                <ComposerVoiceButton state={liveVoiceState} brand={liveVoiceBrand} persona={effectiveVoicePersona}
+                  disabled={liveVoiceInstalling || localVoiceRepairStarting || ((liveVoiceState === 'idle' || liveVoiceState === 'error') && (busy || voiceBusy))}
+                  onClick={toggleLiveVoice} />
+                <ComposerDiveButton computerOn={voiceComputerControl} eligible={diveEligible}
+                  disabled={liveVoiceInstalling || localVoiceRepairStarting || ((liveVoiceState === 'idle' || liveVoiceState === 'error') && (busy || voiceBusy))}
+                  onClick={startDiveVoice} />
+              </>
             ) : undefined,
             model: composerActions,
             dictation: !liveVoiceSetupRequested ? <ComposerDictationButton disabled={busy || dictating} onStart={startDictation} /> : undefined,
@@ -3338,7 +3363,11 @@ export function ChatInput({
         />
         {(liveVoiceInstalling || localVoiceRepairStarting || localVoiceRepairError || liveVoicePartial || liveVoiceFallbackNotice || liveVoiceError || (
           shouldShowLocalJarvisVoiceStatus
-        )) && (
+        ) || shouldShowComputerVoiceNudge({
+          voiceActive: liveVoiceState !== 'idle' && liveVoiceState !== 'error',
+          computerControlOn: voiceComputerControl,
+          canEnable: typeof onEnableComputerControlForVoice === 'function',
+        })) && (
             <div className={`composer-live-voice-status ${(liveVoiceError && !liveVoiceInstalling && !localVoiceRepairStarting) || localVoiceRepairError ? 'error' : ''}`} role={(liveVoiceError && !liveVoiceInstalling && !localVoiceRepairStarting) || localVoiceRepairError ? 'alert' : 'status'}>
               {liveVoiceInstalling && liveVoiceInstallProgress ? (
                 <div className="composer-live-voice-install-progress">
@@ -3385,6 +3414,19 @@ export function ChatInput({
                 </div>
               ) : (
                 <span>{localVoiceRepairError || liveVoiceError?.message || liveVoiceFallbackNotice || liveVoicePartial || liveVoiceCapability?.reason}</span>
+              )}
+              {shouldShowComputerVoiceNudge({
+                voiceActive: liveVoiceState !== 'idle' && liveVoiceState !== 'error',
+                computerControlOn: voiceComputerControl,
+                canEnable: typeof onEnableComputerControlForVoice === 'function',
+              }) && (
+                <button
+                  type="button"
+                  className="primary"
+                  onClick={() => void onEnableComputerControlForVoice?.()}
+                >
+                  {t('enableComputerForVoice')}
+                </button>
               )}
               {canRepairLocalJarvisVoice && !liveVoiceInstalling && !localVoiceRepairStarting && (
                 <button

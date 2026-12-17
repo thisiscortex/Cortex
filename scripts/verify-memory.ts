@@ -1,4 +1,10 @@
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { browserContextDedupeKey } from '../lib/browser-context-dedupe';
+import { browserContextForResumedTurn } from '../lib/memory/delivered';
+import { claudeContextUserText, codexContextUserText, withoutHeldBeliefs } from '../lib/memory/delivered';
 import { MEMORY_SYSTEM_PROMPT, parseMemoryJson } from '../lib/memory/extractor';
 import {
   effectiveStatus,
@@ -360,6 +366,92 @@ function candidate(overrides: Partial<MemoryCandidate> = {}): MemoryCandidate {
   assert.match(MEMORY_SYSTEM_PROMPT, /never from trigger phrases/i, 'intent must be judged from meaning, not keywords');
   assert.match(MEMORY_SYSTEM_PROMPT, /may be in any language/i, 'the transcript language must be explicitly unconstrained');
   assert.match(MEMORY_SYSTEM_PROMPT, /"subject".*Always write it in English/s, 'subject stays a canonical key so topics collide across languages');
+}
+
+// ── A resumed turn resends only the beliefs its context no longer holds ────
+{
+  const a = '- [preference] Use bun.';
+  const b = '- [constraint] Never force-push. — agreed earlier';
+  const block = (...records: string[]) => ['<cortex_memory>', 'Stored beliefs.', '', ...records, '</cortex_memory>'].join('\n');
+  const jsonl = (...rows: unknown[]) => rows.map((row) => JSON.stringify(row)).join('\n');
+  const user = (uuid: string, parentUuid: string | null, content: string) =>
+    ({ type: 'user', uuid, parentUuid, message: { role: 'user', content } });
+  const claude = (...rows: unknown[]) => withoutHeldBeliefs(block(a, b), claudeContextUserText(jsonl(...rows)));
+
+  assert.equal(claude(), block(a, b), 'an empty history gets everything');
+  assert.equal(claude(user('1', null, block(a, b))), '', 'held beliefs are not sent again');
+  assert.equal(claude(user('1', null, block(a))), block(b), 'only the belief that is new is sent');
+  assert.equal(claude(user('1', null, block('- [preference] Use bun. — reworded', b))), block(a), 'a changed belief is sent again');
+  assert.equal(
+    claude(user('1', null, block(a, b)), { type: 'system', subtype: 'compact_boundary', uuid: '2', parentUuid: null }, user('3', '2', 'go on')),
+    block(a, b),
+    'compaction drops what came before it',
+  );
+  assert.equal(
+    claude(user('1', null, 'hi'), user('2', '1', block(a, b)), user('3', '1', 'rewound')),
+    block(a, b),
+    'a turn abandoned by a rewind holds nothing',
+  );
+  assert.equal(
+    claude({ ...user('1', null, block(a, b)), isSidechain: true }),
+    block(a, b),
+    'a sub-agent holding the beliefs does not count',
+  );
+
+  const item = (text: string) => ({ type: 'message', role: 'user', content: [{ type: 'input_text', text }] });
+  const sent = { type: 'response_item', payload: item(block(a, b)) };
+  const codex = (...rows: unknown[]) => withoutHeldBeliefs(block(a, b), codexContextUserText(jsonl(...rows)));
+  assert.equal(codex(sent), '');
+  assert.equal(codex(sent, { type: 'compacted', payload: { replacement_history: [] } }), block(a, b));
+  assert.equal(codex(sent, { type: 'compacted', payload: { replacement_history: [item(block(a))] } }), block(b));
+  assert.equal(codex(sent, { type: 'event_msg', payload: { type: 'thread_rolled_back' } }), block(a, b));
+}
+
+// ── Browser context is re-attached for a real change, not for background traffic
+{
+  const context = (url: string, events: number, warning = 'Recent console warnings/errors: none recorded.') => [
+    'Current internal browser page:',
+    `URL: ${url}`,
+    'Native webview diagnostics context:',
+    `Network request memory: ${events} retained event(s). These entries persist across navigations.`,
+    `Console memory: ${events} retained event(s).`,
+    events ? 'Recent network events:' : 'Recent network events: none recorded.',
+    ...Array.from({ length: events }, (_, index) => `- #${index} [request] GET ${url}ping`),
+    warning,
+  ].join('\n');
+  const key = browserContextDedupeKey;
+  assert.equal(key(context('http://a.test/', 3)), key(context('http://a.test/', 9)));
+  assert.equal(key(context('http://a.test/', 0)), key(context('http://a.test/', 9)));
+  assert.notEqual(key(context('http://a.test/', 3)), key(context('http://b.test/', 3)), 'navigation re-attaches');
+  assert.notEqual(
+    key(context('http://a.test/', 3)),
+    key(context('http://a.test/', 3, 'Recent console warnings/errors:\n- [error] boom')),
+    'a new console error re-attaches',
+  );
+}
+
+// ── Withheld browser context comes back once the conversation no longer holds it
+{
+  const slug = '-tmp-cortex-verify-browser-context';
+  const sessionId = '00000000-0000-4000-8000-0000000b0c57';
+  const dir = path.join(os.homedir(), '.claude', 'projects', slug);
+  const withheld = 'Cortex internal browser context:\nURL: http://a.test/';
+  assert.equal(await browserContextForResumedTurn(withheld, { provider: 'claude', slug, sessionId: 'missing' }), '', 'unreadable keeps the renderer decision');
+  assert.equal(await browserContextForResumedTurn(withheld, { provider: 'kimi', slug, sessionId }), '');
+  assert.equal(await browserContextForResumedTurn('', { provider: 'claude', slug, sessionId }), '');
+  fs.mkdirSync(dir, { recursive: true });
+  try {
+    const file = path.join(dir, `${sessionId}.jsonl`);
+    const rows: any[] = [{ type: 'user', uuid: 'a', parentUuid: null, message: { content: `${withheld}\n\nhello` } }];
+    const write = () => fs.writeFileSync(file, rows.map((row) => JSON.stringify(row)).join('\n'));
+    write();
+    assert.equal(await browserContextForResumedTurn(withheld, { provider: 'claude', slug, sessionId }), '', 'still held');
+    rows.push({ type: 'system', subtype: 'compact_boundary', uuid: 'b', parentUuid: 'a' });
+    write();
+    assert.equal(await browserContextForResumedTurn(withheld, { provider: 'claude', slug, sessionId }), withheld, 'compacted away');
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
 }
 
 console.log('verify-memory: OK');

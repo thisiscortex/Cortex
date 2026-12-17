@@ -123,3 +123,81 @@ try {
 }
 
 console.log('Local LLM adapter text-tool recovery verification passed.');
+
+// Codex groups MCP tools under `namespace` entries and only routes a call that
+// comes back as { namespace, name }.
+{
+  const fn = (name: string) => ({ type: 'function', name, description: name, parameters: { type: 'object', properties: {} } });
+  const tools = [
+    fn('exec_command'),
+    { type: 'namespace', name: 'mcp__cortex', tools: [fn('browser_navigate'), fn('capability_snapshot'), fn('whatsapp_send_message')] },
+    { type: 'namespace', name: 'mcp__user_server', tools: [fn('lookup')] },
+  ];
+  const requests: any[] = [];
+  let reply: any = {};
+  const model = createServer((request, response) => {
+    let raw = '';
+    request.on('data', (chunk) => { raw += chunk; });
+    request.on('end', () => {
+      requests.push(JSON.parse(raw));
+      response.writeHead(200, { 'Content-Type': 'text/event-stream' });
+      response.end(`data: ${JSON.stringify({ choices: [{ delta: reply }] })}\n\ndata: [DONE]\n\n`);
+    });
+  });
+  await new Promise<void>((resolve) => model.listen(0, '127.0.0.1', resolve));
+  const port = (model.address() as { port: number }).port;
+  const bridge = await startLocalLlmAdapter({
+    settings: { baseUrl: `http://127.0.0.1:${port}/v1`, cachedModels: ['m'], supportsTools: true },
+    model: 'm',
+  });
+  const call = (name: string) => ({ tool_calls: [{ index: 0, id: 'call_1', type: 'function', function: { name, arguments: '{"a":1}' } }] });
+  const send = async (body: Record<string, unknown>) => (await fetch(`${bridge.baseUrl}/responses`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ model: 'm', tools, ...body }),
+  })).text();
+  try {
+    for (const stream of [true, false]) {
+      reply = call('mcp__cortex__browser_navigate');
+      const routed = await send({ stream, input: 'open a page' });
+      assert.deepEqual(
+        requests.at(-1).tools.map((tool: any) => tool.function.name),
+        ['exec_command', 'mcp__cortex__browser_navigate', 'mcp__cortex__capability_snapshot', 'mcp__user_server__lookup'],
+        'MCP namespaces are flattened; only allowlisted Cortex tools are offered',
+      );
+      assert.match(routed, /"namespace":"mcp__cortex","name":"browser_navigate"/);
+      assert.doesNotMatch(routed, /"name":"mcp__cortex__browser_navigate"/);
+
+      reply = call('exec_command');
+      const plain = await send({ stream, input: 'list files' });
+      assert.match(plain, /"name":"exec_command"/);
+      assert.doesNotMatch(plain, /"namespace"/);
+    }
+
+    reply = { content: 'done' };
+    await send({ stream: true, input: [
+      { type: 'message', role: 'user', content: [{ type: 'input_text', text: 'go' }] },
+      { type: 'message', role: 'assistant', content: [{ type: 'output_text', text: 'checking' }] },
+      { type: 'function_call', call_id: 'a', namespace: 'mcp__cortex', name: 'browser_navigate', arguments: '{}' },
+      { type: 'function_call', call_id: 'b', name: 'exec_command', arguments: '{}' },
+      { type: 'function_call_output', call_id: 'a', output: 'page' },
+      { type: 'function_call_output', call_id: 'b', output: 'files' },
+      { type: 'function_call', call_id: 'c', namespace: 'mcp__user_server', name: 'lookup', arguments: '{}' },
+      { type: 'function_call_output', call_id: 'c', output: 'found' },
+    ] });
+    const chatCall = (id: string, name: string) => ({ id, type: 'function', function: { name, arguments: '{}' } });
+    assert.deepEqual(requests.at(-1).messages, [
+      { role: 'user', content: 'go' },
+      { role: 'assistant', content: 'checking', tool_calls: [chatCall('a', 'mcp__cortex__browser_navigate'), chatCall('b', 'exec_command')] },
+      { role: 'tool', tool_call_id: 'a', content: 'page' },
+      { role: 'tool', tool_call_id: 'b', content: 'files' },
+      { role: 'assistant', content: null, tool_calls: [chatCall('c', 'mcp__user_server__lookup')] },
+      { role: 'tool', tool_call_id: 'c', content: 'found' },
+    ], 'earlier calls stay in history, on the assistant message that made them');
+  } finally {
+    await bridge.close();
+    await new Promise<void>((resolve) => model.close(() => resolve()));
+  }
+}
+
+console.log('Local LLM adapter MCP namespace verification passed.');

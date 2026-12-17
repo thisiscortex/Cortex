@@ -163,6 +163,8 @@ scripts/voice-assets/pocket-model/tokenizer.model
 
 # computer-mcp PyAutoGUI venv (local, recreate via README)
 scripts/computer-mcp/.venv/
+# caption overlay binary (local, rebuild via: swiftc -O -o scripts/computer-mcp/caption-daemon-bin scripts/computer-mcp/caption-daemon.swift)
+scripts/computer-mcp/caption-daemon-bin
 scripts/session-transcripts/generated/
 .support-runtime-stage-*/
 .support-runtime-backup/

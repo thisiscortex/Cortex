@@ -83,6 +83,7 @@ import {
 } from '@/lib/ponytail';
 import { handleGoalAwareTurn } from '@/lib/goal-loop';
 import { resolvePerspectiveForTurn } from '@/lib/perspectives/resolve';
+import { claudePerspectiveForTurn } from '@/lib/engines/claude-turn-guidance';
 import { resolveResponseStyleForTurn } from '@/lib/response-style/resolve';
 import { parseGoalCommand } from '@/lib/goals';
 import { openmontageSystemPromptHint } from '@/lib/openmontage-installer';
@@ -481,19 +482,27 @@ export async function POST(req: Request) {
   // An installed Call Assistant grants the non-dialing Concierge flags.
   ensureCallAssistantGrantApplied();
   const conciergeMcpEnabled = localConciergeFeatureFlags().mcp && !cortexBuilder && !voiceTurn && !museSubscriptionTurn;
+  // Message-dependent guidance would change Claude's system prompt and drop its prompt cache.
+  const claudeTurn = providerKind === 'claude';
+  const turnGuidance = claudeTurn
+    ? [
+        installedAppAuthoringSystemPrompt(message),
+        cortexSkillInlineForMessage(message, capabilityOrigin, capabilitySurface, contextBackend),
+      ].filter(Boolean).join('\n\n')
+    : '';
   systemPrompt = [
     systemPrompt,
     forkAuthority ? SESSION_FORK_BOOTSTRAP_SYSTEM_PROMPT : '',
     ponytailSystemPrompt(ponytailMode),
     workspaceSystemPrompt(cwd),
-    installedAppAuthoringSystemPrompt(message),
+    claudeTurn ? '' : installedAppAuthoringSystemPrompt(message),
     cortexBuilder ? builderSystemPromptForCwd(cwd) : '',
     conciergeMcpEnabled ? LOCAL_CONCIERGE_PROVIDER_SYSTEM_PROMPT : '',
     cortexSkillContextForSurface(providerKind, capabilityOrigin, capabilitySurface, contextBackend),
     // A leading `/name` or explicit Sites Hosting invocation is known here, so
     // it ships with the turn instead of costing the model a discovery round
     // trip to fetch what Cortex could just hand it.
-    cortexSkillInlineForMessage(message, capabilityOrigin, capabilitySurface, contextBackend),
+    claudeTurn ? '' : cortexSkillInlineForMessage(message, capabilityOrigin, capabilitySurface, contextBackend),
   ].filter(Boolean).join('\n\n');
 
   // Cortex-managed `/goal <condition>` turns run the condition itself as the
@@ -876,6 +885,9 @@ export async function POST(req: Request) {
                     workspaceRoot: cwd, mutations: permissionMode !== 'plan',
                   })
                   : null;
+                const claudePerspective = claudeTurn && !voiceTurn && !cortexBuilder && surface !== 'chat-hud'
+                  ? claudePerspectiveForTurn({ provider: providerKind, sessionId: retrySessionId || turnId, query: prompt })
+                  : null;
                 try {
                   return await engine.runTurn({
                 chatGptWebAccess: 'cortex-chat',
@@ -883,10 +895,13 @@ export async function POST(req: Request) {
                 // A first provider call has no canonical id yet, so it inherits
                 // the current global selection. Later controlled/goal runs resolve
                 // again after the provider identifies its durable session.
+                turnGuidance,
+                turnReference: claudePerspective?.turnReference,
                 systemPrompt: [
                   systemPrompt,
                   !voiceTurn && !cortexBuilder && surface !== 'chat-hud'
-                    ? resolvePerspectiveForTurn({ provider: providerKind, sessionId: retrySessionId || turnId, query: prompt }).systemPrompt
+                    ? claudePerspective?.resolution.systemPrompt
+                      ?? resolvePerspectiveForTurn({ provider: providerKind, sessionId: retrySessionId || turnId, query: prompt }).systemPrompt
                     : '',
                   !voiceTurn && !cortexBuilder && surface !== 'chat-hud'
                     ? resolveResponseStyleForTurn({ provider: providerKind, sessionId: retrySessionId || turnId }).systemPrompt

@@ -6,9 +6,13 @@ Codex runs the installed `codex app-server` and reads provider-owned rollout
 files. The app-server adapter owns thread start/resume, turn streaming,
 approvals, steering, Stop, goals, compaction and held-process reuse.
 
-Fresh threads receive `developerInstructions`. Resumed threads receive current
-developer guidance through a developer-role `thread/inject_items` call before
-`turn/start`; unsupported injection fails before model work. Hidden runtime and
+Fresh threads receive `developerInstructions`. Before a resumed turn, Cortex asks
+`thread/read` for the thread's current rollout file and compares the newest
+Cortex guidance in it (`lib/engines/codex-developer-guidance.ts`). Only guidance
+that differs, was compacted or rewound away, or cannot be established is added
+with a developer-role `thread/inject_items` call before `turn/start`: Codex keeps
+developer messages, so injecting unconditionally adds a full copy per turn.
+Unsupported injection fails before model work. Hidden runtime and
 surface blocks are injected separately as user-role context when possible, with
 an exact inline fallback if the method is rejected.
 
