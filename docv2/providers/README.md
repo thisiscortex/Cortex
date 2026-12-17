@@ -20,6 +20,15 @@ permission modes or Git review merely because their brand matches an engine.
 Detailed legacy facts not yet promoted are available by heading in the
 lossless [`PROVIDERS.md` reference index](../reference/legacy/docs-providers/README.md).
 
+## Sidebar history
+
+The Chat tab uses `SIDEBAR_CHAT_SOURCE` in `lib/ui-conversation-sources.ts`.
+Claude, Codex, Antigravity and Grok show Claude.ai, ChatGPT, Gemini and Grok.com
+respectively. Meta/Muse, Kimi and Local have no web history tab. Selecting them
+from Chat immediately shows their local sessions. Floating side chat preferences
+do not change the sidebar source. Grok sign-in and browser verification both open the internal browser.
+Retry refreshes the list after sign-in.
+
 ## Read map
 
 - Shared context ordering and trust: [`context-contract.md`](context-contract.md)

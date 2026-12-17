@@ -7,6 +7,17 @@ import {
 export const UI_CONVERSATION_SOURCE_IDS = ['chatgpt', 'claude', 'gemini', 'grok-web'] as const;
 export type UiConversationSource = (typeof UI_CONVERSATION_SOURCE_IDS)[number];
 
+// Sidebar history follows the engine, independently of the floating side chat.
+export const SIDEBAR_CHAT_SOURCE: Readonly<Record<EngineKind, UiConversationSource | null>> = {
+  claude: 'claude',
+  codex: 'chatgpt',
+  antigravity: 'gemini',
+  grok: 'grok-web',
+  meta: null,
+  kimi: null,
+  local: null,
+};
+
 export const WEB_CONVERSATION_SOURCE_IDS = ['gemini', 'grok-web'] as const;
 export type WebConversationSource = (typeof WEB_CONVERSATION_SOURCE_IDS)[number];
 

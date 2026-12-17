@@ -1076,6 +1076,8 @@
     "alwaysAllowThisAction": "Always allow this action",
     "approveAll": "Approve all",
     "approveAllDescription": "Skip prompts · provider sandbox stays on",
+    "approveSessionInjections": "Approve all scripts for this session",
+    "reviewInjection": "Review script",
     "approveAllForConversation": "Approve all for conversation",
     "approvePlanAndContinue": "Approve plan & continue",
     "assistantHasAQuestion": "The assistant has a question",
@@ -1704,6 +1706,8 @@
     "loadingChats": "Loading {productName} chats…",
     "noChats": "No {productName} chats found.",
     "untitledChat": "Untitled chat",
+    "grokHistoryVerify": "Open Grok to complete the browser check, then retry.",
+    "grokHistorySignIn": "Sign in to Grok to see your chats.",
     "signInGrok": "Sign in to Grok"
   },
   "scheduledTasks": {

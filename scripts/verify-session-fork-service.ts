@@ -9,6 +9,11 @@ import { readSessionForkSnapshot } from '../lib/session-fork/snapshot';
 import { prepareSessionForkRequest, SessionForkServiceError } from '../lib/session-fork/service';
 import { createSessionForkMessageCutoff } from '../lib/session-fork/message-cutoff';
 import { resolveSessionForkMessageCount } from '../lib/session-fork/resolve-message-cutoff';
+import { readSessionForkLineage } from '../lib/session-fork/inherited';
+import { withSessionForkDisplayMetadata } from '../lib/session-fork/display-metadata';
+import { readSessionForkContextPage } from '../lib/session-fork/context';
+import { createSessionForkBoundary } from '../lib/session-fork/boundary';
+import { writeSessionForkSnapshot } from '../lib/session-fork/snapshot';
 
 const root = fs.mkdtempSync(path.join(os.tmpdir(), 'cortex-session-fork-service-'));
 const forksRoot = path.join(root, 'forks');
@@ -190,6 +195,78 @@ try {
   assert.equal(secondArchive.manifest.boundary.source.sessionId, 'child-session-id');
   assert.equal(secondArchive.messages.length, messages.length + 2, 'fork-of-fork must include the inherited prefix exactly once');
   assert.deepEqual(secondArchive.messages.slice(0, messages.length), inheritedOnce);
+
+  // A real fork's transcript holds only its own turns; its inherited prefix lives in the fork archive.
+  fs.writeFileSync(path.join(forksRoot, 'fork_fixture_001', 'target.json'), JSON.stringify({
+    version: 1, dispatchId: '00000000-0000-4000-8000-000000000001', requestDigest: 'a'.repeat(64), provider: 'claude', cwd,
+    target: { provider: 'claude', sessionId: 'adopted-child', slug: 'child-slug', cwd },
+  }));
+  const ownMessages: ChatMessage[] = [
+    { role: 'user', text: 'own request' },
+    { role: 'assistant', text: 'own answer' },
+  ];
+  const grandchild = prepareSessionForkRequest({
+    sourceProvider: 'claude', sourceSlug: 'child-slug', sourceSessionId: 'adopted-child', targetProvider: 'codex',
+    clientRequestId: 'fixture-fork-of-fork-002', forkId: 'fork_of_fork_002', root: forksRoot,
+    engine: engine('claude', false, childTranscript, ownMessages), providerHomeKey: 'home-claude', cwd,
+  });
+  const expectedLineage = [...inheritedOnce, ...ownMessages];
+  assert.deepEqual(readSessionForkSnapshot({ forkId: grandchild.forkId, root: forksRoot }).messages, expectedLineage,
+    'fork-of-fork must store the grandparent history ahead of the parent turns');
+  assert.deepEqual(readSessionForkLineage({ forkId: grandchild.forkId, root: forksRoot }).messages, expectedLineage,
+    'a flat fork-of-fork archive must not receive its ancestors twice');
+
+  // Archives published before flattening hold only the parent's own turns.
+  writeSessionForkSnapshot({
+    forkId: 'fork_of_fork_legacy', messages: ownMessages, cwd, root: forksRoot,
+    boundary: createSessionForkBoundary({
+      source: { provider: 'claude', providerHomeKey: 'home-claude', sessionId: 'adopted-child', slug: 'child-slug' },
+      sourceRevision: 'legacy', messages: ownMessages, completedMessageCount: ownMessages.length, activeTurn: false,
+    }),
+  });
+  const repaired = readSessionForkLineage({ forkId: 'fork_of_fork_legacy', root: forksRoot });
+  assert.deepEqual(repaired.messages, expectedLineage, 'a legacy fork-of-fork archive must read back with its grandparent history');
+  assert.equal(repaired.manifest.messageCount, expectedLineage.length);
+  const page = readSessionForkContextPage({ forkId: 'fork_of_fork_legacy', root: forksRoot, direction: 'backward', limit: 3 });
+  assert.deepEqual(page.messages, expectedLineage.slice(-3), 'history paging must cover the repaired lineage');
+  assert.equal(page.end, expectedLineage.length);
+
+  // Dates and models are kept beside the archive, so inherited rows render like the parent's.
+  const datedMessages: ChatMessage[] = [
+    { role: 'user', text: 'dated request', timestamp: '2026-01-02T03:04:05.000Z' },
+    { role: 'assistant', text: 'dated answer', timestamp: '2026-01-02T03:04:06.000Z', model: 'fixture-model' },
+  ];
+  const dated = prepareSessionForkRequest({
+    sourceProvider: 'claude', sourceSlug: 'dated-slug', sourceSessionId: 'dated-source', targetProvider: 'codex',
+    clientRequestId: 'fixture-fork-dated-001', forkId: 'fork_dated_001', root: forksRoot,
+    engine: engine('claude', false, childTranscript, datedMessages), providerHomeKey: 'home-claude', cwd,
+  });
+  const datedArchive = readSessionForkSnapshot({ forkId: dated.forkId, root: forksRoot }).messages;
+  assert.deepEqual(datedArchive, [{ role: 'user', text: 'dated request' }, { role: 'assistant', text: 'dated answer' }],
+    'display metadata must not leak into the portable archive');
+  assert.deepEqual(withSessionForkDisplayMetadata({ forkId: dated.forkId, root: forksRoot, start: 0, messages: datedArchive }), datedMessages);
+  assert.deepEqual(withSessionForkDisplayMetadata({ forkId: dated.forkId, root: forksRoot, start: 1, messages: datedArchive.slice(1) }), datedMessages.slice(1),
+    'display metadata must follow the page offset');
+
+  fs.writeFileSync(path.join(forksRoot, dated.forkId, 'target.json'), JSON.stringify({
+    version: 1, dispatchId: '00000000-0000-4000-8000-000000000002', requestDigest: 'b'.repeat(64), provider: 'claude', cwd,
+    target: { provider: 'claude', sessionId: 'dated-child', slug: 'dated-child-slug', cwd },
+  }));
+  const datedOwn: ChatMessage[] = [{ role: 'user', text: 'later request', timestamp: '2026-01-05T03:04:05.000Z' }];
+  const datedGrandchild = prepareSessionForkRequest({
+    sourceProvider: 'claude', sourceSlug: 'dated-child-slug', sourceSessionId: 'dated-child', targetProvider: 'codex',
+    clientRequestId: 'fixture-fork-dated-002', forkId: 'fork_dated_002', root: forksRoot,
+    engine: engine('claude', false, childTranscript, datedOwn), providerHomeKey: 'home-claude', cwd,
+  });
+  const grandchildArchive = readSessionForkSnapshot({ forkId: datedGrandchild.forkId, root: forksRoot }).messages;
+  assert.deepEqual(withSessionForkDisplayMetadata({ forkId: datedGrandchild.forkId, root: forksRoot, start: 0, messages: grandchildArchive }), [...datedMessages, ...datedOwn],
+    'a fork-of-fork must keep the grandparent dates');
+
+  // An old archive whose parent can no longer be read still loads, just without dates.
+  fs.unlinkSync(path.join(forksRoot, dated.forkId, 'message-display.json'));
+  assert.deepEqual(withSessionForkDisplayMetadata({ forkId: dated.forkId, root: forksRoot, start: 0, messages: datedArchive }), datedArchive);
+  assert.equal(fs.existsSync(path.join(forksRoot, dated.forkId, 'message-display.json')), false,
+    'an unresolved lookup must not be persisted');
 
   fs.unlinkSync(transcript);
   assert.equal(readSessionForkSnapshot({ forkId: 'fork_fixture_001', root: forksRoot }).messages.length, messages.length, 'published child history must survive parent deletion');

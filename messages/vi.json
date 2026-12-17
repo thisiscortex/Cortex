@@ -1136,6 +1136,8 @@
     "allowOnce": "Cho phép một lần",
     "alwaysAllowThisAction": "Luôn cho phép thao tác này",
     "approveAllDescription": "Skip prompts · provider sandbox stays on",
+    "approveSessionInjections": "Duyệt tất cả script cho phiên này",
+    "reviewInjection": "Xem mã script",
     "approveAllForConversation": "Duyệt tất cả trong cuộc trò chuyện này",
     "approvePlanAndContinue": "Duyệt kế hoạch và tiếp tục",
     "assistantHasAQuestion": "The assistant has a question",
@@ -1736,6 +1738,8 @@
     "loadingChats": "Đang tải các cuộc trò chuyện {productName}…",
     "noChats": "Không có cuộc trò chuyện {productName} nào.",
     "untitledChat": "Cuộc trò chuyện chưa đặt tên",
+    "grokHistoryVerify": "Mở Grok để xác minh trình duyệt, rồi thử lại.",
+    "grokHistorySignIn": "Đăng nhập Grok để xem lịch sử trò chuyện.",
     "signInGrok": "Đăng nhập Grok"
   },
   "scheduledTasks": {

@@ -216,7 +216,9 @@ assert.equal(vm.runInContext('typeof cortex', bridgeWorld), 'undefined', 'cortex
 responders.push(reply('```json\n{"action":"buy","sizeUsd":100,"confidence":0.8,"reason":"breakout"}\n```'));
 const first = await settle(bridgeWorld.ask({ key: 'tick', vars: { price: 65000 }, capture: { selector: '#chart' } }));
 assert.equal(first.ok, true, JSON.stringify(first));
-assert.deepEqual(first.data, { action: 'buy', sizeUsd: 100, confidence: 0.8, reason: 'breakout' });
+// VM objects have a different prototype. Compare the structured-cloned payload
+// that crosses Electron's isolated-world boundary.
+assert.deepEqual(structuredClone(first.data), { action: 'buy', sizeUsd: 100, confidence: 0.8, reason: 'breakout' });
 const firstCall = turnCalls.at(-1)!;
 assert.equal(firstCall.url, 'http://127.0.0.1:3100/api/session/proj/s1?provider=claude');
 assert.equal(firstCall.body.permissionMode, 'default', 'bridge turns never inherit Full mode');
@@ -226,7 +228,7 @@ assert.match(firstCall.body.message, /<untrusted_page_data>\n\{"price":65000\}\n
 assert.equal(firstCall.body.attachments.length, 1);
 assert.ok(firstCall.body.attachments[0].startsWith(uploadsDir), 'screenshots are saved in the session uploads dir');
 assert.equal(fs.existsSync(firstCall.body.attachments[0]), true);
-assert.deepEqual(page.webContents.captures.at(-1), { x: 10, y: 20, width: 400, height: 300 });
+assert.deepEqual(structuredClone(page.webContents.captures.at(-1)), { x: 10, y: 20, width: 400, height: 300 });
 assert.deepEqual(approvalDecisions.at(-1), { id: 'a1', decision: 'deny' }, 'tool approvals in a bridge turn are denied');
 
 // Invalid answer → one repair turn → success.

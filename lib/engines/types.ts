@@ -93,7 +93,7 @@ export type ApprovalDecision = 'allow' | 'allow_always' | 'deny' | 'reply_in_cha
 export interface ApprovalCallbackOptions {
   signal?: AbortSignal;
 }
-export type ApprovalUiDecision = ApprovalDecision | 'approve_all';
+export type ApprovalUiDecision = ApprovalDecision | 'approve_all' | 'allow_session_injections';
 
 // User input submitted while a provider turn is already running. The stable
 // client id makes the steer endpoint idempotent without logging or persisting

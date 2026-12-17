@@ -62,19 +62,17 @@ product; `docs/` remains a checksum-preserved compatibility reference.
 
 ## Install
 
-Releases live in the private `thisiscortex/Cortex-AI` repository, so installers
-need a GitHub token with Contents: read access. The macOS installer requires
-macOS 12+ and selects an Apple Silicon or Intel artifact. Intel rollout requires
-a qualified prerelease tag (see [tester guide](plans/intel-mac-support/TESTER_GUIDE.md));
-older stable releases may have no Intel zip. On Apple Silicon, run:
+The macOS installer requires macOS 12+ and selects an Apple Silicon or Intel
+artifact. Intel rollout requires a qualified prerelease tag (see
+[tester guide](plans/intel-mac-support/TESTER_GUIDE.md)); older stable releases
+may have no Intel zip. On Apple Silicon, run:
 
 ```bash
-export GH_TOKEN=<token>
-curl -fsSL -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github.raw" \
-  "https://api.github.com/repos/thisiscortex/Cortex-AI/contents/install.sh?ref=main" | bash
+curl -fsSL https://raw.githubusercontent.com/thisiscortex/Cortex/main/install.sh | bash
 ```
 
-Pin a version with `?ref=cortex-vX.Y.Z` and `| CORTEX_VERSION=cortex-vX.Y.Z bash`.
+To pin a version, replace `main` in the URL with `cortex-vX.Y.Z` and use
+`| CORTEX_VERSION=cortex-vX.Y.Z bash`.
 
 This installs **Cortex.app** to `/Applications`, provisions a data dir
 at `~/.cortex-ai-sessions` (bot + shared state), and installs the runtime
@@ -99,11 +97,8 @@ On **Windows (x64)** run the PowerShell counterpart in an ordinary (non-admin)
 PowerShell:
 
 ```powershell
-$env:GH_TOKEN = gh auth token
 curl.exe -fsSL `
-  -H "Authorization: Bearer $env:GH_TOKEN" `
-  -H "Accept: application/vnd.github.raw" `
-  "https://api.github.com/repos/thisiscortex/Cortex-AI/contents/install.ps1?ref=main" `
+  "https://raw.githubusercontent.com/thisiscortex/Cortex/main/install.ps1" `
   -o "$env:TEMP\cortex-install.ps1"
 if ($LASTEXITCODE -ne 0) { throw 'Could not download install.ps1' }
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$env:TEMP\cortex-install.ps1"
@@ -114,8 +109,7 @@ Desktop shortcuts), provisions the data dir at `%USERPROFILE%\.cortex-ai-session
 and installs the same runtime libraries (Node deps via Bun, the Python packages,
 the Claude, Codex, Antigravity, and Grok CLIs). It follows the same managed-path
 update and `*_BIN` override policy as macOS. Chrome is installed via `winget`
-when available. The same `CORTEX_TOKEN` / `CORTEX_VERSION` /
-`CORTEX_LOCAL_DIR` overrides apply.
+when available. The same `CORTEX_VERSION` / `CORTEX_LOCAL_DIR` overrides apply.
 
 Windows selects the newest stable release with complete Windows assets,
 so a newer macOS-only release does not block installation or updates. Setting
@@ -125,8 +119,8 @@ If Windows finds an older standalone Codex layout, the installer opens a normal
 PowerShell window for the vendor's one-time migration confirmation.
 
 Pin a Windows version by setting `$env:CORTEX_VERSION = 'cortex-vX.Y.Z'` before
-the final command and by fetching `install.ps1` with the same tag in `?ref=`.
-The authenticated script path is canonical for private releases.
+the final command and by fetching `install.ps1` with the same tag in place of
+`main` in the URL.
 
 > Pushing a `cortex-v*` tag triggers `.github/workflows/release.yml`, which
 > builds release artifacts into this source repository. Windows app and
@@ -136,18 +130,6 @@ The authenticated script path is canonical for private releases.
 > `git tag cortex-v1.0.0 && git push origin cortex-v1.0.0`. Pin an installer to
 > a tag for a direct PowerShell script invocation with
 > `CORTEX_VERSION=cortex-v1.0.0`; graphical Windows installers always use latest.
-
-> **Developers** can install an unreleased build straight from this private
-> source repo by exporting a token with read access — when `GH_TOKEN` is set the
-> installer downloads from the private repo via the authenticated API instead of
-> the public dist repo:
->
-> ```bash
-> export GH_TOKEN=ghp_xxx
-> curl -fsSL -H "Authorization: token $GH_TOKEN" \
->   -H "Accept: application/vnd.github.raw" \
->   https://api.github.com/repos/thisiscortex/Cortex-AI/contents/install.sh | bash
-> ```
 
 To build from source instead, follow the steps below.
 

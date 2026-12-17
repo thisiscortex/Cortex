@@ -1,6 +1,6 @@
 import type { ChatMessage } from '@/lib/types';
 import { projectSessionForkMessages } from './history';
-import { readSessionForkSnapshot } from './snapshot';
+import { readSessionForkLineage } from './inherited';
 import { sessionForkOmissionDescription, type SessionForkOmissionSummary } from './types';
 
 const MAX_BOOTSTRAP_TOKENS = 32_000;
@@ -126,7 +126,7 @@ export function readSessionForkContextPage(input: {
     || !Number.isSafeInteger(limit) || limit < 1 || limit > 100) {
     throw new Error('The fork context range is invalid.');
   }
-  const snapshot = readSessionForkSnapshot({ forkId: input.forkId, root: input.root });
+  const snapshot = readSessionForkLineage({ forkId: input.forkId, root: input.root });
   const messageCount = snapshot.messages.length;
   let start: number;
   let end: number;

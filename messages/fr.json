@@ -1076,6 +1076,8 @@
     "alwaysAllowThisAction": "Toujours autoriser cette action",
     "approveAll": "Tout approuver",
     "approveAllDescription": "Skip prompts · provider sandbox stays on",
+    "approveSessionInjections": "Approuver tous les scripts pour cette session",
+    "reviewInjection": "Voir le script",
     "approveAllForConversation": "Tout approuver pour cette discussion",
     "approvePlanAndContinue": "Approuver le plan et continuer",
     "assistantHasAQuestion": "The assistant has a question",
@@ -1704,6 +1706,8 @@
     "loadingChats": "Chargement des discussions {productName}…",
     "noChats": "Aucune discussion {productName} trouvée.",
     "untitledChat": "Discussion sans titre",
+    "grokHistoryVerify": "Ouvrez Grok pour vérifier le navigateur, puis réessayez.",
+    "grokHistorySignIn": "Connectez-vous à Grok pour voir vos conversations.",
     "signInGrok": "Se connecter à Grok"
   },
   "scheduledTasks": {

@@ -244,7 +244,7 @@ import {DiscardForkDraftButton} from './session-fork/DiscardForkDraftButton';
 import {PendingMergeBanner} from './session-fork/PendingMergeBanner';
 import {usePendingMerge} from './session-fork/usePendingMerge';
 import {mergedTurnsFromHistory} from './session-fork/mergedTurns';
-import {forkLineageMessages, forkParentChat} from './session-fork/lineage';
+import {forkLineageMessages, forkLineagePresentation, forkParentChat} from './session-fork/lineage';
 import {hasForkTargetLink, removePreparedForkDraft, restoreLatestPreparedForkDraft, saveForkTargetLink, savePreparedForkDraft} from './session-fork/targetLinks';
 import {useForkLineagePaging} from './session-fork/useForkLineagePaging';
 import {EMPTY_FORK_INFO, forkTitle, type ForkInfoMap} from './session-fork/forkTree';
@@ -404,7 +404,7 @@ import {normalizeFontScale} from './font-scale';
 import WebConversationPopup from './WebConversationPopup';
 import SideChatLauncher, {isSideChatKind, type SideChatKind} from './SideChatLauncher';
 import type {WebConversationDetail, WebConversationSource, WebConversationSummary} from '@/lib/web-conversation-types';
-import type {UiConversationSource} from '@/lib/ui-conversation-sources';
+import {SIDEBAR_CHAT_SOURCE, type UiConversationSource} from '@/lib/ui-conversation-sources';
 import {assistantTurnModels} from '@/lib/turn-model';
 import {type DesktopPetMainBridge, getDesktopPetMainBridge, type PetActivity,} from '@/lib/pets/types';
 import {
@@ -1349,7 +1349,7 @@ export default function SessionsApp({ initialSettings }: { initialSettings: AppS
   const t_turnLimit = useTranslations('turnLimit');
   const t_chat = useTranslations('chat');
 
-  const [tab, setTab] = useState<Tab>('local');
+  const [requestedTab, setTab] = useState<Tab>('local');
   const [taskNotificationRevealRequest, setTaskNotificationRevealRequest] = useState<TaskNotificationSidebarRevealRequest | null>(null);
   // Side chats are selected independently of the active local provider. The
   // choice is persisted per provider, while the open/closed state remains
@@ -1380,6 +1380,8 @@ export default function SessionsApp({ initialSettings }: { initialSettings: AppS
   const [provider, setProvider] = useState<Provider>(
     isProvider(initialSettings.defaultProvider) ? initialSettings.defaultProvider : 'claude',
   );
+  const sidebarSource = SIDEBAR_CHAT_SOURCE[provider];
+  const tab = requestedTab === 'chat' && !sidebarSource ? 'local' : requestedTab;
   const [conversationView, setConversationView] = useState(() => initialConversationView(INITIAL_CHAT));
   const activeViewOwner = conversationView.owner;
   const activeKey = activeViewOwner.key;
@@ -1838,11 +1840,13 @@ export default function SessionsApp({ initialSettings }: { initialSettings: AppS
         && !current.loading
         && page === current.page
         && current.transcriptReady === (value.settingsReady !== false)
+        && current.workerEarlierPending === value.hasEarlier
         && current.providerTurnLifecycle === lifecycle
         && current.providerTurnActive === providerTurnActive) return current;
       return {
         ...current,
         messages,
+        workerEarlierPending: value.hasEarlier,
         loading: false,
         transcriptReady: value.settingsReady !== false,
         cwd: value.conversation.cwd,
@@ -3522,17 +3526,6 @@ export default function SessionsApp({ initialSettings }: { initialSettings: AppS
 
   useEffect(() => {
     setSideChatOpen(false);
-    if (tab === 'autoreply') return;
-    const allowed: Record<Provider, Tab[]> = {
-      claude: ['chat', 'local'],
-      codex: ['chat', 'local'],
-      meta: ['chat', 'local'],
-      local: ['chat', 'local'],
-      antigravity: ['chat', 'local'],
-      grok: ['chat', 'local'],
-      kimi: ['chat', 'local'],
-    };
-    if (!allowed[provider].includes(tab)) setTab('local');
   }, [provider, tab]);
 
   // Load App Store install state once on open. Exposed as a callback so the
@@ -4083,6 +4076,7 @@ export default function SessionsApp({ initialSettings }: { initialSettings: AppS
         providerTurnActive: false,
         transcriptReady: !workerPagedUrl,
         providerTurnLifecycle: preview ? 'unavailable' : undefined,
+        workerEarlierPending: workerPagedUrl && !base.initialMessages ? true : undefined,
       }, adoption);
       if (!viewOwner) return;
       const startForkLineageGateTimeout = !lineageSessionId ? undefined : loadForkLineageForOpen({
@@ -4217,6 +4211,9 @@ export default function SessionsApp({ initialSettings }: { initialSettings: AppS
           // The lineage request runs beside this one and may already have landed.
           forkLineage: base.forkLineage ?? current.forkLineage,
           forkLineagePending: current.forkLineagePending,
+          workerEarlierPending: !workerPagedUrl ? undefined
+            : current.transcriptReady || !workerProjection ? current.workerEarlierPending
+            : (page?.pageStart ?? 0) > 0,
           // The polling bridge owns the assembled window. The opening GET is
           // latest-page-only and must not shrink an already restored history.
           messages: workerPagedUrl && current.messages !== null ? current.messages : reconciled,
@@ -4354,6 +4351,7 @@ export default function SessionsApp({ initialSettings }: { initialSettings: AppS
             [...incoming, ...(current.messages || [])],
             current.messages,
           ),
+          ...(current.workerEarlierPending === undefined ? {} : { workerEarlierPending: nextStart > 0 }),
           page: {
             ...current.page,
             pageStart: nextStart,
@@ -5646,7 +5644,7 @@ export default function SessionsApp({ initialSettings }: { initialSettings: AppS
                 questions,
                 availableDecisions: Array.isArray(msg.availableDecisions)
                   ? msg.availableDecisions.filter((decision: unknown): decision is ApprovalUiDecision => (
-                    decision === 'allow' || decision === 'allow_always' || decision === 'approve_all'
+                    decision === 'allow' || decision === 'allow_always' || decision === 'approve_all' || decision === 'allow_session_injections'
                     || decision === 'deny' || decision === 'reply_in_chat'
                   ))
                   : undefined,
@@ -7727,21 +7725,24 @@ export default function SessionsApp({ initialSettings }: { initialSettings: AppS
   const displayedChatError = activeBrowserWebRecovery
     ? chat.error || 'The previous message has not been confirmed by the provider.'
     : chat.error;
+  const { visible: visibleForkLineage, heldBackCount: heldBackForkMessageCount } = forkLineagePresentation(chat);
   const displayedMessages = useMemo(
     () => chat.forkLineagePending ? null : sameConversationViewOwner(conversationView.owner, activeViewOwnerRef.current)
       ? forkLineageMessages(
-          chat.forkLineage,
+          visibleForkLineage,
           rewindPreview && rewindPreview.key === activeKey && chat.messages
             ? messagesBeforeRewind(chat.messages, rewindPreview.target.identity)
             : chat.messages,
         )
       : [],
-    [activeKey, chat.forkLineage, chat.forkLineagePending, chat.messages, conversationView.owner, rewindPreview],
+    [activeKey, visibleForkLineage, chat.forkLineagePending, chat.messages, conversationView.owner, rewindPreview],
   );
   const mergedTurns = useMemo(() => mergedTurnsFromHistory(pendingMerge.history), [pendingMerge.history]);
   const forkLineagePaging = useForkLineagePaging(chat.forkLineage, apiClient.fetch);
   const providerEarlierMessageCount = workerTranscriptUrl ? 0 : chat.page?.pageStart ?? 0;
-  const combinedEarlierMessageCount = providerEarlierMessageCount + forkLineagePaging.earlierCount;
+  const combinedEarlierMessageCount = providerEarlierMessageCount + forkLineagePaging.earlierCount + heldBackForkMessageCount;
+  // Older inherited pages are read only after the child's own pages run out.
+  const forkEarlierMessageCount = visibleForkLineage ? forkLineagePaging.earlierCount : 0;
   const taskNotificationPendingKind = useMemo<'approval' | 'question' | null>(() => {
     if (pendingApproval) return pendingApproval.kind === 'question' ? 'question' : 'approval';
     if (responding || !displayedMessages?.length) return null;
@@ -8070,15 +8071,17 @@ export default function SessionsApp({ initialSettings }: { initialSettings: AppS
               {t_sidebar('autoReply')}
             </button>
           )}
-          <button
-            type="button"
-            role="tab"
-            aria-selected={tab === 'chat'}
-            className={`tab ${providerTabClass(provider)}${tab === 'chat' ? ' active' : ''}`}
-            onClick={() => setTab('chat')}
-          >
-            {t_sidebar('chat')}
-          </button>
+          {sidebarSource && (
+            <button
+              type="button"
+              role="tab"
+              aria-selected={tab === 'chat'}
+              className={`tab ${providerTabClass(provider)}${tab === 'chat' ? ' active' : ''}`}
+              onClick={() => setTab('chat')}
+            >
+              {t_sidebar('chat')}
+            </button>
+          )}
           <button
             type="button"
             role="tab"
@@ -8138,15 +8141,18 @@ export default function SessionsApp({ initialSettings }: { initialSettings: AppS
               />
             </div>
           )}
-          <div style={{ display: tab === 'chat' ? 'block' : 'none' }}>
-            <ChatPanel
-              active={tab === 'chat'}
-              source={activeSideChat}
-              activeKey={activeKey}
-              openChat={openChat}
-              onOpenWebConversation={openSideChatConversation}
-            />
-          </div>
+          {sidebarSource && (
+            <div style={{ display: tab === 'chat' ? 'block' : 'none' }}>
+              <ChatPanel
+                active={tab === 'chat'}
+                source={sidebarSource}
+                onGrokLogin={() => openWebConversationLogin('grok-web', 'https://grok.com/')}
+                activeKey={activeKey}
+                openChat={openChat}
+                onOpenWebConversation={openSideChatConversation}
+              />
+            </div>
+          )}
           <div style={{ display: tab === 'local' ? 'block' : 'none' }}>
             <NewLocalSession openAgentDraft={openAgentDraft} provider={provider} onNewFolder={startNewFolder} />
             <LocalPanel
@@ -8398,13 +8404,13 @@ export default function SessionsApp({ initialSettings }: { initialSettings: AppS
               setMcpModalOpen(true);
             }}
             messages={displayedMessages}
-            readOnlyMessageCount={chat.forkLineage?.inheritedMessages.length ?? 0}
+            readOnlyMessageCount={visibleForkLineage?.inheritedMessages.length ?? 0}
             mergedTurns={mergedTurns}
             conversationKey={activeKey}
             conversationEpoch={activeViewOwner.epoch}
             composerAdoptionKey={composerAdoptionKey}
             earlierMessageCount={chat.page || chat.forkLineage ? combinedEarlierMessageCount : undefined}
-            hasEarlierMessages={workerHasEarlier || forkLineagePaging.earlierCount > 0}
+            hasEarlierMessages={workerHasEarlier || forkEarlierMessageCount > 0}
             loadingEarlierMessages={workerLoadingEarlier || chat.page?.loadingEarlier || forkLineagePaging.loading}
             historyLoadProgress={workerHistoryLoadProgress}
             onLoadEarlierMessages={workerHasEarlier
@@ -8416,7 +8422,7 @@ export default function SessionsApp({ initialSettings }: { initialSettings: AppS
               }
               : providerEarlierMessageCount > 0
                 ? loadEarlierMessages
-                : forkLineagePaging.earlierCount > 0
+                : forkEarlierMessageCount > 0
                   ? async () => {
                     const next = await forkLineagePaging.loadEarlier();
                     if (!next) return false;
