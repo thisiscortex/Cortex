@@ -1,3 +1,4 @@
+// @ts-expect-error Bun provides this module in the test runner.
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 import fs from 'node:fs';
 import os from 'node:os';
