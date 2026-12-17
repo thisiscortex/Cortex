@@ -2,6 +2,36 @@
   "schema": 1,
   "releases": [
     {
+      "tag": "1.1.3",
+      "date": "2026-12-17",
+      "items": [
+        {
+          "kind": "new",
+          "text": {
+            "en": "ChatGPT Pro subscribers can use Dive for voice-guided computer interaction.",
+            "vi": "Người dùng ChatGPT Pro có thể dùng Dive để tương tác với máy tính bằng giọng nói.",
+            "fr": "Les abonnés ChatGPT Pro peuvent utiliser Dive pour interagir avec leur ordinateur par la voix."
+          }
+        },
+        {
+          "kind": "fixed",
+          "text": {
+            "en": "Steering waits for running tool calls before resuming, and browser context is restored when the conversation is compacted.",
+            "vi": "Khi điều hướng lượt chat, Cortex đợi công cụ đang chạy hoàn tất trước khi tiếp tục và khôi phục ngữ cảnh trình duyệt sau khi rút gọn hội thoại.",
+            "fr": "Le changement de consigne attend la fin des outils en cours avant de reprendre, et le contexte du navigateur est restauré après la compression de la conversation."
+          }
+        },
+        {
+          "kind": "improved",
+          "text": {
+            "en": "Local models can call namespaced MCP tools, and resumed sessions avoid receiving duplicate guidance and memories.",
+            "vi": "Mô hình chạy cục bộ có thể gọi công cụ MCP theo namespace, và các phiên tiếp tục nhận ít hướng dẫn và dữ liệu bộ nhớ trùng lặp hơn.",
+            "fr": "Les modèles locaux peuvent utiliser les outils MCP avec espace de noms, et les sessions reprises évitent les consignes et mémoires en double."
+          }
+        }
+      ]
+    },
+    {
       "tag": "1.1.2",
       "date": "2026-12-16",
       "items": [
