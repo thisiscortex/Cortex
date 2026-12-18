@@ -11,11 +11,13 @@ const B = { provider: 'codex', slug: 'proj', sessionId: 'session-b' };
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const act = (commandId, action = { wait: { secs: 0, nanos: 1 } }) => ({ envelope: { command_id: commandId }, action });
 
+const argsSeen = [];
 function makeHost(t, { fakeArgs = [], ok = true, ...options } = {}) {
   const spawned = [];
   const host = createDeskDiveHost({
     resolveBinary: () => (ok ? { ok: true, binaryPath: process.execPath } : { ok: false, problems: ['binary_missing'] }),
-    spawn: (_bin, _args, spawnOptions) => {
+    spawn: (_bin, args, spawnOptions) => {
+      argsSeen.push(args);
       const child = nodeSpawn(process.execPath, [FAKE, ...fakeArgs], spawnOptions);
       spawned.push(child);
       return child;
@@ -28,6 +30,13 @@ function makeHost(t, { fakeArgs = [], ok = true, ...options } = {}) {
   return { host, spawned };
 }
 const structured = (result) => result.structuredContent;
+
+test('the child runs headless: Cortex has its own HUD, so the Confirm gate stays unconfirmable by design', async (t) => {
+  const { host } = makeHost(t);
+  argsSeen.length = 0;
+  await host.call(A, 'session_status', {});
+  assert.deepEqual(argsSeen, [['mcp', '--headless']]);
+});
 
 test('the first call starts one child and later calls reuse it', async (t) => {
   const { host, spawned } = makeHost(t);

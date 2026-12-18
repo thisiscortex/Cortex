@@ -1,6 +1,6 @@
 'use strict';
 // Test double for `deskdive mcp`: newline-delimited JSON-RPC over stdio with the
-// same state vocabulary (ready/running/paused/terminated) and error codes.
+// same state vocabulary (ready/running/paused/reviewing/terminated) and error codes.
 // Flags: --deny-screen, --no-input, --slow=<ms>.
 const flags = process.argv.slice(2);
 const slowMs = Number((flags.find((f) => f.startsWith('--slow=')) || '').slice(7)) || 0;
@@ -38,7 +38,7 @@ function callTool(id, name, args) {
   if (name === 'session_status') return reply(id, content(status()));
   if (name === 'session_stop') { state = 'terminated'; generation += 1; return reply(id, content(status())); }
   if (name === 'session_resume') { state = 'ready'; return reply(id, content(status())); }
-  if (state === 'paused' || state === 'terminated') return fail(id, -32001, `Action rejected: session is currently ${state}.`, { state });
+  if (state === 'paused' || state === 'reviewing' || state === 'terminated') return fail(id, -32001, `Action rejected: session is currently ${state}.`, { state });
   if (flags.includes('--deny-screen') && name === 'desktop_observe') return fail(id, -32000, 'Desktop unavailable: CGPreflightScreenCaptureAccess');
   if (flags.includes('--no-input') && name === 'desktop_act') return fail(id, -32000, 'Desktop unavailable: Input control is not available on this desktop. It can be observed only');
   if (name === 'desktop_observe') { state = 'running'; return reply(id, { content: [{ type: 'text', text: JSON.stringify({ envelope: { command_id: 'o' } }) }, { type: 'image', data: 'AAAA', mimeType: 'image/png' }], isError: false }); }
@@ -46,6 +46,8 @@ function callTool(id, name, args) {
     state = 'running';
     const commandId = args.envelope && args.envelope.command_id;
     if (commandId === 'crash-me') process.exit(1);
+    // A destructive action freezes in `reviewing` until the user clicks Confirm.
+    if (args.action && args.action.text === 'review-me') { state = 'reviewing'; return reply(id, content({ status: 'reviewing', review_id: 'r1', reason: 'destructive' })); }
     reply(id, content({ status: 'executed' }));
     if (commandId === 'pause-me') state = 'paused'; // the user grabbed the mouse
     return undefined;

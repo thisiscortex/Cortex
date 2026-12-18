@@ -3624,6 +3624,8 @@
     "inputMonitoring": "Surveillance de l'entrée",
     "deskDiveUnavailable": "DeskDive n'est pas disponible dans cette version.",
     "deskDivePaused": "En pause : vous avez pris la souris. Reprenez pour que Jarvis continue.",
+    "deskDiveReviewing": "DeskDive a suspendu une action risquée et Cortex ne peut pas la confirmer. Annulez-la ici ou faites-la vous-même.",
+    "deskDiveCancelAction": "Annuler l’action",
     "deskDiveStopped": "Arrêté. Reprenez pour que Jarvis contrôle de nouveau l'ordinateur.",
     "deskDiveResume": "Reprendre",
     "deskDiveStop": "Arrêter le contrôle",

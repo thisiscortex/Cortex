@@ -3629,6 +3629,8 @@
     "inputMonitoring": "Input Monitoring",
     "deskDiveUnavailable": "DeskDive is not available in this build.",
     "deskDivePaused": "Paused: you took the mouse. Resume to let Jarvis continue.",
+    "deskDiveReviewing": "DeskDive held a risky action and Cortex cannot confirm it. Cancel it here, or do it yourself.",
+    "deskDiveCancelAction": "Cancel the action",
     "deskDiveStopped": "Stopped. Resume to let Jarvis control the computer again.",
     "deskDiveResume": "Resume",
     "deskDiveStop": "Stop control",

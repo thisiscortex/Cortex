@@ -66,6 +66,13 @@ describe('DeskDiveControls', () => {
     expect(live).not.toContain('Resume');
   });
 
+  test('a held risky action offers Cancel and says Cortex cannot confirm it, never Resume', () => {
+    const html = render({ deskDive: hook({ status: 'reviewing' }) });
+    expect(html).toContain('cannot confirm');
+    expect(html).toContain('Cancel the action');
+    expect(html).not.toContain('Resume');
+  });
+
   test('the cua backend shows only the choice, no DeskDive status or grants', () => {
     const html = render({ backend: 'cua' });
     expect(html).toContain('Cortex driver');

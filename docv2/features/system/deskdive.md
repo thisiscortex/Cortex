@@ -197,3 +197,13 @@ A real three-turn session showed avoidable calls: a key chord sent while Cortex 
 - The envelope reuse inside a batch relies on DeskDive accepting one observed envelope for consecutive actions with new `command_id`s; verify with the live benchmark after any DeskDive upgrade.
 
 - Observe-first removed (2026-12-18): prompts say to call `desktop_act_batch` directly when the steps need no picture; `desktop_observe` first only to choose coordinates or to answer from the screen. Saves ~4 s per turn when the agent skipped nothing else.
+
+## Confirm gate (`reviewing`)
+
+DeskDive freezes a destructive action (a key chord with `delete`/`backspace`, or `Enter` with a modifier, a shell-like text, or a click on a destructive label) in `Reviewing` until the user physically clicks `Confirm` on its HUD pill. MCP callers cannot confirm, bypass or resume it (upstream `SECURITY.md`; `resume()` returns `Blocked` while reviewing), and Cortex deliberately does not try.
+
+- Cortex runs DeskDive `--headless` (decision 2026-12-19), so the pill, and with it Confirm, never exists: a gated action can not be done through DeskDive. Without `--headless` the pill appears at the top centre of the main display with Confirm, Cancel and Stop and the review cancels itself after about 20 s (verified on v0.3.0); that is the option to take if gated actions must work.
+- The tools say so: a batch stops at the gated action and returns `awaiting_user_confirm: true`; later calls fail with `session_not_active (state: reviewing)` and a note that the action was held and not done.
+- The prompts (`lib/surface-context.ts`, `lib/voice/realtime-executor-context.ts`) tell the agent to say that in one sentence and wait.
+- The HUD button turns amber and its panel shows `deskDiveReviewing` plus Cancel-the-action (`session_stop`, which works from `Reviewing`). The review also expires by itself after about 20 s and the session then shows as paused (Resume).
+- Seen 2026-12-18: a "delete the draft" request left a session in `reviewing` while the agent could only answer "waiting for review".

@@ -3718,6 +3718,8 @@
     "inputMonitoring": "Giám sát đầu vào",
     "deskDiveUnavailable": "DeskDive không có trong bản này.",
     "deskDivePaused": "Đã tạm dừng vì bạn cầm chuột. Bấm Tiếp tục để Jarvis làm tiếp.",
+    "deskDiveReviewing": "DeskDive đã giữ một thao tác rủi ro và Cortex không xác nhận được. Hãy huỷ ở đây, hoặc tự làm thao tác đó.",
+    "deskDiveCancelAction": "Huỷ thao tác",
     "deskDiveStopped": "Đã dừng. Bấm Tiếp tục để Jarvis điều khiển máy tính lại.",
     "deskDiveResume": "Tiếp tục",
     "deskDiveStop": "Dừng điều khiển",

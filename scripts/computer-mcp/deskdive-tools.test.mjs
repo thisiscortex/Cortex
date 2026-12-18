@@ -185,3 +185,19 @@ test('act_batch keeps the front-app guard per action and validates its size', as
     assert.match(text(bad), /1 to 8 actions/);
   }
 });
+
+test('a Confirm gate stops the batch, says so, and later calls explain it is not a takeover', async (t) => {
+  const { handle } = await rig(t);
+  const r = await handle('desktop_act_batch', { actions: [{ text: 'review-me' }, { text: 'never typed' }] });
+  const summary = JSON.parse(text(r));
+  assert.deepEqual(summary.statuses, ['reviewing']);
+  assert.equal(summary.stopped_at, 1);
+  assert.equal(summary.awaiting_user_confirm, true);
+  assert.match(summary.error, /held this action/);
+  assert.match(summary.error, /cannot confirm/);
+  const next = await handle('desktop_act', act({ wait: { secs: 0, nanos: 1 } }, 'later'));
+  assert.equal(next.isError, true);
+  assert.match(text(next), /state: reviewing/);
+  assert.match(text(next), /not done/);
+  assert.doesNotMatch(text(next), /took over/);
+});

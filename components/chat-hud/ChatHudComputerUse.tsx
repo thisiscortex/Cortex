@@ -100,7 +100,7 @@ export default function ChatHudComputerUse({ enabled, onToggle, deskDive: deskDi
 
   const iconClassName = [
     'chat-hud-cua',
-    usingDeskDive && enabled && deskDive.status === 'paused' && 'chat-hud-cua-paused',
+    usingDeskDive && enabled && (deskDive.status === 'paused' || deskDive.status === 'reviewing') && 'chat-hud-cua-paused',
     state === 'unsupported' && 'chat-hud-cua-unsupported',
     state === 'not_installed' && 'chat-hud-cua-not-installed',
     state === 'installing' && 'chat-hud-cua-installing',

@@ -84,6 +84,12 @@ export default function DeskDiveControls({ provider, backend, onBackendChange, c
               <button type="button" className="chat-hud-switch-item" onClick={() => void resume()}>{t('deskDiveResume')}</button>
             </>
           ) : null}
+          {status === 'reviewing' ? (
+            <>
+              <p className="chat-hud-cua-note chat-hud-cua-remedy">{t('deskDiveReviewing')}</p>
+              <button type="button" className="chat-hud-switch-item" onClick={() => void stop()}>{t('deskDiveCancelAction')}</button>
+            </>
+          ) : null}
           {status === 'stopped' ? (
             <>
               <p className="chat-hud-cua-note">{t('deskDiveStopped')}</p>

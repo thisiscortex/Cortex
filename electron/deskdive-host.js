@@ -116,6 +116,8 @@ function createDeskDiveHost({
     if (spawnTimes.length >= CRASH_LIMIT) throw hostError('DeskDive keeps restarting; try again shortly.', 'deskdive_crash_loop');
     spawnTimes.push(stamp);
 
+    // Headless on purpose (Cortex has its own HUD). Consequence: DeskDive's destructive-action gate
+    // (`Reviewing`) can never be confirmed, because Confirm lives on the pill that headless omits.
     const child = spawn(resolved.binaryPath, ['mcp', '--headless'], { cwd: os.tmpdir(), env: processEnv(env), stdio: ['pipe', 'pipe', 'pipe'], windowsHide: true });
     const rpc = createStdioRpc(child);
     const owner = { key, identity, rpc, lastCallAt: stamp, lastState: null, idleTimer: null, pollTimer: null };

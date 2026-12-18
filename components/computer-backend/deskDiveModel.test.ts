@@ -16,6 +16,12 @@ describe('deskDiveStatus', () => {
     expect(deskDiveStatus(null, null)).toBe('ready');
   });
 
+  test('a pending Confirm is its own status and wins over setup problems', () => {
+    const broken = setup({ binary: { ok: false, version: null, problems: ['x'] } });
+    expect(deskDiveStatus(broken, { running: true, state: 'reviewing' })).toBe('reviewing');
+    expect(deskDiveStatus(setup(), { running: false, state: 'reviewing' })).toBe('ready');
+  });
+
   test('paused and stopped win over every setup problem', () => {
     const broken = setup({ binary: { ok: false, version: null, problems: ['binary_missing'] } });
     expect(deskDiveStatus(broken, { running: true, state: 'paused' })).toBe('paused');

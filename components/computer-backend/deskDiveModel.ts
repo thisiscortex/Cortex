@@ -12,11 +12,11 @@ export interface DeskDiveSetup {
 export interface DeskDiveSessionState {
   running: boolean;
   busy?: boolean;
-  /** ready | running | paused | terminated, from DeskDive's own session state. */
+  /** ready | running | paused | reviewing | terminated, from DeskDive's own session state. */
   state?: string;
 }
 
-export type DeskDiveStatus = 'unavailable' | 'needs_permissions' | 'paused' | 'stopped' | 'ready';
+export type DeskDiveStatus = 'unavailable' | 'needs_permissions' | 'paused' | 'reviewing' | 'stopped' | 'ready';
 
 export interface DeskDiveGrants {
   screenRecording: Grant;
@@ -44,6 +44,8 @@ export function grantsFrom(setup: DeskDiveSetup | null): DeskDiveGrants {
  */
 export function deskDiveStatus(setup: DeskDiveSetup | null, session: DeskDiveSessionState | null): DeskDiveStatus {
   if (session?.running && session.state === 'paused') return 'paused';
+  // DeskDive's destructive-action gate: only a physical click on its overlay clears it.
+  if (session?.running && session.state === 'reviewing') return 'reviewing';
   if (session?.running && session.state === 'terminated') return 'stopped';
   if (setup && !setup.binary.ok) return 'unavailable';
   const grants = grantsFrom(setup);
