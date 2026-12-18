@@ -95,3 +95,71 @@ cold calls and app cache hits, excluding host startup and model time.
 Discovery scopes differ (126–129, 30 and 15 windows respectively). The old
 driver also exposed more AX nodes. Do not extrapolate these timings to
 all-Spaces queries or total provider response time.
+
+### Chat HUD batches
+
+When the HUD advertises `batch`, send one `pid`, one `windowId` and 1–10
+ordered `actions`. For example, after inspecting a form field, send
+`{"action":"batch","pid":42,"windowId":7,"actions":[{"action":"type","element":5,"text":"Sample"},{"action":"key","keyCombo":"Tab"}],"observe":"ax"}`.
+Use actual IDs from discovery and the latest snapshot. Only step one
+can use image coordinates. End a batch where the next decision depends on
+new UI state. An optional final `observe` returns one fresh read.
+
+The HUD MCP child validates the complete sequence before dispatch. Each
+step follows the single-action path through the Stop and takeover guard,
+rate limit, redacted audit, provider policy, authenticated Electron bridge
+and native focus verification. Calls in this child run sequentially.
+An error or escalation stops the sequence. Stop and cancellation prevent
+the next step. Input already sent to the OS may finish. The result lists
+step verdicts and the first failed step (one-based). Inspect fresh state
+before continuing. There is no rollback or automatic retry.
+
+### Live Codex timings on macOS arm64
+
+Cortex Development ran these checks on December 18–19, 2026 with CuaDriver
+0.76.8 and Codex (`gpt-6.3-astra`). Times below come from the persisted
+tool and turn events. They cover different workloads from the service
+benchmarks above.
+
+**Observation and scrolling.** Two similar Chrome and TextEdit runs
+used 35 and 13 MCP calls respectively. With an observation attached to
+each mutation, summed tool time fell from 19.840 to 13.181 s. The complete
+turns lasted 63.759 and 63.139 s. The sequences differed, so these runs
+show why fewer calls alone do not predict the duration of a whole turn.
+
+For Chrome scroll amounts +50 and −50, the original two calls averaged
+2.434 s each without the follow-up image. The optimized calls with an
+attached image averaged 1.246 s but captured the status strip too early.
+With 180 ms of settling, the mean was 1.523 s and the attached images
+showed the expected scroll positions 0 → 836 → 0. In a separate recovery
+probe, a previously stalled image path returned its first frame in 3.378 s
+with the macOS fallback enabled. The next frame took 0.308 s.
+
+**Sequential versus batch.** Each round started with a fresh Chrome
+window image. The agent clicked the same field, pressed Cmd+A, typed a
+unique seven-character value and pressed Tab. Sequential rounds used one
+model decision and AX read per action. Batch rounds used one MCP call
+with one final AX read. Both AX evidence and the page change events
+confirmed all four values. No form was submitted.
+
+| Round | Input mode | First click through final AX (s) | Summed action tool time (s) | Including initial vision and decision (s) |
+| --- | --- | ---: | ---: | ---: |
+| A1 | Sequential | 9.396 | 2.661 | 14.018 |
+| B2 | Batch | 2.487 | 2.487 | 6.080 |
+| B3 | Batch | 2.453 | 2.453 | 6.058 |
+| A4 | Sequential | 9.212 | 2.577 | 11.807 |
+
+Mean click-to-result time fell from 9.304 to 2.470 s (73.5%).
+Of the 6.834 s saved, 6.685 s came from eliminating gaps between tool
+calls. Summed action tool time fell only 5.7%. Including initial vision,
+the means were 12.913 and 6.069 s. The first vision call took 2.303 s
+versus 0.280–0.286 s thereafter, skewing that comparison. These are two
+samples per mode. Both intervals exclude window discovery and the final
+written reply. Tasks requiring intermediate decisions still need separate
+observations.
+
+**Batch limits and Stop.** A TextEdit click and two selection keystrokes
+took 2.377 s. A click and nine selection keystrokes took 5.900 s and
+selected nine characters. An 11-step request was rejected in 9 ms before
+dispatch. Disabling Computer Control during a Chrome drag allowed the
+in-flight drag to finish and blocked all three following Tab presses.

@@ -436,6 +436,15 @@ export async function handleCuaTool(args, context) {
       // Chrome can paint the new viewport before its scrollend handler
       // updates controls. Allow one settling interval, never poll frames.
       if (process.platform === 'darwin' && args.action === 'scroll') await delay(180);
+      try {
+        context.beforeObservation?.();
+      } catch (error) {
+        const summary = JSON.parse(response.content[0].text);
+        summary.degraded = true;
+        summary.observation_error = error.code || 'cancelled';
+        summary.required_next_action = 'Control stopped after dispatch. Do not replay or request more input.';
+        return { content: [{ type: 'text', text: JSON.stringify(summary) }], isError: false };
+      }
       const observed = await handleCuaTool({
         action: 'capture', mode: args.observe, pid: effectiveArgs.pid, windowId: effectiveArgs.windowId,
         maxElements: args.maxElements,

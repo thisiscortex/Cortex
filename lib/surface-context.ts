@@ -48,6 +48,8 @@ export const CHAT_HUD_SURFACE_BLOCK = [
   '  On macOS use `onScreenOnly=false` if the window is missing. Prefer `element=N` for click/type/key.',
   '  Cortex attaches the AX element token from the latest capture of that exact window.',
   '  Use only window-local coordinates from a fresh image of that target, never an AX-only read.',
+  '  When available, use `action="batch"` with one pid/windowId and 1–10 predictable actions such as type then Tab.',
+  '  Use pixels only on step one. Split at any change needing inspection. Stop on error and never replay a partial batch.',
   '  When supported, include `observe="ax"` on mutations to check controls or `observe="vision"` for pixels.',
   '  Inspect the attached fresh state before requesting another capture. Never replay an action on a failed read.',
   '  Use `type(element=N)` directly for a text field; do not click a non-actionable AXTextArea first.',

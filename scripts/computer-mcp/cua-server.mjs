@@ -20,6 +20,8 @@ import { appendChainedLine, elapsedMs } from './audit-chain.mjs';
 import { GUARD_RUNNING, guardRefusalMessage, readGuardState } from './guard-state.mjs';
 import { resolveCuaTool, isMutatingCuaAction } from './cua-schema.mjs';
 import { providerCanMutateCua } from './cua-policy.mjs';
+import { runCuaBatch } from './cua-batch.mjs';
+import { cuaResponse } from './cua-response.mjs';
 import { handleCuaTool } from './cua-bridge.mjs';
 import { announceTool } from './computer-caption.mjs';
 
@@ -29,6 +31,7 @@ const CUA_BRIDGE_TOKEN = process.env.CC_CUA_BRIDGE_TOKEN || '';
 const CUA_MUTATION_ENABLED = process.env.CC_CUA_MUTATION_ENABLED === '1';
 const CUA_PROVIDER = process.env.CC_PROVIDER || '';
 const CUA_TOOL = resolveCuaTool({
+  batchEnabled: true,
   mutationEnabled: CUA_MUTATION_ENABLED,
   providerCanMutate: providerCanMutateCua(CUA_PROVIDER),
 });
@@ -106,9 +109,16 @@ function guardAction(args) {
   throw Object.assign(new Error(`This browser snapshot exposes semantic Close controls (${elements}). Use click(element=N) on the matching tab Close control instead of CMD+W.`), { code: 'semantic_close_required' });
 }
 
-function mutationAllowedNow() {
+function checkRunning(signal) {
+  if (signal?.aborted) throw Object.assign(new Error('Computer use cancelled.'), { code: 'cancelled' });
   const guard = readGuardState(STOP_FILE, STOP_FILE_MAX_AGE_MS);
-  if (guard.state !== GUARD_RUNNING) throw new Error(guardRefusalMessage(guard));
+  if (guard.state !== GUARD_RUNNING) {
+    throw Object.assign(new Error(guardRefusalMessage(guard)), { code: 'computer_control_stopped' });
+  }
+}
+
+function mutationAllowedNow(signal) {
+  checkRunning(signal);
   const now = Date.now();
   while (mutationTimestamps.length && now - mutationTimestamps[0] > 60_000) mutationTimestamps.shift();
   if (mutationTimestamps.filter((ts) => now - ts <= 1000).length >= RATE_LIMIT_SECOND || mutationTimestamps.length >= RATE_LIMIT_MINUTE) {
@@ -177,7 +187,7 @@ const server = new Server(
 
 server.setRequestHandler(ListToolsRequestSchema, async () => ({ tools: CUA_AVAILABLE ? [CUA_TOOL] : [] }));
 
-server.setRequestHandler(CallToolRequestSchema, async (req) => {
+async function handleRequest(req, signal) {
   const { name, arguments: args = {} } = req.params;
   if (name !== 'computer_use') {
     return { content: [{ type: 'text', text: 'Error: This HUD turn only exposes computer_use.' }], isError: true };
@@ -185,30 +195,46 @@ server.setRequestHandler(CallToolRequestSchema, async (req) => {
   if (!CUA_AVAILABLE) {
     return { content: [{ type: 'text', text: 'Error: computer_use is unavailable because the CuaDriver installation is not eligible.' }], isError: true };
   }
-  const callStartedAt = Date.now();
-  try {
-    announceTool('computer_use', args);
-    if (isMutatingCuaAction(args?.action)) mutationAllowedNow();
-    const result = await handleCuaTool(args, {
-      imagePolicy: CUA_IMAGE_POLICY,
-      bridgeUrl: ACTION_PROXY_URL,
-      bridgeToken: CUA_BRIDGE_TOKEN,
-      sessionKey: process.env.CC_SESSION_KEY || '',
-      mutationEnabled: CUA_MUTATION_ENABLED,
-      provider: CUA_PROVIDER,
-      withCaptureGuard: withChatHudCaptureGuard,
-      clearSnapshot: () => { latestSnapshot = null; },
-      recordSnapshot,
-      resolveElement,
-      resolveCoordinates,
-      guardAction,
-    });
-    if (isMutatingCuaAction(args?.action)) appendAuditLine(args, { ok: result?.isError !== true, durationMs: elapsedMs(callStartedAt) });
+  const context = {
+    imagePolicy: CUA_IMAGE_POLICY,
+    bridgeUrl: ACTION_PROXY_URL,
+    bridgeToken: CUA_BRIDGE_TOKEN,
+    sessionKey: process.env.CC_SESSION_KEY || '',
+    mutationEnabled: CUA_MUTATION_ENABLED,
+    provider: CUA_PROVIDER,
+    withCaptureGuard: withChatHudCaptureGuard,
+    beforeObservation: () => checkRunning(signal),
+    clearSnapshot: () => { latestSnapshot = null; },
+    recordSnapshot,
+    resolveElement,
+    resolveCoordinates,
+    guardAction,
+  };
+  async function dispatch(step) {
+    const started = Date.now();
+    const mutating = isMutatingCuaAction(step?.action);
+    let result;
+    try {
+      if (mutating) mutationAllowedNow(signal);
+      else if (signal?.aborted) throw new Error('Computer use cancelled.');
+      announceTool('computer_use', step);
+      result = await handleCuaTool(step, context);
+    } catch (error) {
+      result = cuaResponse(error?.code || 'computer_use_failed', error.message || String(error), { action: step?.action });
+    }
+    if (mutating) appendAuditLine(step, { ok: !result.isError, durationMs: elapsedMs(started) });
     return result;
-  } catch (error) {
-    if (isMutatingCuaAction(args?.action)) appendAuditLine(args, { ok: false, error: error?.code || 'computer_use_failed', durationMs: elapsedMs(callStartedAt) });
-    return { content: [{ type: 'text', text: `Error: ${error?.message || String(error)}` }], isError: true };
   }
+  return args?.action === 'batch' ? runCuaBatch(args, context, dispatch) : dispatch(args);
+}
+
+// A batch and its final snapshot must not interleave with another call in
+// the same MCP child. Re-check cancellation after waiting for the queue.
+let queue = Promise.resolve();
+server.setRequestHandler(CallToolRequestSchema, (req, { signal }) => {
+  const current = queue.then(() => handleRequest(req, signal));
+  queue = current.catch(() => {});
+  return current;
 });
 
 const transport = new StdioServerTransport();
