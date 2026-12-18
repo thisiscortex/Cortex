@@ -3622,7 +3622,18 @@
     "screenRecording": "Screen Recording",
     "thisSessionCannotBe": "This session cannot be controlled",
     "switchProvider": "Switch provider",
-    "closeChatHud": "Close Chat HUD"
+    "closeChatHud": "Close Chat HUD",
+    "computerBackend": "Backend",
+    "backendCua": "Cortex driver",
+    "backendDeskDive": "DeskDive",
+    "inputMonitoring": "Input Monitoring",
+    "deskDiveUnavailable": "DeskDive is not available in this build.",
+    "deskDivePaused": "Paused: you took the mouse. Resume to let Jarvis continue.",
+    "deskDiveStopped": "Stopped. Resume to let Jarvis control the computer again.",
+    "deskDiveResume": "Resume",
+    "deskDiveStop": "Stop control",
+    "backendNutjs": "Nut.js (legacy)",
+    "backendOpenai": "OpenAI Computer Use"
   },
   "webArtifacts": {
     "previewTitle": "Website preview",

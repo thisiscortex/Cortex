@@ -75,3 +75,10 @@ only when their owner documents recovery/migration behavior.
 - `electron/product-profile.js`
 - `electron/shared-session-fork-state.js`
 - owning subsystem store modules
+
+## Bundled third-party binaries
+
+DeskDive ships read-only inside the app (`<resources>/deskdive`, pin and licenses
+in `standalone/addons/deskdive`). It has no mutable state, receipt or managed
+root; `build-resources/` is a gitignored build staging directory. See
+[`deskdive.md`](../features/system/deskdive.md).

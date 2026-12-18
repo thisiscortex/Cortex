@@ -3617,7 +3617,18 @@
     "screenRecording": "Enregistrement de l’écran",
     "thisSessionCannotBe": "This session impossible de be controlled",
     "switchProvider": "Changer de fournisseur",
-    "closeChatHud": "Fermer Chat HUD"
+    "closeChatHud": "Fermer Chat HUD",
+    "computerBackend": "Moteur",
+    "backendCua": "Pilote Cortex",
+    "backendDeskDive": "DeskDive",
+    "inputMonitoring": "Surveillance de l'entrée",
+    "deskDiveUnavailable": "DeskDive n'est pas disponible dans cette version.",
+    "deskDivePaused": "En pause : vous avez pris la souris. Reprenez pour que Jarvis continue.",
+    "deskDiveStopped": "Arrêté. Reprenez pour que Jarvis contrôle de nouveau l'ordinateur.",
+    "deskDiveResume": "Reprendre",
+    "deskDiveStop": "Arrêter le contrôle",
+    "backendNutjs": "Nut.js (ancien)",
+    "backendOpenai": "OpenAI Computer Use"
   },
   "webArtifacts": {
     "previewTitle": "Aperçu du site web",

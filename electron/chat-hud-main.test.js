@@ -605,3 +605,17 @@ test('reveal-setup rejects an unrecognized target without calling the requester'
     cleanup(ctx);
   }
 });
+
+test('getWebContents exposes the live HUD renderer for the media permission policy, null otherwise', async () => {
+  const ctx = makeController();
+  try {
+    assert.equal(ctx.controller.getWebContents(), null);
+    const open = ctx.electron.handlers.get('chat-hud:open');
+    await open({ sender: { id: 1 }, senderFrame: undefined }, IDENTITY);
+    const win = ctx.electron.instances[0];
+    assert.equal(ctx.controller.getWebContents(), win.webContents);
+    assert.equal(ctx.controller.ownsWebContents(win.webContents), true);
+  } finally {
+    cleanup(ctx);
+  }
+});

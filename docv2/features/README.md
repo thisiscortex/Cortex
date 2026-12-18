@@ -88,6 +88,7 @@ rather than loading the legacy omnibus.
 - [`system/knowledge-and-search.md`](system/knowledge-and-search.md)
 - [`system/usage-and-quota.md`](system/usage-and-quota.md)
 - [`system/storage.md`](system/storage.md)
+- [`system/deskdive.md`](system/deskdive.md)
 - [`system/runtime-warnings.md`](system/runtime-warnings.md)
 - [`system/mcp-skills-and-plugins.md`](system/mcp-skills-and-plugins.md)
 - [`system/provider-auth-and-updates.md`](system/provider-auth-and-updates.md)

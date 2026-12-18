@@ -1,3 +1,4 @@
+import type { ComputerBackend } from '@/lib/computer-backend';
 import { withRuntimeMemory } from '@/lib/browser-memory';
 import { withSurfaceContext, surfaceContextBlockFor } from '@/lib/surface-context';
 import { cortexSkillContextForSurface } from '@/lib/cortex-skills/registry';
@@ -47,15 +48,31 @@ const CHAT_HUD_REALTIME_COMPUTER_INSTRUCTIONS = [
   'Do not infer that screen capture, computer control, or a permission session is unavailable or expired from conversation history. Only report a computer-control failure after that tool call returns an error, and describe the returned error accurately.',
 ].join('\n');
 
+const CHAT_HUD_REALTIME_DESKDIVE_INSTRUCTIONS = [
+  'This is a Chat HUD desktop-control turn. When the user asks to see, inspect, or analyze the screen, call `mcp__computer_control__desktop_observe` before replying.',
+  'When the user asks the computer to act (open an app, click, type, scroll, press keys), carry it out with `mcp__computer_control__desktop_act` using the envelope from the latest observation, then re-observe to verify. Spoken Vietnamese requests count the same as English ones: "mở", "chụp màn hình", "nhấn", "bấm", "gõ", "đóng", "tìm" are computer commands, not chat.',
+  'The computer tools are already loaded: call `desktop_observe` first only when you must see the screen to choose where to click or to answer; when the steps need no picture (shortcut, scroll, key, typing), call `desktop_act_batch` directly. Do not list tools or read capability docs, and do not use a shell, AppleScript, `open -a` or a web fetch for something you can do on screen unless the user asked for a command or the computer tools failed.',
+  'Be fast: for any known sequence call `mcp__computer_control__desktop_act_batch({actions:[...]})` (up to 8 actions, no envelope needed, returns a fresh screenshot) instead of chaining calls or writing scripts; it stops at the first failure. If Cortex is in front, put a click on the target window first, because keys and text are refused while Cortex is in front. Finish with one short sentence in the user\'s language, no recap of steps.',
+  'If a desktop call fails with session_not_active the user stopped or took over the computer: stop acting, say so in one sentence, and wait. Never try to resume it. Only report another computer-control failure after a tool call returns that error.',
+].join('\n');
+
+// Nut.js and OpenAI Computer Use carry a different tool set than CUA, so the
+// instruction names no tool: it points at whatever computer tools this turn has.
+const CHAT_HUD_REALTIME_GENERIC_COMPUTER_INSTRUCTIONS = [
+  'This is a Chat HUD desktop-control turn. When the user asks to see, inspect, or analyze the screen, or asks the computer to act (open an app, click, type, scroll, press keys), use the computer-control tools available in this session rather than answering from chat. Spoken Vietnamese requests count the same as English ones: "mở", "chụp màn hình", "nhấn", "bấm", "gõ", "đóng", "tìm" are computer commands, not chat.',
+  'Verify the effect of every action before saying it worked. Only report a computer-control failure after a tool call returns that error.',
+].join('\n');
+
 /**
  * The computer-use block for a realtime executor turn. Non-empty only when
  * the turn genuinely carries the tool (Chat HUD surface plus explicit
  * Computer opt-in); anything else must not be told to call it.
  */
-export function computerInstructionForTurn(input: { surface?: string; computerControl?: boolean }): string {
-  return input.surface === 'chat-hud' && input.computerControl === true
-    ? CHAT_HUD_REALTIME_COMPUTER_INSTRUCTIONS
-    : '';
+export function computerInstructionForTurn(input: { surface?: string; computerControl?: boolean; computerBackend?: ComputerBackend }): string {
+  if (input.surface !== 'chat-hud' || input.computerControl !== true) return '';
+  if (input.computerBackend === 'deskdive') return CHAT_HUD_REALTIME_DESKDIVE_INSTRUCTIONS;
+  if (input.computerBackend === 'nutjs' || input.computerBackend === 'openai') return CHAT_HUD_REALTIME_GENERIC_COMPUTER_INSTRUCTIONS;
+  return CHAT_HUD_REALTIME_COMPUTER_INSTRUCTIONS;
 }
 
 export interface RealtimeExecutorContext {
@@ -126,6 +143,8 @@ export async function realtimeExecutorContext(input: {
   /** The session's explicit Computer opt-in. Only a turn that actually carries
    * the computer_control MCP server may be told to call its capture tool. */
   computerControl?: boolean;
+  /** Effective backend (see effectiveComputerBackend); absent means CUA. */
+  computerBackend?: ComputerBackend;
 }): Promise<RealtimeExecutorContext> {
   // The capability-index surface remains one of the durable Cortex surfaces,
   // but the browser preflight must retain the transient Chat HUD surface. If
@@ -181,7 +200,7 @@ export async function realtimeExecutorContext(input: {
     // memory so they cannot poison the durable provider thread's developer
     // instructions. The executor may still need to read or interact with the
     // page after Cortex has completed an initial navigation.
-    prompt: withSurfaceContext(withRuntimeMemory(input.request, runtimeMemory), surfaceContextBlockFor(input.surface)),
+    prompt: withSurfaceContext(withRuntimeMemory(input.request, runtimeMemory), surfaceContextBlockFor(input.surface, input.computerControl ? input.computerBackend : 'cua')),
     systemPrompt: [
       DURABLE_EXECUTOR_INSTRUCTIONS,
       input.ponytailMode ? ponytailSystemPrompt(input.ponytailMode) : '',

@@ -37,6 +37,14 @@ contextBridge.exposeInMainWorld('claudeSessions', {
   taskNotifications: {
     ownDraft: (value) => ipcRenderer.invoke('task-notifications:own-draft', value),
   },
+  // DeskDive session controls (electron/deskdive-ipc.js): resume is user intent.
+  deskdive: {
+    setup: () => ipcRenderer.invoke('deskdive:setup'),
+    status: (identity) => ipcRenderer.invoke('deskdive:status', identity),
+    stop: (identity) => ipcRenderer.invoke('deskdive:stop', identity),
+    resume: (identity) => ipcRenderer.invoke('deskdive:resume', identity),
+    revealInputMonitoring: () => ipcRenderer.invoke('deskdive:reveal-input-monitoring'),
+  },
   ensureMicrophone: () => ipcRenderer.invoke('ensure-microphone'),
   voice: {
     getConnection: () => ipcRenderer.invoke('voice:get-connection'),

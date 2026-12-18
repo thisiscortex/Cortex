@@ -3711,7 +3711,18 @@
     "screenRecording": "Ghi màn hình",
     "thisSessionCannotBe": "Không thể điều khiển phiên này",
     "switchProvider": "Đổi nhà cung cấp",
-    "closeChatHud": "Đóng Chat HUD"
+    "closeChatHud": "Đóng Chat HUD",
+    "computerBackend": "Chế độ điều khiển",
+    "backendCua": "Cortex driver",
+    "backendDeskDive": "DeskDive",
+    "inputMonitoring": "Giám sát đầu vào",
+    "deskDiveUnavailable": "DeskDive không có trong bản này.",
+    "deskDivePaused": "Đã tạm dừng vì bạn cầm chuột. Bấm Tiếp tục để Jarvis làm tiếp.",
+    "deskDiveStopped": "Đã dừng. Bấm Tiếp tục để Jarvis điều khiển máy tính lại.",
+    "deskDiveResume": "Tiếp tục",
+    "deskDiveStop": "Dừng điều khiển",
+    "backendNutjs": "Nut.js (cũ)",
+    "backendOpenai": "OpenAI Computer Use"
   },
   "webArtifacts": {
     "previewTitle": "Xem trước website",

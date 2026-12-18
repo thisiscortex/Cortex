@@ -21350,6 +21350,13 @@ html[data-cortex-window="chat-hud"] [data-chat-hud-shell] .chat-hud-cua-error {
   border-color: var(--cortex-warning, #d99a3c);
 }
 
+/* DeskDive: the user took the mouse; the icon asks for attention until resumed. */
+html[data-cortex-window="chat-hud"] [data-chat-hud-shell] .chat-hud-cua-paused {
+  color: var(--cortex-warning, #d99a3c);
+  border-color: var(--cortex-warning, #d99a3c);
+  background: transparent;
+}
+
 html[data-cortex-window="chat-hud"] [data-chat-hud-shell] .chat-hud-cua-off {
   color: var(--cortex-text);
 }
