@@ -7,7 +7,7 @@ $root = Split-Path $PSScriptRoot -Parent
 $sourcePath = Join-Path $root 'install.ps1'
 $source = Get-Content -Raw -LiteralPath $sourcePath
 if ($source.Contains('thisiscortex/claude-sessions')) { throw 'Windows installer still targets the legacy source repository.' }
-if (-not $source.Contains('thisiscortex/Cortex-AI') -or -not $source.Contains('$env:CORTEX_SOURCE_REPO')) { throw 'Windows installer source repository contract is missing.' }
+if (-not $source.Contains('thisiscortex/Cortex') -or -not $source.Contains('$env:CORTEX_SOURCE_REPO')) { throw 'Windows installer source repository contract is missing.' }
 $tokens = $null; $parseErrors = $null
 $ast = [Management.Automation.Language.Parser]::ParseFile($sourcePath, [ref]$tokens, [ref]$parseErrors)
 if ($parseErrors.Count) { throw ($parseErrors | Out-String) }
@@ -29,16 +29,16 @@ function New-ReleaseFixture([string]$Tag, [string[]]$Names) {
     assets = @($Names | ForEach-Object { [pscustomobject]@{ name = $_; state = 'uploaded'; size = 4; digest = 'sha256:' + ('a' * 64) } })
   }
 }
-$required = @('W3I-win-x64.zip', 'support.tar.gz', 'install.ps1')
+$required = @('Cortex-win-x64.zip', 'support.tar.gz', 'install.ps1')
 Assert-Check (Test-PocketArchiveEntries @('._model.safetensors', 'model.safetensors', '._tokenizer.model', 'tokenizer.model')) 'Pinned archive metadata was rejected.'
 Assert-Check (Test-PocketArchiveEntries @('tokenizer.model', 'model.safetensors')) 'Model entry order incorrectly matters.'
 Assert-Check (-not (Test-PocketArchiveEntries @('model.safetensors', 'tokenizer.model', '../unexpected'))) 'Archive traversal was accepted.'
 Assert-Check (-not (Test-PocketArchiveEntries @('model.safetensors', 'model.safetensors', 'tokenizer.model'))) 'Duplicate model entry was accepted.'
 Assert-Check (-not (Test-PocketArchiveEntries @('model.safetensors'))) 'Missing tokenizer was accepted.'
-$complete = New-ReleaseFixture 'w3i-v1.0.24' $required
+$complete = New-ReleaseFixture 'cortex-v1.0.24' $required
 Assert-Check (Test-WindowsRelease $complete $required) 'Complete Windows release was rejected.'
-Assert-Check (-not (Test-WindowsRelease (New-ReleaseFixture 'mac-only' @('W3I-arm64.zip', 'support.tar.gz', 'install.ps1')) $required)) 'macOS-only release was accepted.'
-Assert-Check (-not (Test-WindowsRelease (New-ReleaseFixture 'partial' @('W3I-win-x64.zip', 'support.tar.gz')) $required)) 'Missing installer script was accepted.'
+Assert-Check (-not (Test-WindowsRelease (New-ReleaseFixture 'mac-only' @('Cortex-arm64.zip', 'support.tar.gz', 'install.ps1')) $required)) 'macOS-only release was accepted.'
+Assert-Check (-not (Test-WindowsRelease (New-ReleaseFixture 'partial' @('Cortex-win-x64.zip', 'support.tar.gz')) $required)) 'Missing installer script was accepted.'
 foreach ($flag in @('draft', 'prerelease')) {
   $bad = New-ReleaseFixture 'bad-channel' $required; $bad.$flag = $true
   Assert-Check (-not (Test-WindowsRelease $bad $required)) "$flag release was accepted."
@@ -47,7 +47,7 @@ $bad = New-ReleaseFixture 'bad-digest' $required; $bad.assets[0].digest = $null
 Assert-Check (-not (Test-WindowsRelease $bad $required)) 'Missing digest was accepted.'
 $bad = New-ReleaseFixture 'uploading' $required; $bad.assets[0].state = 'new'
 Assert-Check (-not (Test-WindowsRelease $bad $required)) 'Incomplete upload was accepted.'
-$bad = New-ReleaseFixture 'duplicate' (@($required) + @('W3I-win-x64.zip'))
+$bad = New-ReleaseFixture 'duplicate' (@($required) + @('Cortex-win-x64.zip'))
 Assert-Check (-not (Test-WindowsRelease $bad $required)) 'Duplicate app assets were accepted.'
 
 # A full first page of non-Windows tags must not hide the older Windows release.
@@ -55,26 +55,26 @@ $script:requestCount = 0
 function Invoke-RestMethod {
   param([string]$Uri, $Headers)
   $script:requestCount++
-  if ($Uri -like '*/releases/tags/*') { return (New-ReleaseFixture 'pinned-mac' @('W3I-arm64.zip')) }
+  if ($Uri -like '*/releases/tags/*') { return (New-ReleaseFixture 'pinned-mac' @('Cortex-arm64.zip')) }
   # Match Invoke-RestMethod's non-enumerated JSON-array pipeline semantics.
-  if ($Uri -like '*page=1') { Write-Output -NoEnumerate @(1..100 | ForEach-Object { New-ReleaseFixture "mac-$_" @('W3I-arm64.zip') }); return }
+  if ($Uri -like '*page=1') { Write-Output -NoEnumerate @(1..100 | ForEach-Object { New-ReleaseFixture "mac-$_" @('Cortex-arm64.zip') }); return }
   Write-Output -NoEnumerate @($complete)
 }
-$selected = Get-WindowsRelease 'thisiscortex/w3i-dist' $required
-Assert-Check ($selected.tag_name -eq 'w3i-v1.0.24' -and $script:requestCount -eq 2) 'Release pagination did not select the complete Windows release.'
-Assert-Rejected { Get-WindowsRelease 'thisiscortex/w3i-dist' $required 'pinned-mac' } 'An explicitly pinned incomplete release was accepted.'
+$selected = Get-WindowsRelease 'thisiscortex/Cortex' $required
+Assert-Check ($selected.tag_name -eq 'cortex-v1.0.24' -and $script:requestCount -eq 2) 'Release pagination did not select the complete Windows release.'
+Assert-Rejected { Get-WindowsRelease 'thisiscortex/Cortex' $required 'pinned-mac' } 'An explicitly pinned incomplete release was accepted.'
 Remove-Item Function:Invoke-RestMethod
 
 # The same embedded selector observes a new publication without rebuilding.
 $script:channel = @(
-  (New-ReleaseFixture 'w3i-v1.0.26' @('W3I-arm64.zip')),
-  (New-ReleaseFixture 'w3i-v1.0.25' $required),
+  (New-ReleaseFixture 'cortex-v1.0.26' @('Cortex-arm64.zip')),
+  (New-ReleaseFixture 'cortex-v1.0.25' $required),
   $complete
 )
 function Invoke-RestMethod { param([string]$Uri, $Headers) Write-Output -NoEnumerate $script:channel }
-Assert-Check ((Get-WindowsRelease 'thisiscortex/w3i-dist' $required).tag_name -eq 'w3i-v1.0.25') 'Latest complete release was not selected.'
-$script:channel = @((New-ReleaseFixture 'w3i-v1.0.27' $required)) + $script:channel
-Assert-Check ((Get-WindowsRelease 'thisiscortex/w3i-dist' $required).tag_name -eq 'w3i-v1.0.27') 'Installer stayed pinned after a newer complete release appeared.'
+Assert-Check ((Get-WindowsRelease 'thisiscortex/Cortex' $required).tag_name -eq 'cortex-v1.0.25') 'Latest complete release was not selected.'
+$script:channel = @((New-ReleaseFixture 'cortex-v1.0.27' $required)) + $script:channel
+Assert-Check ((Get-WindowsRelease 'thisiscortex/Cortex' $required).tag_name -eq 'cortex-v1.0.27') 'Installer stayed pinned after a newer complete release appeared.'
 Remove-Item Function:Invoke-RestMethod
 
 $scratch = Join-Path ([IO.Path]::GetTempPath()) ('cortex-installer-verifier-' + [Guid]::NewGuid().ToString('N'))
@@ -87,7 +87,7 @@ try {
   Write-StandaloneInstallReceipt $versionPath $receiptPath
   $receipt = Get-Content -LiteralPath $receiptPath -Raw | ConvertFrom-Json
   Assert-Check ($receipt.schemaVersion -eq 1 -and $receipt.source -eq 'standalone-installer' -and $receipt.version -eq 'v1.0.167') 'Standalone completion evidence is invalid.'
-  Assert-Check ([DateTime]::Parse($receipt.completedAt).ToUniversalTime() -le [DateTime]::UtcNow) 'Standalone completion time is invalid.'
+  Assert-Check (([DateTime]$receipt.completedAt).ToUniversalTime() -le [DateTime]::UtcNow) 'Standalone completion time is invalid.'
   @{ tag = 'v1.0.168' } | ConvertTo-Json | Set-Content -LiteralPath $versionPath
   Write-StandaloneInstallReceipt $versionPath $receiptPath
   $savedReceipt = Get-Content -LiteralPath $receiptPath -Raw
@@ -168,7 +168,7 @@ try {
 } finally {
   $env:CORTEX_LOCAL_DIR = $previousLocal
   $resolved = [IO.Path]::GetFullPath($scratch)
-  $allowed = [IO.Path]::GetFullPath([IO.Path]::GetTempPath()).TrimEnd('\') + '\'
+  $allowed = [IO.Path]::GetFullPath([IO.Path]::GetTempPath()).TrimEnd([IO.Path]::DirectorySeparatorChar) + [IO.Path]::DirectorySeparatorChar
   if (-not $resolved.StartsWith($allowed, [StringComparison]::OrdinalIgnoreCase) -or (Split-Path $resolved -Leaf) -notlike 'cortex-installer-verifier-*') { throw 'Unsafe verifier cleanup path.' }
   Remove-Item -LiteralPath $resolved -Recurse -Force
 }
@@ -180,7 +180,7 @@ foreach ($file in @('install.ps1', 'setup.ps1', 'build-installer.ps1', 'scripts\
 & (Join-Path $PSScriptRoot 'verify-windows-installer-mcp.ps1')
 & (Join-Path $PSScriptRoot 'verify-windows-installer-shortcut.ps1')
 if ($LiveReleaseCheck) {
-  $live = Get-WindowsRelease 'thisiscortex/w3i-dist' $required
+  $live = Get-WindowsRelease 'thisiscortex/Cortex' $required
   Write-Host "Live Windows release: $($live.tag_name)"
 }
 Write-Host 'Windows installer verification passed: success/failure setup, upgrade rollback, fresh partial cleanup, complete releases, pagination, pinned tags, SHA-256, sizes, local integrity, syntax.'

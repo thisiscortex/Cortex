@@ -48,7 +48,7 @@ import { launchWindowsUpdate } from './windows-update-launcher';
 const REPO_PATTERN = /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/;
 const PUBLIC_REPO = [process.env.CORTEX_PUBLIC_REPO, buildVersion.publishRepo]
   .find((candidate) => candidate && REPO_PATTERN.test(candidate))
-  || 'thisiscortex/cortex-ai-sessions-dist';
+  || 'thisiscortex/Cortex';
 
 // The installer writes here; getUpdateStatus tails it. Lives in the data dir,
 // which (unlike the .app bundle) is never replaced during an update.
@@ -395,12 +395,13 @@ function spawnPosixUpdater(installUrl: string, repairLocalVoice: boolean): Retur
   // start + final exit code. `$?` after `curl | bash` is the installer's exit.
   const inner = [
     'set -o pipefail',
+    'unset CORTEX_TOKEN GH_TOKEN GITHUB_TOKEN',
     `echo "${START_MARKER}"`,
     // Pin the installer to the same channel the check used, or it would resolve
     // its own default and pull the upstream build over this one.
     // CORTEX_DATA_DIR pins the installer to this app's own state: an update
     // already knows which app it is updating, so it must not re-derive the path.
-    `curl -fsSL --connect-timeout 15 --max-time 60 ${installUrl} | env CORTEX_IN_APP_UPDATE=1 CORTEX_INSTALL_LOCAL_VOICE=${repairLocalVoice ? 1 : 0} CORTEX_PUBLIC_REPO=${PUBLIC_REPO} CORTEX_DATA_DIR=${shq(DATA_DIR)} bash`,
+    `curl -qfsSL --connect-timeout 15 --max-time 60 ${installUrl} | env CORTEX_IN_APP_UPDATE=1 CORTEX_INSTALL_LOCAL_VOICE=${repairLocalVoice ? 1 : 0} CORTEX_PUBLIC_REPO=${PUBLIC_REPO} CORTEX_DATA_DIR=${shq(DATA_DIR)} bash`,
     `echo "${DONE_MARKER} rc=$?"`,
   ].join('\n');
 
@@ -411,6 +412,7 @@ function spawnPosixUpdater(installUrl: string, repairLocalVoice: boolean): Retur
 
   return spawn('/bin/bash', ['-lc', launcher], {
     cwd: DATA_DIR,
+    env: { ...process.env, CORTEX_TOKEN: undefined, GH_TOKEN: undefined, GITHUB_TOKEN: undefined },
     detached: true,
     stdio: 'ignore',
   });

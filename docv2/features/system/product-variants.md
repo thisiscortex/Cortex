@@ -21,3 +21,9 @@ CommonJS and ES module exports. Verify the packaged macOS ASAR with
 The native macOS installer downloads the release script to a temporary file
 before execution. A failed or empty download returns an error to the installer
 window, and the temporary file is removed when the install command exits.
+
+Cortex and W3I installers and updaters use anonymous public downloads on
+macOS and Windows. Cortex resolves the old `thisiscortex/Cortex-AI` alias to
+`thisiscortex/Cortex`. W3I uses `thisiscortex/w3i-dist`. Custom channels must
+also be public. The installer drops `GH_TOKEN`, `GITHUB_TOKEN` and
+`CORTEX_TOKEN` before setup. Publishing still requires write access.

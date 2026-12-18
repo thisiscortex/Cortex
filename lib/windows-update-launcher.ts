@@ -116,6 +116,7 @@ export function launchWindowsUpdate(config: WindowsUpdateLaunch): ReturnType<typ
     'exit $p.ExitCode',
   ].join('\n');
   return spawn('powershell.exe', ['-NoProfile', '-NonInteractive', '-WindowStyle', 'Hidden', '-Command', bootstrap], {
+    env: { ...process.env, CORTEX_TOKEN: undefined, GH_TOKEN: undefined, GITHUB_TOKEN: undefined },
     cwd: config.dataDir, detached: false, stdio: 'ignore', windowsHide: true,
   });
 }
