@@ -1,11 +1,6 @@
-// Short-TTL cache for slow, system-global computer-use reads.
-// Measured at the driver layer (EmbeddedCuaDriverHost, production launch
-// path): `list_apps` costs ~1s on EVERY call, cold or warm -- the driver
-// re-enumerates -- while `list_windows` answers in ~30ms. The app list only
-// changes when the user launches or quits an app, so a 15s TTL removes the
-// repeated 1s tax inside a Dive turn without risking a meaningfully stale
-// target: a miss only costs one fresh enumeration, and pid/window targeting
-// always re-verifies against live state before any mutation.
+// Cache application discovery for one short burst of requests. The first
+// enumeration is faster on 0.76.8, but a hit still avoids an MCP round trip.
+// Window discovery and action targeting must always use live state.
 
 export const LIST_APPS_TTL_MS = 15_000;
 

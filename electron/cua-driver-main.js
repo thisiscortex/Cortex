@@ -208,6 +208,7 @@ function createCuaDriverController({
         mode: opts.mode,
         timeoutMs: opts.timeoutMs,
         pid: opts.pid,
+        onScreenOnly: opts.onScreenOnly,
         windowId: opts.windowId,
         deliveryMode: opts.deliveryMode,
         // Stage F mutation args. `keyCombo`, not `key` -- this envelope's
@@ -423,12 +424,15 @@ async function defaultCreateEmbeddedHost({ binaryPath, hostBundleId, socketPath,
     binaryPath,
     hostBundleId,
     socketPath,
-    sessionPolicyPath,
+    capabilityManifestPath: sessionPolicyPath,
     permissionMode: bounded ? EmbeddedPermissionMode.Bounded : EmbeddedPermissionMode.Standard,
     // The daemon refuses to start in bounded mode without this trusted-startup
     // acknowledgement. Safe to assert precisely because Cortex, not the model,
     // authored the policy file being approved.
-    approveSessionPolicy: !!bounded,
+    approveCapabilityManifest: !!bounded,
+    approveSessionPolicy: false, // Deprecated SDK alias.
+    noOverlay: false,
+    captureStderr: false,
     dangerouslyBypassApprovals: false,
     startupTimeoutMs: BigInt(DAEMON_START_TIMEOUT_MS),
     shutdownTimeoutMs: BigInt(DAEMON_SHUTDOWN_TIMEOUT_MS),
@@ -453,9 +457,14 @@ const CUA_DAEMON_ALLOWED_ENV_KEYS = Object.freeze([
 ]);
 
 function buildSanitizedDaemonEnv(sourceEnv) {
-  return CUA_DAEMON_ALLOWED_ENV_KEYS
+  const env = CUA_DAEMON_ALLOWED_ENV_KEYS
     .filter((name) => sourceEnv[name] !== undefined)
     .map((name) => ({ name, value: sourceEnv[name] }));
+  // Let the pinned driver fall back to /usr/sbin/screencapture -l for the
+  // same window after its 3s ScreenCaptureKit deadline. Keep identity,
+  // consent and screenshot scaling inside the driver.
+  if (process.platform === 'darwin') env.push({ name: 'CUA_DRIVER_DISABLE_SCREENCAPTURE', value: '0' });
+  return env;
 }
 
 /**

@@ -20,6 +20,12 @@ function inputSchemaFor(actions) {
       timeoutMs: { type: 'integer', minimum: 0, maximum: 10000 },
       // Target window identity from list_windows. Required for ax/som capture
       // and window actions; CuaDriver refuses unscoped AX snapshots.
+      ...(process.platform === 'darwin' ? {
+        onScreenOnly: { type: 'boolean', description: 'list_windows only. Defaults to the current Space, or all Spaces with pid. Set false to search other Spaces when the target is absent.' },
+      } : {}),
+      ...(actions.includes('click') ? {
+        observe: { type: 'string', enum: ['ax', 'som', 'vision'], description: 'After a mutation, include one fresh capture of the same window. Prefer ax to verify controls or vision for pixel effects. Inspect this result before another capture or action.' },
+      } : {}),
       pid: { type: 'integer', minimum: 1 },
       windowId: { type: 'integer', minimum: 1 },
       deliveryMode: { type: 'string', enum: ['foreground'], description: 'Optional compatibility field. Mutating actions always focus and use foreground delivery.' },

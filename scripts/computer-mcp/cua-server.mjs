@@ -48,7 +48,7 @@ function normalizedCombo(value) {
   return String(value || '').toLowerCase().split('+').map((part) => aliases[part.trim()] || part.trim()).filter(Boolean).sort().join('+');
 }
 
-function recordSnapshot({ pid, windowId, elements, coordinateScaleX = 1, coordinateScaleY = 1 }) {
+function recordSnapshot({ pid, windowId, elements, hasImage, coordinateScaleX = 1, coordinateScaleY = 1 }) {
   if (!Number.isInteger(pid) || !Number.isInteger(windowId)) {
     latestSnapshot = null;
     return;
@@ -65,6 +65,7 @@ function recordSnapshot({ pid, windowId, elements, coordinateScaleX = 1, coordin
     if (label === 'new tab') hasNewTabControl = true;
   }
   latestSnapshot = {
+    hasImage,
     pid, windowId, tokens,
     coordinateScaleX: Number.isFinite(coordinateScaleX) && coordinateScaleX > 0 ? coordinateScaleX : 1,
     coordinateScaleY: Number.isFinite(coordinateScaleY) && coordinateScaleY > 0 ? coordinateScaleY : 1,
@@ -87,7 +88,7 @@ function resolveElement({ element, pid, windowId }) {
 }
 
 function resolveCoordinates(args) {
-  if (!latestSnapshot || args.pid !== latestSnapshot.pid || args.windowId !== latestSnapshot.windowId) {
+  if (!latestSnapshot?.hasImage || args.pid !== latestSnapshot.pid || args.windowId !== latestSnapshot.windowId) {
     throw Object.assign(new Error('Pixel coordinates require a fresh capture of this exact window.'), { code: 'snapshot_target_mismatch' });
   }
   const sx = latestSnapshot.coordinateScaleX;
@@ -196,6 +197,7 @@ server.setRequestHandler(CallToolRequestSchema, async (req) => {
       mutationEnabled: CUA_MUTATION_ENABLED,
       provider: CUA_PROVIDER,
       withCaptureGuard: withChatHudCaptureGuard,
+      clearSnapshot: () => { latestSnapshot = null; },
       recordSnapshot,
       resolveElement,
       resolveCoordinates,

@@ -287,6 +287,7 @@ function createComputerControlBridge({
       mode: body.mode,
       timeoutMs: body.timeoutMs,
       pid: body.pid,
+      onScreenOnly: body.onScreenOnly,
       windowId: body.windowId,
       deliveryMode: body.deliveryMode,
       x: body.x,

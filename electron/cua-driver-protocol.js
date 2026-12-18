@@ -79,7 +79,7 @@ function validateCallRequest(request, { mutationEnabled = false } = {}) {
   // `key` for the session key, and the two must never collide in one flat
   // wire object.
   const {
-    action, mode, timeoutMs, pid, windowId, deliveryMode, x, y, elementToken,
+    action, mode, timeoutMs, pid, windowId, onScreenOnly, deliveryMode, x, y, elementToken,
     button, count, text, keyCombo, amount, axis,
     fromX, fromY, toX, toY, durationMs, steps,
     ...rest
@@ -99,6 +99,18 @@ function validateCallRequest(request, { mutationEnabled = false } = {}) {
     return protocolError('The cua-driver call timeout is invalid.', 'invalid_request');
   }
   const result = { action, mode: mode ?? null, timeoutMs: timeoutMs ?? MAX_TIMEOUT_MS };
+  if (onScreenOnly !== undefined) {
+    if (action !== 'list_windows' || typeof onScreenOnly !== 'boolean') {
+      return protocolError('Invalid window visibility filter.', 'invalid_request');
+    }
+    result.onScreenOnly = onScreenOnly;
+  }
+  if (action === 'list_windows' && pid !== undefined) {
+    if (!Number.isSafeInteger(pid) || pid < 1 || pid > 0x7fffffff) {
+      return protocolError('Invalid window process filter.', 'invalid_request');
+    }
+    result.pid = pid;
+  }
   // Every capture is window-scoped. Full-display vision can expose unrelated
   // apps, credentials, notifications, or Cortex's own HUD; admit it only as a
   // future explicit capability, never as the default meaning of mode=vision.

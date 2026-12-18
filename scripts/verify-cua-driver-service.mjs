@@ -215,6 +215,16 @@ function makeFakeUtilityProcess({ onCall, crashOnce } = {}) {
       && seen?.args?.to_x === 110 && seen?.args?.to_y === 120
       && seen?.args?.duration_ms === 600 && seen?.args?.steps === 24
       && seen?.args?.session === cursorSession && seen?.args?.delivery_mode === 'foreground');
+  for (const mode of ['ax', 'som', 'vision']) {
+    const capture = await service.handleMessage({
+      type: 'call', requestId: 6, key: 'semantic-session', action: 'capture', mode, pid: 42, windowId: 7,
+    });
+    check(`capture ${mode} requests actionable elements and limits image work`,
+      capture.ok && seen.name === 'get_window_state' && seen.args.full_output === true
+        && seen.args.session === cursorSession
+        && (mode === 'ax' ? seen.args.include_screenshot === false && !seen.args.screenshot_out_file
+          : seen.args.max_dimension === 1280 && !!seen.args.screenshot_out_file));
+  }
   check('cursor identity is stable but does not expose the raw provider session key',
     cursorSession === agentCursorSessionForKey('semantic-session')
       && cursorSession !== agentCursorSessionForKey('other-session')
@@ -223,6 +233,19 @@ function makeFakeUtilityProcess({ onCall, crashOnce } = {}) {
     seenCalls.filter((call) => call.name === 'set_agent_cursor_enabled' && call.args?.enabled === false).length === 1
       && seenCalls.filter((call) => call.name === 'set_agent_cursor_enabled' && call.args?.enabled === true).length === 5
       && CORTEX_AGENT_CURSOR_PROFILE.idleHideMs === 15 * 60_000);
+  const call = { type: 'call', key: 'semantic-session', pid: 42 };
+  await service.handleMessage({ ...call, action: 'list_windows', onScreenOnly: true });
+  check('window filters match the platform schema', seen.name === 'list_windows' &&
+    (process.platform === 'darwin' ? seen.args.pid === 42 && seen.args.on_screen_only === true : !Object.keys(seen.args).length));
+  for (const [amount, semantic] of [[-50, false], [17, false], [50, true]]) {
+    const target = semantic ? { elementToken: 's00000001:4' } : { x: 8, y: 4 };
+    await service.handleMessage({ ...call, action: 'scroll', windowId: 7, amount, ...target });
+    const usePages = process.platform === 'darwin' && amount === -50;
+    check('scroll preserves distance and direction for ' + amount,
+      seen.name === 'scroll' && seen.args.by === (usePages ? 'page' : undefined)
+      && seen.args.amount === (usePages ? 10 : Math.abs(amount))
+      && seen.args.direction === (amount < 0 ? 'up' : 'down'));
+  }
   await service.releaseAll();
   check('releasing a driver session removes its synthetic cursor', seen?.name === 'end_session' && seen?.args?.session === cursorSession);
 }
@@ -335,7 +358,7 @@ function makeFakeUtilityProcess({ onCall, crashOnce } = {}) {
           start: async () => ({
             pid: 4321,
             generation: 'gen-1',
-            driverVersion: '0.19.3',
+            driverVersion: '0.76.8',
             socketPath: options.socketPath,
             mcp: {
               command: '/fake/driver',
