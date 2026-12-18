@@ -46,8 +46,14 @@ function context(root, spawnImpl = spawn, platform = process.platform) {
     }
   }
   const result = {
-    ...constants, fs, path, os: { ...os, tmpdir: () => root }, process: { ...process, platform }, randomUUID,
-    spawn: spawnImpl, exports: {}, DATA_DIR: root,
+    ...constants, fs, path, os: { ...os, tmpdir: () => root }, process: {
+      ...process, platform, env: { ...process.env, CORTEX_TOKEN: 'expired', GH_TOKEN: 'expired', GITHUB_TOKEN: 'expired' },
+    }, randomUUID,
+    spawn(command, args, options) {
+      for (const key of ['CORTEX_TOKEN', 'GH_TOKEN', 'GITHUB_TOKEN']) assert.equal(options.env[key], undefined);
+      return spawnImpl(command, args, options);
+    },
+    exports: {}, DATA_DIR: root,
     UPDATE_LOG: path.join(root, 'update.log'), PUBLIC_REPO: 'fixture/public-release',
     MAX_LOG_LINES: 60, STALE_LOG_MS: 300000,
     buildVersion: { tag: 'v1.0.167', builtAt: '' },

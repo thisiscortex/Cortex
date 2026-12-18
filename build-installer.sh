@@ -10,8 +10,8 @@ set -euo pipefail
 # ---- Config -----------------------------------------------------------------
 APP_NAME="Install Cortex AI"
 DMG_VOLNAME="Cortex AI Installer"
-INSTALL_URL="${INSTALL_URL:-https://raw.githubusercontent.com/thisiscortex/cortex-ai-sessions-dist/main/install.sh}"
-INSTALL_REPO="${INSTALL_REPO:-thisiscortex/cortex-ai-sessions-dist}"
+INSTALL_URL="${INSTALL_URL:-https://raw.githubusercontent.com/thisiscortex/Cortex/main/install.sh}"
+INSTALL_REPO="${INSTALL_REPO:-thisiscortex/Cortex}"
 INSTALL_TAG="${INSTALL_TAG:-}"
 INSTALL_PIN="${INSTALL_PIN:-}"
 BUNDLE_ID="com.appfactory.cortex.installer"

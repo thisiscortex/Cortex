@@ -14,15 +14,9 @@
 # environment, Google Chrome, and the Claude, Codex, Antigravity, and Grok CLIs
 # Cortex drives). Safe to re-run.
 #
-# Developers can instead pull an unreleased build from the PRIVATE source repo
-# by setting a GitHub token with read access (CORTEX_TOKEN / GH_TOKEN /
-# GITHUB_TOKEN); when a token is present the installer downloads from the private
-# repo via the authenticated API rather than the public dist repo.
-#
 # Overrides (env):
-#   CORTEX_TOKEN / GH_TOKEN / GITHUB_TOKEN   token -> pull from PRIVATE source repo
-#   CORTEX_SOURCE_REPO   repo to download from with a token (owner/name)
-#   CORTEX_PUBLIC_REPO   repo to download from without a token (owner/name)
+#   CORTEX_PUBLIC_REPO   public download channel (owner/name)
+#   CORTEX_SOURCE_REPO   legacy fallback for a public channel
 #   CORTEX_VERSION       pin a release tag (default: latest)
 #   CORTEX_LOCAL_DIR     install Cortex app/support artifacts from this directory
 #                        instead of downloading them. Pocket's model remains a
@@ -39,7 +33,7 @@ $ProgressPreference = 'SilentlyContinue'   # hide Invoke-WebRequest's own progre
 try { [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12 } catch {}
 
 # -- Config ------------------------------------------------------------------
-$REPO        = if ($env:CORTEX_SOURCE_REPO) { $env:CORTEX_SOURCE_REPO } else { 'thisiscortex/Cortex-AI' }
+$REPO        = if ($env:CORTEX_SOURCE_REPO) { $env:CORTEX_SOURCE_REPO } else { 'thisiscortex/Cortex' }
 $PUBLIC_REPO = if ($env:CORTEX_PUBLIC_REPO) { $env:CORTEX_PUBLIC_REPO } else { $REPO }
 $APP_NAME    = 'Cortex'
 $APP_USER_MODEL_ID = 'com.local.cortex'
@@ -47,7 +41,10 @@ $INSTALL_DIR = Join-Path $env:LOCALAPPDATA 'Programs\Cortex'
 $APP_EXE     = Join-Path $INSTALL_DIR "$APP_NAME.exe"
 $DATA_DIR    = if ($env:CORTEX_DATA_DIR) { [System.IO.Path]::GetFullPath($env:CORTEX_DATA_DIR) } else { Join-Path $env:USERPROFILE '.cortex-ai-sessions' }
 $CONFIG      = Join-Path $env:USERPROFILE '.cortex-ai-sessions.env'
-$TOKEN       = if ($env:CORTEX_TOKEN) { $env:CORTEX_TOKEN } elseif ($env:GH_TOKEN) { $env:GH_TOKEN } else { $env:GITHUB_TOKEN }
+# Keep inherited publishing credentials out of installer child processes.
+$env:CORTEX_TOKEN = $null
+$env:GH_TOKEN = $null
+$env:GITHUB_TOKEN = $null
 
 # The graphical installer supplies its embedded, build-selected profile. A
 # source checkout can use APP_PRODUCT_ID; raw legacy Cortex scripts retain the
@@ -74,6 +71,7 @@ if ($installerProfilePath) {
   $DATA_DIR = if ($env:CORTEX_DATA_DIR) { [IO.Path]::GetFullPath($env:CORTEX_DATA_DIR) } else { Join-Path $env:USERPROFILE $installerProfile.stateDirectoryName }
   $CONFIG = Join-Path $env:USERPROFILE ($installerProfile.stateDirectoryName + '.env')
 }
+if ($PUBLIC_REPO -eq 'thisiscortex/Cortex-AI') { $PUBLIC_REPO = 'thisiscortex/Cortex' }
 if ($env:CORTEX_INSTALL_CONFIG) { $CONFIG = [IO.Path]::GetFullPath($env:CORTEX_INSTALL_CONFIG) }
 
 # -- Pretty output (mirrors install.sh's ok/warn/step/die) -------------------
@@ -182,10 +180,9 @@ function Test-WindowsRelease {
 }
 
 function Get-WindowsRelease {
-  param([string]$Repository, [string[]]$RequiredAssets, [string]$Tag = '', [hashtable]$Headers = @{})
+  param([string]$Repository, [string[]]$RequiredAssets, [string]$Tag = '')
   if ($Repository -notmatch '^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$') { throw 'Invalid release repository.' }
   $requestHeaders = @{ Accept = 'application/vnd.github+json'; 'User-Agent' = 'cortex-windows-installer' }
-  foreach ($key in $Headers.Keys) { $requestHeaders[$key] = $Headers[$key] }
   if ($Tag) {
     $release = Invoke-RestMethod -Uri "https://api.github.com/repos/$Repository/releases/tags/$([Uri]::EscapeDataString($Tag))" -Headers $requestHeaders -TimeoutSec 15
     if (-not (Test-WindowsRelease $release $RequiredAssets)) { throw "Release $Tag is not a complete stable Windows release with SHA-256 metadata." }
@@ -229,32 +226,16 @@ function Write-StandaloneInstallReceipt {
 
 # -- Locate the release (skipped in local mode) ------------------------------
 $REL_JSON     = $null
-$SOURCE_REPO  = $PUBLIC_REPO
 $TAG          = ''
 if (-not $env:CORTEX_LOCAL_DIR) {
   Step 'Locating release'
-  if ($TOKEN) {
-    # Authenticated: hit the PRIVATE source repo's API and parse the JSON.
-    $SOURCE_REPO = $REPO
-    $headers = @{ Authorization = "Bearer $TOKEN"; Accept = 'application/vnd.github+json'; 'User-Agent' = 'cortex-installer' }
-    try {
-      $REL_JSON = Get-WindowsRelease -Repository $REPO -RequiredAssets @($APP_ZIP, $SUPPORT_TAR, 'install.ps1') -Tag $env:CORTEX_VERSION -Headers $headers
-    } catch {
-      Die "Could not select a verified Windows release from $REPO. $($_.Exception.Message)"
-    }
-    if (-not $REL_JSON) { Die "No stable release with complete Windows assets is available in $REPO." }
-    $TAG = $REL_JSON.tag_name
-  }
-  else {
-    try { $REL_JSON = Get-WindowsRelease -Repository $PUBLIC_REPO -RequiredAssets @($APP_ZIP, $SUPPORT_TAR, 'install.ps1') -Tag $env:CORTEX_VERSION }
-    catch { Die "Could not select a verified Windows release from $PUBLIC_REPO. $($_.Exception.Message)" }
-    $TAG = $REL_JSON.tag_name
-  }
-  Ok "release $(if ($TAG) { $TAG } else { '?' }) ($SOURCE_REPO)"
+  try { $REL_JSON = Get-WindowsRelease -Repository $PUBLIC_REPO -RequiredAssets @($APP_ZIP, $SUPPORT_TAR, 'install.ps1') -Tag $env:CORTEX_VERSION }
+  catch { Die "Could not select a verified Windows release from $PUBLIC_REPO. $($_.Exception.Message)" }
+  $TAG = $REL_JSON.tag_name
+  Ok "release $(if ($TAG) { $TAG } else { '?' }) ($PUBLIC_REPO)"
 }
 
-# dl <asset-name> <dest> - fetch a release asset (local copy, public anonymous
-# download, or private authenticated download depending on mode).
+# Copy a local artifact or download it anonymously.
 function Dl ($name, $dest) {
   if ($env:CORTEX_LOCAL_DIR) {
     $src = Join-Path $env:CORTEX_LOCAL_DIR $name
@@ -267,18 +248,11 @@ function Dl ($name, $dest) {
     Copy-Item -LiteralPath $src -Destination $dest -Force
     try { Assert-InstallerArtifact -Path $dest -ExpectedHash $localHash } catch { Die $_.Exception.Message }
   }
-  elseif ($TOKEN) {
-    $asset = $REL_JSON.assets | Where-Object { $_.name -eq $name } | Select-Object -First 1
-    if (-not $asset) { Die "release $(if ($TAG) { $TAG } else { '?' }) has no asset named $name" }
-    $headers = @{ Authorization = "Bearer $TOKEN"; Accept = 'application/octet-stream'; 'User-Agent' = 'cortex-installer' }
-    try { Invoke-WebRequest -Uri "https://api.github.com/repos/$REPO/releases/assets/$($asset.id)" -Headers $headers -OutFile $dest }
-    catch { Die "download failed: $name. Check your network or Windows Security Protection history. $($_.Exception.Message)" }
-  }
   else {
     $asset = $REL_JSON.assets | Where-Object { $_.name -eq $name } | Select-Object -First 1
     if (-not $asset) { Die "release $TAG has no asset named $name" }
     $url = "https://github.com/$PUBLIC_REPO/releases/download/$([Uri]::EscapeDataString($TAG))/$([Uri]::EscapeDataString($name))"
-    try { Invoke-WebRequest -Uri $url -OutFile $dest }
+    try { Invoke-WebRequest -UseBasicParsing -Uri $url -OutFile $dest }
     catch { Die "download failed: $name. Check your network or Windows Security Protection history. $($_.Exception.Message)" }
   }
   if (-not $env:CORTEX_LOCAL_DIR) {

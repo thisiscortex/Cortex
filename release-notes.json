@@ -2,6 +2,20 @@
   "schema": 1,
   "releases": [
     {
+      "tag": "1.1.4",
+      "date": "2026-12-18",
+      "items": [
+        {
+          "kind": "fixed",
+          "text": {
+            "en": "Installations and updates now download public releases without using saved GitHub tokens, so expired tokens no longer block downloads.",
+            "vi": "Trình cài đặt và cập nhật tải bản phát hành công khai mà không dùng token GitHub đã lưu, tránh lỗi khi token hết hạn.",
+            "fr": "L’installation et les mises à jour téléchargent les versions publiques sans utiliser les jetons GitHub enregistrés. Un jeton expiré ne bloque plus le téléchargement."
+          }
+        }
+      ]
+    },
+    {
       "tag": "1.0.266",
       "date": "2026-12-11",
       "items": [

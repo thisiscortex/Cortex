@@ -22,9 +22,8 @@ The native macOS installer downloads the release script to a temporary file
 before execution. A failed or empty download returns an error to the installer
 window, and the temporary file is removed when the install command exits.
 
-The official Cortex macOS installer downloads releases anonymously from
-`thisiscortex/Cortex`, including for older builds configured with the
-`thisiscortex/Cortex-AI` alias. GitHub credentials in the environment do not
-change that choice. Custom private distributions keep their authenticated
-installer flow. The official W3I installer on `w3i-main` uses GitHub CLI
-authentication for `thisiscortex/w3i-dist`.
+Cortex and W3I installers and updaters use anonymous public downloads on
+macOS and Windows. Cortex resolves the old `thisiscortex/Cortex-AI` alias to
+`thisiscortex/Cortex`. W3I uses `thisiscortex/w3i-dist`. Custom channels must
+also be public. The installer drops `GH_TOKEN`, `GITHUB_TOKEN` and
+`CORTEX_TOKEN` before setup. Publishing still requires write access.
