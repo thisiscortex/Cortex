@@ -414,6 +414,30 @@ async function main() {
     });
   }
 
+  // 23. Slice 3 (Dive latency): the public element list omits `enabled` when
+  // the control is enabled (absence means enabled) but always keeps
+  // `enabled: false` -- a disabled control looks identical yet refuses action.
+  {
+    await withServer(() => ({
+      status: 200,
+      body: { result: { structuredContent: { pid: 684, window_id: 157, elements: [
+        { role: 'AXButton', label: 'Save', element_index: 2, element_token: 's00000001:2', enabled: true, frame: { x: 32, y: 12, w: 40, h: 20 } },
+        { role: 'AXButton', label: 'Delete', element_index: 3, element_token: 's00000001:3', enabled: false, frame: { x: 80, y: 12, w: 40, h: 20 } },
+      ] } } },
+    }), async (server) => {
+      const context = {
+        imagePolicy: 'ax-only', provider: 'codex', mutationEnabled: true,
+        bridgeUrl: bridgeUrl(server), bridgeToken: TOKEN, sessionKey: SESSION_KEY, withCaptureGuard: noopGuard,
+      };
+      const capture = await handleCuaTool({ action: 'capture', mode: 'ax', pid: 684, windowId: 157 }, context);
+      const payload = JSON.parse(capture.content[0].text);
+      assert(!('enabled' in payload.elements[0]),
+        'enabled controls must omit the flag (absence means enabled)');
+      assert(payload.elements[1].enabled === false,
+        'disabled controls must keep enabled:false so the model sees the refusal risk');
+    });
+  }
+
   console.log('PASS verify-computer-use-contract');
 }
 

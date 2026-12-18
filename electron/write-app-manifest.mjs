@@ -55,6 +55,9 @@ const REVIEWED_DYNAMIC_LOADS = new Set([
   // the app's validated package.json#main, the bridge loads the copied store.
   'electron/installed-app-native-bootstrap.js:originalMain',
   'electron/installed-app-native-bridge.js:storageModule',
+  // @trycua/cua-driver entry resolved to the asarUnpack copy (or the bare
+  // specifier in dev): the native dylib cannot dlopen from inside app.asar.
+  'electron/cua-driver-main.js:cuaDriverPackageSpecifier()',
 ]);
 
 function inspectFile(file, found, dynamic) {

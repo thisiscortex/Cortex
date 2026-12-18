@@ -385,6 +385,32 @@ function createEmbeddedHostManager({ socketPath, hostBundleId, driverRoot, resol
 }
 
 /**
+ * Entry specifier for @trycua/cua-driver that keeps its native dylib on a
+ * real filesystem path. Inside a packaged app the bare specifier resolves
+ * into app.asar; the driver's resolver then builds the dylib path from that
+ * `import.meta.url` and dlopen fails because libraries cannot load from
+ * inside an asar archive. The asarUnpack copy has the identical layout, so
+ * importing it by file URL makes every relative resolution land on real
+ * files. Dev and unpackaged layouts fall back to the bare specifier.
+ */
+function cuaDriverPackageSpecifier() {
+  try {
+    const path = require('node:path');
+    const fs = require('node:fs');
+    const { pathToFileURL } = require('node:url');
+    const resourcesPath = typeof process.resourcesPath === 'string' ? process.resourcesPath : '';
+    if (resourcesPath) {
+      const entry = path.join(
+        resourcesPath, 'app.asar.unpacked', 'node_modules',
+        '@trycua', 'cua-driver', 'dist', 'index.js',
+      );
+      if (fs.existsSync(entry)) return pathToFileURL(entry).href;
+    }
+  } catch { /* fall through to the bare specifier */ }
+  return '@trycua/cua-driver';
+}
+
+/**
  * Real `EmbeddedCuaDriverHost`. @trycua/cua-driver is ESM-only (no CJS export
  * condition), so this main-process CommonJS module has to reach it through a
  * dynamic import -- hence the async factory. Importing lazily also means
@@ -392,7 +418,7 @@ function createEmbeddedHostManager({ socketPath, hostBundleId, driverRoot, resol
  * package is absent, never pulls in the native addon.
  */
 async function defaultCreateEmbeddedHost({ binaryPath, hostBundleId, socketPath, sessionPolicyPath, bounded }) {
-  const { EmbeddedCuaDriverHost, EmbeddedPermissionMode } = await import('@trycua/cua-driver');
+  const { EmbeddedCuaDriverHost, EmbeddedPermissionMode } = await import(cuaDriverPackageSpecifier());
   return EmbeddedCuaDriverHost.withOptions({
     binaryPath,
     hostBundleId,
@@ -520,4 +546,5 @@ module.exports = {
   parseLsAppInfoPids,
   parseTasklistPids,
   buildSanitizedDaemonEnv,
+  cuaDriverPackageSpecifier,
 };

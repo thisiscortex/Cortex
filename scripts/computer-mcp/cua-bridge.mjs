@@ -1,5 +1,7 @@
 import { assertCuaActionAllowed } from './cua-policy.mjs';
 import { cuaResponse } from './cua-response.mjs';
+import { compactAxTree } from './cua-ax-compact.mjs';
+import { readCacheGet, readCacheSet } from './cua-read-cache.mjs';
 
 // Stage D: real wiring to the authenticated Electron cua-driver bridge
 // (electron/computer-control-main.js's handleCuaRequest, Stage C).
@@ -123,11 +125,16 @@ function screenshotLocalFrame(frame, geometry) {
 function publicElement(item, geometry) {
   const index = item?.element_index ?? item?.index;
   const label = item?.label ?? item?.title ?? item?.name ?? item?.value ?? '';
+  // Slice 3 (Dive latency): `enabled: true` is the common case and costs
+  // ~16 bytes on every one of up to 200 elements. Omit it; absence means
+  // enabled. `enabled: false` is always kept -- a disabled control looks
+  // identical but refuses the action, so the model must see the flag.
+  const enabled = item?.enabled !== false ? {} : { enabled: false };
   return {
     element: index,
     role: item?.role ?? item?.type ?? null,
     label: typeof label === 'string' ? label.slice(0, 240) : '',
-    enabled: item?.enabled !== false,
+    ...enabled,
     frame: screenshotLocalFrame(item?.frame ?? item?.bounds, geometry),
   };
 }
@@ -302,7 +309,14 @@ export async function handleCuaTool(args, context) {
     }
 
     if (args.action === 'list_apps' || args.action === 'list_windows') {
-      const result = await cuaCall(context, args.action, args);
+      // Slice 2 (Dive latency): `list_apps` costs ~1s at the driver on every
+      // call (measured live; no warm-call benefit), while `list_windows`
+      // answers in ~30ms. Cache only the slow, system-global read; a miss or
+      // expiry falls through to the live driver call below.
+      const cacheable = args.action === 'list_apps';
+      const cached = cacheable ? readCacheGet(args.action, {}) : null;
+      const result = cached ?? await cuaCall(context, args.action, args);
+      if (cacheable && !cached) readCacheSet(args.action, {}, result);
       const raw = firstArray(result?.result, ['items', 'apps', 'windows']);
       const { list, truncated } = truncateElements(raw, MAX_ELEMENTS);
       return cuaResponse('cua_list_result', `${args.action} result.`, {
@@ -327,11 +341,22 @@ export async function handleCuaTool(args, context) {
         // inside the MCP child snapshot; the model receives only the
         // sanitized semantic list alongside the token-free AX tree metadata.
         const { elements: _privateElements, ...publicAx } = extractAx(raw);
+        // Slice 1 (Dive latency): the driver's per-node `actions=[...]`
+        // suffixes cost ~5x the tree content on a real 691-element walk and
+        // pushed the useful tail past the byte cap. Compact first so the
+        // truncation below cuts real content last, not first.
+        let axCompaction = null;
+        if (typeof publicAx.tree_markdown === 'string') {
+          const compacted = compactAxTree(publicAx.tree_markdown);
+          publicAx.tree_markdown = compacted.text;
+          axCompaction = { removedBytes: compacted.removedBytes, keptRareCount: compacted.keptRareCount };
+        }
         const { text, truncated } = truncateText(publicAx, MAX_AX_TEXT_BYTES);
         return cuaResponse('cua_capture_ax', 'Accessibility-tree capture.', {
           verified: true, effect: 'read', escalation: 'none', degraded: truncated || semantic.truncated, delivery_mode: 'text', verdict: 'done',
           action: args.action, mode, ax: text, elements: semantic.visible,
           totalElements: semantic.all.length, truncated: truncated || semantic.truncated,
+          ...(axCompaction ? { axCompaction } : {}),
         }, false);
       }
 
