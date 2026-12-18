@@ -1,6 +1,6 @@
 import { withRuntimeMemory } from '@/lib/browser-memory';
 import { withSurfaceContext, surfaceContextBlockFor } from '@/lib/surface-context';
-import { cortexSkillContextForSurface } from '@/lib/cortex-skills/registry';
+import { cortexSkillContextForSurface, renderCortexDiveContext } from '@/lib/cortex-skills/registry';
 import { workspaceSystemPrompt } from '@/lib/workspace-system-prompt';
 import { builderVoiceProgress } from '@/lib/builder/status';
 import { CORTEX_BUILDER_SYSTEM_PROMPT } from '@/lib/cortex-builder-mcp';
@@ -8,6 +8,7 @@ import { realtimeBrowserPreflight } from './realtime-browser-preflight';
 import type { EngineKind, ReasoningLevel } from '@/lib/engines/types';
 import type { RealtimeTimeline } from './realtime-timeline';
 import type { VoiceExecutorModelPreference } from '@/lib/settings';
+import type { VoiceModelSource } from './routing';
 import { ponytailSystemPrompt, type PonytailMode } from '@/lib/ponytail';
 import { VOICE_TASK_COMMUNICATION_POLICY } from './system-prompt';
 import { relayInterpretationMemory } from './relay-handoff';
@@ -47,15 +48,51 @@ const CHAT_HUD_REALTIME_COMPUTER_INSTRUCTIONS = [
   'Do not infer that screen capture, computer control, or a permission session is unavailable or expired from conversation history. Only report a computer-control failure after that tool call returns an error, and describe the returned error accurately.',
 ].join('\n');
 
+// A Dive turn is a Skydive-style voice computer-use session: the user speaks,
+// the model sees the screen and drives the computer. Same operational rules
+// as the HUD block, plus an explicit preference the HUD never needed spelled
+// out: anything the user asks to see or change on this computer goes through
+// computer_use first. Shell commands are for the machine under the desk, not
+// for the screen in front of the user — reaching for exec instead of driving
+// the computer is what makes a Dive turn feel like a plain CLI agent.
+const DIVE_REALTIME_COMPUTER_INSTRUCTIONS = [
+  'This is a Dive voice computer-use turn. You share the screen with the user: see it with computer_use and drive it with computer_use. The user is watching every step, so every action must happen visibly on their screen.',
+  'When the user asks to capture, see, inspect, or analyze the current screen, immediately call `mcp__computer_control__computer_use` with `{ action: "capture", mode: "vision" }` before replying.',
+  'When the user asks the computer to act (open an app, click, type, scroll, press keys), carry out the action through the computer_use tool instead of describing how to do it or scripting it with shell commands. Spoken Vietnamese requests count the same as English ones: "mở", "chụp màn hình", "nhấn", "bấm", "gõ", "đóng", "tìm" are computer commands, not chat.',
+  'Prefer the `batch` computer tool with `screenshotAfter` for known sequences (open, click, type, press keys): one batch plus one trailing capture instead of a capture between every step. Never capture again without an intervening action; a repeat capture that answers unchanged means the screen did not move, so act instead of re-capturing.',
+  'Never substitute the headless browser tools (`mcp__cortex__browser_navigate`, `browser_read`) or shell/`exec` for anything the user asked to see or do on screen: open the real app with computer_use and drive it visibly, even when a headless fetch would be faster. A correct-but-invisible answer is a failed Dive turn.',
+  'Do not infer that screen capture, computer control, or a permission session is unavailable or expired from conversation history. Only report a computer-control failure after that tool call returns an error, and describe the returned error accurately.',
+].join('\n');
+
+/**
+ * Fast (`input.voiceModel`, low reasoning) vs full (`input.sessionModel`)
+ * executor for one spoken turn. Dive always takes the fast lane; otherwise
+ * the app-wide voice policy decides, with deep multi-source browser research
+ * as the only fast-path exception.
+ */
+export function resolveExecutorModelSource(input: {
+  voiceExecutorModel?: VoiceExecutorModelPreference;
+  browserIntent: boolean;
+  multiSource: boolean;
+  dive?: boolean;
+}): VoiceModelSource {
+  if (input.dive === true) return 'fast';
+  return input.voiceExecutorModel === 'session'
+    || input.voiceExecutorModel === 'balanced'
+    || (input.browserIntent && input.multiSource)
+    ? 'session'
+    : 'fast';
+}
+
 /**
  * The computer-use block for a realtime executor turn. Non-empty only when
- * the turn genuinely carries the tool (Chat HUD surface plus explicit
- * Computer opt-in); anything else must not be told to call it.
+ * the turn genuinely carries the tool (Chat HUD surface or Dive mode, plus
+ * explicit Computer opt-in); anything else must not be told to call it.
  */
-export function computerInstructionForTurn(input: { surface?: string; computerControl?: boolean }): string {
-  return input.surface === 'chat-hud' && input.computerControl === true
-    ? CHAT_HUD_REALTIME_COMPUTER_INSTRUCTIONS
-    : '';
+export function computerInstructionForTurn(input: { surface?: string; computerControl?: boolean; dive?: boolean }): string {
+  if (input.computerControl !== true) return '';
+  if (input.dive === true) return DIVE_REALTIME_COMPUTER_INSTRUCTIONS;
+  return input.surface === 'chat-hud' ? CHAT_HUD_REALTIME_COMPUTER_INSTRUCTIONS : '';
 }
 
 export interface RealtimeExecutorContext {
@@ -126,6 +163,8 @@ export async function realtimeExecutorContext(input: {
   /** The session's explicit Computer opt-in. Only a turn that actually carries
    * the computer_control MCP server may be told to call its capture tool. */
   computerControl?: boolean;
+  /** Dive voice computer-use turn: Skydive-style drive-the-screen behavior. */
+  dive?: boolean;
 }): Promise<RealtimeExecutorContext> {
   // The capability-index surface remains one of the durable Cortex surfaces,
   // but the browser preflight must retain the transient Chat HUD surface. If
@@ -147,12 +186,14 @@ export async function realtimeExecutorContext(input: {
   });
   // `session` means the user chose to talk to the chat's model for every
   // delegated turn. Under `fast`, only multi-source browser research is too
-  // deep for the low-latency model.
-  const modelSource = input.voiceExecutorModel === 'session'
-    || input.voiceExecutorModel === 'balanced'
-    || (preflight.actsOnBrowser && preflight.multiSource)
-    ? 'session'
-    : 'fast';
+  // deep for the low-latency model. A Dive turn always takes the fast lane:
+  // Skydive-speed computer use needs the low-latency model every step.
+  const modelSource = resolveExecutorModelSource({
+    voiceExecutorModel: input.voiceExecutorModel,
+    browserIntent: preflight.actsOnBrowser,
+    multiSource: preflight.multiSource,
+    dive: input.dive,
+  });
   const recalledMemory = input.memoryContextOverride !== undefined
     ? input.memoryContextOverride
     : memoryContextForTurn({
@@ -196,7 +237,12 @@ export async function realtimeExecutorContext(input: {
       // a permission or session failure instead of reporting a real one.
       computerInstructionForTurn(input),
       preflight.multiSource ? MULTI_SOURCE_RESEARCH_INSTRUCTIONS : '',
-      cortexSkillContextForSurface(input.provider, input.origin, capabilitySurface),
+      // Dive turns drive the screen through computer_use only: the full
+      // ~20-guide skill index (with its Internal Browser pointer) is dead
+      // weight every step and actively invites the headless-browser trap.
+      input.dive === true
+        ? renderCortexDiveContext(input.origin)
+        : cortexSkillContextForSurface(input.provider, input.origin, capabilitySurface),
     ].filter(Boolean).join('\n\n'),
     model: modelSource === 'session' ? input.sessionModel : input.voiceModel,
     reasoning: modelSource === 'session'

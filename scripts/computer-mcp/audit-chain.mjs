@@ -44,12 +44,25 @@ function readLastHash(logPath) {
   }
 }
 
+// Last hash this process wrote per log, with the file size right after that
+// write. While the size still matches nothing else appended (another MCP
+// process or a manual edit would change it), so the tail read is skipped and
+// the chain stays correct across writers.
+const lastWrite = new Map();
+
 export function appendChainedLine(logPath, entry) {
-  const previousHash = readLastHash(logPath);
+  let previousHash;
+  let size = -1;
+  try { size = fs.statSync(logPath).size; } catch { size = -1; }
+  const cached = lastWrite.get(logPath);
+  if (cached && size >= 0 && cached.size === size) previousHash = cached.hash;
+  else previousHash = readLastHash(logPath);
   const body = canonicalize({ ...entry });
-  const line = JSON.stringify({ ...entry, prevHash: previousHash, hash: chainHash(previousHash, body) });
+  const hash = chainHash(previousHash, body);
+  const line = JSON.stringify({ ...entry, prevHash: previousHash, hash });
   fs.mkdirSync(path.dirname(logPath), { recursive: true });
   fs.appendFileSync(logPath, `${line}\n`);
+  try { lastWrite.set(logPath, { hash, size: fs.statSync(logPath).size }); } catch { lastWrite.delete(logPath); }
   return line;
 }
 

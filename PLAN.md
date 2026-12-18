@@ -2,9 +2,11 @@
 
 ## Shipped so far (all green, 96 tests)
 
-- Steps 1-2: `lib/computer-use-session.ts` (session cache, AX differ,
-  bounded diff render) plus change-gated screenshots wired into both MCP
-  backends, proven live by `scripts/computer-mcp/timing-probe.mjs`.
+- Steps 1-2: change-gated screenshots (`screenshot-gate.mjs`) wired into both
+  MCP backends, proven live by `scripts/computer-mcp/timing-probe.mjs`.
+  `lib/computer-use-session.ts` (session cache, AX differ, bounded diff
+  render) is written and unit-tested but NOT yet wired: nothing outside its
+  test imports it, and `cua-bridge.mjs` still returns the full AX capture.
 - Step 3: `computerInstructionForTurn` with Vietnamese computer verbs in
   `lib/voice/realtime-executor-context.ts`.
 - Step 4: `scripts/computer-mcp/loop-rules.mjs` appended to the screenshot
@@ -40,8 +42,13 @@
 - Step 10: structured replay-failure payloads wired into replay errors.
 - Step 11: `durationMs` timing clocks on mutating audit lines.
 - Step 7: `lib/screen-memory-store.ts` (redacted text index, encrypted
-  thumbnails, recall, retention). The capture daemon is still open.
-- Remaining open: screen-memory capture daemon, socket transport wiring
+  thumbnails, recall, retention). The daemon and probe are tested but
+  NOTHING starts them yet (no caller of `createScreenMemoryDaemon` outside
+  tests), so screen memory does not run in the app. Starting it must be
+  explicit opt-in (it captures the screen continuously).
+- Remaining open: wire session AX-diff into `cua-bridge.mjs` behind a flag,
+  start the screen-memory daemon behind an opt-in, step 6 E2E timing proof,
+  socket transport wiring
   for the frame codec, full learn/compile/run programs.
 
 ## Goal

@@ -1161,6 +1161,8 @@
     "draftSomething": "Draft something for me",
     "computerOn": "MÁY TÍNH: BẬT",
     "diveRequiresPro": "Cần gói ChatGPT Pro",
+    "diveGrantPermission": "Bấm để cấp quyền Screen Recording + Accessibility, bật xong khởi động lại Cortex nếu cần",
+    "diveNeedsDriver": "Thiếu driver computer-use — bấm Dive để cài, xong bấm Dive lại",
     "dive": "Dive",
     "diveTitle": "Bắt đầu voice kèm điều khiển máy tính",
     "enableComputerForVoice": "Bật điều khiển máy tính",

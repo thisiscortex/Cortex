@@ -70,6 +70,8 @@ export interface CodexRealtimeCreateOptions {
   voiceFilter?: VoiceFilterPreset;
   voicePersona?: RealtimePersonaId;
   computerControl?: boolean;
+  /** Dive mode: Skydive-style voice computer-use, distinct from a manual computer toggle. */
+  dive?: boolean;
   obsidian?: boolean;
   capforge?: boolean;
   cortexBuilder?: boolean;
@@ -793,6 +795,7 @@ export class CodexRealtimeClient {
           voiceFilter: options.voiceFilter ?? DEFAULT_VOICE_FILTER_PRESET,
           voicePersona: options.voicePersona,
           computerControl: options.computerControl === true,
+          dive: options.dive === true,
           obsidian: options.obsidian === true,
           capforge: options.capforge === true,
           cortexBuilder: options.cortexBuilder === true,

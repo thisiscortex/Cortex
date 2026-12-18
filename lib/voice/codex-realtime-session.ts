@@ -1,4 +1,7 @@
 import { isChatLockSessionProtected } from '@/lib/chat-lock/filter';
+import { isDiveComputerExec, shouldCaptionDiveTool, shouldEnsureDivePublisher } from './computer-voice-nudge';
+import { announceTool } from '../../scripts/computer-mcp/computer-caption.mjs';
+import { ensurePublisher } from '../../scripts/computer-mcp/screen-stream-cache.mjs';
 import { appendVoiceHistory, readVoiceHistory } from './history-service';
 import { conversationWithVoiceHistory } from './history-merge';
 import type { VoiceTurnStall } from './realtime-turn-health';
@@ -614,6 +617,10 @@ export interface RealtimeSession {
   browserBaseUrl: string;
   browserWorkspaceOwner?: string;
   computerControl: boolean;
+  /** True when this call started from the Dive button: Skydive-style voice
+   * computer-use, distinct from a manual computer toggle. Drives Dive
+   * branding and on-screen narration. */
+  dive: boolean;
   obsidian: boolean;
   capforge: boolean;
   cortexBuilder: boolean;
@@ -1913,6 +1920,7 @@ async function relaySteerContext(session: RealtimeSession, message: string): Pro
     cwd: session.cwd,
     cortexBuilder: session.cortexBuilder,
     surface: session.surface,
+    dive: session.dive,
     voiceModel: session.executorModel,
     voiceReasoning: session.executorReasoning,
     sessionModel: session.executorFullModel,
@@ -2270,6 +2278,15 @@ async function runRelayJob(session: RealtimeSession, job: RelayJob): Promise<Rec
     record(session, 'cortex/realtime/executor-event', { event: boundedRealtimeExecutorEvent(event) });
     const decision = tracker.onEvent(event);
     if (decision) deliver(decision);
+    // Dive narration: each computer action shows a short on-screen title
+    // while it runs (Skydive behavior). Best-effort; the caption module
+    // never throws and skips non-computer tools itself. Wrapped calls
+    // (computer tools driven through an exec JS shim) caption as the
+    // computer action they perform.
+    if (shouldCaptionDiveTool(session.dive, event.type) && event.type === 'tool') {
+      if (isDiveComputerExec(event.name, event.input)) announceTool('computer_use', event.input);
+      else announceTool(event.name, event.input);
+    }
   };
 
   let outcome: 'completed' | 'failed' | 'cancelled' = 'failed';
@@ -2283,6 +2300,12 @@ async function runRelayJob(session: RealtimeSession, job: RelayJob): Promise<Rec
     // A model or voice-policy change made during the call applies from this
     // executor turn on; an in-flight turn keeps the model it started with.
     applyRefreshedExecutorSelection(session);
+    // Dive runs its own Skydive-style screen poll: one publisher captures at
+    // N fps into the shared socket + warm cache (idempotent; TTL reaps it).
+    // Without this every screenshot pays a full fresh capture per step.
+    if (shouldEnsureDivePublisher(session.dive)) {
+      try { ensurePublisher(); } catch { /* warm cache is optional */ }
+    }
     const context = await realtimeExecutorContext({
       request,
       relayInterpretation,
@@ -2296,6 +2319,7 @@ async function runRelayJob(session: RealtimeSession, job: RelayJob): Promise<Rec
       capforge: session.capforge,
       surface: session.surface,
       computerControl: session.computerControl,
+      dive: session.dive,
       voiceModel: session.executorModel,
       voiceReasoning: session.executorReasoning,
       sessionModel: session.executorFullModel,
@@ -2349,8 +2373,10 @@ async function runRelayJob(session: RealtimeSession, job: RelayJob): Promise<Rec
         // A voice request initiated from the Chat HUD is the same explicit
         // per-session Computer opt-in as a typed HUD request. Carry the
         // trusted origin into its delegated executor so it selects the
-        // CUA-only MCP server instead of the legacy Nut.js server.
-        computerControlCuaMutation: session.computerControl && session.surface === 'chat-hud',
+        // CUA-only MCP server instead of the legacy Nut.js server. A Dive
+        // turn is that same opt-in by construction (it forces computer on),
+        // so it rides the CUA path on every surface.
+        computerControlCuaMutation: session.computerControl && (session.surface === 'chat-hud' || session.dive),
         // A relay session only learns its project slug after the provider
         // confirms the minted executor session, but the Computer identity is
         // signed before the first tool call. An empty slug fails the capability
@@ -3183,6 +3209,8 @@ export async function startRealtimeSession(input: {
   approvalTurnId: string;
   approvalBaseUrl: string;
   computerControl?: boolean;
+  /** Dive mode marker from the Dive button; never persisted as a setting. */
+  dive?: boolean;
   obsidian?: boolean;
   capforge?: boolean;
   cortexBuilder?: boolean;
@@ -3355,6 +3383,7 @@ export async function startRealtimeSession(input: {
     browserBaseUrl: businessCall ? '' : canonicalRealtimeBrowserBaseUrl(input.approvalBaseUrl),
     browserWorkspaceOwner: businessCall ? '' : input.browserWorkspaceOwner || `session:${input.provider}:${input.sessionId}`,
     computerControl: !businessCall && input.computerControl === true,
+    dive: !businessCall && input.dive === true,
     obsidian: !businessCall && input.obsidian === true,
     capforge: !businessCall && input.capforge === true,
     cortexBuilder: !businessCall && input.cortexBuilder === true,

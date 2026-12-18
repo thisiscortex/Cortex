@@ -1103,6 +1103,8 @@
     "draftSomething": "Draft something for me",
     "computerOn": "COMPUTER ON",
     "diveRequiresPro": "Requires ChatGPT Pro",
+    "diveGrantPermission": "Click to grant Screen Recording + Accessibility, then restart Cortex if Screen Recording was just granted",
+    "diveNeedsDriver": "Computer-use driver is missing — click Dive to install it, then click Dive again",
     "dive": "Dive",
     "diveTitle": "Start voice with computer control",
     "enableComputerForVoice": "Enable computer control",

@@ -1,5 +1,6 @@
 import { relayLocale } from '@/lib/voice/relay-phrases';
-import { diveVoiceComputerControl, shouldShowComputerVoiceNudge } from '@/lib/voice/computer-voice-nudge';
+import { diveVoiceComputerControl, isDiveVoiceTurn, shouldShowComputerVoiceNudge } from '@/lib/voice/computer-voice-nudge';
+import type { DiveBlockReason } from '@/lib/voice/dive-plan-gate';
 import footerStyles from './composer-footer.module.css';
 import { ComposerWorkingDirectory } from './ComposerWorkingDirectory';
 import { useReplyComposer, type ReplyComposerApi } from '../selection-reply/useReplyComposer';
@@ -284,7 +285,8 @@ export function ChatInput({
   voicePersona,
   voiceComputerControl = false,
   onEnableComputerControlForVoice,
-  diveEligible = true,
+  diveBlockedReason = null,
+  onRequestDiveAccess,
   voiceObsidian = false,
   voiceCapforge = false,
   voiceCortexBuilder = false,
@@ -361,7 +363,8 @@ export function ChatInput({
   voicePersona?: RealtimePersonaId;
   voiceComputerControl?: boolean;
   onEnableComputerControlForVoice?: () => void;
-  diveEligible?: boolean;
+  diveBlockedReason?: DiveBlockReason | null;
+  onRequestDiveAccess?: () => Promise<DiveBlockReason | null>;
   voiceObsidian?: boolean;
   voiceCapforge?: boolean;
   voiceCortexBuilder?: boolean;
@@ -1832,6 +1835,7 @@ export function ChatInput({
         voiceFilter: voiceFilterRef.current,
         voicePersona: liveVoiceCallPersonaRef.current ?? normalizeRealtimePersona(voicePersona),
         computerControl: diveVoiceComputerControl(voiceComputerControl, diveComputerRef.current),
+        dive: isDiveVoiceTurn(diveComputerRef.current),
         obsidian: voiceObsidian,
         capforge: voiceCapforge,
         cortexBuilder: voiceCortexBuilder,
@@ -2468,7 +2472,42 @@ export function ChatInput({
 
   // Dedicated Dive entry: persist computer control for future calls AND force
   // it for the call being started (the realtime flag is captured at creation).
+  // A missing plan blocks silently; a missing macOS grant turns the click
+  // into a permission request (opens the exact Settings pane), and a missing
+  // driver turns it into an install request. The voice turn only starts on
+  // the next click, once a fresh probe sees everything is granted.
   const startDiveVoice = () => {
+    // Real Skydive installed: launch it instead of Cortex's own voice call.
+    // Skydive owns its voice, permissions and computer-use session.
+    const skydive = (window as unknown as { claudeSessions?: { skydive?: {
+      status: () => Promise<{ installed?: boolean }>;
+      launch: () => Promise<{ ok: boolean }>;
+    } } }).claudeSessions?.skydive;
+    if (skydive) {
+      void skydive.status().then((status) => {
+        if (status?.installed) return skydive.launch();
+        return null;
+      }).then((result) => {
+        if (result === null) startDiveVoiceLegacy();
+      }).catch(() => startDiveVoiceLegacy());
+      return;
+    }
+    startDiveVoiceLegacy();
+  };
+
+  const startDiveVoiceLegacy = () => {
+    if (diveBlockedReason === 'plan') return;
+    if (diveBlockedReason) {
+      void onRequestDiveAccess?.().then((next) => {
+        if (next) return;
+        if (!voiceComputerControl) {
+          diveComputerRef.current = true;
+          void onEnableComputerControlForVoice?.();
+        }
+        toggleLiveVoice();
+      });
+      return;
+    }
     if (!voiceComputerControl) {
       diveComputerRef.current = true;
       void onEnableComputerControlForVoice?.();
@@ -3275,6 +3314,7 @@ export function ChatInput({
               onBackToText={closeJarvisVoice}
               hidden={voiceMorph === 'to-text'}
               computerOn={diveComputerRef.current || voiceComputerControl}
+              dive={isDiveVoiceTurn(diveComputerRef.current)}
             />
           )}
         </div>
@@ -3288,7 +3328,7 @@ export function ChatInput({
                 <ComposerVoiceButton state={liveVoiceState} brand={liveVoiceBrand} persona={effectiveVoicePersona}
                   disabled={liveVoiceInstalling || localVoiceRepairStarting || ((liveVoiceState === 'idle' || liveVoiceState === 'error') && (busy || voiceBusy))}
                   onClick={toggleLiveVoice} />
-                <ComposerDiveButton computerOn={voiceComputerControl} eligible={diveEligible}
+                <ComposerDiveButton computerOn={voiceComputerControl} blockedReason={diveBlockedReason}
                   disabled={liveVoiceInstalling || localVoiceRepairStarting || ((liveVoiceState === 'idle' || liveVoiceState === 'error') && (busy || voiceBusy))}
                   onClick={startDiveVoice} />
               </>

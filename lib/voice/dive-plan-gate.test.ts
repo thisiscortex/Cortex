@@ -1,6 +1,6 @@
 // @ts-expect-error Bun provides this module in the test runner.
 import { describe, expect, test } from 'bun:test';
-import { isDivePlanEligible } from './dive-plan-gate';
+import { diveProbeIdentity, isDivePlanEligible, isDivePermissionTarget, resolveDiveBlock } from './dive-plan-gate';
 
 describe('dive plan gate', () => {
   test('pro opens Dive', () => {
@@ -18,5 +18,47 @@ describe('dive plan gate', () => {
   });
   test('matching ignores case and padding', () => {
     expect(isDivePlanEligible(' Pro ')).toBe(true);
+  });
+});
+
+describe('resolveDiveBlock', () => {
+  const open = { planEligible: true, accessibility: 'granted', screenRecording: 'granted', driverInstalled: true } as const;
+  test('open when plan, grants, and driver are good', () => {
+    expect(resolveDiveBlock(open)).toBe(null);
+  });
+  test('plan gate first', () => {
+    expect(resolveDiveBlock({ ...open, planEligible: false })).toBe('plan');
+  });
+  test('either missing grant blocks', () => {
+    expect(resolveDiveBlock({ ...open, accessibility: 'denied' })).toBe('permissions');
+    expect(resolveDiveBlock({ ...open, screenRecording: 'denied' })).toBe('permissions');
+  });
+  test('unprobed grants fail closed', () => {
+    expect(resolveDiveBlock({ ...open, accessibility: 'unknown' })).toBe('permissions');
+  });
+  test('missing driver blocks after grants pass', () => {
+    expect(resolveDiveBlock({ ...open, driverInstalled: false })).toBe('driver');
+  });
+  test('grants win over driver when both missing', () => {
+    expect(resolveDiveBlock({ ...open, accessibility: 'denied', driverInstalled: false })).toBe('permissions');
+  });
+});
+
+describe('diveProbeIdentity', () => {
+  test('keeps real session ids', () => {
+    expect(diveProbeIdentity('codex', 'abc', 'def')).toEqual({ provider: 'codex', slug: 'abc', sessionId: 'def' });
+  });
+  test('fills probe ids when no session is open', () => {
+    expect(diveProbeIdentity('codex', '', '')).toEqual({ provider: 'codex', slug: 'dive', sessionId: 'preflight' });
+  });
+});
+
+describe('isDivePermissionTarget', () => {
+  test('accepts only the two macOS grants', () => {
+    expect(isDivePermissionTarget('accessibility')).toBe(true);
+    expect(isDivePermissionTarget('screen-recording')).toBe(true);
+    expect(isDivePermissionTarget('microphone')).toBe(false);
+    expect(isDivePermissionTarget('')).toBe(false);
+    expect(isDivePermissionTarget(undefined)).toBe(false);
   });
 });

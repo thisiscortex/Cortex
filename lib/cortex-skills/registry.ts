@@ -250,6 +250,34 @@ export function renderCortexTurnContext(
     .join('\n\n');
 }
 
+/**
+ * Minimal capability context for a Dive voice computer-use turn. A Dive turn
+ * drives the visible screen through computer_use only: the ~20-guide `cortex`
+ * index (browser, wallet, CRM, hosting, ...) is dead weight every step, and
+ * the stock surface core even points the model at the Internal Browser guide
+ * -- the headless-browser trap the Dive instructions explicitly forbid. This
+ * renders the short Dive core plus the single computer-use guide line in the
+ * exact `- name — description` format of the full index. Fail-safe: when the
+ * computer-use guide cannot be resolved, fall back to the full turn context
+ * rather than leaving a Dive turn with no capability guidance at all.
+ */
+export function renderCortexDiveContext(
+  origin: string,
+  backend: CortexContextBackend = 'default',
+): string {
+  const skill = getCortexSkill('computer-use');
+  const excluded = backend === 'muse-subscription' ? MUSE_SUBSCRIPTION_EXCLUDED_GUIDES : null;
+  if (!skill || skill.app || skill.cliAnything || excluded?.has(skill.name)) {
+    return renderCortexTurnContext(origin, 'cortex', backend);
+  }
+  return [
+    'You are operating inside Cortex on a Dive voice computer-use turn. The user watches the screen: see it and drive it with computer_use, never a headless browser or shell shortcut.',
+    'Your callable tool inventory is the authority for this turn.',
+    'Guides: cortex_context.read_capability({name}) before acting, unless already inlined.',
+    `- ${skill.name} — ${skill.description}`,
+  ].join('\n');
+}
+
 export function renderCortexVoiceCapabilityBrief(
   surface: CortexCapabilitySurface = 'cortex',
 ): string {
