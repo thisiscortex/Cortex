@@ -47,3 +47,10 @@ description and icon. The dialog reads the shared native locale and defaults
 to Cancel for blocked extensions. App alerts keep the originating app name
 in the title. Store compatibility prompts identify the active product while
 retaining the shared Cortex App API name.
+
+The official Cortex macOS installer downloads releases anonymously from
+`thisiscortex/Cortex`, including for older builds configured with the
+`thisiscortex/Cortex-AI` alias. GitHub credentials in the environment do not
+change that choice. Custom private distributions keep their authenticated
+installer flow. The official W3I installer on `w3i-main` uses GitHub CLI
+authentication for `thisiscortex/w3i-dist`.

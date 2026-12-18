@@ -184,8 +184,16 @@ assert.equal(
   2,
   'both update surfaces must display the active product update-log path',
 );
-requireText(electronMain, "appLocale.t('dlgUpToDateVer', { app: ACTIVE_PRODUCT_PROFILE.marketingName, v: check.current })");
+requireText(
+  electronMain,
+  "appLocale.t('dlgUpToDateVer', { app: ACTIVE_PRODUCT_PROFILE.marketingName, v: check.current })",
+);
 requireText(electronMain, "appLocale.t('dlgUpToDatePlain', { app: ACTIVE_PRODUCT_PROFILE.marketingName })");
+assert.equal(
+  updateSurfaces.match(/updateRestartNote\(status\?\.progress\)/g)?.length,
+  1,
+  'the auto updater must describe restart state from persisted progress',
+);
 requireText(aboutPage, 'updateRestartNote(status?.progress, t)');
 requireText(autoUpdater, 'updateRestartNote(status?.progress)');
 for (const surface of [aboutPage, autoUpdater]) {
