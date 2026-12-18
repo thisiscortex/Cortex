@@ -1,4 +1,7 @@
 import { refreshRealtimeComputerControl } from './realtime-computer-control';
+import { effectiveComputerBackend } from '@/lib/computer-backend';
+import { getScopedSessionSettings } from '@/lib/session-settings';
+import { releaseDeskDiveSession, stopDeskDiveSession } from '@/lib/computer-control';
 import { isChatLockSessionProtected } from '@/lib/chat-lock/filter';
 import { isDiveComputerExec, shouldCaptionDiveTool, shouldEnsureDivePublisher } from './computer-voice-nudge';
 import { announceTool } from '../../scripts/computer-mcp/computer-caption.mjs';
@@ -1936,11 +1939,30 @@ async function relaySteerContext(session: RealtimeSession, message: string): Pro
   return context.prompt;
 }
 
+async function haltDeskDive(session: RealtimeSession, mode: 'stop' | 'release'): Promise<void> {
+  if (!session.computerControl) return;
+  const identity = {
+    provider: session.provider,
+    slug: session.slug || relayExecutorFallbackSlug(session.provider, session.cwd),
+    sessionId: session.sessionId,
+  };
+  try {
+    await (mode === 'release' ? releaseDeskDiveSession(identity) : stopDeskDiveSession(identity));
+  } catch (error) {
+    appendInstallLog('voice-realtime', 'voice', `deskdive-${mode}-failed handle=${session.id} error=${error instanceof Error ? error.message : String(error)}`);
+  }
+}
+
 async function handleRelayControlAction(
   session: RealtimeSession,
   action: RelayControlAction,
   message = '',
 ): Promise<Record<string, unknown>> {
+  if (action === 'stop_call' || action === 'stop') {
+    // Physical control must halt before anything else: DeskDive acts with the
+    // real mouse and keyboard. A no-op when this session owns no DeskDive.
+    await haltDeskDive(session, action === 'stop_call' ? 'release' : 'stop');
+  }
   if (action === 'stop_call') {
     const requestedAt = Date.now();
     record(session, 'cortex/realtime/call-stop-requested', { requestedAt, source: 'voice-control' });
@@ -2325,6 +2347,9 @@ async function runRelayJob(session: RealtimeSession, job: RelayJob): Promise<Rec
       surface: session.surface,
       computerControl,
       dive,
+      computerBackend: computerControl && session.continuityIdentity
+        ? effectiveComputerBackend(session.provider, getScopedSessionSettings(session.continuityIdentity).computerBackend)
+        : undefined,
       voiceModel: session.executorModel,
       voiceReasoning: session.executorReasoning,
       sessionModel: session.executorFullModel,

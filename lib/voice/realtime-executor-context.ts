@@ -1,3 +1,4 @@
+import type { ComputerBackend } from '@/lib/computer-backend';
 import { withRuntimeMemory } from '@/lib/browser-memory';
 import { withSurfaceContext, surfaceContextBlockFor } from '@/lib/surface-context';
 import { cortexSkillContextForSurface, renderCortexDiveContext } from '@/lib/cortex-skills/registry';
@@ -84,15 +85,35 @@ export function resolveExecutorModelSource(input: {
     : 'fast';
 }
 
+const CHAT_HUD_REALTIME_DESKDIVE_INSTRUCTIONS = [
+  'This is a Chat HUD desktop-control turn. When the user asks to see, inspect, or analyze the screen, call `mcp__computer_control__desktop_observe` before replying.',
+  'When the user asks the computer to act (open an app, click, type, scroll, press keys), carry it out with `mcp__computer_control__desktop_act` using the envelope from the latest observation, then re-observe to verify. Spoken Vietnamese requests count the same as English ones: "mở", "chụp màn hình", "nhấn", "bấm", "gõ", "đóng", "tìm" are computer commands, not chat.',
+  'The computer tools are already loaded: call `desktop_observe` first only when you must see the screen to choose where to click or to answer; when the steps need no picture (shortcut, scroll, key, typing), call `desktop_act_batch` directly. Do not list tools or read capability docs, and do not use a shell, AppleScript, `open -a` or a web fetch for something you can do on screen unless the user asked for a command or the computer tools failed.',
+  'Be fast: for any known sequence call `mcp__computer_control__desktop_act_batch({actions:[...]})` (up to 8 actions, no envelope needed, returns a fresh screenshot) instead of chaining calls or writing scripts; it stops at the first failure. If Cortex is in front, put a click on the target window first, because keys and text are refused while Cortex is in front. Finish with one short sentence in the user\'s language, no recap of steps.',
+  'If a desktop call fails with session_not_active the user stopped or took over the computer: stop acting, say so in one sentence, and wait. Never try to resume it. If a result says reviewing or awaiting_user_confirm, DeskDive held a destructive action and Cortex cannot confirm it: say in one sentence that it was held and not done and the user can cancel it from the HUD or do it themselves, then wait. Only report another computer-control failure after a tool call returns that error.',
+].join('\n');
+
+// Nut.js and OpenAI Computer Use carry a different tool set than CUA, so the
+// instruction names no tool: it points at whatever computer tools this turn has.
+const CHAT_HUD_REALTIME_GENERIC_COMPUTER_INSTRUCTIONS = [
+  'This is a Chat HUD desktop-control turn. When the user asks to see, inspect, or analyze the screen, or asks the computer to act (open an app, click, type, scroll, press keys), use the computer-control tools available in this session rather than answering from chat. Spoken Vietnamese requests count the same as English ones: "mở", "chụp màn hình", "nhấn", "bấm", "gõ", "đóng", "tìm" are computer commands, not chat.',
+  'Verify the effect of every action before saying it worked. Only report a computer-control failure after a tool call returns that error.',
+].join('\n');
+
 /**
  * The computer-use block for a realtime executor turn. Non-empty only when
  * the turn genuinely carries the tool (Chat HUD surface or Dive mode, plus
  * explicit Computer opt-in); anything else must not be told to call it.
  */
-export function computerInstructionForTurn(input: { surface?: string; computerControl?: boolean; dive?: boolean }): string {
+export function computerInstructionForTurn(input: { surface?: string; computerControl?: boolean; dive?: boolean; computerBackend?: ComputerBackend }): string {
   if (input.computerControl !== true) return '';
-  if (input.dive === true) return DIVE_REALTIME_COMPUTER_INSTRUCTIONS;
-  return input.surface === 'chat-hud' ? CHAT_HUD_REALTIME_COMPUTER_INSTRUCTIONS : '';
+  // A Dive turn carries the computer tools without the Chat HUD surface.
+  if (input.surface !== 'chat-hud' && input.dive !== true) return '';
+  // DeskDive, Nut.js and OpenAI Computer Use have their own tool sets, so the
+  // computer_use-centred Dive/HUD wording must not be sent for them.
+  if (input.computerBackend === 'deskdive') return CHAT_HUD_REALTIME_DESKDIVE_INSTRUCTIONS;
+  if (input.computerBackend === 'nutjs' || input.computerBackend === 'openai') return CHAT_HUD_REALTIME_GENERIC_COMPUTER_INSTRUCTIONS;
+  return input.dive === true ? DIVE_REALTIME_COMPUTER_INSTRUCTIONS : CHAT_HUD_REALTIME_COMPUTER_INSTRUCTIONS;
 }
 
 export interface RealtimeExecutorContext {
@@ -165,6 +186,8 @@ export async function realtimeExecutorContext(input: {
   computerControl?: boolean;
   /** Dive voice computer-use turn: Skydive-style drive-the-screen behavior. */
   dive?: boolean;
+  /** Effective backend (see effectiveComputerBackend); absent means CUA. */
+  computerBackend?: ComputerBackend;
 }): Promise<RealtimeExecutorContext> {
   // The capability-index surface remains one of the durable Cortex surfaces,
   // but the browser preflight must retain the transient Chat HUD surface. If
@@ -222,7 +245,7 @@ export async function realtimeExecutorContext(input: {
     // memory so they cannot poison the durable provider thread's developer
     // instructions. The executor may still need to read or interact with the
     // page after Cortex has completed an initial navigation.
-    prompt: withSurfaceContext(withRuntimeMemory(input.request, runtimeMemory), surfaceContextBlockFor(input.surface)),
+    prompt: withSurfaceContext(withRuntimeMemory(input.request, runtimeMemory), surfaceContextBlockFor(input.surface, input.computerControl ? input.computerBackend : 'cua')),
     systemPrompt: [
       DURABLE_EXECUTOR_INSTRUCTIONS,
       input.ponytailMode ? ponytailSystemPrompt(input.ponytailMode) : '',
@@ -236,7 +259,7 @@ export async function realtimeExecutorContext(input: {
       // to call a capture tool that was never attached is what makes it invent
       // a permission or session failure instead of reporting a real one.
       input.computerControl
-        ? 'For local GUI actions use the advertised computer_control tools. If missing, report tool unavailability. Only diagnose OS permissions when the tool confirms denial.'
+        ? 'For local GUI actions use the advertised tools for the selected computer control backend. If missing, report tool unavailability. Only diagnose OS permissions when the tool confirms denial.'
         : 'Computer control is off for this turn. For local desktop actions ask the user to enable Computer and retry. Do not substitute shell input or AppleScript or assume OS permissions are missing.',
       computerInstructionForTurn(input),
       preflight.multiSource ? MULTI_SOURCE_RESEARCH_INSTRUCTIONS : '',

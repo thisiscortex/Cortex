@@ -439,6 +439,7 @@ import VoiceModelGateHost from '@/components/voice-model-gate/VoiceModelGateHost
 import {voiceApprovalPrompt} from '@/lib/voice/approval';
 import {isDivePlanEligible, resolveDiveBlock, type DiveBlockReason} from '@/lib/voice/dive-plan-gate';
 import {attentionPollDelay} from '@/lib/poll-attention';
+import {resumePausedDeskDive} from '@/components/computer-backend/resumePausedDeskDive';
 import {
   applySessionStreamEvent,
   createInitialSessionStreamState,
@@ -5636,6 +5637,9 @@ export default function SessionsApp({ initialSettings }: { initialSettings: AppS
     let browserSendFailure: any = null;
     let browserCanonicalOutcome: 'accepted' | 'uncertain' = 'uncertain';
     try {
+      // Sending is the user's intent to continue: undo a DeskDive pause caused
+      // by moving the mouse between turns (never a user-chosen stop).
+      if (isLocalCli && localIds) await resumePausedDeskDive({ provider: localProvider, sessionId: localIds.sessionId });
       const res = await apiClient.fetch(sendUrl, {
         method: 'POST',
         headers: sendHeaders,

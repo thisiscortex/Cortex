@@ -1,6 +1,7 @@
 import { relayLocale } from '@/lib/voice/relay-phrases';
 import { diveVoiceComputerControl, isDiveVoiceTurn, shouldShowComputerVoiceNudge } from '@/lib/voice/computer-voice-nudge';
 import type { DiveBlockReason } from '@/lib/voice/dive-plan-gate';
+import { resumePausedDeskDive } from '@/components/computer-backend/resumePausedDeskDive';
 import footerStyles from './composer-footer.module.css';
 import { ComposerWorkingDirectory } from './ComposerWorkingDirectory';
 import { useReplyComposer, type ReplyComposerApi } from '../selection-reply/useReplyComposer';
@@ -1990,6 +1991,15 @@ export function ChatInput({
             const turn = event.turn && typeof event.turn === 'object'
               ? event.turn as Record<string, unknown>
               : {};
+            // A spoken request is the user's intent to continue: undo a DeskDive
+            // pause from moving the mouse between turns (never a user-chosen stop).
+            if (
+              (type === 'input_audio_buffer.speech_started' || type === 'delegation.created'
+                || (type === 'turn.done' && turn.role === 'user'))
+              && diveVoiceComputerControl(voiceComputerControl, diveComputerRef.current)
+            ) {
+              void resumePausedDeskDive({ provider: voiceProvider ?? 'codex', sessionId });
+            }
             if (type === 'input_audio_buffer.speech_started') {
               realtimeRawUserPartialChunksRef.current = [];
               realtimeNormalizedUserPartialChunksRef.current = [];
@@ -2241,7 +2251,11 @@ export function ChatInput({
             localTtsLease.release();
             return;
           }
-          console.warn(`${realtimeTransportLabel} unavailable, falling back to local voice`, { error, code });
+          console.warn(`${realtimeTransportLabel} unavailable, falling back to local voice`, {
+            code,
+            name: error instanceof Error ? error.name : typeof error,
+            message,
+          });
           capability = await loadVoiceCapability({ forceLocal: true, warm: true }).catch(() => ({
             ...capability,
             mode: 'stt-tts' as const,

@@ -165,6 +165,8 @@ fi
 echo "CORTEX_BUILDER_PHASE=Verifying cua-driver install metadata"
 bun run verify:cua-driver-installer
 bun run verify:cua-driver-packaging
+echo "CORTEX_BUILDER_PHASE=Verifying bundled DeskDive pin"
+bun run verify:deskdive
 INSTALL_ASSET="${CORTEX_INSTALL_SCRIPT:-$ROOT/install.sh}"
 [[ "$INSTALL_ASSET" == /* && -f "$INSTALL_ASSET" && -r "$INSTALL_ASSET" ]] || { echo "CORTEX_INSTALL_SCRIPT must be an absolute readable file" >&2; exit 1; }
 TOKEN="${GITHUB_TOKEN:-}"

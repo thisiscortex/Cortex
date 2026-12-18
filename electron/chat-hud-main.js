@@ -618,6 +618,8 @@ function createChatHudController({
     status,
     broadcast: (channel, payload) => { if (hudWindow && !hudWindow.isDestroyed()) hudWindow.webContents.send(channel, payload); },
     ownsWebContents: (contents) => !!hudWindow && !hudWindow.isDestroyed() && hudWindow.webContents === contents,
+    /** The live HUD renderer, for the media permission policy (the HUD starts Jarvis voice). */
+    getWebContents: () => (hudWindow && !hudWindow.isDestroyed() ? hudWindow.webContents : null),
     focusDraftOwner(contents, key, kind) {
       if (!hudWindow || hudWindow.isDestroyed() || hudWindow.webContents !== contents
         || !currentTarget?.draft || key !== `hud:${currentTarget.provider}`) return false;
