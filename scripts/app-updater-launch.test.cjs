@@ -47,7 +47,7 @@ function context(root, spawnImpl = spawn, platform = process.platform) {
   }
   const result = {
     ...constants, fs, path, os: { ...os, tmpdir: () => root }, process: { ...process, platform }, randomUUID,
-    officialW3i: false, privateRelease: null, checkFailure: undefined,
+    officialW3i: false, pinnedRelease: null, checkFailure: undefined,
     spawn: spawnImpl, exports: {}, DATA_DIR: root,
     UPDATE_LOG: path.join(root, 'update.log'), PUBLIC_REPO: 'fixture/public-release',
     MAX_LOG_LINES: 60, STALE_LOG_MS: 300000,
@@ -266,37 +266,39 @@ test('Windows wrapper executes, survives its Node parent, and records installer 
   } finally { fs.rmSync(root, { recursive: true, force: true }); }
 });
 
-test('private W3I launch pins the checked version and authenticates before verifying installer bytes', async () => {
+test('public W3I launch pins the checked version and verifies anonymous downloads', async () => {
   for (const platform of ['darwin', 'win32']) {
-    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'w3i private '));
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'w3i public '));
     try {
       let launch;
       const child = new EventEmitter();
       child.unref = () => {};
       const ctx = context(root, (command, args) => { launch = args; return child; }, platform);
       ctx.officialW3i = true;
-      ctx.resolveLatestTag = async () => ctx.privateRelease?.tag ?? null;
+      ctx.resolveLatestTag = async () => ctx.pinnedRelease?.tag ?? null;
       assert.equal((await ctx.exports.startUpdate()).ok, false);
-      ctx.privateRelease = { tag: 'w3i-v1.0.1', digest: 'c'.repeat(64), size: 20 };
+      ctx.pinnedRelease = { tag: 'w3i-v1.0.1', digest: 'c'.repeat(64), size: 20 };
       assert.equal((await ctx.exports.startUpdate()).ok, false);
       assert.equal(launch, undefined);
-      ctx.privateRelease.tag = 'w3i-v1.1.0';
+      ctx.pinnedRelease.tag = 'w3i-v1.1.0';
       if (platform === 'darwin') {
         assert.equal((await ctx.exports.startUpdate()).ok, true);
-        assert.match(launch[1], /gh release download/);
+        assert.match(launch[1], /curl .*releases\/download\/w3i-v1\.1\.0\/install\.sh/);
+        assert.match(launch[1], /unset .*CORTEX_TOKEN GH_TOKEN GITHUB_TOKEN/);
         assert.match(launch[1], /shasum -a 256/);
         assert.match(launch[1], /w3i-v1\.1\.0/);
-        assert.ok(launch[1].includes(ctx.privateRelease.digest));
-        assert.doesNotMatch(launch[1], /curl|gh auth token/);
+        assert.ok(launch[1].includes(ctx.pinnedRelease.digest));
+        assert.doesNotMatch(launch[1], /gh release|gh auth token/);
         if (process.platform !== 'win32') assert.equal(spawnSync('/bin/bash', ['-n'], { input: launch[1] }).status, 0);
       } else {
-        ctx.spawnWindowsUpdater('', false, ctx.privateRelease.tag, ctx.privateRelease);
+        ctx.spawnWindowsUpdater('https://github.com/fixture/public-release/releases/download/w3i-v1.1.0/install.ps1', false, ctx.pinnedRelease.tag, ctx.pinnedRelease);
         const worker = fs.readdirSync(root).find(f => f.endsWith('.ps1'));
         const script = fs.readFileSync(path.join(root, worker), 'utf8');
-        assert.match(script, /gh.exe release download/);
-        assert.ok(script.includes(ctx.privateRelease.digest));
+        assert.match(script, /Invoke-WebRequest .*releases\/download\/w3i-v1\.1\.0\/install\.ps1/);
+        for (const key of ['CORTEX_TOKEN', 'GH_TOKEN', 'GITHUB_TOKEN']) assert.ok(script.includes('$env:' + key + ' = $null'));
+        assert.ok(script.includes(ctx.pinnedRelease.digest));
         assert.match(script, /w3i-v1\.1\.0/);
-        assert.doesNotMatch(script, /Invoke-WebRequest|gh auth token/);
+        assert.doesNotMatch(script, /gh\.exe|gh auth token/);
       }
     } finally { fs.rmSync(root, { recursive: true, force: true }); }
   }

@@ -36,11 +36,11 @@ jobs:
           fi
       - name: Verify standalone installer defaults
         run: node scripts/release-repository.mjs --check
-      - name: Verify private distribution access
+      - name: Verify public distribution access
         if: env.RELEASE_TAG != ''
         env:
           GH_TOKEN: ${{ secrets.DIST_REPO_TOKEN }}
-        run: node scripts/release-repository.mjs --check-private
+        run: node scripts/release-repository.mjs --check-public
 
   build:
     needs: verify-distribution
@@ -69,6 +69,7 @@ jobs:
       - name: Verify W3I release and packaged-runtime boundaries
         run: |
           bun scripts/verify-w3i-release.ts
+          bun scripts/verify-w3i-app-update.ts
           bun run verify:w3i-hedge-fund-appstore
           bun scripts/configure-w3i-release-identity.ts
       - name: Write build version and product names
@@ -198,7 +199,7 @@ jobs:
           GH_TOKEN: ${{ secrets.DIST_REPO_TOKEN }}
         run: |
           APP_NAME="$(node -p "require('./products/${APP_PRODUCT_ID}/profile.json').productName")"
-          DIST_REPO="$(node scripts/release-repository.mjs --check-private)"
+          DIST_REPO="$(node scripts/release-repository.mjs --check-public)"
           for file in "$APP_NAME-arm64.zip" "$APP_NAME-x64.zip" support.tar.gz install.sh; do test -s "artifacts/$file"; done
           echo "DIST_REPO=$DIST_REPO" >> "$GITHUB_ENV"
       - name: Refuse rewriting a published distribution tag
@@ -210,7 +211,7 @@ jobs:
           elif ! grep -qi 'release not found\|HTTP 404' release-check.err; then
             cat release-check.err >&2; exit 1
           fi
-      - name: Stage private distribution release
+      - name: Stage public distribution release
         uses: softprops/action-gh-release@v2
         with:
           repository: ${{ env.DIST_REPO }}
@@ -220,7 +221,7 @@ jobs:
           prerelease: ${{ vars.INTEL_MAC_RELEASE_QUALIFIED != 'true' }}
           fail_on_unmatched_files: true
           files: artifacts/*
-      - name: Publish private W3I release
+      - name: Publish public W3I release
         env:
           GH_TOKEN: ${{ secrets.DIST_REPO_TOKEN }}
         run: gh release edit '${{ env.RELEASE_TAG }}' --repo "$DIST_REPO" --draft=false

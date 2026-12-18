@@ -1,9 +1,7 @@
 #!/bin/bash
 # W3I — installer.
 #
-# Download the installer asset with GitHub CLI and a token with Contents read access.
-#   gh release download --repo thisiscortex/w3i-dist -p install.sh -O install.sh
-#   bash install.sh
+# Official W3I releases are public. See README.md for bootstrap commands.
 #
 # Installs W3I beside Cortex at /Applications/W3I.app, provisions the isolated
 # data dir ~/.cortex-ai-sessions-w3i,
@@ -14,13 +12,8 @@
 # Unsigned: the app's quarantine flag is stripped so
 # Gatekeeper doesn't block it. Safe to re-run.
 #
-# With a token the installer downloads through the authenticated GitHub API (a
-# private repository's browser_download_url 404s). Without one it falls back to
-# anonymous public downloads, which only work when the repository is public.
-#
-# One repository holds the releases of more than one product (Cortex and W3I), so
-# "latest" means the newest stable release whose tag starts with this product's
-# prefix (w3i-v), not the repository's Latest badge.
+# Official downloads verify the platform archive and support bundle against
+# GitHub release metadata. Only custom sources use credentials.
 #
 # Overrides (env):
 #   GH_TOKEN / GITHUB_TOKEN / CORTEX_TOKEN   token → authenticated download.
@@ -35,7 +28,8 @@
 
 set -euo pipefail
 
-REPO="${CORTEX_SOURCE_REPO:-thisiscortex/w3i-dist}"
+W3I_DIST="thisiscortex/w3i-dist"
+REPO="${CORTEX_SOURCE_REPO:-$W3I_DIST}"
 PUBLIC_REPO="${CORTEX_PUBLIC_REPO:-$REPO}"
 TAG_PREFIX="${CORTEX_TAG_PREFIX:-w3i-v}"
 APP_NAME="W3I"
@@ -60,6 +54,12 @@ DATA_DIR="${CORTEX_DATA_DIR:-$(app_data_dir "$APP_NAME")}"
 CONFIG="$DATA_DIR.env"
 TOKEN="${CORTEX_TOKEN:-${GH_TOKEN:-${GITHUB_TOKEN:-}}}"
 IN_APP_UPDATE="${CORTEX_IN_APP_UPDATE:-}"
+
+if [ "$(printf '%s' "$PUBLIC_REPO" | tr '[:upper:]' '[:lower:]')" = "$(printf '%s' "$W3I_DIST" | tr '[:upper:]' '[:lower:]')" ] &&
+   { [ "$IN_APP_UPDATE" = 1 ] || [ "$PUBLIC_REPO" = "$REPO" ]; }; then
+  PUBLIC_REPO="$W3I_DIST"
+  TOKEN=""
+fi
 
 # Mirror all installer output (stdout + stderr) to a log file in the data dir,
 # in addition to the terminal, so a failed run piped from `curl | bash` can
@@ -1092,14 +1092,8 @@ cleanup() {
 trap cleanup EXIT
 
 # Resolve the release and its assets (skipped entirely in local mode).
-#   • Default (no token): resolve the PUBLIC dist repo's latest release through
-#     the normal GitHub release redirect, then download assets from deterministic
-#     public release URLs. This avoids anonymous GitHub API rate limits.
-#   • Token present: authenticated request to the private distribution repo; the
-#     release JSON lists each asset with a numeric id, downloaded from the assets
-#     endpoint with `Accept: application/octet-stream` (the browser_download_url
-#     404s for private repos).
-PRIVATE_GH=0
+# Only custom channels use the legacy redirect or authenticated asset paths.
+VERIFIED_W3I=0
 REL_JSON=""
 SOURCE_REPO="$PUBLIC_REPO"
 TAG=""
@@ -1136,28 +1130,47 @@ newest_release_tag() {
 
 if [ -z "${CORTEX_LOCAL_DIR:-}" ]; then
   step "Locating release"
-  if [ "$PUBLIC_REPO" = "$REPO" ]; then
-    command -v gh >/dev/null 2>&1 || die "Install GitHub CLI and run gh auth login to access W3I."
-    PRIVATE_GH=1
-    export GH_PROMPT_DISABLED=1
-    [[ "$REPO" =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ ]] || die "Invalid W3I repository"
+  if [ "$PUBLIC_REPO" = "$W3I_DIST" ] && [ -z "$TOKEN" ]; then
+    VERIFIED_W3I=1
     requested="${CORTEX_VERSION:-}"
     [[ -z "$requested" || "$requested" =~ ^w3i-v[0-9]+\.[0-9]+\.[0-9]+$ ]] || die "Invalid W3I tag"
-    # Use GitHub CLI's built-in JSON filter. Require a complete stable
-    # release and all three uploaded digests before starting either download.
-    filter='def hash($name): [.assets[] | select(.name == $name and .state == "uploaded" and .size > 0) | .digest]
-      | select(length == 1) | .[0] | select(type == "string" and test("^sha256:[0-9a-f]{64}$"));
-      [(if type == "array" then .[] else . end) |
-      select(.draft == false and .prerelease == false and (.tag_name | test("^w3i-v[0-9]+[.][0-9]+[.][0-9]+$"))) |
-      [.url, .tag_name, hash("'"$APP_ZIP"'"), hash("support.tar.gz"), hash("install.sh")] | select(length == 5)] |
-      sort_by(.[1] | ltrimstr("w3i-v") | split(".") | map(tonumber)) | reverse | .[] | @tsv'
+    # macOS includes JavaScript for Automation. Parse JSON as data without
+    # requiring jq, a developer runtime, or a GitHub CLI installation.
+    cat > "$WORK/select.js" <<'JXA'
+ObjC.import('Foundation')
+function run(argv) {
+  var data = $.NSData.dataWithContentsOfFile(argv[0])
+  var result = JSON.parse(ObjC.unwrap($.NSString.alloc.initWithDataEncoding(data, $.NSUTF8StringEncoding)))
+  var releases = Array.isArray(result) ? result : [result]
+  var rows = []
+  releases.forEach(function (r) {
+    if (r.draft !== false || r.prerelease !== false || !Array.isArray(r.assets) ||
+        !/^w3i-v[0-9]+[.][0-9]+[.][0-9]+$/.test(r.tag_name) ||
+        String(r.url).indexOf('https://api.github.com/repos/' + argv[1] + '/releases/') !== 0) return
+    var hashes = [argv[2], 'support.tar.gz', 'install.sh'].map(function (name) {
+      var assets = r.assets.filter(function (a) { return a.name === name })
+      var a = assets[0]
+      return assets.length === 1 && a.state === 'uploaded' && a.size > 0 &&
+        /^sha256:[0-9a-f]{64}$/.test(a.digest) ? a.digest : null
+    })
+    if (hashes.every(Boolean)) rows.push([r.tag_name].concat(hashes))
+  })
+  rows.sort(function (a, b) {
+    var x = a[0].slice(5).split('.'), y = b[0].slice(5).split('.')
+    return y[0] - x[0] || y[1] - x[1] || y[2] - x[2]
+  })
+  return rows.map(function (row) { return row.join(' ') }).concat(releases.length).join('\n')
+}
+JXA
     for ((page=1; page<=20; page++)); do
-      endpoint="repos/$REPO/releases?per_page=100&page=$page"
-      [ -z "$requested" ] || endpoint="repos/$REPO/releases/tags/$requested"
-      rows="$(GH_TOKEN="$TOKEN" gh api --hostname github.com "$endpoint" --jq "$filter, (if type == \"array\" then length else 1 end)")" \
-        || die "Check gh auth login and W3I repository access."
-      while read -r url candidate zip_hash support_hash script_hash; do
-        [[ "$url" == "https://api.github.com/repos/$REPO/releases/"* ]] || continue
+      endpoint="repos/$W3I_DIST/releases?per_page=100&page=$page"
+      [ -z "$requested" ] || endpoint="repos/$W3I_DIST/releases/tags/$requested"
+      curl -qfsS --connect-timeout 15 --max-time 60 "https://api.github.com/$endpoint" -o "$WORK/release.json" \
+        || die "Could not read public releases from $W3I_DIST."
+      rows="$(/usr/bin/osascript -l JavaScript "$WORK/select.js" "$WORK/release.json" "$W3I_DIST" "$APP_ZIP")" \
+        || die "Invalid release metadata from $W3I_DIST."
+      while read -r candidate zip_hash support_hash script_hash; do
+        [ -n "$script_hash" ] || continue
         [[ -z "$requested" || "$candidate" == "$requested" ]] || continue
         TAG="$candidate"
         ZIP_DIGEST="$zip_hash"
@@ -1231,10 +1244,10 @@ dl() {
   if [ -n "${CORTEX_LOCAL_DIR:-}" ]; then
     cp "$CORTEX_LOCAL_DIR/$name" "$dest" \
       || die "missing local artifact: $CORTEX_LOCAL_DIR/$name"
-  elif [ "${PRIVATE_GH:-}" = 1 ]; then
+  elif [ "${VERIFIED_W3I:-}" = 1 ]; then
     local expected="$ZIP_DIGEST"
     [ "$name" != "$SUPPORT_TAR" ] || expected="$SUPPORT_DIGEST"
-    GH_TOKEN="$TOKEN" gh release download "$TAG" --repo "github.com/$REPO" -p "$name" -O "$dest" || die "Download failed for $name."
+    retry 3 curl -qfsSL --proto =https --connect-timeout 15 --speed-limit 1024 --speed-time 30 --continue-at - "https://github.com/$W3I_DIST/releases/download/$TAG/$name" -o "$dest" || die "Download failed for $name."
     [ "sha256:$(/usr/bin/shasum -a 256 "$dest" | cut -d ' ' -f1)" = "$expected" ] || die "Checksum mismatch for $name."
   elif [ -n "$TOKEN" ]; then
     id="$(asset_id "$name")"

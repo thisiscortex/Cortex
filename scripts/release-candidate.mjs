@@ -17,7 +17,7 @@
 //        --require macos,windows --prerelease true|false
 //        [--make-latest true|false] [--installers true|false]
 //   --make-latest false preserves the current Latest release. A dedicated
-//   private W3I repository uses the normal stable Latest behavior.
+//   public W3I repository uses the normal stable Latest behavior.
 //   --installers false does not wait for the graphical installers (.dmg/.exe). A
 //   private repository cannot serve them to anonymous downloads. Default: required
 //   unless the release is a prerelease.

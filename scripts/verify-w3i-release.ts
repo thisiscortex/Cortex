@@ -106,7 +106,7 @@ requireText(w3iCatalog, 'Use W3I MetaMask to fund Hyperliquid vaults');
 for (const workflowPath of ['.github/workflows/release.yml', '.github/workflows/release-windows.yml']) {
   const workflow = read(workflowPath);
   requireText(workflow, 'APP_PRODUCT_ID: w3i');
-  requireText(workflow, 'release-repository.mjs --check-private');
+  requireText(workflow, 'release-repository.mjs --check-public');
   requireText(workflow, 'secrets.DIST_REPO_TOKEN');
   rejectText(workflow, 'github.repository }}');
   requireText(workflow, 'bun scripts/verify-w3i-release.ts');
@@ -133,7 +133,7 @@ requireText(localMacRelease, 'W3I-Installer.dmg');
 
 const macInstaller = read('install.sh');
 const windowsInstaller = read('install.ps1');
-requireText(macInstaller, `REPO="\${CORTEX_SOURCE_REPO:-${distributionRepository}}"`);
+requireText(macInstaller, `W3I_DIST="${distributionRepository}"`);
 requireText(macInstaller, 'APP_NAME="W3I"');
 requireText(macInstaller, profile.stateDirectoryName);
 requireText(windowsInstaller, `'${distributionRepository}'`);

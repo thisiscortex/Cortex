@@ -300,7 +300,7 @@
     "verify:app-uninstall": "bun scripts/verify-app-uninstall.ts",
     "verify:cli-anything": "bun scripts/verify-cli-anything-integration.ts",
     "verify:cli-anything:live": "bun scripts/verify-cli-anything-integration.ts --live",
-    "verify:app-update": "bun scripts/verify-w3i-update.ts && bun scripts/verify-app-update.ts && node --test scripts/app-updater-launch.test.cjs && node scripts/verify-auto-updater.cjs",
+    "verify:app-update": "bun scripts/verify-w3i-update.ts && bun scripts/verify-w3i-app-update.ts && bun scripts/verify-app-update.ts && node --test scripts/app-updater-launch.test.cjs && node scripts/verify-auto-updater.cjs",
     "verify:claude-cli-login": "node scripts/verify-claude-cli-login.mjs",
     "verify:claude-cli-login:ui": "node scripts/verify-claude-cli-login-ui.mjs",
     "verify:claude-cli-login:native": "node scripts/verify-claude-cli-login-electron.cjs",

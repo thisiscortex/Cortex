@@ -76,7 +76,7 @@ requireText(
 requireText(updater, "'set -o pipefail'");
 requireText(updater, "process.platform === 'win32' ? 'install.ps1' : 'install.sh'");
 requireText(updater, 'releases/latest/download/${installAsset}?download=1');
-requireText(updater, 'releases/download/${encodeURIComponent(windowsTag)}/${installAsset}?download=1');
+requireText(updater, 'releases/download/${encodeURIComponent(tag)}/${installAsset}?download=1');
 requireText(windowsLauncher, '  $env:CORTEX_VERSION = ${psQuote(config.releaseTag)}');
 requireText(readSource('app/api/update/route.ts'), 'await startUpdate({ repairLocalVoice:');
 requireText(updater, "return spawn('/bin/bash', ['-lc', launcher]");
@@ -134,8 +134,10 @@ assert.ok(
   'the in-app updater must use the installer published with the latest release',
 );
 const dist = JSON.parse(readSource('products/w3i/profile.json')).release.distributionRepository;
-requireText(readme, 'gh release download --repo ' + dist + ' -p install.sh');
-requireText(readme, 'gh auth login');
+for (const asset of ['install.sh', 'install.ps1']) {
+  requireText(readme, 'https://github.com/' + dist + '/releases/latest/download/' + asset);
+}
+assert.doesNotMatch(installer + windowsInstaller, /gh(?:\.exe)? (?:auth|api|release download)/);
 requireText(updater, "{ match: 'Preparing update assets', progress: 18, label: 'Downloading update' }");
 requireText(updater, "{ match: 'Installing W3I.app', progress: 28, label: 'Restarting into the new app' }");
 requireText(updater, "{ match: 'Installing Cortex.app', progress: 28, label: 'Restarting into the new app' }");

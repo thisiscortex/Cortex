@@ -88,7 +88,7 @@ it), so it is read offline and always matches the running build.
 - Main checkout: `<repo-root>`.
 - Release clone (macOS build): `<release-clone>`.
 - Cortex retains its existing channel defaults. W3I publishes only to the
-  private repository selected by the W3I release profile (§14).
+  public repository selected by the W3I release profile (§14).
 
 Below, replace `X.Y.Z` everywhere.
 
@@ -298,7 +298,7 @@ gh release view cortex-vX.Y.Z --repo thisiscortex/Cortex-AI \
   verify the graphical installers again after the separate upload described
   above.
 - **Latest:** `gh release view --repo thisiscortex/Cortex-AI` (no tag) must show
-  the newest Cortex release. W3I owns Latest in its separate private repository.
+  the newest Cortex release. W3I owns Latest in its separate public repository.
 - **If it is still a draft or Latest is the old tag:** §15 "Draft stuck".
 
 ## §8 Smoke-check the install command (private repository)
@@ -478,14 +478,14 @@ the `w3i-main` copies of the scripts before a W3I release.
 | | Cortex | W3I |
 | --- | --- | --- |
 | Branch / tag | `main` / `cortex-vX.Y.Z` | `w3i-main` / `w3i-vX.Y.Z` |
-| Release repository | Existing Cortex channel defaults | W3I profile, private (Latest) |
+| Release repository | Existing Cortex channel defaults | W3I profile, public (Latest) |
 | Assets | `Cortex-*` | `W3I-arm64.zip`, `W3I-x64.zip`, `W3I-Installer.dmg`, `W3I-win-x64.zip`, `W3I-Installer.exe` + shared names |
 | Token | `SENTRY_AUTH_TOKEN_CORTEX` | `SENTRY_AUTH_TOKEN_W3I` |
 | Release clone | `../cortex-release` | `../w3i-release` (tag with `git tag w3i-vX.Y.Z origin/w3i-main`) |
 | macOS CORTEX_RELEASE_REQUIRE default | macos,windows | macos,windows |
 
 Source tags and commit provenance stay in the source repository. Both platforms
-stamp the same private distribution channel. The tag in the distribution repo
+stamp the same public distribution channel. The tag in the distribution repo
 points at its own main branch. Only installers and built assets go there.
 
 To change the W3I owner or repository, edit the single owner/name in
@@ -493,22 +493,22 @@ To change the W3I owner or repository, edit the single owner/name in
 Run `node scripts/release-repository.mjs --sync` and review the generated
 standalone defaults and README. Commit these together. Preflight reads the
 profile from the selected release commit, even when launched from main.
-The destination must be private, writable and initialized on main. Redirects
+The destination must be public, writable and initialized on main. Redirects
 and conflicting PUBLISH_REPO values fail the direct release. Builder's personal
 distribution repositories remain separate.
 
 Use the local scripts for production. Both wait for the other platform by
-default. Follow the private graphical-installer qualification above. Check
-Latest with `gh release view --repo "$(node scripts/release-repository.mjs)"`.
-Install from authenticated release assets as shown in the W3I README. Raw
-source contents at the dist tag are not installer assets. The official W3I updater and graphical installers require GitHub CLI signed
-in on github.com with read access. Test missing access, an empty listing and
-a complete release separately. The W3I DMG embeds the reviewed install.sh.
+default. Build both graphical installers with BUILD_DMG=1 and BUILD_EXE=1.
+Confirm Latest with `gh release view --repo "$(node scripts/release-repository.mjs)"`.
+Smoke-test the README commands on clean machines and with stale GitHub tokens.
+Confirm both platforms fetch the uploaded release scripts anonymously, verify
+the selected tag and checksums, then install and relaunch. Test an empty
+listing and an API failure separately. The DMG embeds the reviewed install.sh.
 Use INSTALL_PIN=1 and INSTALL_TAG to qualify the intended W3I tag. Verify
 both graphical installers separately as above.
 
 Manual Actions on w3i-main require DIST_REPO_TOKEN with Contents write access
-on the private distribution repository. The source token alone is insufficient.
+on the public distribution repository. The source token alone is insufficient.
 The Windows and installer jobs attach to an existing W3I release. The optional
 sync job only copies the two installer scripts. No workflow publishes W3I
 assets to the source repo. When releasing both products, finish Cortex first.

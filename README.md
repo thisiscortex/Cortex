@@ -20,18 +20,22 @@ product; `docs/` remains a checksum-preserved compatibility reference.
 
 ## Install
 
-W3I releases require GitHub CLI authenticated with read access to the private
-distribution repository. Sign in with gh auth login. The installed updater and
-both graphical installers also use this login. On macOS 12+ (Apple Silicon or Intel), run in a new
-temporary directory.
+The public installer downloads W3I from GitHub without a login or token.
+
+**Upgrading from 1.1.2 or 1.1.3.** These versions call GitHub CLI before
+they can download an update. If the check fails, use the command below for
+your platform. It replaces the app in place and keeps the W3I data directory.
+While 1.1.3 is Latest, the installed updater still needs GitHub CLI. Run the
+command again when the first version with the public updater ships.
+
+On macOS 12+ (Apple Silicon or Intel), run in a temporary directory:
 
 ```bash
-gh release download --repo thisiscortex/w3i-dist -p install.sh -O install.sh &&
+curl -qfsSL https://raw.githubusercontent.com/thisiscortex/Cortex/w3i-main/install.sh -o install.sh &&
   bash install.sh
 ```
 
-To pin a release, pass the tag after `download` and set `CORTEX_VERSION` to
-the same tag when running the script.
+Set `CORTEX_VERSION=w3i-vX.Y.Z` when running the script to pin a release.
 
 This installs **W3I.app** at `/Applications/W3I.app`, beside any existing
 `/Applications/Cortex.app`. W3I owns `~/.cortex-ai-sessions-w3i` and its own
@@ -58,8 +62,7 @@ On **Windows (x64)** run the PowerShell counterpart in an ordinary (non-admin)
 PowerShell:
 
 ```powershell
-gh release download --repo thisiscortex/w3i-dist -p install.ps1 -O "$env:TEMP\w3i-install.ps1"
-if ($LASTEXITCODE -ne 0) { throw 'Could not download install.ps1' }
+Invoke-WebRequest -UseBasicParsing -Uri https://raw.githubusercontent.com/thisiscortex/Cortex/w3i-main/install.ps1 -OutFile "$env:TEMP\w3i-install.ps1" -ErrorAction Stop
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$env:TEMP\w3i-install.ps1"
 ```
 
@@ -68,7 +71,7 @@ Desktop shortcuts), provisions `%USERPROFILE%\.cortex-ai-sessions-w3i`,
 and installs the same runtime libraries (Node deps via Bun, the Python packages,
 the Claude, Codex, Antigravity, and Grok CLIs). It follows the same managed-path
 update and `*_BIN` override policy as macOS. Chrome is installed via `winget`
-when available. The same `CORTEX_TOKEN` / `CORTEX_VERSION` /
+when available. The same `CORTEX_VERSION` /
 `CORTEX_LOCAL_DIR` overrides apply.
 
 Windows selects the newest stable release with complete Windows assets,
@@ -78,8 +81,11 @@ so a newer macOS-only release does not block installation or updates. Setting
 If Windows finds an older standalone Codex layout, the installer opens a normal
 PowerShell window for the vendor's one-time migration confirmation.
 
-For a pinned Windows installation pass the tag to gh release download and
-set CORTEX_VERSION to the same tag. Source tags stay in the source repository.
+Once the public installer ships, the corresponding release assets are
+[install.sh](https://github.com/thisiscortex/w3i-dist/releases/latest/download/install.sh)
+and [install.ps1](https://github.com/thisiscortex/w3i-dist/releases/latest/download/install.ps1).
+For a pinned download, replace `latest/download` with `download/w3i-vX.Y.Z`
+and set `CORTEX_VERSION` to the same tag. Source tags stay in the source repository.
 Release workflows are manual. See [the release runbook](docs/RELEASE.md#14-w3i)
 for publishing and credential requirements.
 
@@ -130,7 +136,7 @@ assets, renderer, or logs. A signed DMG is published only after Apple
 notarization and stapling succeed.
 
 Use the [release runbook](docs/RELEASE.md#14-w3i) for local releases.
-The GitHub origin identifies source. The W3I profile selects the private
+The GitHub origin identifies source. The W3I profile selects the public
 distribution repository. Both platform builds join the same draft.
 
 ## Requirements

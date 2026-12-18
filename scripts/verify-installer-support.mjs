@@ -41,6 +41,43 @@ const scratch = fs.mkdtempSync(path.join(os.tmpdir(), 'cortex-installer-support-
 try {
   const home = path.join(scratch, 'home');
   fs.mkdirSync(home);
+  const config = installer.slice(installer.indexOf('W3I_DIST="'), installer.indexOf('# Mirror all installer output'));
+  const dist = JSON.parse(fs.readFileSync(path.join(root, 'products/w3i/profile.json'), 'utf8')).release.distributionRepository;
+  for (const key of ['', 'CORTEX_TOKEN', 'GH_TOKEN', 'GITHUB_TOKEN']) {
+    for (const [overrides, expected] of [
+      [{}, [dist, '']],
+      [{ CORTEX_PUBLIC_REPO: dist, CORTEX_SOURCE_REPO: 'example/custom', CORTEX_IN_APP_UPDATE: '1' }, [dist, '']],
+      [{ CORTEX_SOURCE_REPO: 'example/custom' }, ['example/custom', key ? 'expired' : '']],
+    ]) {
+      const result = spawnSync('/bin/bash', ['-c', config + '\nprintf "%s\\n" "$PUBLIC_REPO" "$TOKEN"'], {
+        encoding: 'utf8', env: { HOME: home, PATH: process.env.PATH, ...(key ? { [key]: 'expired' } : {}), ...overrides },
+      });
+      assert.equal(result.status, 0, result.stderr);
+      assert.equal(result.stdout, expected.join('\n') + '\n', key || 'no credentials');
+    }
+  }
+  if (process.platform === 'darwin') {
+    const selector = installer.split("<<'JXA'\n")[1].split('\nJXA')[0];
+    const script = path.join(scratch, 'select.js');
+    const json = path.join(scratch, 'releases.json');
+    fs.writeFileSync(script, selector);
+    const release = {
+      tag_name: 'w3i-v1.1.10', draft: false, prerelease: false, url: 'https://api.github.com/repos/' + dist + '/releases/1',
+      assets: ['install.sh', 'support.tar.gz', 'W3I-x64.zip'].map(name => ({
+        name, size: 1, state: 'uploaded', digest: 'sha256:' + 'b'.repeat(64),
+      })),
+    };
+    fs.writeFileSync(json, JSON.stringify([
+      { ...release, tag_name: 'w3i-v1.1.9' }, release, { ...release, draft: true },
+      { ...release, url: 'https://api.github.com/repos/other/repo/releases/1' },
+      { ...release, assets: release.assets.slice(1) }, { ...release, assets: release.assets.concat(release.assets) },
+      { ...release, assets: release.assets.map(asset => ({ ...asset, digest: '' })) },
+    ]));
+    const selected = spawnSync('/usr/bin/osascript', ['-l', 'JavaScript', script, json, dist, 'W3I-x64.zip'], { encoding: 'utf8' });
+    assert.equal(selected.status, 0, selected.stderr);
+    assert.deepEqual(selected.stdout.trim().split('\n').map(row => row.split(' ')[0]), ['w3i-v1.1.10', 'w3i-v1.1.9', '7']);
+  }
+  console.log('W3I public installer routing and credential isolation: PASS');
   for (const arch of ['arm64', 'x64']) for (const missing of ['', `${zipPrefix}-${arch}.zip`, 'support.tar.gz']) {
     const appZip = `${zipPrefix}-${arch}.zip`;
     const fixture = path.join(scratch, arch, missing || 'success');

@@ -14,12 +14,12 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Sync only the two standalone installers to the private default branch
+      - name: Sync only the two standalone installers to the public default branch
         env:
           GH_TOKEN: ${{ secrets.DIST_REPO_TOKEN }}
         run: |
           set -euo pipefail
-          repo="$(node scripts/release-repository.mjs --check-private)"
+          repo="$(node scripts/release-repository.mjs --check-public)"
           for file in install.sh install.ps1; do
             endpoint="repos/$repo/contents/$file"
             sha="$(gh api "repos/$repo/contents" --jq ".[] | select(.name == \"$file\") | .sha")"

@@ -11,7 +11,7 @@ name: Build Windows Installer (manual)
 #
 # Run it from the Actions tab → "Build Windows Installer (manual)" → Run workflow.
 # The .exe is always uploaded as a workflow artifact. If you pass a release tag,
-# it is attached to the existing private W3I release.
+# it is attached to the existing public W3I release.
 #
 # Run the workflow from the product's own branch: main for cortex, w3i-main for
 # w3i (the profile and install scripts it embeds come from that checkout).
@@ -57,7 +57,7 @@ jobs:
             throw 'Release tag must match w3i-vX.Y.Z.'
           }
 
-          $repo = node scripts/release-repository.mjs --check-private
+          $repo = node scripts/release-repository.mjs --check-public
           if ($LASTEXITCODE -ne 0) { throw 'Invalid W3I repository' }
           gh release view $env:RELEASE_TAG --repo $repo --json tagName
           if ($LASTEXITCODE -ne 0) { throw 'Expected an existing W3I release' }
@@ -95,7 +95,7 @@ jobs:
             dist-win/*.exe.build.json
           if-no-files-found: error
 
-      - name: Attach to private W3I release
+      - name: Attach to public W3I release
         if: ${{ inputs.tag != '' }}
         uses: softprops/action-gh-release@v2
         with:

@@ -7,7 +7,7 @@ composition. Shared code never implies shared mutable state.
 Owners: `products/`, `lib/product/`, Electron profile/extensions modules,
 builder config and product workflows.
 
-## Private W3I distribution
+## Public W3I distribution
 
 The W3I release commit owns the distribution repository in
 `products/w3i/profile.json`. The source remote owns the code tag. Direct
@@ -16,12 +16,19 @@ the profile destination. See [release routing and rename steps](../../../docs/RE
 Cortex and personal Builder channels keep their existing routing.
 
 The official W3I DMG and EXE embed their reviewed installer scripts.
-W3I uses the user's GitHub CLI login to read private assets. The updater
+Clients read public GitHub releases without credentials. The updater
 selects a stable W3I tag with uploaded platform, script and support assets,
 pins the script and payload to that tag and checks SHA-256 before execution.
 An empty release listing and a failed access check are distinct from a
-successful version comparison. Private distribution requires every client
-to have read access. Existing public-only clients need a manual upgrade.
+successful version comparison. Publishing still requires write access to the public
+distribution repository. Clients through 1.1.3 may need a one-time manual
+upgrade using the new installer to remove the GitHub CLI requirement.
+
+For W3I 1.1.2, both the first lookup and the script download use the
+installed GitHub CLI. A public repo cannot change code already installed.
+Use the current branch installer once if that lookup fails. See the
+[bootstrap instructions](../../../README.md#install). The installer replaces
+the W3I bundle and retains its separate data directory.
 
 ## Shared runtime boundaries
 
@@ -30,6 +37,11 @@ or cross-branch integration is never changed implicitly.
 
 Verify: `bun run verify:product-platform`, typecheck/build and packaged
 profile/artifact/state inspection for both products.
+
+Webpack and Turbopack resolve the same workspace entry points for
+`@cortex/chat-markdown` so builds use the workspace TypeScript and CSS
+even when Bun copies the package into `node_modules`. The standalone server
+can include the tracked `release-notes.json` traced by `/api/release-notes`.
 
 Desktop ASAR packaging omits Zod's TypeScript sources for the opt-in
 `@zod/source` export condition. Packaged runtime imports use the compiled
@@ -52,5 +64,4 @@ The official Cortex macOS installer downloads releases anonymously from
 `thisiscortex/Cortex`, including for older builds configured with the
 `thisiscortex/Cortex-AI` alias. GitHub credentials in the environment do not
 change that choice. Custom private distributions keep their authenticated
-installer flow. The official W3I installer on `w3i-main` uses GitHub CLI
-authentication for `thisiscortex/w3i-dist`.
+installer flow. The W3I installer follows the public profile above.

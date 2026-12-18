@@ -9,6 +9,14 @@ import { withSentryConfig } from '@sentry/nextjs/config';
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const require = createRequire(import.meta.url);
 const { UNBOUNDED_ROOT_ASSET_GLOB, constrainNextAssetTracing } = require('./electron/next-tracing-policy.js');
+// Bun copies file dependencies into node_modules. Resolve the workspace
+// sources in both bundlers so TypeScript, @/ imports and CSS modules work.
+const chatMarkdownAliases = {
+  '@cortex/chat-markdown': './packages/chat-markdown/src/index.ts',
+  '@cortex/chat-markdown/styles.css': './packages/chat-markdown/src/styles.ts',
+  '@cortex/chat-markdown/styles': './packages/chat-markdown/src/styles.ts',
+  '@cortex/chat-markdown/highlight': './packages/chat-markdown/src/highlightCode.ts',
+};
 const turbopackBuiltinAliases = Object.fromEntries(
   builtinModules
     .filter((name) => !name.startsWith('_') && !name.startsWith('node:'))
@@ -141,12 +149,7 @@ const createNextConfig = (phase) => {
     turbopack: {
       resolveAlias: {
         ...turbopackBuiltinAliases,
-        // bun installs `file:` packages as a copy under node_modules; Turbopack panics (SIGTRAP in
-        // next-swc) on the CSS module inside that copy. Resolve the workspace sources directly.
-        '@cortex/chat-markdown': './packages/chat-markdown/src/index.ts',
-        '@cortex/chat-markdown/styles.css': './packages/chat-markdown/src/styles.ts',
-        '@cortex/chat-markdown/styles': './packages/chat-markdown/src/styles.ts',
-        '@cortex/chat-markdown/highlight': './packages/chat-markdown/src/highlightCode.ts',
+        ...chatMarkdownAliases,
       },
       conditions: {
         '#cortex-observed-route': {
@@ -200,6 +203,9 @@ const createNextConfig = (phase) => {
     // file's hand-tuned paths and `currentColor` fills.
     webpack(config, context) {
       const { dev, isServer } = context;
+      for (const [specifier, source] of Object.entries(chatMarkdownAliases)) {
+        config.resolve.alias[specifier + '$'] = join(__dirname, source);
+      }
       // CORTEX_SKIP_SOURCEMAPS=1 skips map generation entirely for fast
       // local iteration builds. NEVER use for a shippable build: releases
       // need the exact-build maps. (Deliberately separate from

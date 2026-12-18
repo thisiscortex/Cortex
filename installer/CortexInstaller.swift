@@ -349,7 +349,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             /usr/bin/env \(INSTALL_VERSION_ENV)CORTEX_PUBLIC_REPO='\(INSTALL_REPO)' /bin/bash "$script" 2>&1
             """
         ]
-        // The signed W3I bundle carries its reviewed private installer. Builder
+        // The signed W3I bundle carries its reviewed installer. Builder
         // channels without this resource keep the remote bootstrap above.
         if let script = Bundle.main.path(forResource: "install", ofType: "sh") {
             p.arguments = [script]

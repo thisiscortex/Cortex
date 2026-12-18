@@ -6,7 +6,7 @@
 # release-windows-local.ps1. It is published only when every platform in
 # CORTEX_RELEASE_REQUIRE has uploaded; the last platform to finish publishes it.
 #
-# W3I publishes to the private repository selected by products/w3i/profile.json.
+# W3I publishes to the public repository selected by products/w3i/profile.json.
 # Builder keeps its own explicit distribution channel.
 #
 # Direct release defaults (override any of them in the environment):
@@ -198,8 +198,8 @@ if [[ "${CORTEX_BUILD_ONLY:-}" != 1 ]]; then
   CANONICAL_REPO="$(jq -r '.full_name // empty' <<<"$repo_probe")"
   if [[ "$PROFILE_ID" == w3i ]]; then
     jq -e --arg repo "$PUBLISH_REPO" --arg source "$SOURCE_REPO" \
-      '.private == true and .default_branch == "main" and .full_name == $repo and (($repo|ascii_downcase) != ($source|ascii_downcase))' <<<"$repo_probe" >/dev/null \
-      || { echo "Expected a separate private W3I distribution repository. Check owner and visibility." >&2; exit 1; }
+      '.private == false and .default_branch == "main" and .full_name == $repo and (($repo|ascii_downcase) != ($source|ascii_downcase))' <<<"$repo_probe" >/dev/null \
+      || { echo "Expected a separate public W3I distribution repository. Check owner and visibility." >&2; exit 1; }
   fi
   if [[ "$CANONICAL_REPO" =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ && "$(printf '%s' "$CANONICAL_REPO" | tr '[:upper:]' '[:lower:]')" != "$(printf '%s' "$PUBLISH_REPO" | tr '[:upper:]' '[:lower:]')" ]]; then
     echo "note: $PUBLISH_REPO now lives at $CANONICAL_REPO; using the new name." >&2

@@ -1,5 +1,4 @@
-# W3I - Windows installer. Private releases require Contents read access.
-# See README.md for authenticated download instructions.
+# W3I - Windows installer. Official releases are public.
 #
 # Prefer the graphical installer, which embeds this reviewed script. Direct
 # script users download a local copy and run it with PowerShell -File.
@@ -31,7 +30,8 @@ $ProgressPreference = 'SilentlyContinue'   # hide Invoke-WebRequest's own progre
 try { [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12 } catch {}
 
 # -- Config ------------------------------------------------------------------
-$REPO        = if ($env:CORTEX_SOURCE_REPO) { $env:CORTEX_SOURCE_REPO } else { 'thisiscortex/w3i-dist' }
+$W3iDist = 'thisiscortex/w3i-dist'
+$REPO        = if ($env:CORTEX_SOURCE_REPO) { $env:CORTEX_SOURCE_REPO } else { $W3iDist }
 $PUBLIC_REPO = if ($env:CORTEX_PUBLIC_REPO) { $env:CORTEX_PUBLIC_REPO } else { $REPO }
 $APP_NAME    = 'W3I'
 $APP_USER_MODEL_ID = 'com.appfactory123.w3i'
@@ -65,6 +65,10 @@ if ($installerProfilePath) {
   $APP_EXE = Join-Path $INSTALL_DIR "$APP_NAME.exe"
   $DATA_DIR = if ($env:CORTEX_DATA_DIR) { [IO.Path]::GetFullPath($env:CORTEX_DATA_DIR) } else { Join-Path $env:USERPROFILE $installerProfile.stateDirectoryName }
   $CONFIG = Join-Path $env:USERPROFILE ($installerProfile.stateDirectoryName + '.env')
+}
+if ($PUBLIC_REPO -eq $W3iDist -and ($REPO -eq $W3iDist -or $env:CORTEX_IN_APP_UPDATE -eq '1')) {
+  $PUBLIC_REPO = $W3iDist
+  $TOKEN = $null
 }
 if ($env:CORTEX_INSTALL_CONFIG) { $CONFIG = [IO.Path]::GetFullPath($env:CORTEX_INSTALL_CONFIG) }
 
@@ -174,23 +178,16 @@ function Test-WindowsRelease {
 }
 
 function Get-WindowsRelease {
-  param([string]$Repository, [string[]]$RequiredAssets, [string]$Tag = '', [hashtable]$Headers = @{}, [switch]$UseGh)
+  param([string]$Repository, [string[]]$RequiredAssets, [string]$Tag = '', [hashtable]$Headers = @{})
   if ($Repository -notmatch '^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$') { throw 'Invalid release repository.' }
   $requestHeaders = @{ Accept = 'application/vnd.github+json'; 'User-Agent' = 'cortex-windows-installer' }
   foreach ($key in $Headers.Keys) { $requestHeaders[$key] = $Headers[$key] }
   function Read-W3iRelease([string]$endpoint) {
-    if (-not $UseGh) {
-      $response = Invoke-RestMethod -Uri "https://api.github.com/$endpoint" -Headers $requestHeaders -TimeoutSec 15
-      foreach ($record in $response) { $record }
-      return
+    $response = Invoke-RestMethod -Uri "https://api.github.com/$endpoint" -Headers $requestHeaders -TimeoutSec 15
+    foreach ($record in $response) {
+      if (-not ([string]$record.url).StartsWith("https://api.github.com/repos/$Repository/releases/")) { throw 'W3I release repository mismatch.' }
+      $record
     }
-    $json = & gh.exe api --hostname github.com $endpoint
-    if ($LASTEXITCODE -ne 0) { throw 'Check GitHub CLI login and read access to the private W3I repository.' }
-    $result = ($json -join [Environment]::NewLine) | ConvertFrom-Json
-    foreach ($row in @($result)) {
-      if ($row -and -not ([string]$row.url).StartsWith("https://api.github.com/repos/$Repository/releases/")) { throw 'W3I release repository mismatch.' }
-    }
-    return $result
   }
   if ($Tag) {
     if ($Tag -cnotmatch '^w3i-v\d+\.\d+\.\d+$') { throw 'Invalid W3I release tag.' }
@@ -244,17 +241,7 @@ $SOURCE_REPO  = $PUBLIC_REPO
 $TAG          = ''
 if (-not $env:CORTEX_LOCAL_DIR) {
   Step 'Locating release'
-  # Official W3I uses the signed-in CLI. A Builder profile may instead
-  # specify its own public channel and must not inherit private credentials.
-  $usePrivateGh = $PUBLIC_REPO -eq $REPO -and (-not $TOKEN -or $env:CORTEX_IN_APP_UPDATE -eq '1')
-  if ($usePrivateGh) {
-    if (-not (Get-Command gh.exe -CommandType Application -ErrorAction SilentlyContinue)) { Die 'Install GitHub CLI and run gh auth login to access W3I.' }
-    $env:GH_PROMPT_DISABLED = '1'
-    try { $REL_JSON = Get-WindowsRelease -Repository $REPO -RequiredAssets @($APP_ZIP, $SUPPORT_TAR, 'install.ps1') -Tag $env:CORTEX_VERSION -UseGh }
-    catch { Die "Could not select a private W3I release. $($_.Exception.Message)" }
-    $TAG = $REL_JSON.tag_name
-  }
-  elseif ($TOKEN) {
+  if ($TOKEN) {
     # Authenticated: hit the private distribution repo's API and parse the JSON.
     $SOURCE_REPO = $REPO
     $headers = @{ Authorization = "Bearer $TOKEN"; Accept = 'application/vnd.github+json'; 'User-Agent' = 'cortex-installer' }
@@ -288,23 +275,18 @@ function Dl ($name, $dest) {
     Copy-Item -LiteralPath $src -Destination $dest -Force
     try { Assert-InstallerArtifact -Path $dest -ExpectedHash $localHash } catch { Die $_.Exception.Message }
   }
-  elseif ($usePrivateGh) {
-    $asset = $REL_JSON.assets | Where-Object { $_.name -eq $name } | Select-Object -First 1
-    & gh.exe release download $TAG --repo "github.com/$REPO" -p $name -O $dest
-    if ($LASTEXITCODE -ne 0) { Die "W3I download failed for $name" }
-  }
   elseif ($TOKEN) {
     $asset = $REL_JSON.assets | Where-Object { $_.name -eq $name } | Select-Object -First 1
     if (-not $asset) { Die "release $(if ($TAG) { $TAG } else { '?' }) has no asset named $name" }
     $headers = @{ Authorization = "Bearer $TOKEN"; Accept = 'application/octet-stream'; 'User-Agent' = 'cortex-installer' }
-    try { Invoke-WebRequest -Uri "https://api.github.com/repos/$REPO/releases/assets/$($asset.id)" -Headers $headers -OutFile $dest }
+    try { Invoke-WebRequest -UseBasicParsing -Uri "https://api.github.com/repos/$REPO/releases/assets/$($asset.id)" -Headers $headers -OutFile $dest }
     catch { Die "download failed: $name. Check your network or Windows Security Protection history. $($_.Exception.Message)" }
   }
   else {
     $asset = $REL_JSON.assets | Where-Object { $_.name -eq $name } | Select-Object -First 1
     if (-not $asset) { Die "release $TAG has no asset named $name" }
     $url = "https://github.com/$PUBLIC_REPO/releases/download/$([Uri]::EscapeDataString($TAG))/$([Uri]::EscapeDataString($name))"
-    try { Invoke-WebRequest -Uri $url -OutFile $dest }
+    try { Invoke-WebRequest -UseBasicParsing -Uri $url -OutFile $dest }
     catch { Die "download failed: $name. Check your network or Windows Security Protection history. $($_.Exception.Message)" }
   }
   if (-not $env:CORTEX_LOCAL_DIR) {

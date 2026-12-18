@@ -16,17 +16,17 @@ export function w3iRepository(profile = JSON.parse(fs.readFileSync(profilePath, 
   return repository(profile.release.distributionRepository);
 }
 
-export function validatePrivateDist(expected, info, source) {
+export function validatePublicDist(expected, info, source) {
   if (repository(expected).toLowerCase() === repository(source).toLowerCase()
-    || info.full_name?.toLowerCase() !== expected.toLowerCase() || info.private !== true
+    || info.full_name?.toLowerCase() !== expected.toLowerCase() || info.private !== false
     || info.permissions?.push !== true || info.default_branch !== 'main') {
-    throw new Error(`Expected a separate writable private repository at ${expected}. Check ownership, visibility, main branch and token access.`);
+    throw new Error(`Expected a separate writable public repository at ${expected}. Check ownership, visibility, main branch and token access.`);
   }
 }
 
 export function checkRemote(source, repo = w3iRepository()) {
   const gh = (...args) => execFileSync('gh', ['api', ...args], { encoding: 'utf8' });
-  validatePrivateDist(repo, JSON.parse(gh('repos/' + repo)), source);
+  validatePublicDist(repo, JSON.parse(gh('repos/' + repo)), source);
   gh('repos/' + repo + '/commits/main', '--jq', '.sha');
 }
 
@@ -39,11 +39,13 @@ export function syncInstallers(write = false, root = new URL('../', import.meta.
   for (const name of ['install.sh', 'install.ps1', 'README.md']) {
     const file = new URL(name, root);
     const text = fs.readFileSync(file, 'utf8');
-    const next = text.replace(/^(REPO="\$\{CORTEX_SOURCE_REPO:-)[\w.-]+\/[\w.-]+/m, '$1' + repo)
-      .replace(/^(\$REPO\s*=.*else \{ ')[\w.-]+\/[\w.-]+/m, '$1' + repo)
-      .replace(/^((?:# +)?gh release download --repo )[\w.-]+\/[\w.-]+/gm, '$1' + repo);
-    if (!next.includes(name === 'install.sh' ? 'CORTEX_SOURCE_REPO:-' + repo + '}'
-      : name === 'install.ps1' ? "else { '" + repo + "' }" : '--repo ' + repo + ' ')) {
+    const next = text.replace(/^W3I_DIST="[\w.-]+\/[\w.-]+"/m, 'W3I_DIST="' + repo + '"')
+      .replace(/^\$W3iDist = '[\w.-]+\/[\w.-]+'/m, "$W3iDist = '" + repo + "'")
+      .replace(/https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/releases\/latest\/download\/install\.(sh|ps1)/g,
+        'https://github.com/' + repo + '/releases/latest/download/install.$1');
+    if (name === 'README.md'
+      ? !['sh', 'ps1'].every(ext => next.includes('https://github.com/' + repo + '/releases/latest/download/install.' + ext))
+      : !next.includes(name === 'install.sh' ? 'W3I_DIST="' + repo + '"' : "$W3iDist = '" + repo + "'")) {
       throw new Error('Missing W3I distribution default in ' + name);
     }
     if (text !== next) {
@@ -56,7 +58,7 @@ export function syncInstallers(write = false, root = new URL('../', import.meta.
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const mode = process.argv[2];
   if (mode === '--sync' || mode === '--check') syncInstallers(mode === '--sync');
-  else if (mode === '--check-private') {
+  else if (mode === '--check-public') {
     syncInstallers();
     checkRemote(process.env.GITHUB_REPOSITORY);
   } else if (mode) throw new Error('Unknown repository check');

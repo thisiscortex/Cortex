@@ -109,11 +109,11 @@ try {
     $PublishRepo = $env:PUBLISH_REPO
   } else {
     $PublishRepo = (Get-Content -Raw -LiteralPath (Join-Path $Root 'products/w3i/profile.json') | ConvertFrom-Json).release.distributionRepository
-    if (-not (Get-Content -Raw -LiteralPath (Join-Path $Root 'install.ps1')).Contains("else { '$PublishRepo' }")) {
+    if (-not (Get-Content -Raw -LiteralPath (Join-Path $Root 'install.ps1')).Contains("`$W3iDist = '$PublishRepo'")) {
       throw 'Stale Windows installer. Run node scripts/release-repository.mjs --sync'
     }
     if ($env:PUBLISH_REPO -and $env:PUBLISH_REPO -cne $PublishRepo) { throw 'Conflicting W3I PUBLISH_REPO' }
-    if ($PublishRepo -eq $SourceRepo) { throw 'W3I requires a separate private distribution repository' }
+    if ($PublishRepo -eq $SourceRepo) { throw 'W3I requires a separate public distribution repository' }
   }
   if ($PublishRepo -notmatch '^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$' -or @($PublishRepo.Split('/') | Where-Object { $_ -in @('.', '..') }).Count) { throw 'set PUBLISH_REPO=owner/repo' }
   $PublishTarget = if ($env:PUBLISH_TARGET) { $env:PUBLISH_TARGET } elseif ($PublishRepo -eq $SourceRepo) { $Commit } else { 'main' }
@@ -126,10 +126,8 @@ try {
   if (-not $BuildOnly -and -not (Test-Path -LiteralPath $RcScript -PathType Leaf)) { throw "release candidate helper missing: $RcScript" }
   $InstallAsset = if ($env:CORTEX_INSTALL_SCRIPT) { $env:CORTEX_INSTALL_SCRIPT } else { Join-Path $Root 'install.ps1' }
   if (-not [IO.Path]::IsPathRooted($InstallAsset) -or -not (Test-Path -LiteralPath $InstallAsset -PathType Leaf)) { throw 'CORTEX_INSTALL_SCRIPT must be an absolute readable file' }
-  # Direct private releases qualify the graphical installer separately.
-  $BuildExe = if ($env:BUILD_EXE) { $env:BUILD_EXE } else { '0' }
+  $BuildExe = if ($env:BUILD_EXE) { $env:BUILD_EXE } elseif ($ReleasePrerelease -or $BuildOnly) { '0' } else { '1' }
   if ($BuildExe -notin @('0', '1')) { throw 'BUILD_EXE must be 0 or 1' }
-  if (-not $ReleasePrerelease -and -not $BuildOnly) { $BuildExe = '0' }
   $ExeBuilder = if ($env:CORTEX_EXE_BUILDER_SCRIPT) { $env:CORTEX_EXE_BUILDER_SCRIPT } else { Join-Path $Root 'build-installer.ps1' }
   if ($BuildExe -eq '1' -and (-not [IO.Path]::IsPathRooted($ExeBuilder) -or -not (Test-Path -LiteralPath $ExeBuilder -PathType Leaf))) { throw 'CORTEX_EXE_BUILDER_SCRIPT must be an absolute readable file' }
 
@@ -165,8 +163,8 @@ try {
     $Headers = @{ Authorization = "Bearer $Token"; 'X-GitHub-Api-Version' = '2022-11-28'; Accept = 'application/vnd.github+json' }
     $repoInfo = Invoke-RestMethod -Uri "https://api.github.com/repos/$PublishRepo" -Headers $Headers -Method Get
     if (-not $ReleasePrerelease) {
-      if ($repoInfo.default_branch -cne 'main' -or $repoInfo.private -ne $true -or $repoInfo.full_name -cne $PublishRepo -or $repoInfo.permissions.push -ne $true) {
-        throw 'Expected the configured writable private W3I repository. Check ownership, visibility and token access.'
+      if ($repoInfo.default_branch -cne 'main' -or $repoInfo.private -ne $false -or $repoInfo.full_name -cne $PublishRepo -or $repoInfo.permissions.push -ne $true) {
+        throw 'Expected the configured writable public W3I repository. Check ownership, visibility and token access.'
       }
     }
     # A renamed repository answers its old name with a redirect that the POST and

@@ -41,7 +41,7 @@ if (process.env.CORTEX_RELEASE_SKIP_SENTRY && !skipSentry) {
 }
 const clone = path.resolve(root, option('clone', product === 'cortex' ? '../cortex-release' : '../w3i-release'));
 
-// Source tags stay on origin. W3I assets live in the private distribution repository.
+// Source tags stay on origin. W3I assets live in the public distribution repository.
 const origin = git('remote', 'get-url', 'origin');
 const sourceRepo = (/github\.com[:/](.+?)(?:\.git)?$/.exec(origin) || [])[1] || '';
 report(sourceRepo ? 'OK' : 'FAIL', 'source repository', sourceRepo || 'Expected a GitHub origin');
@@ -63,8 +63,8 @@ if (product === 'w3i' && commit) {
   if (process.env.PUBLISH_REPO && process.env.PUBLISH_REPO !== distRepo) {
     report('FAIL', 'W3I distribution', 'Unset the conflicting PUBLISH_REPO override.');
   }
-  if (!git('show', commit + ':release-macos-local.sh').includes('release-repository.mjs --check')) {
-    report('FAIL', 'W3I routing', 'The selected commit predates private distribution routing.');
+  if (!git('show', commit + ':scripts/release-repository.mjs').includes('--check-public')) {
+    report('FAIL', 'W3I routing', 'The selected commit predates public distribution routing.');
   }
 }
 console.log('     release repository: ' + distRepo);
@@ -94,9 +94,9 @@ if (auth.status === 0) {
   if (product === 'w3i') {
     try {
       checkRemote(sourceRepo, distRepo);
-      report('OK', 'private W3I distribution', distRepo);
+      report('OK', 'public W3I distribution', distRepo);
     } catch {
-      report('FAIL', 'private W3I distribution', 'Check the exact owner, visibility, write permission and default branch of ' + distRepo);
+      report('FAIL', 'public W3I distribution', 'Check the exact owner, visibility, write permission and default branch of ' + distRepo);
     }
   }
   const view = run('gh', ['release', 'view', tag, '--repo', distRepo, '--json', 'isDraft']);

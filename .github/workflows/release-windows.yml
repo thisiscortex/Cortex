@@ -1,6 +1,6 @@
 name: W3I Windows Release
 
-# Attach Windows assets to an existing private W3I release.
+# Attach Windows assets to an existing public W3I release.
 #
 # The branded double-clickable installer (.exe) is NOT built here — mirroring
 # the macOS split, where CI builds the .app and the DMG is produced separately.
@@ -15,7 +15,7 @@ on:
       tag:
         description: >-
           Existing dist release tag to attach the Windows assets to (e.g.
-          w3i-vX.Y.Z). Only the private dist release is touched.
+          w3i-vX.Y.Z). Only the public dist release is touched.
         required: true
         type: string
 
@@ -40,12 +40,12 @@ jobs:
             throw 'Release tag must match w3i-vX.Y.Z.'
           }
 
-      - name: Resolve private W3I distribution
+      - name: Resolve public W3I distribution
         shell: pwsh
         env:
           GH_TOKEN: ${{ secrets.DIST_REPO_TOKEN }}
         run: |
-          $repo = node scripts/release-repository.mjs --check-private
+          $repo = node scripts/release-repository.mjs --check-public
           if ($LASTEXITCODE -ne 0) { throw 'Invalid distribution repository' }
           gh release view $env:RELEASE_TAG --repo $repo --json tagName
           if ($LASTEXITCODE -ne 0) { throw 'Expected an existing W3I release' }
@@ -75,6 +75,8 @@ jobs:
       - name: Verify W3I release and packaged-runtime boundaries
         run: |
           bun scripts/verify-w3i-release.ts
+          bun scripts/verify-w3i-app-update.ts
+          ./scripts/verify-windows-release-selection.ps1
           bun run verify:w3i-hedge-fund-appstore
 
       # Fail closed if a merge reintroduced Cortex identity. The script is
@@ -178,7 +180,7 @@ jobs:
           }
           ./scripts/write-installer-artifacts.ps1 -Directory . -ProductId $env:APP_PRODUCT_ID -Arch x64
 
-      - name: Attach Windows assets to the private W3I release
+      - name: Attach Windows assets to the public W3I release
         uses: softprops/action-gh-release@v2
         with:
           repository: ${{ env.DIST_REPO }}

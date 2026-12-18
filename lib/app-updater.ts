@@ -1,4 +1,4 @@
-import { privateW3iRelease, type W3iRelease } from './w3i-release';
+import { publicW3iRelease, type W3iRelease } from './w3i-release';
 import { spawn } from 'child_process';
 import type { ChildProcess } from 'child_process';
 import { randomUUID } from 'crypto';
@@ -15,7 +15,7 @@ import { launchWindowsUpdate } from './windows-update-launcher';
 /**
  * Self-update for the Cortex app.
  *
- * Updating runs the matching installer release asset. W3I authenticates with gh. install.sh
+ * Updating runs the matching installer release asset. W3I verifies the public script digest. install.sh
  * resolves the release from the configured distribution repo, swaps
  * the running product bundle, re-runs setup.command, and relaunches the app.
  * It's explicitly safe to re-run.
@@ -36,7 +36,7 @@ import { launchWindowsUpdate } from './windows-update-launcher';
  *     the final result.
  */
 
-// Distribution repository for this build. Official W3I uses its private profile.
+// Distribution repository for this build. Official W3I uses its public profile.
 // Overridable for testing, mirroring install.sh's CORTEX_PUBLIC_REPO.
 //
 // A build records the channel it was actually published to (see
@@ -79,15 +79,13 @@ const STALE_LOG_MS = 5 * 60 * 1000;
 
 // ── Version check ───────────────────────────────────────
 
-let privateRelease: W3iRelease | null = null;
+let pinnedRelease: W3iRelease | null = null;
 let checkFailure: 'access' | 'empty' | undefined;
 let latestTagCache: { tag: string; at: number } | null = null;
 
 /**
- * Resolve the dist repo's latest release tag by following the
- * `releases/latest` redirect (same approach install.sh uses, which avoids the
- * anonymous GitHub API rate limit). Windows instead selects the newest stable
- * release containing its complete asset set. Cached for LATEST_TAG_TTL_MS.
+ * Official W3I and Windows builds select complete platform releases via
+ * the public API. Other macOS channels use the Latest redirect.
  */
 export async function resolveLatestTag(): Promise<string | null> {
   if (latestTagCache && Date.now() - latestTagCache.at < LATEST_TAG_TTL_MS) {
@@ -100,11 +98,11 @@ export async function resolveLatestTag(): Promise<string | null> {
       const windows = process.platform === 'win32';
       const archive = windows ? profile.windowsX64Artifact.replace(/-x64\.zip$/, arm ? '-arm64.zip' : '-x64.zip')
         : arm ? profile.macArm64Artifact : profile.macX64Artifact;
-      privateRelease = await privateW3iRelease(PUBLIC_REPO, archive, windows ? 'install.ps1' : 'install.sh');
-      checkFailure = privateRelease ? undefined : 'empty';
-      if (!privateRelease) return null;
-      latestTagCache = { tag: privateRelease.tag, at: Date.now() };
-      return privateRelease.tag;
+      pinnedRelease = await publicW3iRelease(PUBLIC_REPO, archive, windows ? 'install.ps1' : 'install.sh');
+      checkFailure = pinnedRelease ? undefined : 'empty';
+      if (!pinnedRelease) return null;
+      latestTagCache = { tag: pinnedRelease.tag, at: Date.now() };
+      return pinnedRelease.tag;
     }
     if (process.platform === 'win32') {
       // Match the installer's native host architecture, including x64 processes
@@ -129,7 +127,7 @@ export async function resolveLatestTag(): Promise<string | null> {
     latestTagCache = { tag, at: Date.now() };
     return tag;
   } catch {
-    if (officialW3i) { latestTagCache = null; privateRelease = null; checkFailure = 'access'; }
+    if (officialW3i) { latestTagCache = null; pinnedRelease = null; checkFailure = 'access'; }
     return null;
   }
 }
@@ -328,11 +326,11 @@ export async function startUpdate(options: { repairLocalVoice?: boolean } = {}):
   // Resolve before seeding the log or launching anything. Pin Windows' script
   // and artifacts to this tag even if a macOS-only release is published later.
   const tag = officialW3i || process.platform === 'win32' ? await resolveLatestTag() : null;
-  const pinned = officialW3i ? privateRelease : null;
+  const pinned = officialW3i ? pinnedRelease : null;
   if (officialW3i && (!pinned || pinned.tag !== tag || (buildVersion.tag && !isNewer(buildVersion.tag, pinned.tag)
     && !(options.repairLocalVoice && normalizeTag(buildVersion.tag) === normalizeTag(pinned.tag))))) {
     return { ok: false, error: checkFailure === 'access'
-      ? 'Check GitHub CLI login and read access to the private W3I repository.'
+      ? 'Could not check W3I releases. Check your connection and try again later.'
       : 'No compatible W3I release is available for this update.', state: 'error' };
   }
   const windowsTag = process.platform === 'win32' ? tag : null;
@@ -363,8 +361,8 @@ export async function startUpdate(options: { repairLocalVoice?: boolean } = {}):
   // installed app. A release is usable only when this asset and the matching
   // app/support artifacts were published together.
   const installAsset = process.platform === 'win32' ? 'install.ps1' : 'install.sh';
-  const installUrl = windowsTag
-    ? `https://github.com/${PUBLIC_REPO}/releases/download/${encodeURIComponent(windowsTag)}/${installAsset}?download=1`
+  const installUrl = tag
+    ? `https://github.com/${PUBLIC_REPO}/releases/download/${encodeURIComponent(tag)}/${installAsset}?download=1`
     : `https://github.com/${PUBLIC_REPO}/releases/latest/download/${installAsset}?download=1`;
 
   try {
@@ -434,11 +432,11 @@ function spawnPosixUpdater(installUrl: string, repairLocalVoice: boolean, pinned
     // already knows which app it is updating, so it must not re-derive the path.
     pinned ? [
       '(set -e',
-      'export PATH="/opt/homebrew/bin:/usr/local/bin:$PATH" GH_PROMPT_DISABLED=1',
-      'unset CORTEX_LOCAL_DIR CORTEX_TOKEN CORTEX_ARCH CORTEX_TAG_PREFIX CORTEX_INSTALL_CONFIG',
+      'unset CORTEX_LOCAL_DIR CORTEX_TOKEN GH_TOKEN GITHUB_TOKEN CORTEX_ARCH CORTEX_TAG_PREFIX CORTEX_INSTALL_CONFIG',
       'work="$(mktemp -d)"',
       "trap 'rm -f \"$work/install.sh\"; rmdir \"$work\"' EXIT",
-      'gh release download ' + shq(pinned.tag) + ' --repo ' + shq('github.com/' + PUBLIC_REPO) + ' -p install.sh -O "$work/install.sh"',
+      'curl -qfsSL --proto =https --connect-timeout 15 --max-time 60 -o "$work/install.sh" ' + shq(installUrl),
+      'test "$(stat -f %z "$work/install.sh")" = ' + pinned.size,
       'test "$(shasum -a 256 "$work/install.sh" | cut -d " " -f1)" = ' + shq(pinned.digest),
       'export CORTEX_IN_APP_UPDATE=1 CORTEX_INSTALL_LOCAL_VOICE=' + (repairLocalVoice ? '1' : '0') + ' CORTEX_DATA_DIR=' + shq(DATA_DIR),
       'export CORTEX_VERSION=' + shq(pinned.tag) + ' CORTEX_SOURCE_REPO=' + shq(PUBLIC_REPO) + ' CORTEX_PUBLIC_REPO=' + shq(PUBLIC_REPO),

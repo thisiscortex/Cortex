@@ -219,6 +219,7 @@ const STANDALONE_ROOT_ALLOWLIST = Object.freeze([
   'fixtures',
   'lib',
   'products',
+  'release-notes.json', // Static import in lib/release-notes.ts for /api/release-notes.
   'version.json',
   // Mixed roots whose contents SCOPED_STANDALONE_SOURCE_ALLOWLISTS reviews.
   ...Object.keys(SCOPED_STANDALONE_SOURCE_ALLOWLISTS),
