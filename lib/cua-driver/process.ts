@@ -174,7 +174,7 @@ function validateAcceptedExitCodes(value: readonly number[] | undefined): Readon
 export function cuaDriverProcessEnvironment(
   extra: Readonly<Record<string, string | undefined>> = {},
 ): Record<string, string | undefined> {
-  const environment: Record<string, string | undefined> = { LANG: 'C', LC_ALL: 'C' };
+  const environment: Record<string, string | undefined> = { LANG: 'C', LC_ALL: 'C', DO_NOT_TRACK: '1' };
   const inheritedKeys = process.platform === 'linux'
     ? ['PATH', 'HOME', 'TMPDIR', 'TEMP', 'LANG', 'LC_ALL', 'USER', 'DISPLAY', 'WAYLAND_DISPLAY', 'XDG_RUNTIME_DIR', 'XAUTHORITY']
     : process.platform === 'win32'

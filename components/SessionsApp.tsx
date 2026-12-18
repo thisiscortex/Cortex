@@ -443,8 +443,9 @@ import {LocalVoiceTurnPlayback} from '@/lib/voice/local-turn-playback';
 import {AppProgramIndicator} from '@/components/app-program/AppProgramIndicator';
 import VoiceModelGateHost from '@/components/voice-model-gate/VoiceModelGateHost';
 import {voiceApprovalPrompt} from '@/lib/voice/approval';
-import {isDivePlanEligible} from '@/lib/voice/dive-plan-gate';
+import {isDivePlanEligible, resolveDiveBlock, type DiveBlockReason} from '@/lib/voice/dive-plan-gate';
 import {attentionPollDelay} from '@/lib/poll-attention';
+import {resumePausedDeskDive} from '@/components/computer-backend/resumePausedDeskDive';
 import {
   applySessionStreamEvent,
   createInitialSessionStreamState,
@@ -1995,20 +1996,85 @@ export default function SessionsApp({ initialSettings }: { initialSettings: AppS
   const draftResponseStyleOverrideRef = useRef(draftResponseStyleOverride);
   draftResponseStyleOverrideRef.current = draftResponseStyleOverride;
   const [computerControlEnabled, setComputerControlEnabled] = useState(false);
-  // Dive (Skydive-style voice computer-use) opens only on an eligible
-  // ChatGPT subscription (pro). Anything else disables the button.
-  const [diveEligible, setDiveEligible] = useState(false);
+  // Dive (Skydive-style voice computer-use) needs an eligible ChatGPT
+  // subscription (pro) AND both macOS grants (Screen Recording,
+  // Accessibility). The plan gate disables the button; a missing grant keeps
+  // it clickable so the click itself can open the exact Settings pane.
+  // Preflight re-runs on every click and whenever the window regains focus,
+  // so grants given in Settings (or after a restart) unblock without the
+  // session having to change.
+  const [divePreflight, setDivePreflight] = useState<{
+    block: DiveBlockReason | null; accessibility: string; screenRecording: string;
+  }>({ block: 'plan', accessibility: 'unknown', screenRecording: 'unknown' });
+  const refreshDivePreflight = useCallback(async () => {
+    if (!isAgentCliSource(chat.source)) {
+      const next = { block: 'plan' as DiveBlockReason | null, accessibility: 'unknown', screenRecording: 'unknown' };
+      setDivePreflight(next);
+      return next;
+    }
+    const selectedUrl = sessionNav?.sendUrl || sessionNav?.fetchUrl || chat.retryUrl;
+    const selected = selectedUrl ? localSessionIdsFromSendUrl(selectedUrl) : null;
+    const params = new URLSearchParams({
+      provider: 'codex',
+      slug: selected?.slug ?? '',
+      sessionId: selected?.sessionId ?? '',
+    });
+    try {
+      const response = await fetch(`/api/computer-dive/preflight?${params.toString()}`, { cache: 'no-store' });
+      const data = await response.json().catch(() => null);
+      const accessibility = data?.accessibility === 'granted' ? 'granted' : data?.accessibility === 'denied' ? 'denied' : 'unknown';
+      const screenRecording = data?.screenRecording === 'granted' ? 'granted' : data?.screenRecording === 'denied' ? 'denied' : 'unknown';
+      const driverInstalled = data?.driverInstalled === true;
+      const next = {
+        block: resolveDiveBlock({ planEligible: isDivePlanEligible(data?.planType), accessibility, screenRecording, driverInstalled }),
+        accessibility, screenRecording,
+      };
+      setDivePreflight(next);
+      return next;
+    } catch {
+      const next = { block: 'permissions' as DiveBlockReason | null, accessibility: 'unknown', screenRecording: 'unknown' };
+      setDivePreflight(next);
+      return next;
+    }
+  }, [chat.source, sessionNav?.sendUrl, sessionNav?.fetchUrl, chat.retryUrl]);
   useEffect(() => {
-    if (!isAgentCliSource(chat.source)) { setDiveEligible(false); return; }
     let dead = false;
-    fetch('/api/usage/quota/live?provider=codex', { cache: 'no-store' })
-      .then(async (response) => {
-        const data = await response.json().catch(() => null);
-        if (!dead) setDiveEligible(isDivePlanEligible(data?.quota?.planType));
-      })
-      .catch(() => { if (!dead) setDiveEligible(false); });
-    return () => { dead = true; };
-  }, [chat.source]);
+    void refreshDivePreflight().catch(() => {});
+    const onFocus = () => { if (!dead) void refreshDivePreflight().catch(() => {}); };
+    window.addEventListener('focus', onFocus);
+    return () => { dead = true; window.removeEventListener('focus', onFocus); };
+  }, [refreshDivePreflight]);
+  // Click-to-grant: re-probe, then open the first still-missing pane so the
+  // user can switch Cortex on, or kick off the missing driver install. The
+  // voice turn itself never starts here; the next click re-probes and starts
+  // it once everything is granted.
+  const requestDiveAccess = useCallback(async (): Promise<DiveBlockReason | null> => {
+    const preflight = await refreshDivePreflight().catch(() => null);
+    if (!preflight || (preflight.block !== 'permissions' && preflight.block !== 'driver')) return preflight?.block ?? 'permissions';
+    if (preflight.block === 'driver') {
+      try {
+        await fetch('/api/computer-use/driver', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ action: 'install' }),
+        });
+      } catch { /* install trigger failed; the hint stays put */ }
+      return 'driver';
+    }
+    const selectedUrl = sessionNav?.sendUrl || sessionNav?.fetchUrl || chat.retryUrl;
+    const selected = selectedUrl ? localSessionIdsFromSendUrl(selectedUrl) : null;
+    // No open session: the server falls back to an app-level probe identity,
+    // because these grants belong to Cortex itself. Never go silent here.
+    const target = preflight.screenRecording !== 'granted' ? 'screen-recording' : 'accessibility';
+    try {
+      await fetch('/api/computer-dive/preflight', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ target, provider: 'codex', slug: selected?.slug ?? '', sessionId: selected?.sessionId ?? '' }),
+      });
+    } catch { /* pane failed to open; the hint stays put */ }
+    return 'permissions';
+  }, [refreshDivePreflight, sessionNav?.sendUrl, sessionNav?.fetchUrl, chat.retryUrl]);
   const [obsidianEnabled, setObsidianEnabled] = useState(false);
   const [capforgeEnabled, setCapforgeEnabled] = useState(false);
   const [reaEnabled, setReaEnabled] = useState(false);
@@ -2880,31 +2946,45 @@ export default function SessionsApp({ initialSettings }: { initialSettings: AppS
     }
   }, [chat.source, draftSendEnabled, ponytailMode]);
 
-  const setComputerControlSetting = useCallback(async (next: boolean) => {
-    const nav = sessionNavRef.current;
-    if (!nav?.sendUrl || !localSessionIdsFromSendUrl(nav.sendUrl)) {
-      if (draftSendEnabled && isAgentCliSource(chat.source)) setComputerControlEnabled(next);
-      return;
+  const voiceDraftIdRef = useRef<string | null>(null);
+  const computerRequestRef = useRef(0);
+  const setComputerControlSetting = useCallback(async (next: boolean): Promise<boolean> => {
+    const owner = activeKeyRef.current;
+    const navUrl = sessionNavRef.current?.sendUrl;
+    const request = ++computerRequestRef.current;
+    const draft = draftSendEnabled && isAgentCliSource(chat.source);
+    const draftId = draft && owner?.startsWith('draft:') ? voiceDraftIdRef.current : null;
+    const url = draftId
+      ? `/api/session/draft/${encodeURIComponent(draftId)}?provider=${chat.source}`
+      : navUrl && localSessionIdsFromSendUrl(navUrl) ? navUrl : null;
+    if (!url) {
+      setSavingComputerControl(false);
+      if (draft) setComputerControlEnabled(next);
+      return draft;
     }
 
-    const previous = computerControlEnabled;
+    const current = () => request === computerRequestRef.current && owner === activeKeyRef.current;
     setSavingComputerControl(true);
-    setComputerControlEnabled(next);
     try {
-      const res = await apiClient.fetch(nav.sendUrl, {
+      const res = await apiClient.fetch(url, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ settings: { computerControl: next } }),
       });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data.error || 'Could not update computer control');
-      setComputerControlEnabled(data.settings?.computerControl === true);
-    } catch {
-      setComputerControlEnabled(previous);
+      if (!current()) return false;
+      if (!res.ok || data.settings?.computerControl !== next) {
+        throw new Error(data.error || 'Could not update computer control');
+      }
+      setComputerControlEnabled(next);
+      return true;
+    } catch (error) {
+      if (current()) window.alert(error instanceof Error ? error.message : 'Could not update computer control');
+      return false;
     } finally {
-      setSavingComputerControl(false);
+      if (request === computerRequestRef.current) setSavingComputerControl(false);
     }
-  }, [chat.source, computerControlEnabled, draftSendEnabled]);
+  }, [chat.source, draftSendEnabled]);
 
   const setObsidianSetting = useCallback(async (next: boolean) => {
     const nav = sessionNavRef.current;
@@ -5580,6 +5660,9 @@ export default function SessionsApp({ initialSettings }: { initialSettings: AppS
     let browserSendFailure: any = null;
     let browserCanonicalOutcome: 'accepted' | 'uncertain' = 'uncertain';
     try {
+      // Sending is the user's intent to continue: undo a DeskDive pause caused
+      // by moving the mouse between turns (never a user-chosen stop).
+      if (isLocalCli && localIds) await resumePausedDeskDive({ provider: localProvider, sessionId: localIds.sessionId });
       const res = await apiClient.fetch(sendUrl, {
         method: 'POST',
         headers: sendHeaders,
@@ -8451,9 +8534,12 @@ export default function SessionsApp({ initialSettings }: { initialSettings: AppS
             voicePersona={activeSessionProvider && isAgentCliSource(chat.source) ? selectedVoicePersona : undefined}
             liveVoiceRequest={sweetOnboarding.liveVoiceRequest}
             ponytailMode={isAgentCliSource(chat.source) ? ponytailMode : undefined}
+            voiceDraftIdRef={voiceDraftIdRef}
+            voiceComputerSaving={savingComputerControl}
             voiceComputerControl={isAgentCliSource(chat.source) ? computerControlEnabled : false}
-            onEnableComputerControlForVoice={isAgentCliSource(chat.source) ? () => void setComputerControlSetting(true) : undefined}
-            diveEligible={diveEligible}
+            onEnableComputerControlForVoice={isAgentCliSource(chat.source) ? () => setComputerControlSetting(true) : undefined}
+            diveBlockedReason={divePreflight.block}
+            onRequestDiveAccess={requestDiveAccess}
             voiceObsidian={isAgentCliSource(chat.source) ? obsidianEnabled : false}
             voiceCapforge={isAgentCliSource(chat.source) ? capforgeEnabled : false}
             voiceSessionId={isAgentCliSource(chat.source) ? activeLocalIds?.sessionId : null}
@@ -8940,6 +9026,7 @@ export default function SessionsApp({ initialSettings }: { initialSettings: AppS
                       <ComposerMenuGroup section="tools">
                       <ComputerControlToggle
                         enabled={computerControlEnabled}
+                        saving={savingComputerControl}
                         disabled={savingComputerControl || responding}
                         onChange={setComputerControlSetting}
                       />

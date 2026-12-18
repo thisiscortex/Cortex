@@ -79,6 +79,10 @@ exports.default = async function afterPack(context) {
       output: path.join(resourcesDir, 'claude-desktop-bridge.node'),
       arch: require('builder-util').Arch[context.arch],
     });
+    require('../scripts/build-mac-keyboard.cjs').buildMacKeyboard({
+      output: path.join(resourcesDir, 'mac-keyboard.node'),
+      arch: require('builder-util').Arch[context.arch],
+    });
     require('../scripts/build-pointer-context.cjs').buildPointerContext({
       output: path.join(resourcesDir, 'pointer-context.node'),
       arch: require('builder-util').Arch[context.arch],

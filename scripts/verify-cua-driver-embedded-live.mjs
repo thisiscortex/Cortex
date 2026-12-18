@@ -36,12 +36,22 @@ function check(label, ok, detail) {
 function forkServiceLikeUtilityProcess(modulePath, args, options) {
   const shimPath = path.join(os.tmpdir(), `cua-parentport-shim-${process.pid}.mjs`);
   fs.writeFileSync(shimPath, `
-    const listeners = [];
+    // Queue IPC received while the service imports its MCP dependencies.
+    // Dropping the first call here produces a spurious 20s status timeout.
+    const pending = [];
+    let listener;
+    process.on('message', (data) => {
+      if (listener) listener({ data });
+      else pending.push(data);
+    });
     process.parentPort = {
       postMessage: (message) => process.send(message),
-      on: (event, handler) => { if (event === 'message') listeners.push(handler); },
+      on: (event, handler) => {
+        if (event !== 'message') return;
+        listener = handler;
+        for (const data of pending.splice(0)) handler({ data });
+      },
     };
-    process.on('message', (data) => { for (const handler of listeners) handler({ data }); });
     await import(${JSON.stringify(pathToFileURL(modulePath).href)});
   `);
   const child = fork(shimPath, args, {
@@ -100,7 +110,9 @@ try {
   const list = windows?.result?.structuredContent?.windows;
   check('list_windows returns a real window list', Array.isArray(list) && list.length > 0, `${list?.length} windows`);
 
+  const targetId = process.env.CORTEX_CUA_TEST_WINDOW_ID;
   const captureCandidates = list
+    .filter((entry) => !targetId || String(entry.window_id) === targetId)
     .filter((entry) => entry.pid > 0 && entry.window_id > 0 && entry.is_on_screen)
     // Real desktop discovery also returns untitled helper and system windows.
     // Prefer user-facing windows, but retain all valid targets as fallbacks.
@@ -135,6 +147,9 @@ try {
     // bytes should cross the IPC boundary for a text-only capture.
     const hasImage = (ax?.result?.content || []).some((block) => block?.type === 'image');
     check('capture mode=ax returns an AX tree', typeof structured.tree_markdown === 'string');
+    check('capture mode=ax retains structured elements for semantic actions',
+      Array.isArray(structured.elements) && (!structured.elements.length
+        || structured.elements.some((item) => typeof item.element_token === 'string' && item.element_token.length > 0)));
     check('capture mode=ax carries no screenshot payload', !hasImage && !structured.screenshot_png_b64);
 
     const som = await controller.call(identity, { action: 'capture', mode: 'som', pid: target.pid, windowId: target.window_id })
@@ -151,10 +166,16 @@ try {
     } else {
       check('capture mode=som normalizes a downscaled image into structuredContent', typeof somImage === 'string' && somImage.length > 0,
         somImage ? `${Math.round((somImage.length * 3) / 4 / 1024)} KB` : 'missing');
+      const png = Buffer.from(somImage || '', 'base64');
+      check('native PNG dimensions match the action coordinate space', png.length >= 24
+        && png.readUInt32BE(16) === somStructured.cortex_screenshot_width
+        && png.readUInt32BE(20) === somStructured.cortex_screenshot_height
+        && Math.max(png.readUInt32BE(16), png.readUInt32BE(20)) <= 1280
+        && somStructured.cortex_coordinate_scale_x === 1 && somStructured.cortex_coordinate_scale_y === 1);
       check('capture mode=som drops the driver\'s oversized raw image block',
         !(som?.result?.content || []).some((block) => block?.type === 'image'));
     }
-  } else if (captureCandidates.length === 0) {
+  } else if (!targetId && captureCandidates.length === 0) {
     process.stdout.write('  (no on-screen window available to capture; skipping capture checks)\n');
   } else {
     check('at least one user-facing window supports AX capture', false, rejectedCandidates.join(', '));

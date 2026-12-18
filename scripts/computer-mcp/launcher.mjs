@@ -34,7 +34,7 @@ try {
 const keys = payload && typeof payload === 'object' && !Array.isArray(payload) ? Object.keys(payload).sort() : [];
 if (keys.join(',') !== 'env,expiresAt,version,worker' || payload.version !== 1
   || !Number.isSafeInteger(payload.expiresAt) || payload.expiresAt <= Date.now()
-  || !['server', 'cua-server'].includes(payload.worker)
+  || !['server', 'cua-server', 'deskdive-server'].includes(payload.worker)
   || !payload.env || typeof payload.env !== 'object' || Array.isArray(payload.env)) {
   fail('Computer Control MCP launch handoff is invalid or expired.');
 }

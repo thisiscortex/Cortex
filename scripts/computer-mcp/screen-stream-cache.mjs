@@ -83,10 +83,23 @@ export function readCache(maxAgeMs = 1500) {
     if (!digest) return null;
     const bytes = fs.readFileSync(latestPath());
     if (!bytes || bytes.length === 0) return null;
-    return { bytes, digest, ageMs: Date.now() - hb };
+    // mtime is when the publisher finished writing the frame; the capture began
+    // somewhat earlier, so callers compare it against a lag allowance.
+    let capturedAt = hb;
+    try { capturedAt = fs.statSync(latestPath()).mtimeMs; } catch {}
+    return { bytes, digest, ageMs: Date.now() - hb, capturedAt };
   } catch {
     return null;
   }
+}
+
+/**
+ * Extra env for the publisher child. The Next/Electron server runs under the
+ * app binary, not a shell Node: without ELECTRON_RUN_AS_NODE the spawned
+ * helper would boot Electron instead of running the publisher script.
+ */
+export function publisherSpawnEnv(env = process.env) {
+  return { ...env, ELECTRON_RUN_AS_NODE: '1' };
 }
 
 export function ensurePublisher({ ttlSec = 120, fps = 2 } = {}) {
@@ -96,11 +109,19 @@ export function ensurePublisher({ ttlSec = 120, fps = 2 } = {}) {
     const child = spawn(
       process.execPath,
       [path.join(ROOT, 'screen-stream-run.mjs'), '--ttl', String(ttlSec), '--fps', String(fps)],
-      { stdio: 'ignore', detached: true },
+      { stdio: 'ignore', detached: true, env: publisherSpawnEnv() },
     );
     if (typeof child.unref === 'function') child.unref();
     return 'started';
   } catch {
     return 'failed';
   }
+}
+
+export const FRAME_CAPTURE_LAG_MS = 250;
+
+/** True when a cached frame was captured after the last input (see server.mjs). */
+export function frameIsFresh(cached, lastMutationAt, lagMs = FRAME_CAPTURE_LAG_MS) {
+  if (!lastMutationAt || lastMutationAt <= 0) return true;
+  return Number(cached?.capturedAt) >= lastMutationAt + lagMs;
 }

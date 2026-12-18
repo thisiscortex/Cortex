@@ -2,6 +2,20 @@
   "schema": 1,
   "releases": [
     {
+      "tag": "1.1.5",
+      "date": "2026-12-19",
+      "items": [
+        {
+          "kind": "improved",
+          "text": {
+            "en": "Jarvis now checks your Computer Use setting before each voice request. You can also choose DeskDive in the chat HUD on macOS.",
+            "vi": "Jarvis kiểm tra cài đặt điều khiển máy tính trước mỗi yêu cầu bằng giọng nói. Trên macOS, bạn cũng có thể chọn DeskDive trong cửa sổ chat nổi.",
+            "fr": "Jarvis vérifie le réglage de contrôle de l’ordinateur avant chaque demande vocale. Sur macOS, vous pouvez aussi choisir DeskDive dans la fenêtre de discussion flottante."
+          }
+        }
+      ]
+    },
+    {
       "tag": "1.1.4",
       "date": "2026-12-18",
       "items": [

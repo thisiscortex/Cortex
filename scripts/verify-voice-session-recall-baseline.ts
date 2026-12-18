@@ -126,7 +126,7 @@ try {
     'the durable voice instructions do not name the old file');
   assert.equal(handoff.model, 'fixture-fast', 'ordinary voice handoffs currently select the fast model');
   const handoffSource = fs.readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'lib', 'voice', 'codex-realtime-session.ts'), 'utf8');
-  assert.match(handoffSource, /run: \(\{ prompt, sessionId, signal, control \}\) => engine\.runTurn\(\{\s*sessionId,\s*slug: mintExecutorSession && !sessionId \? undefined : session\.slug,\s*cwd: session\.cwd/,
+  assert.match(handoffSource, /run: \(\{ prompt, sessionId, signal, control \}\) => \{\s*const allowed = computerControl && refreshRealtimeComputerControl\(session\);\s*return engine\.runTurn\(\{\s*sessionId,\s*slug: mintExecutorSession && !sessionId \? undefined : session\.slug,\s*cwd: session\.cwd/,
     'the durable executor must run on the selected provider session and project');
 
   console.log('Voice session recall baseline passed: provider history is readable and the durable voice executor resumes the selected session.');

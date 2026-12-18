@@ -26,3 +26,21 @@ Reset permissions, delete the session or restart Cortex to clear it. Closing
 the tab also ends access because a new tab has a different ID. Electron checks the target again before execution and
 inside the page in case navigation delayed execution. Persistent JS, CSS,
 session bridges and DevTools remain independent confirmations.
+
+## Action latency
+
+Per-action cost is kept low on purpose; keep these properties when editing.
+
+- `browser_act` accepts `action: "batch"` with `actions: [...]` (max 12). Each
+  step is its own bridge POST, so capability, approval and diagnostics are
+  unchanged; the batch stops at the first error or an unmatched `wait_for`.
+  `browser_act` and `browser_navigate` return minified JSON with empty or
+  non-actionable snapshot fields dropped (`scripts/cortex-mcp/server.mjs`).
+- A click that has no explicit `settle` waits for quiet, not a flat sleep:
+  `settleAfterInput` returns after 40 ms unless the page is loading or a
+  request that began after the click is in flight (capped at 300 ms;
+  websocket/eventsource ignored). `wait_for` polls at 10 ms and backs off to
+  100 ms.
+- `withBrowserUseDiagnostics` reads the "before" snapshot concurrently with
+  input-only actions (`CONCURRENT_BEFORE`); page-changing actions keep strict
+  before-then-act order.

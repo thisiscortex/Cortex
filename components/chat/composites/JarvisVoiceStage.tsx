@@ -55,6 +55,7 @@ export function JarvisVoiceStage({
   onBackToText,
   hidden,
   computerOn = false,
+  dive = false,
 }: {
   layerRef: RefObject<HTMLDivElement | null>;
   state: VoiceConversationState;
@@ -69,6 +70,8 @@ export function JarvisVoiceStage({
   onBackToText: () => void;
   hidden: boolean;
   computerOn?: boolean;
+  /** Dive turn: brand the stage Dive instead of Jarvis. */
+  dive?: boolean;
 }) {
   const t = useTranslations('chat');
   const speechNotice = state === 'armed' && capability?.tts === 'none'
@@ -89,7 +92,7 @@ export function JarvisVoiceStage({
         <JarvisVoiceOrb state={state} size={JARVIS_ORB_INLINE_SIZE} />
       </div>
       <div className="jarvis-voice-copy">
-        <div className="jarvis-voice-kicker">{t('cortexJarvis')}{computerOn && <span className="jarvis-voice-computer-badge">{t('computerOn')}</span>}</div>
+        <div className="jarvis-voice-kicker">{dive ? t('dive') : t('cortexJarvis')}{computerOn && <span className="jarvis-voice-computer-badge">{t('computerOn')}</span>}</div>
         <div className="jarvis-voice-state" role="status" aria-live="polite">
           {jarvisVoiceStatus(state, capability, filterState, inputMuted, outputMuted)}
         </div>

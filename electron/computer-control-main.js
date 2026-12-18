@@ -5,6 +5,7 @@ const fs = require('fs');
 const path = require('path');
 const { Worker } = require('worker_threads');
 const { requireCuaSessionKey } = require('./cua-session-key');
+const { createDeskDiveRequestHandler } = require('./deskdive-bridge');
 
 const HOST = '127.0.0.1';
 const REPLAYABLE_ACTIONS = new Set([
@@ -116,6 +117,12 @@ function createComputerControlBridge({
   // `process.env` fresh) the token the MCP server was given up front by
   // `scripts/electron-dev.js` is the same one this bridge actually verifies.
   launchToken = crypto.randomBytes(32).toString('base64url'),
+  // DeskDive host (electron/deskdive-host.js). Optional: absent, the
+  // /deskdive/* routes answer 503. `deskDiveResumeToken` is a second secret that
+  // only the user-intent path holds; the agent-facing MCP never receives it.
+  deskDiveHost = null,
+  deskDiveResumeToken = null,
+  resolveDeskDiveBinary = () => ({ ok: false, problems: ['resolver_not_configured'] }),
 } = {}) {
   if (exactPort !== undefined
     && (!Number.isInteger(exactPort) || exactPort < 1 || exactPort > 65535)) {
@@ -128,6 +135,20 @@ function createComputerControlBridge({
   const sockets = new Set();
   const activeRequests = new Map();
   const macro = createActionMacroController({ scriptsDir, recordingsDir });
+  const deskDiveHandler = deskDiveHost
+    ? createDeskDiveRequestHandler({
+      host: deskDiveHost,
+      resolveBinary: resolveDeskDiveBinary,
+      permissionStatus: currentCuaMacPermissionStatus,
+      launchToken,
+      resumeToken: deskDiveResumeToken,
+      requireSessionKey: requireCuaSessionKey,
+      readJsonBounded,
+      writeJson,
+      timingSafeEqualStrings: (a, b) => timingSafeEqualStrings(a, b),
+      hostName: HOST,
+    })
+    : null;
 
   async function start() {
     if (url) return url;
@@ -214,6 +235,10 @@ function createComputerControlBridge({
 
   async function handleRequest(req, res) {
     const requestUrl = new URL(req.url || '/', `http://${HOST}`);
+    if (requestUrl.pathname.startsWith('/api/computer-control/deskdive/')) {
+      if (!deskDiveHandler) return writeJson(res, 503, { error: 'DeskDive is not available.', code: 'deskdive_service_unavailable' });
+      return deskDiveHandler(req, res, requestUrl.pathname);
+    }
     if (requestUrl.pathname.startsWith('/api/computer-control/cua/')) {
       return handleCuaRequest(req, res, requestUrl.pathname);
     }
@@ -287,6 +312,7 @@ function createComputerControlBridge({
       mode: body.mode,
       timeoutMs: body.timeoutMs,
       pid: body.pid,
+      onScreenOnly: body.onScreenOnly,
       windowId: body.windowId,
       deliveryMode: body.deliveryMode,
       x: body.x,
@@ -871,11 +897,11 @@ function resolveKeyToken(Key, token) {
   return null;
 }
 
-async function pressCombo(keyboard, Key, spec) {
+async function pressCombo(keyboard, Key, spec, textKeyboard) {
   const tokens = String(spec || '').split('+').map((t) => t.trim()).filter(Boolean);
   if (tokens.length === 0) throw new Error('Empty key spec');
   if (tokens.length === 1 && resolveKeyToken(Key, tokens[0]) === null) {
-    await keyboard.type(tokens[0]);
+    await textKeyboard.type(tokens[0]);
     return;
   }
   const { modifiers } = keyMaps(Key);
@@ -972,7 +998,10 @@ async function performAction(name, args) {
     return { content: [{ type: 'text', text: `Opened ${args.name}` }] };
   }
 
-  const { mouse, keyboard, screen, Point, Button, Key } = configureNut();
+  const nut = configureNut();
+  const { mouse, screen, Point, Button } = nut;
+  // libnut keyToggle can segfault the Electron main thread for macOS IMEs.
+  const { keyboard, Key } = process.platform === 'darwin' ? require('./mac-keyboard') : nut;
   const buttons = { left: Button.LEFT, right: Button.RIGHT, middle: Button.MIDDLE };
 
   switch (name) {
@@ -1040,16 +1069,16 @@ async function performAction(name, args) {
       const perCharDelay = delayMs(args.perCharDelayMs, 0, 2_000);
       if (perCharDelay > 0) {
         for (const ch of Array.from(text)) {
-          await keyboard.type(ch);
+          await nut.keyboard.type(ch);
           await sleep(perCharDelay);
         }
       } else {
-        await keyboard.type(text);
+        await nut.keyboard.type(text);
       }
       return { content: [{ type: 'text', text: `Typed ${text.length} chars` }] };
     }
     case 'press_key':
-      await pressCombo(keyboard, Key, args.key);
+      await pressCombo(keyboard, Key, args.key, nut.keyboard);
       return { content: [{ type: 'text', text: `Pressed ${args.key}` }] };
     case 'mouse_down': {
       const button = buttonName(args.button);
@@ -1191,4 +1220,4 @@ async function findAvailablePort(startPort) {
   throw new Error(`No free local port found from ${startPort} to ${startPort + 99}`);
 }
 
-module.exports = { createComputerControlBridge };
+module.exports = { createComputerControlBridge, currentCuaMacPermissionStatus };

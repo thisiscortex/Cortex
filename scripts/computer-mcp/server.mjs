@@ -46,7 +46,7 @@ import {
 } from './platform.mjs';
 import { resolveCuaCapability } from './cua-capability.mjs';
 import { createScreenshotGate, screenshotKey } from './screenshot-gate.mjs';
-import { readCache, ensurePublisher } from './screen-stream-cache.mjs';
+import { readCache, ensurePublisher, frameIsFresh } from './screen-stream-cache.mjs';
 import { SCREEN_LOOP_RULES } from './loop-rules.mjs';
 import { resolveDeadlineMs, withToolDeadline } from './tool-deadline.mjs';
 import { appendChainedLine, elapsedMs } from './audit-chain.mjs';
@@ -70,12 +70,20 @@ const screenshotGate = createScreenshotGate();
 // for a fresh screencapture. Region/display captures bypass the stream.
 // The publisher is ensured lazily and best-effort; any failure falls back
 // to a direct capture.
+// A warm frame is only trustworthy if it was captured after the last input the
+// agent sent. The publisher runs at ~2 fps, so right after a click or key press
+// the cached frame usually still shows the old screen. Frame mtime is when the
+// write finished, so allow for the capture itself before trusting it.
+let lastMutationAt = 0;
+
 function readWarmScreenshot(args) {
   if (args?.region != null || args?.display != null) return null;
+  // The warm frame is a plain full-size capture; explicit format/size asks go direct.
+  if (args?.format === 'png' || args?.maxWidth != null) return null;
   try {
     ensurePublisher();
     const cached = readCache();
-    if (!cached) return null;
+    if (!cached || !frameIsFresh(cached, lastMutationAt)) return null;
     return cached.bytes.toString('base64');
   } catch {
     return null;
@@ -87,7 +95,8 @@ function gatedScreenshotResult(data, args) {
   if (!screenshotGate.check(key, Buffer.from(data, 'base64')).changed) {
     return { content: [{ type: 'text', text: JSON.stringify({ unchanged: true }) }] };
   }
-  return { content: [{ type: 'image', data, mimeType: 'image/png' }] };
+  // base64 of a JPEG always starts "/9j/"; everything else is PNG.
+  return { content: [{ type: 'image', data, mimeType: data.startsWith('/9j/') ? 'image/jpeg' : 'image/png' }] };
 }
 const MAX_WAIT_MS = 10_000;
 const STUCK_INPUT_RELEASE_MS = 30_000;
@@ -315,7 +324,7 @@ const TOOLS = [
   },
   {
     name: 'screenshot',
-    description: `Capture the screen and return it as a PNG image so you can see the desktop. Optional region crops to x/y/width/height. A repeat capture can answer unchanged instead of the image. ${SCREEN_LOOP_RULES}`,
+    description: `Capture the screen and return it as an image (JPEG on macOS, PNG elsewhere) so you can see the desktop. Optional region crops to x/y/width/height; maxWidth downsizes (click coordinates then scale by the same factor); format "png" forces lossless. A repeat capture can answer unchanged instead of the image. ${SCREEN_LOOP_RULES}`,
     inputSchema: {
       type: 'object',
       properties: {
@@ -330,7 +339,33 @@ const TOOLS = [
           required: ['x', 'y', 'width', 'height'],
         },
         display: { type: 'number', description: 'Optional display id where supported.' },
+        format: { type: 'string', enum: ['jpeg', 'png'], description: 'macOS only. Default jpeg (much smaller); png is lossless.' },
+        maxWidth: { type: 'number', description: 'macOS only. Downsize to this pixel width (200-8000) to cut image size.' },
       },
+    },
+  },
+  {
+    name: 'batch',
+    description: 'Run several computer tools in ONE call (one model turn instead of many). steps run in order and stop at the first error; each step is {tool, args}. Only the last image produced is returned, plus one short text line per step. Set screenshotAfter to append a final screenshot. Prefer this for known sequences such as click, type_text, press_key. Do not nest batch or use recording tools.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        steps: {
+          type: 'array',
+          minItems: 1,
+          maxItems: 20,
+          items: {
+            type: 'object',
+            properties: {
+              tool: { type: 'string', description: 'Any computer tool name except batch and recording tools.' },
+              args: { type: 'object' },
+            },
+            required: ['tool'],
+          },
+        },
+        screenshotAfter: { type: 'boolean', description: 'Append a final screenshot after the last step.' },
+      },
+      required: ['steps'],
     },
   },
   {
@@ -373,7 +408,7 @@ const TOOLS = [
         fromY: { type: 'number', description: 'Optional: move here before starting the drag.' },
         x: { type: 'number' },
         y: { type: 'number' },
-        durationMs: { type: 'number', default: 500 },
+        durationMs: { type: 'number', default: 300 },
         steps: { type: 'number', default: 20 },
       },
       required: ['x', 'y'],
@@ -2207,7 +2242,9 @@ async function handleTool(name, args) {
     }
     case 'screenshot': {
       const data = readWarmScreenshot(args)
-        ?? await withChatHudCaptureGuard(() => takeScreenshot({ region: args.region, display: args.display }));
+        ?? await withChatHudCaptureGuard(() => takeScreenshot({
+          region: args.region, display: args.display, format: args.format, maxWidth: args.maxWidth,
+        }));
       return gatedScreenshotResult(data, args);
     }
     case 'move_mouse': {
@@ -2242,9 +2279,9 @@ async function handleTool(name, args) {
       const from = await mouse.getPosition();
       await mouse.pressButton(Button.LEFT);
       try {
-        await sleep(120);
+        await sleep(80);
         const steps = stepsCount(args.steps);
-        const duration = delayMs(args.durationMs, 500);
+        const duration = delayMs(args.durationMs, 300);
         for (let i = 1; i <= steps; i += 1) {
           await mouse.setPosition(new Point(
             Math.round(from.x + ((args.x - from.x) * i) / steps),
@@ -2252,7 +2289,7 @@ async function handleTool(name, args) {
           ));
           await sleep(duration / steps);
         }
-        await sleep(150);
+        await sleep(80);
       } finally {
         await mouse.releaseButton(Button.LEFT);
       }
@@ -2331,8 +2368,9 @@ const server = new Server(
 
 server.setRequestHandler(ListToolsRequestSchema, async () => ({ tools: CUA_AVAILABLE ? [...TOOLS, CUA_TOOL] : TOOLS }));
 
-server.setRequestHandler(CallToolRequestSchema, async (req) => {
-  const { name, arguments: args = {} } = req.params;
+const BATCH_FORBIDDEN = new Set(['batch', 'start_recording', 'stop_recording', 'replay_recording', 'rename_recording', 'patch_recording_step', 'delete_recording']);
+
+async function runTool(name, args) {
   const mutating = MUTATING_TOOLS.has(name) || (name === 'computer_use' && isMutatingCuaAction(args?.action));
   const startedAt = Date.now();
   try {
@@ -2342,14 +2380,55 @@ server.setRequestHandler(CallToolRequestSchema, async (req) => {
       () => handleTool(name, args),
       resolveDeadlineMs(args, { envMs: process.env.CC_TOOL_DEADLINE_MS }),
     );
-    if (mutating) appendAuditLine(name, args, { ok: true, durationMs: elapsedMs(startedAt) });
+    if (mutating) { lastMutationAt = Date.now(); appendAuditLine(name, args, { ok: true, durationMs: elapsedMs(startedAt) }); }
     return result;
   } catch (e) {
+    if (mutating) lastMutationAt = Date.now();
     await releaseAllPressed('tool error');
     if (mutating) appendAuditLine(name, args, { ok: false, error: e.message || String(e), durationMs: elapsedMs(startedAt) });
     // Report failures as tool errors (not protocol errors) so the model can react.
     return { content: [{ type: 'text', text: `Error: ${e.message}` }], isError: true };
   }
+}
+
+// One model turn for a known sequence. Every step still goes through runTool,
+// so the guard, rate limit, per-tool deadline and audit line apply per step.
+async function runBatch(args) {
+  const steps = Array.isArray(args.steps) ? args.steps : [];
+  if (steps.length === 0 || steps.length > 20) {
+    return { content: [{ type: 'text', text: 'Error: batch needs 1-20 steps' }], isError: true };
+  }
+  const lines = [];
+  let lastImage = null;
+  for (let i = 0; i < steps.length; i += 1) {
+    const step = steps[i] ?? {};
+    const name = String(step.tool ?? '');
+    if (!name || BATCH_FORBIDDEN.has(name)) {
+      lines.push(`[${i + 1}] ${name || '(missing tool)'}: not allowed in batch`);
+      return { content: [{ type: 'text', text: lines.join('\n') }], isError: true };
+    }
+    const result = await runTool(name, step.args && typeof step.args === 'object' ? step.args : {});
+    const text = (result.content ?? []).filter((part) => part.type === 'text').map((part) => part.text).join(' ');
+    const image = (result.content ?? []).find((part) => part.type === 'image');
+    if (image) lastImage = image;
+    lines.push(`[${i + 1}] ${name}: ${result.isError ? text : (text || (image ? 'image' : 'ok'))}`);
+    if (result.isError) {
+      return { content: [{ type: 'text', text: lines.join('\n') }], isError: true };
+    }
+  }
+  if (args.screenshotAfter === true) {
+    const shot = await runTool('screenshot', {});
+    const image = (shot.content ?? []).find((part) => part.type === 'image');
+    if (image) lastImage = image;
+    else lines.push(`[final] screenshot: ${(shot.content ?? []).map((part) => part.text ?? '').join(' ')}`);
+  }
+  return { content: [{ type: 'text', text: lines.join('\n') }, ...(lastImage ? [lastImage] : [])] };
+}
+
+server.setRequestHandler(CallToolRequestSchema, async (req) => {
+  const { name, arguments: args = {} } = req.params;
+  if (name === 'batch') return runBatch(args);
+  return runTool(name, args);
 });
 
 process.once('beforeExit', () => {

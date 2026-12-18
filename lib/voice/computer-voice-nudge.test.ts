@@ -1,6 +1,6 @@
 // @ts-expect-error Bun provides this module in the test runner.
 import { describe, expect, test } from 'bun:test';
-import { diveVoiceComputerControl, shouldShowComputerVoiceNudge } from './computer-voice-nudge';
+import { diveVoiceComputerControl, isDiveComputerExec, isDiveVoiceTurn, shouldCaptionDiveTool, shouldEnsureDivePublisher, shouldShowComputerVoiceNudge } from './computer-voice-nudge';
 
 describe('computer voice nudge', () => {
   test('shows while voice is live and computer is off', () => {
@@ -14,6 +14,29 @@ describe('computer voice nudge', () => {
   });
   test('hides when there is no way to enable', () => {
     expect(shouldShowComputerVoiceNudge({ voiceActive: true, computerControlOn: false, canEnable: false })).toBe(false);
+  });
+});
+
+describe('dive voice turn marker', () => {
+  test('marks only dive-requested calls', () => {
+    expect(isDiveVoiceTurn(true)).toBe(true);
+    expect(isDiveVoiceTurn(false)).toBe(false);
+  });
+  test('captions tool events only on dive turns', () => {
+    expect(shouldCaptionDiveTool(true, 'tool')).toBe(true);
+    expect(shouldCaptionDiveTool(false, 'tool')).toBe(false);
+    expect(shouldCaptionDiveTool(true, 'message')).toBe(false);
+  });
+  test('screen poll runs only for dive turns', () => {
+    expect(shouldEnsureDivePublisher(true)).toBe(true);
+    expect(shouldEnsureDivePublisher(false)).toBe(false);
+  });
+  test('exec-wrapped computer calls caption as computer use', () => {
+    expect(isDiveComputerExec('exec', 'tools.mcp__computer_control__computer_use({action:"capture"})')).toBe(true);
+    expect(isDiveComputerExec('exec', 'tools.mcp__cortex__browser_navigate({})')).toBe(false);
+    expect(isDiveComputerExec('exec', '1 + 1')).toBe(false);
+    expect(isDiveComputerExec('computer_use', 'x')).toBe(false);
+    expect(isDiveComputerExec('exec', undefined)).toBe(false);
   });
 });
 

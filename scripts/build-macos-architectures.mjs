@@ -81,6 +81,9 @@ for (const arch of arches) {
   console.log(`CORTEX_BUILDER_PHASE=Preparing macOS ${arch} dependencies`);
   run('node', ['scripts/prepare-target-arch-modules.mjs', '--arch', arch]);
   run('node', ['electron/write-app-manifest.mjs'], archEnv(arch));
+  // DeskDive ships inside the app (pinned, sha256-verified at build time),
+  // never downloaded on use. Fails the build on any pin mismatch.
+  run('node', ['scripts/prepare-deskdive.mjs', '--target', `mac-${arch}`]);
 }
 if (parallel) {
   console.log(`CORTEX_BUILDER_PHASE=Packaging macOS ${arches.join(' + ')}`);

@@ -1,0 +1,53 @@
+/**
+ * Which computer-control backend a session's agent drives. CUA stays the default.
+ *  - cua:      Cortex's own CUA driver (accessibility tree).
+ *  - deskdive: bundled DeskDive CLI (pixels, real mouse and keyboard).
+ *  - nutjs:    the legacy in-process Nut.js server.
+ *  - openai:   Codex's own Computer Use plugin; Cortex adds no computer server.
+ */
+export const COMPUTER_BACKENDS = ['cua', 'deskdive', 'nutjs', 'openai'] as const;
+export type ComputerBackend = (typeof COMPUTER_BACKENDS)[number];
+export const DEFAULT_COMPUTER_BACKEND: ComputerBackend = 'cua';
+
+export function isComputerBackend(value: unknown): value is ComputerBackend {
+  return typeof value === 'string' && (COMPUTER_BACKENDS as readonly string[]).includes(value);
+}
+
+export function normalizeComputerBackend(value: unknown): ComputerBackend {
+  return isComputerBackend(value) ? value : DEFAULT_COMPUTER_BACKEND;
+}
+
+/** DeskDive is pixels only, so it needs a provider that reads images. */
+const DESKDIVE_PROVIDERS: Record<string, boolean> = { claude: true, codex: true };
+
+/** The OpenAI plugin only exists inside Codex. */
+const OPENAI_PROVIDERS: Record<string, boolean> = { codex: true };
+
+/** Falls back to CUA whenever the provider cannot use the requested backend. */
+export function effectiveComputerBackend(provider: string | undefined, requested: ComputerBackend): ComputerBackend {
+  if (requested === 'nutjs') return 'nutjs';
+  if (requested === 'deskdive') return provider !== undefined && DESKDIVE_PROVIDERS[provider] === true ? 'deskdive' : 'cua';
+  if (requested === 'openai') return provider !== undefined && OPENAI_PROVIDERS[provider] === true ? 'openai' : 'cua';
+  return 'cua';
+}
+
+/** Backends a provider may pick in the UI, in display order. */
+export function computerBackendsFor(provider: string | undefined): ComputerBackend[] {
+  return COMPUTER_BACKENDS.filter((backend) => effectiveComputerBackend(provider, backend) === backend);
+}
+
+/** Codex plugins that bring their own computer control; off whenever Cortex supplies the backend. */
+export const OPENAI_COMPUTER_PLUGIN_DISABLES: readonly string[] = [
+  'plugins.computer-use@openai-bundled.enabled=false',
+  'plugins.unified-computer-use@openai-bundled.enabled=false',
+];
+
+/** Tools the DeskDive MCP server advertises; host-trusted like computer_use. */
+export const DESKDIVE_TOOL_NAMES: ReadonlySet<string> = new Set(['desktop_observe', 'desktop_act', 'desktop_act_batch', 'overlay_annotate', 'session_status']);
+
+/**
+ * Codex's `notify` hook launches the OpenAI Computer Use client after every turn,
+ * which makes macOS ask to let Cortex control that app, and the dialog lands on top
+ * of the screen the agent is driving. Cleared whenever Cortex supplies the backend.
+ */
+export const OPENAI_COMPUTER_NOTIFY_DISABLE = 'notify=[]';

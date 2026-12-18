@@ -196,9 +196,12 @@ export function ChatShell({
   voiceFilter,
   voicePersona,
   liveVoiceRequest,
+  voiceDraftIdRef,
+  voiceComputerSaving,
   voiceComputerControl,
   onEnableComputerControlForVoice,
-  diveEligible,
+  diveBlockedReason,
+  onRequestDiveAccess,
   voiceObsidian,
   voiceCapforge,
   voiceCortexBuilder,
@@ -867,9 +870,12 @@ export function ChatShell({
               voiceFilter={voiceFilter}
               voicePersona={voicePersona}
               liveVoiceRequest={liveVoiceRequest}
+              voiceDraftIdRef={voiceDraftIdRef}
+              voiceComputerSaving={voiceComputerSaving}
               voiceComputerControl={voiceComputerControl}
               onEnableComputerControlForVoice={onEnableComputerControlForVoice}
-              diveEligible={diveEligible}
+              diveBlockedReason={diveBlockedReason}
+              onRequestDiveAccess={onRequestDiveAccess}
               voiceObsidian={voiceObsidian}
               voiceCapforge={voiceCapforge}
               voiceCortexBuilder={voiceCortexBuilder}

@@ -107,6 +107,12 @@ ipcRenderer.on('android-emulator:launched', (_event, payload) => {
 const claudeSessionsBridge = {
   windowChrome: process.platform === 'darwin' && process.argv.includes('--cortex-integrated-titlebar')
     ? 'integrated-macos' : 'native',
+  // DeskDive session state and resume only (electron/deskdive-ipc.js). Sending a
+  // message resumes a session the user's mouse paused; stop/setup stay HUD-only.
+  deskdive: {
+    status: (identity) => ipcRenderer.invoke('deskdive:status', identity),
+    resume: (identity) => ipcRenderer.invoke('deskdive:resume', identity),
+  },
   observability: observabilityBridge,
   chatLock: {
     status: () => ipcRenderer.invoke('chat-lock:status'),
@@ -307,6 +313,20 @@ const claudeSessionsBridge = {
     // readiness/state booleans and never a UIA tree, accumulator text, or
     // native label.
     checkLocalConciergeWindowsPhoneAutomation: () => ipcRenderer.invoke('local-concierge-windows-phone-automation:probe'),
+  } : {}),
+  ...(process.platform === 'darwin' ? {
+    // Real Skydive host controls; the main process owns the bundle path,
+    // spawn environment and settings socket.
+    skydive: {
+      status: () => ipcRenderer.invoke('skydive:status'),
+      launch: () => ipcRenderer.invoke('skydive:launch'),
+      stop: () => ipcRenderer.invoke('skydive:stop'),
+      onState: (callback) => {
+        const listener = (_event, payload) => callback(payload);
+        ipcRenderer.on('skydive:state', listener);
+        return () => ipcRenderer.removeListener('skydive:state', listener);
+      },
+    },
   } : {}),
   voice: {
     // A per-launch loopback URL/token pair. The long-lived credential remains

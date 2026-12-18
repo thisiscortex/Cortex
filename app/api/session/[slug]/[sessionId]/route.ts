@@ -101,16 +101,19 @@ import { deleteBrainHistory } from '@/lib/perspectives/history';
 import { resolveResponseStyleForTurn } from '@/lib/response-style/resolve';
 import { parseResponseStyleCommand, responseStyleOverrideForCommand } from '@/lib/response-style/commands';
 import { assertCanonicalResponseStyleSession } from '@/lib/response-style/session';
+import { effectiveComputerBackend, isComputerBackend } from '@/lib/computer-backend';
 import { controllableTurnIdForSession, hasActiveTurnForSession } from '@/lib/turn-control-registry';
 import { parseGoalCommand } from '@/lib/goals';
 import {
   clearComputerControlStopFile,
   releaseCuaDriverSession,
+  releaseDeskDiveSession,
   writeComputerControlStopFile,
 } from '@/lib/computer-control';
 import {
   deleteSessionSettingsForIdentity,
   getScopedSessionSettings,
+  scopedSessionSettingsKey,
   materializeScopedSessionPermissionMode,
   setScopedSessionSettings,
 } from '@/lib/session-settings';
@@ -149,6 +152,7 @@ import { normalizeRealtimePersona, REALTIME_PERSONA_PRESETS } from '@/lib/voice/
 import { mintIosSimulatorTurnCapability, revokeIosSimulatorTurnCapability } from '@/lib/ios-simulator/capability';
 import { mintAndroidEmulatorTurnCapability, revokeAndroidEmulatorTurnCapability } from '@/lib/android-emulator/capability';
 import {
+  getRealtimeSession,
   updateRealtimePermissionMode,
   updateRealtimePersonality,
   updateRealtimePonytailMode,
@@ -421,11 +425,14 @@ export async function DELETE(
   }
 }
 
+// A later off request must win even while the driver is being installed.
+const pendingComputerOptIns = new Map<string, symbol>();
+
 export async function PATCH(
   req: Request,
   { params }: { params: Promise<{ slug: string; sessionId: string }> },
 ) {
-  const { slug, sessionId } = await params;
+  let { slug, sessionId } = await params;
   const body = await req.json().catch(() => ({}));
   const patch = body.settings && typeof body.settings === 'object' ? body.settings : body;
   const resetPermissions = body.resetPermissions === true;
@@ -470,6 +477,9 @@ export async function PATCH(
   if (patch.ponytailMode !== undefined && patch.ponytailMode !== 'off' && !ponytailSupportedForProvider(patchProvider)) {
     return NextResponse.json({ error: 'Ponytail is not supported for Kimi sessions yet' }, { status: 400 });
   }
+  if ('computerBackend' in patch && !isComputerBackend(patch.computerBackend)) {
+    return NextResponse.json({ error: 'settings.computerBackend must be cua, deskdive, nutjs or openai' }, { status: 400 });
+  }
   if ('voiceNarration' in patch && !isVoiceNarrationVerbosity(patch.voiceNarration)) {
     return NextResponse.json({ error: 'settings.voiceNarration must be off, minimal, normal, or detailed' }, { status: 400 });
   }
@@ -486,16 +496,41 @@ export async function PATCH(
     return NextResponse.json({ error: 'settings.voicePersona is not a supported realtime persona' }, { status: 400 });
   }
 
+  // The renderer may still own the draft while the executor already has
+  // its real id. Resolve only the matching active voice session.
+  const voice = typeof patch.computerControl === 'boolean' && sessionId.startsWith('draft-voice-')
+    ? getRealtimeSession(sessionId) : undefined;
+  if (voice && voice.cortexSessionId === sessionId && !voice.businessCall
+      && voice.provider === patchProvider && voice.continuityIdentity?.providerHomeKey === sessionCatalogHomeIdentity(patchProvider)) {
+    sessionId = voice.continuityIdentity.sessionId;
+    slug = voice.slug || `draft-voice:${voice.id}`;
+  }
   const identity = settingsIdentity(patchProvider, sessionId);
   const previousSettings = getScopedSessionSettings(identity);
   try {
-    if (patch.computerControl === true && !previousSettings.computerControl) {
-      await ensureSharedCuaDriverProvisioned({ trigger: 'session-opt-in' });
+    const nextBackend = effectiveComputerBackend(patchProvider, patch.computerBackend ?? previousSettings.computerBackend);
+    if (typeof patch.computerControl === 'boolean') {
+      const key = scopedSessionSettingsKey(identity);
+      pendingComputerOptIns.delete(key);
+      if (patch.computerControl && !previousSettings.computerControl && nextBackend === 'cua') {
+        const request = Symbol();
+        pendingComputerOptIns.set(key, request);
+        try {
+          await ensureSharedCuaDriverProvisioned({ trigger: 'session-opt-in' });
+          if (pendingComputerOptIns.get(key) !== request
+            || (voice && voice.continuityIdentity?.sessionId !== sessionId)) {
+            return NextResponse.json({ error: 'Computer Use request superseded' }, { status: 409 });
+          }
+        } finally {
+          if (pendingComputerOptIns.get(key) === request) pendingComputerOptIns.delete(key);
+        }
+      }
     }
     const settings = setScopedSessionSettings(identity, {
       permissionMode: patch.permissionMode,
       ponytailMode: patch.ponytailMode,
       computerControl: patch.computerControl,
+      computerBackend: patch.computerBackend,
       obsidian: patch.obsidian,
       rea: patch.rea,
       capforge: patch.capforge,
@@ -528,12 +563,17 @@ export async function PATCH(
       // A stop file cannot release an in-memory cua-driver client (Electron
       // owns that map, not this process). Best-effort and non-fatal: the
       // session-manager idle TTL is the backstop if this call fails.
-      void releaseCuaDriverSession({
-        provider: normalizeEngineKind(patch.provider ?? body.provider) || loadSettings().defaultProvider,
+      const releaseIdentity = {
+        provider: patchProvider,
         slug,
         sessionId,
-      }).catch((error) => {
+      };
+      void releaseCuaDriverSession(releaseIdentity).catch((error) => {
         console.error('Failed to release cua-driver session on computerControl toggle-off:', error);
+      });
+      // No-op unless this session owns the DeskDive child.
+      void releaseDeskDiveSession(releaseIdentity).catch((error) => {
+        console.error('Failed to release DeskDive session on computerControl toggle-off:', error);
       });
     }
     if (patch.computerControl === true) clearComputerControlStopFile(sessionId);
@@ -859,7 +899,7 @@ export async function POST(
   const runtimeMemory = runtimeMemoryForSurface([browserMemory, restoredBrowserMemory, longTermMemory, mergeArchive].filter(Boolean).join('\n\n'), surface);
   // Host-authored surface context (e.g. "this is the Chat HUD") is trusted and
   // must be ordered ahead of the untrusted runtime-memory block below it.
-  const prompt = withSurfaceContext(withRuntimeMemory(visiblePrompt, runtimeMemory), surfaceContextBlockFor(surface));
+  const prompt = withSurfaceContext(withRuntimeMemory(visiblePrompt, runtimeMemory), surfaceContextBlockFor(surface, sessionSettings.computerControl ? effectiveComputerBackend(providerKind, sessionSettings.computerBackend) : 'cua'));
 
   // Stream the turn as newline-delimited JSON so the reply renders token-by-token
   // (Claude) or word-by-word (Codex) in the UI instead of landing all at once:
@@ -1083,7 +1123,9 @@ export async function POST(
                 getSessionId: () => retrySessionId || sessionId,
               },
               runAttempt: async (attemptPrompt, markActivity) => {
-                if (sessionSettings.computerControl) {
+                // The CUA driver download blocks the turn until it finishes; a
+                // DeskDive session ships its backend in the app and must not wait.
+                if (sessionSettings.computerControl && effectiveComputerBackend(providerKind, sessionSettings.computerBackend) === 'cua') {
                   await ensureSharedCuaDriverProvisioned({ trigger: 'session-opt-in' });
                 }
                 const iosSimulator = await mintIosSimulatorTurnCapability({

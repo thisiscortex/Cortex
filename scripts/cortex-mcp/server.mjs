@@ -355,7 +355,14 @@ const tools = [
       type: 'object',
       additionalProperties: false,
       properties: {
-        action: { type: 'string', enum: ['inspect', 'click', 'type', 'press', 'scroll', 'hover', 'select_option', 'drag', 'wait_for'] },
+        action: { type: 'string', enum: ['inspect', 'click', 'type', 'press', 'scroll', 'hover', 'select_option', 'drag', 'wait_for', 'batch'], description: '"batch" runs `actions` in order in ONE call (one model turn), stopping at the first error.' },
+        actions: {
+          type: 'array',
+          minItems: 1,
+          maxItems: 12,
+          description: 'batch only. Each item takes the same fields as a single browser_act call (action, ref/selector/x/y, text, key, ...). Use for known sequences such as type, type, press Enter, wait_for. Refs are only valid until the page changes, so prefer selectors after a navigating step.',
+          items: { type: 'object' },
+        },
         x: { type: 'number', description: 'Viewport x; pair with y as one target mode.' },
         y: { type: 'number', description: 'Viewport y; pair with x as one target mode.' },
         ref: { type: 'string', pattern: '^e[1-9]\\d*-\\d+$', description: 'Ephemeral ref returned by browser_read elements.' },
@@ -649,9 +656,9 @@ async function handleToolCall(request) {
     case 'browser_read':
       return browserRead(args);
     case 'browser_navigate':
-      return jsonResult(await browserPost(browserNavigationPayload(args)));
+      return compactJsonResult(await browserPost(browserNavigationPayload(args)));
     case 'browser_act':
-      return jsonResult(await browserPost(browserActionPayload(args)));
+      return args.action === 'batch' ? browserActBatch(args) : compactJsonResult(await browserPost(browserActionPayload(args)));
     case 'browser_context':
       return jsonResult(await browserPost(browserContextPayload(args)));
     case 'browser_command':
@@ -1099,6 +1106,61 @@ function dataUrlImage(value) {
 function boundedJson(value) {
   const json = JSON.stringify(value, null, 2);
   return json.length <= MAX_TEXT_CHARS ? json : `${json.slice(0, MAX_TEXT_CHARS)}\n… [truncated]`;
+}
+
+// Snapshot fields that are constant noise for an action result. The model gets
+// what it needs to continue (url/title/pages/selection/diagnostics counts);
+// bulky or idle sub-state is dropped, and the JSON is minified.
+const SNAPSHOT_DROP = ['engine', 'version', 'savedActionRecordings', 'whopPurchaseRestore', 'federatedPopupLifecycle', 'passkeys'];
+function compactSnapshot(value) {
+  if (!value || typeof value !== 'object' || Array.isArray(value) || typeof value.running !== 'boolean') return value;
+  const out = { ...value };
+  for (const key of SNAPSHOT_DROP) delete out[key];
+  if (Array.isArray(out.contextItems) && out.contextItems.length === 0) delete out.contextItems;
+  if (Array.isArray(out.selected) && out.selected.length === 0) delete out.selected;
+  if (Array.isArray(out.popups) && out.popups.length === 0) delete out.popups;
+  if (out.recording && out.recording.active === false) delete out.recording;
+  if (out.diagnostics && !out.diagnostics.networkEvents && !out.diagnostics.consoleEvents) delete out.diagnostics;
+  return out;
+}
+
+function compactJsonResult(value) {
+  const json = JSON.stringify(compactSnapshot(value));
+  return { content: [{ type: 'text', text: json.length <= MAX_TEXT_CHARS ? json : `${json.slice(0, MAX_TEXT_CHARS)}\n… [truncated]` }] };
+}
+
+// Several browser_act steps in one MCP call. Each step is its own host POST, so
+// authority, approvals and diagnostics are unchanged; only the model round trip
+// between steps disappears. Intermediate snapshots are summarised, the last is
+// returned in full (compacted).
+async function browserActBatch(args) {
+  const steps = Array.isArray(args.actions) ? args.actions : [];
+  if (steps.length === 0 || steps.length > 12) throw new Error('batch needs 1-12 actions');
+  const summary = [];
+  let last = null;
+  for (let i = 0; i < steps.length; i += 1) {
+    const step = asObject(steps[i]);
+    if (step.action === 'batch') throw new Error('batch cannot be nested');
+    try {
+      last = await browserPost(browserActionPayload(step));
+      const entry = { i: i + 1, action: step.action, ok: true };
+      if (typeof last?.matched === 'boolean') {
+        entry.matched = last.matched;
+        entry.waitedMs = last.waitedMs;
+      }
+      summary.push(entry);
+      if (step.action === 'wait_for' && last?.matched === false && step.absent !== true) {
+        const text = JSON.stringify({ completed: i + 1, total: steps.length, stoppedAt: i + 1, reason: 'wait_for timed out', steps: summary, last: compactSnapshot(last) });
+        return { content: [{ type: 'text', text }], isError: true };
+      }
+    } catch (error) {
+      summary.push({ i: i + 1, action: step.action, ok: false, error: error instanceof Error ? error.message : String(error) });
+      const text = JSON.stringify({ completed: i, total: steps.length, stoppedAt: i + 1, steps: summary });
+      return { content: [{ type: 'text', text }], isError: true };
+    }
+  }
+  const text = JSON.stringify({ completed: steps.length, total: steps.length, steps: summary, last: compactSnapshot(last) });
+  return { content: [{ type: 'text', text: text.length <= MAX_TEXT_CHARS ? text : `${text.slice(0, MAX_TEXT_CHARS)}\n… [truncated]` }] };
 }
 
 function jsonResult(value) {

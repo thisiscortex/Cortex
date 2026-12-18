@@ -112,7 +112,7 @@ async function main() {
   // 4. wait passes through waitedMs.
   await withServer((url) => {
     assert(url.endsWith('/cua/call'), 'wait action must hit /cua/call');
-    return { status: 200, body: { action: 'wait', result: { waitedMs: 250 } } };
+    return { status: 200, body: { action: 'wait', waitedMs: 250 } };
   }, async (server) => {
     const context = { imagePolicy: 'ax-only', bridgeUrl: bridgeUrl(server), bridgeToken: TOKEN, sessionKey: SESSION_KEY, withCaptureGuard: noopGuard };
     const response = await handleCuaTool({ action: 'wait', timeoutMs: 250 }, context);
@@ -227,6 +227,7 @@ async function main() {
     assert(response.isError === false, 'a well-formed allowed click must not be an error');
     const parsed = JSON.parse(response.content[0].text);
     assert(parsed.verified === false && parsed.verdict === 'verify_fresh_state', 'mutation must never self-report verified/done -- the caller must re-capture');
+    assert(parsed.delivery_mode === 'foreground', 'missing delivery metadata must reflect the foreground-only action policy');
     assert(parsed.effect === 'unverifiable', 'transport success without semantic evidence must report effect=unverifiable');
     assert(parsed.code === 'cua_mutation_unverified', 'unconfirmed delivery must use an explicitly unverified result code');
     assert(/Do not say Done/.test(parsed.required_next_action),
@@ -411,6 +412,73 @@ async function main() {
       await handleCuaTool({ action: 'click', element: 2, pid: 684, windowId: 157 }, context);
       assert(clickBody?.elementToken === 's00000001:2' && clickBody.x === undefined && clickBody.y === undefined,
         'semantic click must attach the latest snapshot token instead of coordinates');
+    });
+  }
+
+  {
+    const calls = [];
+    let snapshot;
+    let guards = 0;
+    await withServer((url, body) => {
+      calls.push(body);
+      if (body.action === 'list_windows') {
+        const windows = body.onScreenOnly ? [] : [{ pid: 42, window_id: 7 }];
+        return { status: 200, body: { result: { structuredContent: { windows } } } };
+      }
+      if (body.action === 'capture' && body.mode === 'vision') {
+        return { status: 504, body: { code: 'cua_capture_timeout' } };
+      }
+      return { status: 200, body: { result: { structuredContent: { elements: [] } } } };
+    }, async (server) => {
+      const context = {
+        imagePolicy: 'ax-only', provider: 'codex', mutationEnabled: true,
+        bridgeUrl: bridgeUrl(server), bridgeToken: TOKEN, sessionKey: SESSION_KEY,
+        withCaptureGuard: (run) => { guards++; return run(); },
+        clearSnapshot: () => { snapshot = null; },
+        recordSnapshot: (value) => { snapshot = value; },
+      };
+      const action = { action: 'key', pid: 42, windowId: 7, keyCombo: 'Tab' };
+      const denied = await handleCuaTool({ ...action, observe: 'vision' }, context);
+      assert(denied.isError && !calls.length, 'reject unsupported observation before mutation');
+      const read = await handleCuaTool({ ...action, observe: 'ax' }, context);
+      assert(!read.isError && calls.length === 2 && calls[1].action === 'capture'
+        && snapshot.pid === 42 && snapshot.windowId === 7 && snapshot.hasImage === false && !guards,
+        'AX observation must preserve target and clear pixel grounding');
+      const failed = await handleCuaTool({ ...action, observe: 'vision' }, { ...context, imagePolicy: 'images' });
+      assert(!failed.isError && calls.map(c => c.action).join() === 'key,capture,key,capture'
+        && guards === 1 && snapshot === null && JSON.parse(failed.content[1].text).code === 'cua_capture_timeout'
+        && !JSON.parse(failed.content[0].text).verified, 'failed observation must not replay or confirm input');
+      if (process.platform === 'darwin') {
+        const result = await handleCuaTool({ action: 'list_windows' }, context);
+        assert(calls[4].onScreenOnly && calls[5].onScreenOnly === false
+          && !JSON.parse(result.content[0].text).onScreenOnly, 'empty default list expands once');
+        await handleCuaTool({ action: 'list_windows', onScreenOnly: true }, context);
+        assert(calls.length === 7, 'explicit visible-only discovery must stay scoped');
+      }
+    });
+  }
+
+  // 23. Slice 3 (Dive latency): the public element list omits `enabled` when
+  // the control is enabled (absence means enabled) but always keeps
+  // `enabled: false` -- a disabled control looks identical yet refuses action.
+  {
+    await withServer(() => ({
+      status: 200,
+      body: { result: { structuredContent: { pid: 684, window_id: 157, elements: [
+        { role: 'AXButton', label: 'Save', element_index: 2, element_token: 's00000001:2', enabled: true, frame: { x: 32, y: 12, w: 40, h: 20 } },
+        { role: 'AXButton', label: 'Delete', element_index: 3, element_token: 's00000001:3', enabled: false, frame: { x: 80, y: 12, w: 40, h: 20 } },
+      ] } } },
+    }), async (server) => {
+      const context = {
+        imagePolicy: 'ax-only', provider: 'codex', mutationEnabled: true,
+        bridgeUrl: bridgeUrl(server), bridgeToken: TOKEN, sessionKey: SESSION_KEY, withCaptureGuard: noopGuard,
+      };
+      const capture = await handleCuaTool({ action: 'capture', mode: 'ax', pid: 684, windowId: 157 }, context);
+      const payload = JSON.parse(capture.content[0].text);
+      assert(!('enabled' in payload.elements[0]),
+        'enabled controls must omit the flag (absence means enabled)');
+      assert(payload.elements[1].enabled === false,
+        'disabled controls must keep enabled:false so the model sees the refusal risk');
     });
   }
 

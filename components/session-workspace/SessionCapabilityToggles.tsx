@@ -10,9 +10,9 @@ type ToggleProps = {
   onChange: (enabled: boolean) => void;
 };
 
-export function ComputerControlToggle({ enabled, disabled, onChange }: ToggleProps) {
+export function ComputerControlToggle({ enabled, disabled, onChange, saving }: ToggleProps & { saving?: boolean }) {
   const t = useTranslations('sessionWorkspace');
-  return <CapabilityToggleRow icon={MousePointer2} tone="info" label={t('computer')} title={t('computerTitle')}
+  return <CapabilityToggleRow icon={MousePointer2} tone="info" label={saving ? `${t('computer')}…` : t('computer')} title={t('computerTitle')}
     checked={enabled} disabled={disabled} onChange={onChange} />;
 }
 

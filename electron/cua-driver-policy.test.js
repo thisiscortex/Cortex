@@ -17,7 +17,7 @@ function tempRoot() {
   return fs.mkdtempSync(path.join(os.tmpdir(), 'cua-policy-test-'));
 }
 
-test('renders the shape a real cua-driver v0.19.3 accepts', () => {
+test('renders the shape a real cua-driver v0.76.8 accepts', () => {
   const yaml = renderSessionPolicy({ apps: [{ bundleId: 'com.apple.finder', pids: [720, 721] }] });
   // Field names and value forms below were each derived from the driver's own
   // parser errors; a regression here is a daemon that refuses to start.
