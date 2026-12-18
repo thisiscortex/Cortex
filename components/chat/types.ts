@@ -28,6 +28,7 @@ import type {
 } from '@/lib/voice/approval';
 export type { NonVoiceTranscriptMarker } from '@/lib/voice/realtime-ui';
 import type { RealtimePersonaId } from '@/lib/voice/persona';
+import type { DiveBlockReason } from '@/lib/voice/dive-plan-gate';
 import type { PonytailMode } from '@/lib/ponytail';
 import type { SessionForkMessageCutoff } from '@/lib/session-fork/message-cutoff';
 import type { SessionRewindTarget } from '@/lib/session-rewind/types';
@@ -276,7 +277,8 @@ export interface ChatViewProps {
   voicePersona?: RealtimePersonaId;
   voiceComputerControl?: boolean;
   onEnableComputerControlForVoice?: () => void;
-  diveEligible?: boolean;
+  diveBlockedReason?: DiveBlockReason | null;
+  onRequestDiveAccess?: () => Promise<DiveBlockReason | null>;
   voiceObsidian?: boolean;
   voiceCapforge?: boolean;
   voiceCortexBuilder?: boolean;

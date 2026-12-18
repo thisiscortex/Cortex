@@ -47,7 +47,7 @@ export const CHAT_HUD_SURFACE_BLOCK = [
   '- For a window action, first use `list_windows`, then capture that exact `pid`/`windowId`.',
   '  Use only window-local coordinates from that fresh capture; prefer its AX element token for click/type/key.',
   '  Use `type(element=N)` directly for a text field; do not click a non-actionable AXTextArea first.',
-  '  For browser tabs, capture with `mode="ax"` and `maxElements=200`, then use the semantic tab/Close/New Tab',
+  '  For browser tabs, capture with `mode="ax"` at the default 100 elements, then use the semantic tab/Close/New Tab',
   '  controls. Do not guess tab-strip pixels or fall back to a global browser shortcut when semantic controls exist.',
   '  For scroll, positive `amount` moves down/right and negative moves up/left; do not reverse direction',
   '  unless fresh evidence shows the requested direction was wrong. Every mutation brings the exact target',

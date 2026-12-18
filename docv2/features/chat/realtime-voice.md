@@ -23,6 +23,11 @@ readiness before their feature assertions. Until those probes reach their
 assertions and a real microphone run passes, complete capture/playback ownership
 remains unproven.
 
+Dive voice computer-use turns take the fast executor lane with a reduced skill
+context and warm the shared screen publisher at call start so the first
+capture serves a warm frame; prompts prefer batched computer actions with a
+single trailing capture over capturing between every step.
+
 Verify: `bun run verify:codex-realtime-voice`, media/browser/context/executor
 verifiers, typecheck and the manual matrix in the realtime plan.
 

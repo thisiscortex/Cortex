@@ -39,6 +39,7 @@ function fixture(overrides: Partial<RealtimeSession> = {}): RealtimeSession {
     approvalBaseUrl: 'http://127.0.0.1:3000',
     browserBaseUrl: 'http://127.0.0.1:3000',
     computerControl: false,
+    dive: false,
     obsidian: false,
     capforge: false,
     cortexBuilder: false,

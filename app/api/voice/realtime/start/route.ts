@@ -41,6 +41,7 @@ import {
   realtimeVoicesCacheState,
   withRealtimeSessionStartLock,
 } from '@/lib/voice/codex-realtime-session';
+import { ensurePublisher } from '../../../../../scripts/computer-mcp/screen-stream-cache.mjs';
 import { defaultRealtimeVoice, realtimeHandoffModeFromEnv } from '@/lib/voice/codex-realtime-protocol';
 import { beginRealtimeTimeline } from '@/lib/voice/realtime-timeline';
 import { freshProviderDraftInitialItems } from '@/lib/voice/realtime-relay-tools';
@@ -384,6 +385,8 @@ export async function POST(req: Request) {
     `slug=${slug || '(none)'}`,
     `freshDraft=${freshDraft}`,
     `surface=${surface || '(none)'}`,
+    `reqComputer=${body.computerControl === true}`,
+    `reqDive=${body.dive === true}`,
   ].join(' '));
 
   if (!businessCallMedia && !freshDraft) {
@@ -643,6 +646,13 @@ export async function POST(req: Request) {
           send: (event) => { publishRealtimeHostEvent(sessionId, 'approval', event as Record<string, unknown>); },
         });
       }
+      // Dive warms the shared screen publisher at call start (best-effort) so
+      // the first capture serves a warm frame instead of paying a full fresh
+      // capture. The publisher is idempotent with a TTL reap, and the in-turn
+      // ensure in codex-realtime-session remains the backstop.
+      if (!businessCallMedia && body.dive === true) {
+        try { ensurePublisher(); } catch { /* warm cache is optional */ }
+      }
       return startRealtimeSession({
         sessionId,
         startAttemptId,
@@ -657,6 +667,7 @@ export async function POST(req: Request) {
         approvalTurnId: turnId,
         approvalBaseUrl: businessCallMedia ? '' : new URL(req.url).origin,
         computerControl,
+        dive: body.dive === true,
         obsidian,
         capforge,
         cortexBuilder,
