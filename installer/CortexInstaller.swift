@@ -342,9 +342,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             "-lc",
             """
             set -e
+            unset CORTEX_TOKEN GH_TOKEN GITHUB_TOKEN
             script="$(/usr/bin/mktemp -t cortex-install)"
             trap 'rm -f "$script"' EXIT
-            /usr/bin/curl -fsSL -o "$script" '\(INSTALL_SCRIPT_URL)'
+            /usr/bin/curl -qfsSL -o "$script" '\(INSTALL_SCRIPT_URL)'
             test -s "$script"
             /usr/bin/env \(INSTALL_VERSION_ENV)CORTEX_PUBLIC_REPO='\(INSTALL_REPO)' /bin/bash "$script" 2>&1
             """

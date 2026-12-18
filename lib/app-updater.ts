@@ -425,6 +425,7 @@ function spawnPosixUpdater(installUrl: string, repairLocalVoice: boolean, pinned
   // start + final exit code. `$?` after `curl | bash` is the installer's exit.
   const inner = [
     'set -o pipefail',
+    'unset CORTEX_TOKEN GH_TOKEN GITHUB_TOKEN',
     `echo "${START_MARKER}"`,
     // Pin the installer to the same channel the check used, or it would resolve
     // its own default and pull the upstream build over this one.
@@ -432,7 +433,7 @@ function spawnPosixUpdater(installUrl: string, repairLocalVoice: boolean, pinned
     // already knows which app it is updating, so it must not re-derive the path.
     pinned ? [
       '(set -e',
-      'unset CORTEX_LOCAL_DIR CORTEX_TOKEN GH_TOKEN GITHUB_TOKEN CORTEX_ARCH CORTEX_TAG_PREFIX CORTEX_INSTALL_CONFIG',
+      'unset CORTEX_LOCAL_DIR CORTEX_ARCH CORTEX_TAG_PREFIX CORTEX_INSTALL_CONFIG',
       'work="$(mktemp -d)"',
       "trap 'rm -f \"$work/install.sh\"; rmdir \"$work\"' EXIT",
       'curl -qfsSL --proto =https --connect-timeout 15 --max-time 60 -o "$work/install.sh" ' + shq(installUrl),
@@ -442,7 +443,7 @@ function spawnPosixUpdater(installUrl: string, repairLocalVoice: boolean, pinned
       'export CORTEX_VERSION=' + shq(pinned.tag) + ' CORTEX_SOURCE_REPO=' + shq(PUBLIC_REPO) + ' CORTEX_PUBLIC_REPO=' + shq(PUBLIC_REPO),
       '/bin/bash "$work/install.sh")',
     ].join('\n') :
-    `curl -fsSL --connect-timeout 15 --max-time 60 ${installUrl} | env CORTEX_IN_APP_UPDATE=1 CORTEX_INSTALL_LOCAL_VOICE=${repairLocalVoice ? 1 : 0} CORTEX_PUBLIC_REPO=${PUBLIC_REPO} CORTEX_DATA_DIR=${shq(DATA_DIR)} bash`,
+    `curl -qfsSL --connect-timeout 15 --max-time 60 ${installUrl} | env CORTEX_IN_APP_UPDATE=1 CORTEX_INSTALL_LOCAL_VOICE=${repairLocalVoice ? 1 : 0} CORTEX_PUBLIC_REPO=${PUBLIC_REPO} CORTEX_DATA_DIR=${shq(DATA_DIR)} bash`,
     `echo "${DONE_MARKER} rc=$?"`,
   ].join('\n');
 
@@ -453,6 +454,7 @@ function spawnPosixUpdater(installUrl: string, repairLocalVoice: boolean, pinned
 
   return spawn('/bin/bash', ['-lc', launcher], {
     cwd: DATA_DIR,
+    env: { ...process.env, CORTEX_TOKEN: undefined, GH_TOKEN: undefined, GITHUB_TOKEN: undefined },
     detached: true,
     stdio: 'ignore',
   });

@@ -26,6 +26,7 @@ function Assert-Rejected([scriptblock]$Action, [string]$Message) {
 }
 function New-ReleaseFixture([string]$Tag, [string[]]$Names) {
   [pscustomobject]@{
+    url = "https://api.github.com/repos/$distRepo/releases/1"
     tag_name = $Tag; draft = $false; prerelease = $false
     assets = @($Names | ForEach-Object { [pscustomobject]@{ name = $_; state = 'uploaded'; size = 4; digest = 'sha256:' + ('a' * 64) } })
   }
@@ -89,7 +90,7 @@ try {
   Write-StandaloneInstallReceipt $versionPath $receiptPath
   $receipt = Get-Content -LiteralPath $receiptPath -Raw | ConvertFrom-Json
   Assert-Check ($receipt.schemaVersion -eq 1 -and $receipt.source -eq 'standalone-installer' -and $receipt.version -eq 'v1.0.167') 'Standalone completion evidence is invalid.'
-  Assert-Check ([DateTime]::Parse($receipt.completedAt).ToUniversalTime() -le [DateTime]::UtcNow) 'Standalone completion time is invalid.'
+  Assert-Check (([DateTime]$receipt.completedAt).ToUniversalTime() -le [DateTime]::UtcNow) 'Standalone completion time is invalid.'
   @{ tag = 'v1.0.168' } | ConvertTo-Json | Set-Content -LiteralPath $versionPath
   Write-StandaloneInstallReceipt $versionPath $receiptPath
   $savedReceipt = Get-Content -LiteralPath $receiptPath -Raw
@@ -170,7 +171,7 @@ try {
 } finally {
   $env:CORTEX_LOCAL_DIR = $previousLocal
   $resolved = [IO.Path]::GetFullPath($scratch)
-  $allowed = [IO.Path]::GetFullPath([IO.Path]::GetTempPath()).TrimEnd('\') + '\'
+  $allowed = [IO.Path]::GetFullPath([IO.Path]::GetTempPath()).TrimEnd([IO.Path]::DirectorySeparatorChar) + [IO.Path]::DirectorySeparatorChar
   if (-not $resolved.StartsWith($allowed, [StringComparison]::OrdinalIgnoreCase) -or (Split-Path $resolved -Leaf) -notlike 'cortex-installer-verifier-*') { throw 'Unsafe verifier cleanup path.' }
   Remove-Item -LiteralPath $resolved -Recurse -Force
 }
@@ -183,9 +184,7 @@ foreach ($file in @('install.ps1', 'setup.ps1', 'build-installer.ps1', 'scripts\
 & (Join-Path $PSScriptRoot 'verify-windows-installer-shortcut.ps1')
 if ($LiveReleaseCheck) {
   if ($distRepo -notmatch '^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$') { throw 'Invalid W3I repository' }
-  $token = if ($env:GH_TOKEN) { $env:GH_TOKEN } else { $env:GITHUB_TOKEN }
-  if (-not $token) { throw 'Live check requires a GitHub token with read access.' }
-  $live = Get-WindowsRelease -Repository $distRepo -RequiredAssets $required -Headers @{ Authorization = "Bearer $token" }
+  $live = Get-WindowsRelease -Repository $distRepo -RequiredAssets $required
   Write-Host "Live Windows release: $($live.tag_name)"
 }
 Write-Host 'Windows installer verification passed: success/failure setup, upgrade rollback, fresh partial cleanup, complete releases, pagination, pinned tags, SHA-256, sizes, local integrity, syntax.'

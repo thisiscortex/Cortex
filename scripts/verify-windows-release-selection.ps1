@@ -10,20 +10,19 @@ foreach ($functionName in @('Test-WindowsRelease', 'Get-WindowsRelease')) {
   if (-not $selector) { throw "Missing release function: $functionName" }
   . ([scriptblock]::Create($selector.Extent.Text))
 }
-# Exercise the actual installer credential decision in a local scope.
-$policy = $ast.Find({ param($node) $node -is [System.Management.Automation.Language.IfStatementAst] -and
-    $node.Extent.Text.StartsWith('if ($PUBLIC_REPO -eq $W3iDist') }, $true)
-if (-not $policy) { throw 'Missing public repository policy' }
-& {
-  $W3iDist = 'test/channel'
-  $PUBLIC_REPO = $REPO = $W3iDist
-  $TOKEN = 'expired'
-  . ([scriptblock]::Create($policy.Extent.Text))
-  if ($TOKEN) { throw 'Official W3I inherited credentials' }
-  $PUBLIC_REPO = $REPO = 'test/custom'
-  $TOKEN = 'custom'
-  . ([scriptblock]::Create($policy.Extent.Text))
-  if ($TOKEN -ne 'custom') { throw 'Custom channel lost credentials' }
+if ($source -match 'Authorization\s*=|\$TOKEN\b|gh\.exe (api|release|auth)') { throw 'Unexpected installer authentication' }
+$start = $source.IndexOf('# Keep inherited publishing')
+$end = $source.IndexOf('# The graphical installer')
+$clearCredentials = [scriptblock]::Create($source.Substring($start, $end - $start))
+foreach ($key in 'GH_TOKEN', 'GITHUB_TOKEN', 'CORTEX_TOKEN') {
+  $old = [Environment]::GetEnvironmentVariable($key)
+  try {
+    [Environment]::SetEnvironmentVariable($key, 'expired')
+    & $clearCredentials
+    if ([Environment]::GetEnvironmentVariable($key)) { throw "Installer inherited $key" }
+  } finally {
+    [Environment]::SetEnvironmentVariable($key, $old)
+  }
 }
 $APP_ZIP = 'W3I-win-x64.zip'
 $SUPPORT_TAR = 'support.tar.gz'

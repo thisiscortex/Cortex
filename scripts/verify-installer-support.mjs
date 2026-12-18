@@ -41,19 +41,23 @@ const scratch = fs.mkdtempSync(path.join(os.tmpdir(), 'cortex-installer-support-
 try {
   const home = path.join(scratch, 'home');
   fs.mkdirSync(home);
-  const config = installer.slice(installer.indexOf('W3I_DIST="'), installer.indexOf('# Mirror all installer output'));
   const dist = JSON.parse(fs.readFileSync(path.join(root, 'products/w3i/profile.json'), 'utf8')).release.distributionRepository;
-  for (const key of ['', 'CORTEX_TOKEN', 'GH_TOKEN', 'GITHUB_TOKEN']) {
-    for (const [overrides, expected] of [
-      [{}, [dist, '']],
-      [{ CORTEX_PUBLIC_REPO: dist, CORTEX_SOURCE_REPO: 'example/custom', CORTEX_IN_APP_UPDATE: '1' }, [dist, '']],
-      [{ CORTEX_SOURCE_REPO: 'example/custom' }, ['example/custom', key ? 'expired' : '']],
-    ]) {
-      const result = spawnSync('/bin/bash', ['-c', config + '\nprintf "%s\\n" "$PUBLIC_REPO" "$TOKEN"'], {
-        encoding: 'utf8', env: { HOME: home, PATH: process.env.PATH, ...(key ? { [key]: 'expired' } : {}), ...overrides },
+  const config = installer.slice(installer.indexOf('set -euo pipefail'), installer.indexOf('# Mirror all installer output'));
+  assert.doesNotMatch(installer, /Authorization:|gh (?:api|release|auth)\b/i);
+  const cases = [
+    [{}, dist],
+    [{ CORTEX_SOURCE_REPO: 'org/source' }, 'org/source'],
+    [{ CORTEX_PUBLIC_REPO: 'org/public', CORTEX_SOURCE_REPO: 'org/source' }, 'org/public'],
+    [{ CORTEX_PUBLIC_REPO: dist.toUpperCase(), CORTEX_SOURCE_REPO: 'org/source', CORTEX_IN_APP_UPDATE: '1' }, dist],
+  ];
+  for (const [env, expected] of cases) {
+    for (const key of ['', 'CORTEX_TOKEN', 'GH_TOKEN', 'GITHUB_TOKEN']) {
+      const result = spawnSync('/bin/bash', ['-c', config +
+        '\nprintf "%s\\n" "$PUBLIC_REPO"\nif env | grep -Eq "^(CORTEX_TOKEN|GH_TOKEN|GITHUB_TOKEN)="; then exit 1; fi'], {
+        env: { HOME: home, PATH: '/usr/bin:/bin', ...env, ...(key ? { [key]: 'expired' } : {}) }, encoding: 'utf8',
       });
       assert.equal(result.status, 0, result.stderr);
-      assert.equal(result.stdout, expected.join('\n') + '\n', key || 'no credentials');
+      assert.equal(result.stdout.trim(), expected);
     }
   }
   if (process.platform === 'darwin') {
@@ -110,7 +114,7 @@ try {
     const result = spawnSync('bash', [script], {
       encoding: 'utf8', timeout: 10_000,
       env: { ...process.env, HOME: home, CORTEX_DATA_DIR: data, CORTEX_LOCAL_DIR: local,
-        WORK: work, LOG_FILE: path.join(data, 'install.log'), CORTEX_ARCH: arch, SUPPORT_TAR: 'support.tar.gz', TOKEN: '' },
+        WORK: work, LOG_FILE: path.join(data, 'install.log'), CORTEX_ARCH: arch, SUPPORT_TAR: 'support.tar.gz' },
     });
     assert.ifError(result.error);
     assert.equal(result.status, missing ? 1 : 0, result.stdout + result.stderr);

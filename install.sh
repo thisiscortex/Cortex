@@ -13,12 +13,11 @@
 # Gatekeeper doesn't block it. Safe to re-run.
 #
 # Official downloads verify the platform archive and support bundle against
-# GitHub release metadata. Only custom sources use credentials.
+# GitHub release metadata.
 #
 # Overrides (env):
-#   GH_TOKEN / GITHUB_TOKEN / CORTEX_TOKEN   token → authenticated download.
-#   CORTEX_SOURCE_REPO  repo to download from with a token (owner/name).
-#   CORTEX_PUBLIC_REPO  repo to download from without a token (owner/name).
+#   CORTEX_PUBLIC_REPO  public download channel (owner/name).
+#   CORTEX_SOURCE_REPO  legacy fallback for a public channel.
 #   CORTEX_TAG_PREFIX   release tag prefix of this product (default: w3i-v).
 #   CORTEX_VERSION    pin a release tag (default: newest with that prefix)
 #   CORTEX_LOCAL_DIR  install W3I app/support artifacts from this directory
@@ -27,6 +26,8 @@
 #                              also present here — for testing; no token needed.
 
 set -euo pipefail
+# Install and setup children never need publishing credentials.
+unset CORTEX_TOKEN GH_TOKEN GITHUB_TOKEN
 
 W3I_DIST="thisiscortex/w3i-dist"
 REPO="${CORTEX_SOURCE_REPO:-$W3I_DIST}"
@@ -52,13 +53,10 @@ app_data_dir() {
 }
 DATA_DIR="${CORTEX_DATA_DIR:-$(app_data_dir "$APP_NAME")}"
 CONFIG="$DATA_DIR.env"
-TOKEN="${CORTEX_TOKEN:-${GH_TOKEN:-${GITHUB_TOKEN:-}}}"
 IN_APP_UPDATE="${CORTEX_IN_APP_UPDATE:-}"
 
-if [ "$(printf '%s' "$PUBLIC_REPO" | tr '[:upper:]' '[:lower:]')" = "$(printf '%s' "$W3I_DIST" | tr '[:upper:]' '[:lower:]')" ] &&
-   { [ "$IN_APP_UPDATE" = 1 ] || [ "$PUBLIC_REPO" = "$REPO" ]; }; then
+if [ "$(printf '%s' "$PUBLIC_REPO" | tr '[:upper:]' '[:lower:]')" = "$(printf '%s' "$W3I_DIST" | tr '[:upper:]' '[:lower:]')" ]; then
   PUBLIC_REPO="$W3I_DIST"
-  TOKEN=""
 fi
 
 # Mirror all installer output (stdout + stderr) to a log file in the data dir,
@@ -740,7 +738,7 @@ run_vendor_bash_installer() {
     warn "could not create a temporary file for the $label installer"
     return 1
   }
-  if curl -fsSL --connect-timeout 15 --max-time 60 "$url" -o "$tmp"; then
+  if curl -qfsSL --connect-timeout 15 --max-time 60 "$url" -o "$tmp"; then
     chmod 700 "$tmp" 2>/dev/null || true
     if bash "$tmp" </dev/null; then status=0; fi
   else
@@ -760,7 +758,7 @@ run_codex_vendor_installer() {
     warn "could not create a temporary file for the Codex installer"
     return 1
   }
-  if curl -fsSL --connect-timeout 15 --max-time 60 https://chatgpt.com/codex/install.sh -o "$tmp"; then
+  if curl -qfsSL --connect-timeout 15 --max-time 60 https://chatgpt.com/codex/install.sh -o "$tmp"; then
     chmod 700 "$tmp" 2>/dev/null || true
     # Never prompt from a rerunnable Cortex installer. The official installer
     # still verifies the release archive and updates atomically.
@@ -891,7 +889,7 @@ install_verified_bun() {
     *) return 1 ;;
   esac
   tmp="$(mktemp -d)" || return 1
-  if ! retry 3 curl -fsSL --connect-timeout 15 --speed-limit 1024 --speed-time 30 \
+  if ! retry 3 curl -qfsSL --connect-timeout 15 --speed-limit 1024 --speed-time 30 \
        "https://github.com/oven-sh/bun/releases/download/${BUN_PINNED_TAG}/${asset}" -o "$tmp/$asset"; then
     rm -rf "$tmp"; return 1
   fi
@@ -964,7 +962,7 @@ ensure_node() {
   # the versioned dist URL — the /latest-lts/ alias has no stable filename.
   # `|| true`: a non-matching grep in the pipeline must not abort the installer
   # under `set -euo pipefail` — the emptiness check below handles that case.
-  node_ver="$(curl -fsSL --connect-timeout 15 --max-time 30 https://nodejs.org/dist/index.json 2>/dev/null \
+  node_ver="$(curl -qfsSL --connect-timeout 15 --max-time 30 https://nodejs.org/dist/index.json 2>/dev/null \
     | tr '{' '\n' | grep '"lts":"' | head -1 \
     | grep -oE '"version":"v[0-9.]+"' | grep -oE 'v[0-9.]+' | head -1 || true)"
   if [ -z "$node_ver" ]; then
@@ -973,11 +971,11 @@ ensure_node() {
   fi
   archive="node-${node_ver}-darwin-${node_arch}.tar.gz"
   url="https://nodejs.org/dist/${node_ver}/${archive}"
-  if ! curl -fL --connect-timeout 15 --speed-limit 1024 --speed-time 30 "$url" -o "$tmp/node.tar.gz"; then
+  if ! curl -qfL --connect-timeout 15 --speed-limit 1024 --speed-time 30 "$url" -o "$tmp/node.tar.gz"; then
     warn "Node download failed — install Node from https://nodejs.org"
     rm -rf "$tmp"; return 1
   fi
-  expected="$(curl -fsSL --connect-timeout 15 --max-time 30 "https://nodejs.org/dist/${node_ver}/SHASUMS256.txt" 2>/dev/null \
+  expected="$(curl -qfsSL --connect-timeout 15 --max-time 30 "https://nodejs.org/dist/${node_ver}/SHASUMS256.txt" 2>/dev/null \
     | awk -v f="$archive" '$2 == f { print $1; exit }' || true)"
   actual="$(shasum -a 256 "$tmp/node.tar.gz" | awk '{print $1}')"
   if [ -z "$expected" ] || [ "$expected" != "$actual" ]; then
@@ -1091,23 +1089,18 @@ cleanup() {
 }
 trap cleanup EXIT
 
-# Resolve the release and its assets (skipped entirely in local mode).
-# Only custom channels use the legacy redirect or authenticated asset paths.
+# Resolve the public release unless installing local artifacts.
 VERIFIED_W3I=0
-REL_JSON=""
-SOURCE_REPO="$PUBLIC_REPO"
 TAG=""
 
-# newest_release_tag <repo> [token] — print the newest published, non-prerelease
+# newest_release_tag <repo> — print the newest published, non-prerelease
 # release tag that starts with $TAG_PREFIX (highest version, not newest by date).
 # GitHub pretty-prints the list, so a release's own keys sit at four spaces of
 # indent and its assets deeper; drafts are skipped. awk instead of jq: jq is not
-# installed on a fresh Mac. The array expansion keeps macOS bash 3.2 happy when
-# no token is given.
+# installed on a fresh Mac.
 newest_release_tag() {
-  local repo="$1" token="${2:-}" auth=()
-  [ -z "$token" ] || auth=(-H "Authorization: Bearer $token")
-  curl -fsSL --connect-timeout 15 --max-time 30 ${auth[@]+"${auth[@]}"} \
+  local repo="$1"
+  curl -qfsSL --connect-timeout 15 --max-time 30 \
     -H "Accept: application/vnd.github+json" \
     "https://api.github.com/repos/${repo}/releases?per_page=100" \
   | awk -v prefix="$TAG_PREFIX" '
@@ -1130,7 +1123,7 @@ newest_release_tag() {
 
 if [ -z "${CORTEX_LOCAL_DIR:-}" ]; then
   step "Locating release"
-  if [ "$PUBLIC_REPO" = "$W3I_DIST" ] && [ -z "$TOKEN" ]; then
+  if [ "$PUBLIC_REPO" = "$W3I_DIST" ]; then
     VERIFIED_W3I=1
     requested="${CORTEX_VERSION:-}"
     [[ -z "$requested" || "$requested" =~ ^w3i-v[0-9]+\.[0-9]+\.[0-9]+$ ]] || die "Invalid W3I tag"
@@ -1179,68 +1172,28 @@ JXA
       done <<<"$rows"
       [ -z "$TAG" ] && [ "$(tail -1 <<<"$rows")" = 100 ] || break
     done
-    [ -n "$TAG" ] || die "No complete stable W3I release for $ARCH in $REPO."
-  elif [ -n "$TOKEN" ]; then
-    SOURCE_REPO="$REPO"
-    if [ -n "${CORTEX_VERSION:-}" ]; then
-      TAG="$CORTEX_VERSION"
-    else
-      TAG="$(newest_release_tag "$REPO" "$TOKEN")" \
-        || die "Could not list the releases of ${REPO} (bad token, no read access, or the connection stalled)."
-      [ -n "$TAG" ] \
-        || die "No published ${TAG_PREFIX}* release found in ${REPO}. Check the token can read the repository (Contents: read), or pin one with CORTEX_VERSION."
-    fi
-    REL_JSON="$(curl -fsSL --connect-timeout 15 --max-time 30 \
-      -H "Authorization: Bearer $TOKEN" \
-      -H "Accept: application/vnd.github+json" \
-      "https://api.github.com/repos/${REPO}/releases/tags/${TAG}")" \
-      || die "Could not fetch release ${TAG} from ${REPO} (bad token, no read access, no such published release, or the connection stalled)."
-    TAG="$(printf '%s' "$REL_JSON" | grep -m1 '"tag_name"' | sed -E 's/.*"tag_name":[[:space:]]*"([^"]+)".*/\1/')"
+    [ -n "$TAG" ] || die "No complete stable W3I release for $ARCH in $W3I_DIST."
   else
     if [ -n "${CORTEX_VERSION:-}" ]; then
       TAG="$CORTEX_VERSION"
     else
-      LATEST_URL="$(curl -fsSL --connect-timeout 15 --max-time 30 -o /dev/null -w '%{url_effective}' \
+      LATEST_URL="$(curl -qfsSL --connect-timeout 15 --max-time 30 -o /dev/null -w '%{url_effective}' \
         "https://github.com/${PUBLIC_REPO}/releases/latest")" \
-        || die "Could not resolve the latest release from ${PUBLIC_REPO}. If it is private, export GH_TOKEN=<token with read access> and run the installer again."
+        || die "Could not resolve the latest release from ${PUBLIC_REPO}."
       TAG="${LATEST_URL##*/}"
       # The repository's Latest badge belongs to one product; another product's
       # release may sit there, so fall back to this product's own newest tag.
-      case "$TAG" in "$TAG_PREFIX"*) ;; *) TAG="$(newest_release_tag "$PUBLIC_REPO" "" || true)" ;; esac
+      case "$TAG" in "$TAG_PREFIX"*) ;; *) TAG="$(newest_release_tag "$PUBLIC_REPO" || true)" ;; esac
       [ -n "$TAG" ] && [ "$TAG" != "latest" ] \
-        || die "Could not resolve the latest ${TAG_PREFIX}* release from ${PUBLIC_REPO}. If the repository is private, export GH_TOKEN=<token with read access> and run the installer again."
+        || die "Could not resolve the latest ${TAG_PREFIX}* release from ${PUBLIC_REPO}."
     fi
   fi
-  ok "release ${TAG:-?} (${SOURCE_REPO})"
+  ok "release ${TAG:-?} (${PUBLIC_REPO})"
 fi
 
-# asset_id <name> — print the numeric id of the named asset from REL_JSON.
-# GitHub returns pretty-printed JSON; within an asset object "id" precedes
-# "name", so the last id seen before a matching name line is the asset's id.
-asset_id() {
-  awk -v want="$1" '
-    /"id":/ { v=$0; gsub(/[^0-9]/,"",v); last=v }
-    $0 ~ ("\"name\": \"" want "\"") { print last; exit }
-  ' <<<"$REL_JSON"
-}
-
-# asset_url <name> — print the public browser_download_url of the named asset.
-# Within each asset object "name" precedes "browser_download_url", so once the
-# matching name is seen the next browser_download_url is that asset's.
-asset_url() {
-  awk -v want="$1" '
-    $0 ~ ("\"name\": \"" want "\"") { found=1 }
-    found && /"browser_download_url":/ {
-      u=$0; sub(/.*"browser_download_url":[[:space:]]*"/,"",u); sub(/".*/,"",u);
-      print u; exit
-    }
-  ' <<<"$REL_JSON"
-}
-
-# dl <asset-name> <dest> — fetch a release asset (local copy, public anonymous
-# download, or private authenticated download depending on mode).
+# Copy a local artifact or download it anonymously.
 dl() {
-  local name="$1" dest="$2" id url
+  local name="$1" dest="$2" url
   if [ -n "${CORTEX_LOCAL_DIR:-}" ]; then
     cp "$CORTEX_LOCAL_DIR/$name" "$dest" \
       || die "missing local artifact: $CORTEX_LOCAL_DIR/$name"
@@ -1249,21 +1202,10 @@ dl() {
     [ "$name" != "$SUPPORT_TAR" ] || expected="$SUPPORT_DIGEST"
     retry 3 curl -qfsSL --proto =https --connect-timeout 15 --speed-limit 1024 --speed-time 30 --continue-at - "https://github.com/$W3I_DIST/releases/download/$TAG/$name" -o "$dest" || die "Download failed for $name."
     [ "sha256:$(/usr/bin/shasum -a 256 "$dest" | cut -d ' ' -f1)" = "$expected" ] || die "Checksum mismatch for $name."
-  elif [ -n "$TOKEN" ]; then
-    id="$(asset_id "$name")"
-    [ -n "$id" ] || missing_release_asset "$name"
-    # --speed-limit/--speed-time abort a genuinely stalled transfer (sustained
-    # near-zero throughput) without penalizing a slow-but-active download, which
-    # a hard --max-time would.
-    retry 3 curl -fL --progress-bar --connect-timeout 15 --speed-limit 1024 --speed-time 30 --continue-at - \
-      -H "Authorization: Bearer $TOKEN" \
-      -H "Accept: application/octet-stream" \
-      "https://api.github.com/repos/${REPO}/releases/assets/${id}" -o "$dest" \
-      || die "download failed: $name (no response or the connection stalled after 3 attempts)"
   else
     url="https://github.com/${PUBLIC_REPO}/releases/download/${TAG}/${name}"
-    if ! retry 3 curl -fL --progress-bar --connect-timeout 15 --speed-limit 1024 --speed-time 30 --continue-at - "$url" -o "$dest"; then
-      [ "$(curl -sIL --connect-timeout 10 --max-time 20 -o /dev/null -w '%{http_code}' "$url")" != 404 ] || missing_release_asset "$name"
+    if ! retry 3 curl -qfL --progress-bar --connect-timeout 15 --speed-limit 1024 --speed-time 30 --continue-at - "$url" -o "$dest"; then
+      [ "$(curl -qsIL --connect-timeout 10 --max-time 20 -o /dev/null -w '%{http_code}' "$url")" != 404 ] || missing_release_asset "$name"
       die "download failed: $name (no response or the connection stalled after 3 attempts)"
     fi
   fi
@@ -1278,7 +1220,7 @@ missing_release_asset() {
 
 # Download both independent update artifacts while the old app stays usable.
 # Wait for BOTH children even after a failure, so cleanup never removes WORK
-# underneath an active transfer. dl retains its local/public/token branches,
+# underneath an active transfer. dl retains its local/public branches,
 # resume/retry behavior, and the artifact-specific failure message in the log.
 download_update_assets() {
   local app_pid support_pid app_status=0 support_status=0
@@ -1307,7 +1249,7 @@ dl_pocket_model() {
   # storage redirect. It does not require a token and avoids app-release asset
   # discovery or the regular release page's cache propagation delay.
   url="https://api.github.com/repos/${POCKET_MODEL_REPOSITORY}/releases/assets/${POCKET_MODEL_RELEASE_ASSET_ID}"
-  retry 3 curl -fL --progress-bar --connect-timeout 15 --speed-limit 1024 --speed-time 30 --continue-at - \
+  retry 3 curl -qfL --progress-bar --connect-timeout 15 --speed-limit 1024 --speed-time 30 --continue-at - \
     -H "Accept: application/octet-stream" \
     "$url" -o "$dest" \
     || die "could not download the verified Pocket model release (${POCKET_MODEL_REPOSITORY}@${POCKET_MODEL_RELEASE_TAG})"
@@ -1495,7 +1437,7 @@ else
   fi
   if ! install_verified_bun; then
     warn "verified Bun download failed — trying the bun.sh installer…"
-    retry 3 bash -c 'curl -fsSL --connect-timeout 15 --max-time 60 https://bun.sh/install | bash' || true
+    retry 3 bash -c 'curl -qfsSL --connect-timeout 15 --max-time 60 https://bun.sh/install | bash' || true
   fi
   if bun_works "$HOME/.bun/bin/bun"; then
     BUN_BIN="$HOME/.bun/bin/bun"
@@ -1640,11 +1582,11 @@ if [ -z "$STT_BASE_PYTHON" ]; then
   if ! stt_uv_is_compatible "$STT_UV"; then
     echo "  installing uv to provision a native Python 3.12 speech runtime…"
     if [ "$ARCH" = "arm64" ]; then
-      curl --proto '=https' --tlsv1.2 -LsSf https://astral.sh/uv/install.sh \
+      curl -q --proto '=https' --tlsv1.2 -LsSf https://astral.sh/uv/install.sh \
         | env UV_NO_MODIFY_PATH=1 arch -arm64 /bin/sh \
         || warn "uv installation failed; Live voice can be repaired later"
     else
-      curl --proto '=https' --tlsv1.2 -LsSf https://astral.sh/uv/install.sh \
+      curl -q --proto '=https' --tlsv1.2 -LsSf https://astral.sh/uv/install.sh \
         | env UV_NO_MODIFY_PATH=1 /bin/sh \
         || warn "uv installation failed; Live voice can be repaired later"
     fi
