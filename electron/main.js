@@ -95,6 +95,7 @@ const { createSidebarAgent } = require('./sidebar-agent-main');
 const { createProjectOpenWith } = require('./project-open-with');
 const { registerMainClipboardIpc } = require('./main-clipboard-ipc');
 const { createVoiceController } = require('./voice-main');
+const { createSkydiveController } = require('./skydive-main');
 const { createPointerContextController } = require('./pointer-context-main');
 const { installedVoiceRuntime } = require('./voice-runtime-main');
 const { createChatHudController } = require('./chat-hud-main');
@@ -465,6 +466,7 @@ let chatLockController = null;
 let chatPopupController = null;
 let taskNotificationFocusedAttention = { activation: null, pendingKind: null };
 let voiceController = null;
+let skydiveController = null;
 let chatHudController = null;
 let iosSimulatorController = null;
 let androidEmulatorController = null;
@@ -2614,6 +2616,14 @@ app.whenReady().then(async () => {
     getMainWebContents: () => mainWindow?.webContents ?? null,
   });
   pointerContextController.register();
+  // Real Skydive (OpenAI, installed by ChatGPT.app): Cortex hosts/launches it
+  // like Jarvis voice; no Cortex voice pipeline is involved.
+  skydiveController = createSkydiveController({
+    ipcMain,
+    getAppUrl: () => APP_URL,
+    notify: (channel, payload) => { mainWindow?.webContents?.send(channel, payload); },
+  });
+  skydiveController.register();
   voiceController = createVoiceController({
     onSpeechStart: () => pointerContextController?.noteSpeechStart(),
     ipcMain,
@@ -3598,6 +3608,7 @@ app.on('quit', () => {
   void cuaDriverController?.dispose();
   if (!electronQuitReady) void computerControlBridge?.stop();
   void voiceController?.dispose();
+  skydiveController?.dispose();
   nativeAutomationController?.dispose();
   taskNotificationController?.dispose();
   taskNotificationActivation?.dispose();

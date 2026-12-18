@@ -308,6 +308,20 @@ const claudeSessionsBridge = {
     // native label.
     checkLocalConciergeWindowsPhoneAutomation: () => ipcRenderer.invoke('local-concierge-windows-phone-automation:probe'),
   } : {}),
+  ...(process.platform === 'darwin' ? {
+    // Real Skydive host controls; the main process owns the bundle path,
+    // spawn environment and settings socket.
+    skydive: {
+      status: () => ipcRenderer.invoke('skydive:status'),
+      launch: () => ipcRenderer.invoke('skydive:launch'),
+      stop: () => ipcRenderer.invoke('skydive:stop'),
+      onState: (callback) => {
+        const listener = (_event, payload) => callback(payload);
+        ipcRenderer.on('skydive:state', listener);
+        return () => ipcRenderer.removeListener('skydive:state', listener);
+      },
+    },
+  } : {}),
   voice: {
     // A per-launch loopback URL/token pair. The long-lived credential remains
     // in Electron main; only the trusted renderer can ask for this short-lived
