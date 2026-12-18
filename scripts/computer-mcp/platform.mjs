@@ -48,14 +48,33 @@ export function screenPermissionError() {
   return MAC_SCREEN_PERMISSION_ERROR;
 }
 
+// macOS captures default to JPEG: a Retina full-screen PNG is ~3 MB of base64
+// the model must ingest on every look, JPEG is a fraction of that at the same
+// pixel size (so click coordinates are unchanged). `format: 'png'` restores
+// lossless output; `maxWidth` additionally downsizes (coordinates then scale).
+export function screenshotFormat(options = {}) {
+  if (process.platform !== 'darwin') return 'png';
+  return options.format === 'png' ? 'png' : 'jpeg';
+}
+
+export function normalizeMaxWidth(value) {
+  const n = Number(value);
+  return Number.isFinite(n) && n >= 200 && n <= 8000 ? Math.round(n) : null;
+}
+
 export async function takeScreenshot(options = {}) {
   const region = normalizeRegion(options.region);
-  const file = path.join(os.tmpdir(), `mcp-screenshot-${process.pid}-${Date.now()}.png`);
+  const format = screenshotFormat(options);
+  const maxWidth = process.platform === 'darwin' ? normalizeMaxWidth(options.maxWidth) : null;
+  const file = path.join(os.tmpdir(), `mcp-screenshot-${process.pid}-${Date.now()}.${format === 'jpeg' ? 'jpg' : 'png'}`);
   try {
     try {
       if (process.platform === 'win32') await captureWindows(file, region);
       else if (process.platform === 'linux') await captureLinux(file);
-      else await captureMac(file, region, options.display);
+      else {
+        await captureMac(file, region, options.display, format);
+        if (maxWidth) await execFileAsync('sips', ['--resampleWidth', String(maxWidth), file]).catch(() => {});
+      }
     } catch {
       throw new Error(screenPermissionError());
     }
@@ -124,9 +143,9 @@ if ($processId -gt 0) { (Get-Process -Id $processId).ProcessName }
   return null;
 }
 
-async function captureMac(file, region, display) {
-  // -x: no capture sound. Captures the whole screen to a PNG file.
-  const args = ['-x'];
+async function captureMac(file, region, display, format = 'png') {
+  // -x: no capture sound. Captures the whole screen to an image file.
+  const args = ['-x', '-t', format === 'jpeg' ? 'jpg' : 'png'];
   if (Number.isInteger(display)) args.push('-D', String(display));
   if (region) args.push('-R', `${region.x},${region.y},${region.width},${region.height}`);
   args.push(file);

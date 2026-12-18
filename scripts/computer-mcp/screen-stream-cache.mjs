@@ -83,7 +83,11 @@ export function readCache(maxAgeMs = 1500) {
     if (!digest) return null;
     const bytes = fs.readFileSync(latestPath());
     if (!bytes || bytes.length === 0) return null;
-    return { bytes, digest, ageMs: Date.now() - hb };
+    // mtime is when the publisher finished writing the frame; the capture began
+    // somewhat earlier, so callers compare it against a lag allowance.
+    let capturedAt = hb;
+    try { capturedAt = fs.statSync(latestPath()).mtimeMs; } catch {}
+    return { bytes, digest, ageMs: Date.now() - hb, capturedAt };
   } catch {
     return null;
   }
@@ -103,4 +107,12 @@ export function ensurePublisher({ ttlSec = 120, fps = 2 } = {}) {
   } catch {
     return 'failed';
   }
+}
+
+export const FRAME_CAPTURE_LAG_MS = 250;
+
+/** True when a cached frame was captured after the last input (see server.mjs). */
+export function frameIsFresh(cached, lastMutationAt, lagMs = FRAME_CAPTURE_LAG_MS) {
+  if (!lastMutationAt || lastMutationAt <= 0) return true;
+  return Number(cached?.capturedAt) >= lastMutationAt + lagMs;
 }

@@ -17,8 +17,8 @@ import { createScreenshotGate, screenshotKey } from './screenshot-gate.mjs';
 function defaultCapture() {
   return new Promise((resolve) => {
     if (process.platform !== 'darwin') return resolve(null);
-    const tmp = `/tmp/stream-frame-${process.pid}.png`;
-    execFile('screencapture', ['-x', '-t', 'png', '-m', tmp], { timeout: 10000 }, () => {
+    const tmp = `/tmp/stream-frame-${process.pid}.jpg`;
+    execFile('screencapture', ['-x', '-t', 'jpg', '-m', tmp], { timeout: 10000 }, () => {
       try {
         const bytes = fs.readFileSync(tmp);
         resolve(bytes);

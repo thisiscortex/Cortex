@@ -2,6 +2,7 @@ import { beginFeatureRecord, featureStage, finishFeatureRecord } from './feature
 import { FEATURE_DIAGNOSTIC_HEADER, FEATURE_TARGET_HEADER, featureIdentity, featureJson } from './features';
 
 interface Reads { snapshot: () => Promise<Response>; diagnostics: (pageId: string) => Promise<Response>; }
+const CONCURRENT_BEFORE = new Set(['click', 'type', 'press', 'scroll', 'hover', 'wait-for', 'select-option', 'drag']);
 const READ_ACTIONS = new Set(['network-summary', 'console-summary', 'diagnostics-summary', 'network-body', 'context-summary']);
 async function metadata(read: () => Promise<Response>): Promise<Record<string, any> | null> {
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -36,15 +37,29 @@ function networkOrigin(value: unknown): string | undefined {
 export async function withBrowserUseDiagnostics(body: Record<string, any>, perform: () => Promise<Response>, reads: Reads): Promise<Response> {
   const action = typeof body.action === 'string' ? body.action : '';
   if (READ_ACTIONS.has(action)) return perform();
-  const before = await metadata(reads.snapshot);
+  // The "before" snapshot only feeds page identity into the diagnostic record.
+  // For actions that cannot change which page or epoch is active it is read
+  // while the action runs instead of ahead of it (it is dispatched first, so the
+  // bridge answers it before the action's own input lands), which removes one
+  // serial round trip per action. Actions that create, close, switch or navigate
+  // pages keep the strict before-then-act order.
+  const beforeRead = metadata(reads.snapshot);
+  const concurrent = CONCURRENT_BEFORE.has(action);
   const requestedPage = body.pageId ?? (['activate-page', 'close-page'].includes(action) ? body.id : undefined);
-  const page = pageAt(before, requestedPage);
-  const record = beginFeatureRecord({ feature: 'browser-use', ...page }, action);
-  featureStage(record, 'page_before', { ...page, running: before?.running, source: before?.engine ?? 'snapshot_unavailable' });
-  const ref = typeof body.ref === 'string' ? /^e(\d+)-\d+$/.exec(body.ref) : null;
-  if (ref) featureStage(record, 'reference', { epoch: Number(ref[1]) });
+  const open = (snapshot: Record<string, any> | null) => {
+    const target = pageAt(snapshot, requestedPage);
+    const opened = beginFeatureRecord({ feature: 'browser-use', ...target }, action);
+    featureStage(opened, 'page_before', { ...target, running: snapshot?.running, source: snapshot?.engine ?? 'snapshot_unavailable' });
+    const reference = typeof body.ref === 'string' ? /^e(\d+)-\d+$/.exec(body.ref) : null;
+    if (reference) featureStage(opened, 'reference', { epoch: Number(reference[1]) });
+    return { page: target, record: opened };
+  };
+  let before: Record<string, any> | null = concurrent ? null : await beforeRead;
+  let begun = concurrent ? null : open(before);
   const start = Date.now();
   const response = await perform();
+  if (concurrent) { before = await beforeRead; begun = open(before); }
+  const { page, record } = begun!;
   const result = response.ok ? null : await featureJson(response);
   const end = Date.now();
   featureStage(record, 'action_response', { status: response.status, durationMs: end - start });

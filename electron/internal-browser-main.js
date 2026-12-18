@@ -9236,20 +9236,24 @@ function createInternalBrowserController({
     const page = await interactionPage(pageId);
     const resolved = await resolveInteractionTarget(page, target);
     const point = resolved.point;
+    // The visual-viewport read is independent of the element read below, so
+    // overlap the two executeJavaScript round trips instead of queueing them.
+    const viewportRead = pageVisualViewport(page);
     const recordedElement = state.actionRecording ? await readElementAt(page, point.x, point.y) : null;
     if (addToContext || target.mode !== 'point') {
       const element = recordedElement || await readElementAt(page, point.x, point.y);
       if (element) addSelectedElement(page, { ...element, ...(resolved.ref ? { ref: resolved.ref } : {}) }, addToContext);
     }
     page.webContents.focus();
-    const inputPoint = nativePagePoint(page, point, await pageVisualViewport(page));
+    const inputPoint = nativePagePoint(page, point, await viewportRead);
+    const clickedAt = Date.now();
     page.webContents.sendInputEvent({ type: 'mouseDown', ...inputPoint, button: 'left', clickCount: 1 });
     page.webContents.sendInputEvent({ type: 'mouseUp', ...inputPoint, button: 'left', clickCount: 1 });
     if (settle && typeof settle === 'object') {
       await delay(25);
       await waitFor(settle, page.id);
     } else {
-      await delay(160);
+      await settleAfterInput(page, clickedAt);
     }
     if (state.actionRecording) {
       recordActionEntry({
@@ -9451,12 +9455,36 @@ function createInternalBrowserController({
     return { kind, value };
   }
 
+  // Replaces the flat 160 ms sleep after a click. Returns once the page is
+  // quiet: a click with no visible consequence costs SETTLE_MIN_MS, while one
+  // that starts a navigation or a request is awaited, bounded by SETTLE_MAX_MS.
+  // Only requests that began after the click count, and streaming transports
+  // are ignored so a long-lived connection cannot pin the wait to the cap.
+  const SETTLE_MIN_MS = 40;
+  const SETTLE_MAX_MS = 300;
+  async function settleAfterInput(page, since) {
+    const startedAt = Date.now();
+    await delay(SETTLE_MIN_MS);
+    while (Date.now() - startedAt < SETTLE_MAX_MS) {
+      if (page.webContents.isDestroyed()) return;
+      const busy = page.webContents.isLoading() || Array.from(page.requests.values()).some((request) => (
+        !request.finishedAt && !request.failedAt && request.startedAt >= since
+        && !['websocket', 'eventsource'].includes(request.resourceType)
+      ));
+      if (!busy) return;
+      await delay(20);
+    }
+  }
+
   async function waitFor(input, pageId) {
     const page = await interactionPage(pageId);
     const condition = waitCondition(input);
     const timeoutMs = waitTimeoutMs(input?.timeoutMs);
     const startedAt = Date.now();
     let idleStartedAt = null;
+    // Poll quickly at first so a condition that is already true, or becomes
+    // true within a frame or two, is not charged a flat 100 ms.
+    let pollMs = 10;
     while (true) {
       let matched = false;
       if (condition.kind === 'urlContains') {
@@ -9486,7 +9514,8 @@ function createInternalBrowserController({
           title: page.webContents.getTitle() || page.title || '',
         };
       }
-      await delay(Math.min(100, Math.max(1, timeoutMs - waitedMs)));
+      await delay(Math.min(pollMs, Math.max(1, timeoutMs - waitedMs)));
+      pollMs = Math.min(100, pollMs * 2);
     }
   }
 

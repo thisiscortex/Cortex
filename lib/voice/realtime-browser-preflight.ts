@@ -102,14 +102,18 @@ export async function realtimeBrowserPreflight(input: {
   let navigated = false;
   let navigation: { response: Response; data: any } | null = null;
   if (target && !multiSource) {
-    await fetchJson(endpoint, {
-      method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ action: 'clear-context' }),
-    }, CLEAR_CONTEXT_TIMEOUT_MS, input.signal);
-    navigation = await fetchJson(endpoint, {
-      method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ action: 'navigate', url: target }),
-    }, NAVIGATE_TIMEOUT_MS, input.signal);
+    // clear-context only drops retained context items and navigate never adds
+    // any, so the two run together instead of paying a serial round trip.
+    [, navigation] = await Promise.all([
+      fetchJson(endpoint, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'clear-context' }),
+      }, CLEAR_CONTEXT_TIMEOUT_MS, input.signal),
+      fetchJson(endpoint, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'navigate', url: target }),
+      }, NAVIGATE_TIMEOUT_MS, input.signal),
+    ]);
     navigated = Boolean(navigation?.response.ok && !navigation.data?.error);
     input.onPhase?.('navigate');
     if (navigated) {
