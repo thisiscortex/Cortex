@@ -5,6 +5,7 @@ const fs = require('fs');
 const path = require('path');
 const { Worker } = require('worker_threads');
 const { requireCuaSessionKey } = require('./cua-session-key');
+const { createDeskDiveRequestHandler } = require('./deskdive-bridge');
 
 const HOST = '127.0.0.1';
 const REPLAYABLE_ACTIONS = new Set([
@@ -116,6 +117,12 @@ function createComputerControlBridge({
   // `process.env` fresh) the token the MCP server was given up front by
   // `scripts/electron-dev.js` is the same one this bridge actually verifies.
   launchToken = crypto.randomBytes(32).toString('base64url'),
+  // DeskDive host (electron/deskdive-host.js). Optional: absent, the
+  // /deskdive/* routes answer 503. `deskDiveResumeToken` is a second secret that
+  // only the user-intent path holds; the agent-facing MCP never receives it.
+  deskDiveHost = null,
+  deskDiveResumeToken = null,
+  resolveDeskDiveBinary = () => ({ ok: false, problems: ['resolver_not_configured'] }),
 } = {}) {
   if (exactPort !== undefined
     && (!Number.isInteger(exactPort) || exactPort < 1 || exactPort > 65535)) {
@@ -128,6 +135,20 @@ function createComputerControlBridge({
   const sockets = new Set();
   const activeRequests = new Map();
   const macro = createActionMacroController({ scriptsDir, recordingsDir });
+  const deskDiveHandler = deskDiveHost
+    ? createDeskDiveRequestHandler({
+      host: deskDiveHost,
+      resolveBinary: resolveDeskDiveBinary,
+      permissionStatus: currentCuaMacPermissionStatus,
+      launchToken,
+      resumeToken: deskDiveResumeToken,
+      requireSessionKey: requireCuaSessionKey,
+      readJsonBounded,
+      writeJson,
+      timingSafeEqualStrings: (a, b) => timingSafeEqualStrings(a, b),
+      hostName: HOST,
+    })
+    : null;
 
   async function start() {
     if (url) return url;
@@ -214,6 +235,10 @@ function createComputerControlBridge({
 
   async function handleRequest(req, res) {
     const requestUrl = new URL(req.url || '/', `http://${HOST}`);
+    if (requestUrl.pathname.startsWith('/api/computer-control/deskdive/')) {
+      if (!deskDiveHandler) return writeJson(res, 503, { error: 'DeskDive is not available.', code: 'deskdive_service_unavailable' });
+      return deskDiveHandler(req, res, requestUrl.pathname);
+    }
     if (requestUrl.pathname.startsWith('/api/computer-control/cua/')) {
       return handleCuaRequest(req, res, requestUrl.pathname);
     }
@@ -1192,4 +1217,4 @@ async function findAvailablePort(startPort) {
   throw new Error(`No free local port found from ${startPort} to ${startPort + 99}`);
 }
 
-module.exports = { createComputerControlBridge };
+module.exports = { createComputerControlBridge, currentCuaMacPermissionStatus };

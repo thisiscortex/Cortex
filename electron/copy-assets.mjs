@@ -266,6 +266,19 @@ for (const requiredCuaDriverAsset of [
     throw new Error(`cua-driver add-on asset was not copied into standalone: ${requiredCuaDriverAsset}`);
   }
 }
+// DeskDive's pin and licenses travel with the standalone server; the binary
+// itself is staged per target and bundled by electron-builder (extraResources).
+for (const requiredDeskDiveAsset of [
+  path.join('deskdive', 'runtime-descriptor.json'),
+  path.join('deskdive', 'LICENSE-MIT'),
+  path.join('deskdive', 'LICENSE-APACHE'),
+  path.join('deskdive', 'NOTICE'),
+  path.join('deskdive', 'UPSTREAM.md'),
+]) {
+  if (!existsSync(path.join(standaloneAddons, requiredDeskDiveAsset))) {
+    throw new Error(`DeskDive add-on asset was not copied into standalone: ${requiredDeskDiveAsset}`);
+  }
+}
 if (bundledAddonCopyPolicy?.cuaDriverPlan) {
   const packagedCuaDriver = assertPackagedCuaDriverAssets(
     bundledAddonCopyPolicy.cuaDriverPlan,

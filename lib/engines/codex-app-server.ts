@@ -1,4 +1,5 @@
 import { startDebugTrace } from '@/lib/session-debug/store';
+import { DESKDIVE_TOOL_NAMES } from '../computer-backend';
 import { spawn, spawnSync, execFile, type ChildProcess } from 'child_process';
 import path from 'path';
 import { CODEX_HOME_DIR } from '@/lib/paths';
@@ -18,6 +19,7 @@ import {
 import { codexCortexBuilderMcpArgs, type CortexBuilderMcpSpawnSpec } from '@/lib/cortex-builder-mcp';
 import { codexCortexContextMcpArgs, hasCortexContextQuestionRouting, type CortexContextMcpSpawnSpec } from '@/lib/cortex-context-mcp';
 import { codexCortexMcpArgs, type CortexMcpSpawnSpec } from '@/lib/cortex-mcp';
+import { OPENAI_COMPUTER_NOTIFY_DISABLE, OPENAI_COMPUTER_PLUGIN_DISABLES } from '@/lib/computer-backend';
 import { codexComputerControlArgs, type ComputerControlSpawnSpec } from '@/lib/computer-control';
 import {
   codexObsidianArgs,
@@ -2661,7 +2663,13 @@ function appServerArgs(options: AppServerClientOptions): string[] {
   // Mode's nested/deferred inventory. Without it app-server can report the MCP
   // ready while the model receives none of that server's tools.
   if (options.appMcps?.some((spec) => spec.required)) args.push('-c', REQUIRED_APP_MCP_CODE_MODE);
-  if (options.computerControl) args.push(...codexComputerControlArgs(options.computerControl));
+  if (options.computerControl) {
+    args.push(...codexComputerControlArgs(options.computerControl));
+    // Cortex supplies the backend this session chose, so Codex's own Computer
+    // Use plugins must not compete with it for the same job.
+    for (const disable of OPENAI_COMPUTER_PLUGIN_DISABLES) args.push('-c', disable);
+    args.push('-c', OPENAI_COMPUTER_NOTIFY_DISABLE);
+  }
   if (options.obsidian) args.push(...codexObsidianArgs());
   if (options.openmontage) args.push(...codexOpenmontageMcpArgs(options.openmontage));
   if (options.aiTrader) args.push(...codexAiTraderMcpArgs(options.aiTrader));
@@ -2836,7 +2844,7 @@ export function isHostTrustedMcpElicitation(
     || toolName === 'list_capabilities'
     || (allowRouteScopedQuestion && toolName === 'ask_user_question')
   ))
-    || (server === 'computer_control' && toolName === 'computer_use');
+    || (server === 'computer_control' && (toolName === 'computer_use' || DESKDIVE_TOOL_NAMES.has(toolName ?? '')));
 }
 
 /** @deprecated Use isHostTrustedMcpElicitation for the complete host allowlist. */

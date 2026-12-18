@@ -1,3 +1,5 @@
+const fs = require('node:fs');
+const path = require('node:path');
 const packageManifest = require('./package.json');
 const { resolveProductProfile } = require('./electron/product-profile');
 const { MAC_STATIC_RESOURCE_SIGN_IGNORE } = require('./electron/native-arch-policy');
@@ -33,6 +35,17 @@ const extendInfo = {
   NSUserNotificationAlertStyle: 'alert',
 };
 for (const key of fileAccessKeys) extendInfo[key] = profile.mac.fileAccessUsage;
+
+// Bundled DeskDive (scripts/prepare-deskdive.mjs stages one directory per
+// target). Only added for an OS that has staged targets, so a build that never
+// prepared DeskDive is unaffected; a build that prepared one arch but not the
+// one being packaged fails on the missing source instead of shipping without it.
+function deskdiveResources(osName) {
+  const staged = path.join(__dirname, 'build-resources', 'deskdive');
+  let present = false;
+  try { present = fs.readdirSync(staged).some((name) => name.startsWith(`${osName}-`)); } catch { /* not staged */ }
+  return present ? [{ from: `build-resources/deskdive/${osName}-\${arch}`, to: 'deskdive' }] : [];
+}
 
 module.exports = {
   ...base,
@@ -78,6 +91,7 @@ module.exports = {
     ...(base.mac || {}),
     icon: profile.mac.icon,
     extendInfo,
+    extraResources: [...(base.mac?.extraResources || []), ...deskdiveResources('mac')],
     // electron-osx-sign treats any binary-looking resource as code and would
     // timestamp hundreds of locale packs, images, fonts and model weights one
     // by one. The enclosing app signature still seals these immutable bytes.
@@ -92,5 +106,6 @@ module.exports = {
   win: {
     ...(base.win || {}),
     icon: profile.windows.icon,
+    extraResources: [...(base.win?.extraResources || []), ...deskdiveResources('win')],
   },
 };

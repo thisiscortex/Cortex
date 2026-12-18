@@ -1,5 +1,7 @@
 'use client';
 
+import { normalizeComputerBackend } from '@/lib/computer-backend';
+import { useComputerBackend } from '@/components/computer-backend/useComputerBackend';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import ChatView from '@/components/ChatView';
@@ -135,6 +137,8 @@ export default function ChatHudShell({ initialTarget }: { initialTarget: ChatHud
   const sessionUrl = durableTarget
     ? `/api/session/${encodeURIComponent(durableTarget.slug)}/${encodeURIComponent(durableTarget.sessionId)}`
     : null;
+  // Per-session backend; a draft keeps the default until it becomes durable.
+  const computerBackendState = useComputerBackend(durableTarget, sessionUrl, setError);
 
   // Load the existing transcript once a target is known — the same GET route
   // the workspace reads, so the HUD's initial view is exactly what main shows.
@@ -164,6 +168,7 @@ export default function ChatHudShell({ initialTarget }: { initialTarget: ChatHud
         setCwd(typeof data.cwd === 'string' ? data.cwd : null);
         const computerControl = resolveChatHudComputerControlOnOpen(data.settings?.computerControl);
         setComputerControlEnabled(computerControl.enabled);
+        computerBackendState.adopt(normalizeComputerBackend(data.settings?.computerBackend));
         if (computerControl.needsPersist) {
           const update = await fetch(sessionUrl, {
             method: 'PATCH',
@@ -392,7 +397,16 @@ export default function ChatHudShell({ initialTarget }: { initialTarget: ChatHud
           distributing the *sections* — toggles, provider, close.
         */}
         <div className="chat-hud-chrome-group">
-          <ChatHudComputerUse enabled={computerControlEnabled} onToggle={handleToggleComputerControl} />
+          <ChatHudComputerUse
+            enabled={computerControlEnabled}
+            onToggle={handleToggleComputerControl}
+            deskDive={durableTarget ? {
+              provider: durableTarget.provider,
+              sessionId: durableTarget.sessionId,
+              backend: computerBackendState.backend,
+              onBackendChange: computerBackendState.change,
+            } : undefined}
+          />
           <button
             type="button"
             className="chat-hud-transcript"

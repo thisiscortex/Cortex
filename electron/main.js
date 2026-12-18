@@ -79,7 +79,11 @@ const { createBuilderDevDebugController } = require('./builder-dev-debug-main');
 const { createFileViewerController } = require('./file-viewer-main');
 const { createTerminalController } = require('./terminal-main');
 const { createObsidianInstallController, installedInstallPath: installedObsidianPath } = require('./obsidian-install-main');
-const { createComputerControlBridge } = require('./computer-control-main');
+const { createComputerControlBridge, currentCuaMacPermissionStatus } = require('./computer-control-main');
+const { createDeskDiveHost } = require('./deskdive-host');
+const { registerDeskDiveIpc } = require('./deskdive-ipc');
+const { createDeskDiveDoctor } = require('./deskdive-doctor');
+const { resolveDeskDive } = require('./deskdive-resolve');
 const { revealCuaDriverPermission } = require('./cua-driver-permissions');
 const { createCuaDriverController } = require('./cua-driver-main');
 const { resolveCuaDriverInstall } = require('./cua-driver-resolve');
@@ -94,7 +98,7 @@ const { createSessionOpenHost } = require('./session-open-main');
 const { createSidebarAgent } = require('./sidebar-agent-main');
 const { createProjectOpenWith } = require('./project-open-with');
 const { registerMainClipboardIpc } = require('./main-clipboard-ipc');
-const { createVoiceController } = require('./voice-main');
+const { createVoiceController, isTrustedRenderer } = require('./voice-main');
 const { createSkydiveController } = require('./skydive-main');
 const { createPointerContextController } = require('./pointer-context-main');
 const { installedVoiceRuntime } = require('./voice-runtime-main');
@@ -455,6 +459,7 @@ let obsidianInstallController = null;
 let terminalController = null;
 let computerControlBridge = null;
 let cuaDriverController = null;
+let deskDiveHost = null;
 let nativeAutomationController = null;
 let taskNotificationController = null;
 let taskNotificationActivation = null;
@@ -2576,7 +2581,7 @@ app.whenReady().then(async () => {
     targetSession: session.defaultSession,
     getAppUrl: () => APP_URL,
     getMainWebContents: () => mainWindow?.webContents ?? null,
-    getAllowedWebContents: () => [localConciergeWindowsInboundMediaWindow?.webContents?.()].filter(Boolean),
+    getAllowedWebContents: () => [localConciergeWindowsInboundMediaWindow?.webContents?.(), chatHudController?.getWebContents?.()].filter(Boolean),
     additionalPermissionPolicy: (taskNotificationPermissionController = createTaskNotificationPermissionController({
       app,
       appUserModelId: ACTIVE_INSTANCE_IDENTITY.appUserModelId,
@@ -3080,6 +3085,33 @@ app.whenReady().then(async () => {
     // default, in which case the daemon runs in the driver's `standard` mode.
     driverRoot: cuaDriverStateRoot,
   });
+  // Bundled DeskDive runs as a child of this process so macOS credits Screen
+  // Recording / Accessibility / Input Monitoring to Cortex. It starts lazily on
+  // the first call of a session that opted into Computer.
+  const resolveBundledDeskDive = () => resolveDeskDive({
+    isPackaged: app.isPackaged,
+    resourcesPath: process.resourcesPath,
+    repoRoot: path.join(__dirname, '..'),
+  });
+  deskDiveHost = createDeskDiveHost({
+    resolveBinary: resolveBundledDeskDive,
+    log: (entry, extra) => console.log('[deskdive]', entry, extra || ''),
+  });
+  // Resuming after a stop or takeover is user intent: trusted renderers only,
+  // never the agent-reachable HTTP bridge.
+  registerDeskDiveIpc({
+    ipcMain,
+    host: deskDiveHost,
+    isTrustedSender: (event) => isTrustedRenderer(event?.senderFrame?.url || event?.sender?.getURL?.() || '', APP_URL),
+    resolveBinary: resolveBundledDeskDive,
+    permissionStatus: currentCuaMacPermissionStatus,
+    runDoctor: createDeskDiveDoctor({ resolveBinary: resolveBundledDeskDive }),
+    // Input Monitoring has no prompt API; send the user to its pane (macOS only).
+    openInputMonitoring: async () => {
+      if (process.platform !== 'darwin') return false;
+      try { await shell.openExternal('x-apple.systempreferences:com.apple.preference.security?Privacy_ListenEvent'); return true; } catch { return false; }
+    },
+  });
   computerControlBridge = createComputerControlBridge({
     scriptsDir: isDev ? path.join(__dirname, '..', 'scripts') : path.join(process.resourcesPath, 'standalone', 'scripts'),
     recordingsDir: RECORDINGS_DIR,
@@ -3089,6 +3121,10 @@ app.whenReady().then(async () => {
     chatHudArbitration: desktopOverlayArbitration,
     pointerContext: pointerContextController,
     cuaDriverController,
+    deskDiveHost,
+    resolveDeskDiveBinary: resolveBundledDeskDive,
+    // No deskDiveResumeToken on purpose: the HTTP resume route stays closed and
+    // resuming goes through deskdive-ipc.js (trusted renderer = user intent).
     // The native SDK path can fail to load (or has no Screen Recording fallback);
     // the agent-facing tool must still land the user on the right pane.
     revealCuaPermission: async (target) => {
@@ -3606,6 +3642,7 @@ app.on('quit', () => {
   internalBrowser?.stopBridge();
   INTERNAL_BROWSER_WEBAUTHN.dispose();
   void cuaDriverController?.dispose();
+  deskDiveHost?.dispose();
   if (!electronQuitReady) void computerControlBridge?.stop();
   void voiceController?.dispose();
   skydiveController?.dispose();

@@ -16,6 +16,7 @@ import {
 import { DEFAULT_REALTIME_PERSONA, normalizeRealtimePersona, type RealtimePersonaId } from './voice/persona';
 import { ENGINE_KINDS, type EngineKind, type PermissionMode } from './engines/types';
 import { isPermissionMode } from './permission-mode';
+import { DEFAULT_COMPUTER_BACKEND, isComputerBackend, normalizeComputerBackend, type ComputerBackend } from './computer-backend';
 import { DEFAULT_PONYTAIL_MODE, normalizePonytailMode, type PonytailMode } from './ponytail';
 import { normalizeChromeDevToolsTarget, type ChromeDevToolsTarget } from './chrome-devtools-target';
 import type { ResponseStyleRef, ResponseStyleSessionOverride } from './response-style/types';
@@ -25,6 +26,8 @@ export interface SessionSettings {
   permissionMode: PermissionMode;
   ponytailMode: PonytailMode;
   computerControl: boolean;
+  /** Backend for this session's Computer opt-in; only read while computerControl is on. */
+  computerBackend: ComputerBackend;
   obsidian: boolean;
   /** Enables the installed REA MCP only for this provider session. */
   rea: boolean;
@@ -99,6 +102,7 @@ const DEFAULT_SESSION_SETTINGS: SessionSettings = {
   permissionMode: 'default',
   ponytailMode: DEFAULT_PONYTAIL_MODE,
   computerControl: false,
+  computerBackend: DEFAULT_COMPUTER_BACKEND,
   obsidian: false,
   rea: false,
   capforge: false,
@@ -158,6 +162,21 @@ function currentExplicitPermissionModeIds(): Set<string> {
   return new Set(cache.explicitPermissionModeIds);
 }
 
+/**
+ * Settings for a provider session when the caller knows only provider + id (an
+ * MCP spawn has no provider-home key). Uses the scoped row when exactly one
+ * exists, else the legacy id-only row; several scoped rows for the same id
+ * (the same provider session id under different homes) fail closed to defaults.
+ */
+export function findSessionSettings(provider: EngineKind, sessionId: string): SessionSettings {
+  if (!sessionId) return { ...DEFAULT_SESSION_SETTINGS };
+  const all = loadAllSessionSettings();
+  const scoped = Object.keys(all).filter((key) => scopedKeyForSessionId(key, sessionId) && key.split(':')[1] === provider);
+  if (scoped.length === 1) return publicSessionSettings(all[scoped[0]]);
+  if (scoped.length > 1) return { ...DEFAULT_SESSION_SETTINGS };
+  return all[sessionId] ? publicSessionSettings(all[sessionId]) : { ...DEFAULT_SESSION_SETTINGS };
+}
+
 export function getSessionSettings(sessionId: string): SessionSettings {
   if (!sessionId) return { ...DEFAULT_SESSION_SETTINGS };
   const raw = loadAllSessionSettings()[sessionId];
@@ -174,6 +193,7 @@ export function setSessionSettings(sessionId: string, patch: Partial<SessionSett
     ...(patch.permissionMode !== undefined && isPermissionMode(patch.permissionMode) ? { permissionMode: patch.permissionMode } : {}),
     ...(patch.ponytailMode !== undefined ? { ponytailMode: normalizePonytailMode(patch.ponytailMode) } : {}),
     ...(typeof patch.computerControl === 'boolean' ? { computerControl: patch.computerControl } : {}),
+    ...(isComputerBackend(patch.computerBackend) ? { computerBackend: patch.computerBackend } : {}),
     ...(typeof patch.obsidian === 'boolean' ? { obsidian: patch.obsidian } : {}),
     ...(typeof patch.rea === 'boolean' ? { rea: patch.rea } : {}),
     ...(typeof patch.capforge === 'boolean' ? { capforge: patch.capforge } : {}),
@@ -249,6 +269,7 @@ function applySessionSettingsPatch(current: SessionSettings, patch: Partial<Sess
     ...(patch.permissionMode !== undefined && isPermissionMode(patch.permissionMode) ? { permissionMode: patch.permissionMode } : {}),
     ...(patch.ponytailMode !== undefined ? { ponytailMode: normalizePonytailMode(patch.ponytailMode) } : {}),
     ...(typeof patch.computerControl === 'boolean' ? { computerControl: patch.computerControl } : {}),
+    ...(isComputerBackend(patch.computerBackend) ? { computerBackend: patch.computerBackend } : {}),
     ...(typeof patch.obsidian === 'boolean' ? { obsidian: patch.obsidian } : {}),
     ...(typeof patch.rea === 'boolean' ? { rea: patch.rea } : {}),
     ...(typeof patch.capforge === 'boolean' ? { capforge: patch.capforge } : {}),
@@ -526,6 +547,7 @@ function normalizePersistedSessionSettings(value: unknown): PersistedSessionSett
     permissionMode: isPermissionMode(raw.permissionMode) ? raw.permissionMode : 'default',
     ponytailMode: normalizePonytailMode(raw.ponytailMode),
     computerControl: raw.computerControl === true,
+    computerBackend: normalizeComputerBackend(raw.computerBackend),
     obsidian: raw.obsidian === true,
     rea: raw.rea === true,
     capforge: raw.capforge === true,
@@ -580,6 +602,7 @@ function pruneSessionSettings(all: Record<string, unknown>, explicitPermissionMo
     .map(([sessionId, value]) => [sessionId, normalizePersistedSessionSettings(value)] as const)
     .filter(([sessionId, value]) => (
       value.computerControl
+      || value.computerBackend !== DEFAULT_COMPUTER_BACKEND
       || value.permissionMode !== 'default'
       || explicitPermissionModeIds.has(sessionId)
       || value.ponytailMode !== DEFAULT_PONYTAIL_MODE

@@ -406,6 +406,22 @@ function throwIfAborted(signal?: AbortSignal): void {
   if (signal?.aborted) throw abortReason(signal);
 }
 
+const MICROPHONE_CAPTURE_ERROR_NAMES = new Set([
+  'NotAllowedError', 'SecurityError', 'NotFoundError', 'NotReadableError', 'OverconstrainedError',
+]);
+
+// A refused or busy microphone is a device/permission problem, not a transport
+// problem: tag it so the composer keeps the realtime error visible instead of
+// silently falling back to local voice and showing an unrelated MLX message.
+function microphoneCaptureError(error: unknown): unknown {
+  const name = error instanceof Error ? error.name : '';
+  if (!MICROPHONE_CAPTURE_ERROR_NAMES.has(name)) return error;
+  const detail = name === 'NotAllowedError' || name === 'SecurityError'
+    ? 'Microphone access was not granted. Allow Cortex in System Settings → Privacy & Security → Microphone, restart Cortex, then start voice again.'
+    : 'The microphone could not be opened. Check that one is connected and not used by another app, then start voice again.';
+  return Object.assign(new Error(detail), { code: 'microphone_unavailable', cause: error });
+}
+
 function getUserMediaWithAbort(
   constraints: MediaStreamConstraints,
   signal?: AbortSignal,
@@ -718,7 +734,9 @@ export class CodexRealtimeClient {
 
     try {
       throwIfAborted(options.signal);
-      inputStream = await captureInitialInputStream(mediaRoute, options.signal);
+      inputStream = mediaRoute.input.kind === 'microphone'
+        ? await captureInitialInputStream(mediaRoute, options.signal).catch((error) => { throw microphoneCaptureError(error); })
+        : await captureInitialInputStream(mediaRoute, options.signal);
       throwIfAborted(options.signal);
       peerConnection = new RTCPeerConnection();
       // Electron's renderer can expose AudioWorkletNode while refusing to

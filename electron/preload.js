@@ -107,6 +107,12 @@ ipcRenderer.on('android-emulator:launched', (_event, payload) => {
 const claudeSessionsBridge = {
   windowChrome: process.platform === 'darwin' && process.argv.includes('--cortex-integrated-titlebar')
     ? 'integrated-macos' : 'native',
+  // DeskDive session state and resume only (electron/deskdive-ipc.js). Sending a
+  // message resumes a session the user's mouse paused; stop/setup stay HUD-only.
+  deskdive: {
+    status: (identity) => ipcRenderer.invoke('deskdive:status', identity),
+    resume: (identity) => ipcRenderer.invoke('deskdive:resume', identity),
+  },
   observability: observabilityBridge,
   chatLock: {
     status: () => ipcRenderer.invoke('chat-lock:status'),

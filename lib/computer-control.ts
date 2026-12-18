@@ -13,6 +13,8 @@ import {
   CUA_DRIVER_BUNDLED_SOURCE_DIR,
   findNodeBin,
 } from './paths';
+import { effectiveComputerBackend, normalizeComputerBackend, type ComputerBackend } from './computer-backend';
+import { findSessionSettings } from './session-settings';
 import { mintCuaSessionKey, type CuaSessionIdentity } from './cua/mcp-authorization';
 import { isCuaDriverInstalled } from './cua-driver/doctor';
 import { validateCuaDriverRuntimeDescriptor } from './cua-driver/runtime-manifest';
@@ -33,7 +35,7 @@ export interface ComputerControlSessionMcpSpec {
 
 const COMPUTER_CONTROL_HANDOFF_TTL_MS = 60_000;
 
-function createComputerControlHandoff(env: Record<string, string>, worker: 'server' | 'cua-server'): string {
+function createComputerControlHandoff(env: Record<string, string>, worker: 'server' | 'cua-server' | 'deskdive-server'): string {
   const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'computer-control-mcp-handoff-'));
   fs.chmodSync(directory, 0o700);
   const file = path.join(directory, 'capability.json');
@@ -119,10 +121,17 @@ function cuaEnabled(): boolean {
   } catch { return false; }
 }
 
+/** Explicit option wins; otherwise the session's persisted choice; otherwise CUA. */
+function backendFor(identity: CuaSessionIdentity | undefined, explicit?: ComputerBackend): ComputerBackend {
+  if (explicit) return explicit;
+  if (!identity) return 'cua';
+  try { return normalizeComputerBackend(findSessionSettings(identity.provider, identity.sessionId).computerBackend); } catch { return 'cua'; }
+}
+
 export function computerControlSpawnSpec(
   sessionId?: string,
   identity?: CuaSessionIdentity,
-  { enableCuaMutation = false }: { enableCuaMutation?: boolean } = {},
+  { enableCuaMutation = false, computerBackend }: { enableCuaMutation?: boolean; computerBackend?: ComputerBackend } = {},
 ): ComputerControlSpawnSpec | null {
   const serverPath = path.join(SCRIPTS_DIR, 'computer-mcp', 'server.mjs');
   // A HUD computer turn is deliberately CUA-only. The legacy server imports
@@ -131,10 +140,20 @@ export function computerControlSpawnSpec(
   // Keeping that addon out of the HUD process prevents a legacy input crash
   // from taking down the desktop app and makes the advertised tool surface
   // match the CUA-only HUD instruction.
-  const cuaOnly = !!identity && enableCuaMutation;
-  const resolvedServerPath = cuaOnly
-    ? path.join(SCRIPTS_DIR, 'computer-mcp', 'cua-server.mjs')
-    : serverPath;
+  // The session's chosen backend, already reduced to what its provider can use.
+  const backend = identity ? effectiveComputerBackend(identity.provider, backendFor(identity, computerBackend)) : 'cua';
+  // OpenAI Computer Use is Codex's own plugin: Cortex supplies no server at all.
+  if (backend === 'openai') return null;
+  // An explicit non-CUA choice is honoured on every Computer turn, not only HUD
+  // ones; otherwise a chat-window turn would silently fall to another backend.
+  const deskDive = !!identity && backend === 'deskdive';
+  // Explicit Nut.js keeps the legacy server even for HUD turns.
+  const cuaOnly = !!identity && enableCuaMutation && backend === 'cua';
+  const resolvedServerPath = deskDive
+    ? path.join(SCRIPTS_DIR, 'computer-mcp', 'deskdive-server.mjs')
+    : cuaOnly
+      ? path.join(SCRIPTS_DIR, 'computer-mcp', 'cua-server.mjs')
+      : serverPath;
   if (!fs.existsSync(resolvedServerPath)) return null;
 
   let nodeBin: string;
@@ -165,17 +184,23 @@ export function computerControlSpawnSpec(
       // HUD entry is the explicit per-session Computer opt-in. Only those
       // turns advertise CuaDriver mutation actions; all other Computer turns
       // retain the read-only CUA surface plus classic-tool fallback.
-      CC_CUA_MUTATION_ENABLED: identity && enableCuaMutation ? '1' : '0',
+      CC_CUA_MUTATION_ENABLED: identity && enableCuaMutation && backend !== 'nutjs' ? '1' : '0',
       CORTEX_CUA_DRIVER_ROOT: CUA_DRIVER_ROOT,
       CORTEX_CUA_DRIVER_RECEIPT_KEY_FILE: CUA_DRIVER_INSTALL_RECEIPT_KEY_FILE,
       CORTEX_CUA_DRIVER_DESCRIPTOR_FILE: path.join(CUA_DRIVER_BUNDLED_SOURCE_DIR, 'runtime-descriptor.json'),
+      CC_DESKDIVE_ENABLED: deskDive ? '1' : '0',
+      // Keystrokes are refused while one of these is the OS-front app.
+      CC_DESKDIVE_PROTECTED_APPS: 'Cortex,Electron',
       CC_IMAGE_POLICY: identity?.provider === 'claude' || identity?.provider === 'codex' ? 'images' : 'ax-only',
-      ...(identity ? {
-        CC_PROVIDER: identity.provider,
-        CC_SLUG: identity.slug,
-        CC_SESSION_KEY: mintCuaSessionKey(identity),
-        CC_ACTION_TOKEN: randomActionToken(),
-      } : {}),
+      ...(identity ? (() => {
+        const capability = sessionCapabilityFor(identity);
+        return {
+          CC_PROVIDER: identity.provider,
+          CC_SLUG: identity.slug,
+          CC_SESSION_KEY: capability.key,
+          CC_ACTION_TOKEN: capability.actionToken,
+        };
+      })() : {}),
       ...(actionProxyUrl ? { CC_ACTION_PROXY_URL: actionProxyUrl } : {}),
       // The authenticated /cua/* paths on the Electron loopback bridge
       // (electron/computer-control-main.js) require this bearer token; the
@@ -196,13 +221,13 @@ export function computerControlSpawnSpec(
 export function computerControlSessionMcpSpec(
   sessionId?: string,
   identity?: CuaSessionIdentity,
-  options: { enableCuaMutation?: boolean } = {},
+  options: { enableCuaMutation?: boolean; computerBackend?: ComputerBackend } = {},
 ): ComputerControlSessionMcpSpec | null {
   const direct = computerControlSpawnSpec(sessionId, identity, options);
   const launcherPath = path.join(SCRIPTS_DIR, 'computer-mcp', 'launcher.mjs');
   if (!direct || !fs.existsSync(launcherPath)) return null;
   const worker = path.basename(direct.serverPath, '.mjs');
-  if (worker !== 'server' && worker !== 'cua-server') return null;
+  if (worker !== 'server' && worker !== 'cua-server' && worker !== 'deskdive-server') return null;
   const handoffPath = createComputerControlHandoff(direct.env, worker);
   return {
     nodeBin: direct.nodeBin,
@@ -214,6 +239,34 @@ export function computerControlSessionMcpSpec(
 
 function randomActionToken(): string { return randomBytes(24).toString('base64url'); }
 
+// A held Codex process is reused only when its spawn inputs match the next turn's
+// exactly. The session key (nonce + expiry) and action token used to be minted
+// fresh each turn, so a DeskDive/CUA session never matched its held process and
+// paid a process and MCP restart on every turn. The same capability is now reused
+// for REUSE_MS; the key itself lives 2 hours, so a reused one always has at least
+// an hour left, and a new one is minted (forcing a fresh process) after that.
+const SESSION_CAPABILITY_REUSE_MS = 60 * 60_000;
+const SESSION_CAPABILITY_CACHE_MAX = 64;
+const sessionCapabilities = new Map<string, { key: string; actionToken: string; mintedAt: number }>();
+
+function sessionCapabilityFor(identity: CuaSessionIdentity): { key: string; actionToken: string } {
+  const now = Date.now();
+  const id = JSON.stringify([identity.provider, identity.slug, identity.sessionId]);
+  const cached = sessionCapabilities.get(id);
+  if (cached && now - cached.mintedAt < SESSION_CAPABILITY_REUSE_MS) return cached;
+  for (const [key, value] of sessionCapabilities) {
+    if (now - value.mintedAt >= SESSION_CAPABILITY_REUSE_MS) sessionCapabilities.delete(key);
+  }
+  while (sessionCapabilities.size >= SESSION_CAPABILITY_CACHE_MAX) {
+    const oldest = sessionCapabilities.keys().next().value;
+    if (oldest === undefined) break;
+    sessionCapabilities.delete(oldest);
+  }
+  const fresh = { key: mintCuaSessionKey(identity), actionToken: randomActionToken(), mintedAt: now };
+  sessionCapabilities.set(id, fresh);
+  return fresh;
+}
+
 /**
  * Best-effort release of exactly this identity's cua-driver session on the
  * Electron loopback bridge (Stage C "release on toggle-off"). A stop file
@@ -222,6 +275,40 @@ function randomActionToken(): string { return randomBytes(24).toString('base64ur
  * throws in a way that should block the caller's own state update; the
  * session-manager idle TTL is the backstop if this fails or times out.
  */
+/**
+ * Best-effort release of this identity's DeskDive child (stops automation, then
+ * kills the process) when Computer is toggled off. Idle release is the backstop.
+ */
+export async function releaseDeskDiveSession(identity: CuaSessionIdentity): Promise<void> {
+  await postDeskDive('release', identity);
+}
+
+/**
+ * Halt DeskDive automation for this session right now (Jarvis Stop). Never
+ * starts a child; a no-op when the session does not own one. Best-effort.
+ */
+export async function stopDeskDiveSession(identity: CuaSessionIdentity): Promise<void> {
+  await postDeskDive('stop', identity);
+}
+
+async function postDeskDive(route: 'release' | 'stop', identity: CuaSessionIdentity): Promise<void> {
+  const bridgeUrl = process.env.ELECTRON_COMPUTER_CONTROL_URL;
+  const token = process.env.ELECTRON_COMPUTER_CONTROL_TOKEN;
+  if (!bridgeUrl || !token) return;
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 3000);
+  try {
+    await fetch(`${bridgeUrl}/deskdive/${route}`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` },
+      body: JSON.stringify({ sessionKey: mintCuaSessionKey(identity) }),
+      signal: controller.signal,
+    });
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 export async function releaseCuaDriverSession(identity: CuaSessionIdentity): Promise<void> {
   const bridgeUrl = process.env.ELECTRON_COMPUTER_CONTROL_URL;
   const token = process.env.ELECTRON_COMPUTER_CONTROL_TOKEN;

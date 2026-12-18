@@ -212,3 +212,6 @@ obsidian/.obsidian/workspace.json
 
 # Design notes and evaluation reports stay local; only runtime fixtures under scripts/ are tracked
 /plans/
+
+# Bundled DeskDive binary staged by scripts/prepare-deskdive.mjs
+/build-resources/

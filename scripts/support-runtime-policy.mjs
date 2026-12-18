@@ -27,7 +27,7 @@ export function runtimeEntries(root) {
     .map((name) => `scripts/${name}/server.mjs`);
   return [
     'bot/index.js', 'subscriber/index.js', ...servers,
-    'scripts/computer-mcp/cua-server.mjs', 'scripts/computer-mcp/launcher.mjs', 'scripts/computer-mcp/recorder.mjs',
+    'scripts/computer-mcp/cua-server.mjs', 'scripts/computer-mcp/deskdive-server.mjs', 'scripts/computer-mcp/launcher.mjs', 'scripts/computer-mcp/recorder.mjs',
     'scripts/computer-mcp/selftest.mjs', 'scripts/postiz-mcp/selftest.mjs',
     'scripts/obsidian-skills/install.mjs', 'scripts/permission-hook/hook.mjs',
     'scripts/crucix-supervisor.js', 'scripts/session-transcripts/worker.mjs',
