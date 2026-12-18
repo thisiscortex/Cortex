@@ -132,10 +132,8 @@ assert.ok(
   !updater.includes('raw.githubusercontent.com/${PUBLIC_REPO}/main/install.sh'),
   'the in-app updater must use the installer published with the latest release',
 );
-// Releases live in the private source repository, so the documented install
-// command fetches install.sh through the authenticated contents API.
-requireText(readme, 'api.github.com/repos/thisiscortex/Cortex-AI/contents/install.sh?ref=main');
-requireText(readme, 'Authorization: Bearer $GH_TOKEN');
+// The public Cortex README must point to the anonymous bootstrap.
+requireText(readme, 'https://raw.githubusercontent.com/thisiscortex/Cortex/main/install.sh');
 requireText(updater, "{ match: 'Preparing update assets', progress: 18, label: 'Downloading update' }");
 requireText(updater, "{ match: 'Checking local Jarvis voice', progress: 74, label: 'Checking local Jarvis voice' }");
 requireText(updater, "{ match: 'Installing local Jarvis voice', progress: 76, label: 'Installing local Jarvis voice' }");
@@ -184,9 +182,9 @@ assert.equal(
 );
 requireText(
   electronMain,
-  '`${ACTIVE_PRODUCT_PROFILE.marketingName} is up to date (version ${check.current}).`',
+  "appLocale.t('dlgUpToDateVer', { app: ACTIVE_PRODUCT_PROFILE.marketingName, v: check.current })",
 );
-requireText(electronMain, '`${ACTIVE_PRODUCT_PROFILE.marketingName} is up to date.`');
+requireText(electronMain, "appLocale.t('dlgUpToDatePlain', { app: ACTIVE_PRODUCT_PROFILE.marketingName })");
 assert.equal(
   updateSurfaces.match(/updateRestartNote\(status\?\.progress\)/g)?.length,
   1,

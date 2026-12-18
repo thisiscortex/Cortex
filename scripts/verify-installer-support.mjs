@@ -38,6 +38,46 @@ const scratch = fs.mkdtempSync(path.join(os.tmpdir(), 'cortex-installer-support-
 try {
   const home = path.join(scratch, 'home');
   fs.mkdirSync(home);
+  const releaseConfig = installer.slice(installer.indexOf('REPO="${CORTEX_SOURCE_REPO'),
+    installer.indexOf('# Mirror all installer output'));
+  const testToken = 'synthetic-stale-token';
+  const official = ['thisiscortex/Cortex', ''];
+  const cases = [
+    { name: 'default public channel', env: {}, expected: official },
+    { name: 'legacy public channel', env: { CORTEX_PUBLIC_REPO: 'thisiscortex/Cortex-AI' }, expected: official },
+    { name: 'legacy source alias', env: { CORTEX_SOURCE_REPO: 'ThisIsCortex/Cortex-AI' }, expected: official },
+    {
+      name: 'official in-app update with a custom source in the environment',
+      env: { CORTEX_PUBLIC_REPO: 'thisiscortex/Cortex', CORTEX_SOURCE_REPO: 'example/private', CORTEX_IN_APP_UPDATE: '1' },
+      expected: official,
+    },
+    {
+      name: 'explicit private source for standalone install',
+      env: { CORTEX_PUBLIC_REPO: 'thisiscortex/Cortex', CORTEX_SOURCE_REPO: 'example/private' },
+      expected: ['thisiscortex/Cortex', testToken],
+    },
+    {
+      name: 'custom private in-app distribution',
+      env: { CORTEX_PUBLIC_REPO: 'example/private', CORTEX_SOURCE_REPO: 'example/private', CORTEX_IN_APP_UPDATE: '1' },
+      expected: ['example/private', testToken],
+    },
+  ];
+  for (const { name, env, expected } of cases) {
+    for (const key of ['CORTEX_TOKEN', 'GH_TOKEN', 'GITHUB_TOKEN']) {
+      const result = spawnSync('/bin/bash', ['-c', [
+        'set -euo pipefail',
+        releaseConfig,
+        'printf "%s\\n" "$PUBLIC_REPO" "$TOKEN"',
+      ].join('\n')], {
+        encoding: 'utf8',
+        env: { HOME: home, PATH: process.env.PATH, [key]: testToken, ...env },
+      });
+      assert.ifError(result.error);
+      assert.equal(result.status, 0, result.stderr);
+      assert.equal(result.stdout, expected.join('\n') + '\n', name + ' with ' + key);
+    }
+  }
+  console.log('Release authentication: PASS (public Cortex ignores stale tokens, private sources keep credentials)');
   for (const arch of ['arm64', 'x64']) for (const missing of ['', `Cortex-${arch}.zip`, 'support.tar.gz']) {
     const appZip = `Cortex-${arch}.zip`;
     const fixture = path.join(scratch, arch, missing || 'success');

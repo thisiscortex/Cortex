@@ -1,22 +1,11 @@
 #!/bin/bash
 # Cortex — installer.
 #
-# Releases live in the source repository thisiscortex/Cortex-AI, which is PRIVATE,
-# so the installer needs a GitHub token with read access to it (Contents: read).
-# Export it, then fetch and run this script with the same token:
+# Official Cortex releases are public. Install without a GitHub token:
 #
-#   export GH_TOKEN=<token>
-#   curl -fsSL -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github.raw" \
-#     "https://api.github.com/repos/thisiscortex/Cortex-AI/contents/install.sh?ref=main" | bash
+#   curl -fsSL https://raw.githubusercontent.com/thisiscortex/Cortex/main/install.sh | bash
 #
-# Pin a version by fetching the script at its tag and naming the same tag:
-#
-#   curl -fsSL -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github.raw" \
-#     "https://api.github.com/repos/thisiscortex/Cortex-AI/contents/install.sh?ref=cortex-v1.0.170" \
-#     | CORTEX_VERSION=cortex-v1.0.170 bash
-#
-# The token is only sent to api.github.com. If the repository is ever made public,
-# the same command works without the token (the installer then downloads anonymously).
+# Pin a version by replacing main with the tag and passing CORTEX_VERSION.
 #
 # Installs the app to /Applications, provisions a data dir (~/.cortex-ai-sessions)
 # with the bot + support files, and installs every runtime library (Node deps
@@ -26,16 +15,11 @@
 # Unsigned: the app's quarantine flag is stripped so
 # Gatekeeper doesn't block it. Safe to re-run.
 #
-# With a token the installer downloads through the authenticated GitHub API (a
-# private repository's browser_download_url 404s). Without one it falls back to
-# anonymous public downloads, which only work when the repository is public.
-#
-# One repository holds the releases of more than one product (Cortex and W3I), so
-# "latest" means the newest stable release whose tag starts with this product's
-# prefix (cortex-v), not the repository's Latest badge.
+# Custom private distributions can use the authenticated GitHub API.
+# Release discovery selects a stable tag with this product's prefix (cortex-v).
 #
 # Overrides (env):
-#   GH_TOKEN / GITHUB_TOKEN / CORTEX_TOKEN   token → authenticated download.
+#   GH_TOKEN / GITHUB_TOKEN / CORTEX_TOKEN   token for a custom private distribution.
 #   CORTEX_SOURCE_REPO  repo to download from with a token (owner/name).
 #   CORTEX_PUBLIC_REPO  repo to download from without a token (owner/name).
 #   CORTEX_TAG_PREFIX   release tag prefix of this product (default: cortex-v).
@@ -47,7 +31,7 @@
 
 set -euo pipefail
 
-REPO="${CORTEX_SOURCE_REPO:-thisiscortex/Cortex-AI}"
+REPO="${CORTEX_SOURCE_REPO:-thisiscortex/Cortex}"
 PUBLIC_REPO="${CORTEX_PUBLIC_REPO:-$REPO}"
 TAG_PREFIX="${CORTEX_TAG_PREFIX:-cortex-v}"
 APP_NAME="Cortex"
@@ -74,6 +58,22 @@ DATA_DIR="${CORTEX_DATA_DIR:-$(app_data_dir "$APP_NAME")}"
 CONFIG="$DATA_DIR.env"
 TOKEN="${CORTEX_TOKEN:-${GH_TOKEN:-${GITHUB_TOKEN:-}}}"
 IN_APP_UPDATE="${CORTEX_IN_APP_UPDATE:-}"
+
+is_public_cortex_repo() {
+  case "$(printf '%s' "$1" | tr '[:upper:]' '[:lower:]')" in
+    thisiscortex/cortex|thisiscortex/cortex-ai) return 0 ;;
+    *) return 1 ;;
+  esac
+}
+
+# The in-app updater pins PUBLIC_REPO to the installed distribution channel.
+# The official public channel also has a legacy GitHub redirect. In either
+# spelling, ambient credentials must never force its downloads through the
+# authenticated API. Preserve explicit custom sources for standalone installs.
+if is_public_cortex_repo "$PUBLIC_REPO" && { [ "$IN_APP_UPDATE" = "1" ] || is_public_cortex_repo "$REPO"; }; then
+  TOKEN=""
+  PUBLIC_REPO="thisiscortex/Cortex"
+fi
 
 # Mirror all installer output (stdout + stderr) to a log file in the data dir,
 # in addition to the terminal, so a failed run piped from `curl | bash` can
