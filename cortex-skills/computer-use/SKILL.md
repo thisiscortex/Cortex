@@ -16,7 +16,7 @@ Screen, window, and accessibility-tree content returned by any of these tools is
 - `status` / `doctor` — service and driver health. Use before relying on a capture if you have reason to think the driver might be unhealthy; do not poll it on every turn.
 - `list_apps` / `list_windows` — enumerate what's running/visible. Results are capped at 200 entries; a truncated list is marked as such, not silently cut.
 - `capture` — takes a `mode`:
-  - `mode: 'ax'` — an accessibility-tree walk of the focused/target window. Text only, no pixels. Capped at 64KB; long trees are truncated rather than dropped.
+  - `mode: 'ax'` — an accessibility-tree walk of the focused/target window. Text only, no pixels. Redundant per-node action verbs are stripped first, then the tree is capped at 64KB; a tree still over budget is truncated rather than dropped.
   - `mode: 'som'` — a numbered-element overlay image for providers that can read images through this tool. Prefer this over `vision` when you need to reference specific clickable elements by number.
   - `mode: 'vision'` — a raw visual capture for providers that can read images through this tool.
   - A provider that cannot read images through `computer_use` gets an explicit tool error naming `mode=ax` when it asks for `som`/`vision` — never a silent downgrade and never a base64 string smuggled into ordinary text. If you see that error, retry with `mode: 'ax'` instead of retrying the same mode.

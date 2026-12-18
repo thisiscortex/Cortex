@@ -5,7 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import {
   writeCacheFrame, writeHeartbeat, readCache, claimPublisherPid,
-  publisherAlive, ensurePublisher,
+  publisherAlive, ensurePublisher, publisherSpawnEnv,
 } from './screen-stream-cache.mjs';
 
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'stream-cache-test-'));
@@ -27,6 +27,13 @@ test('warm frame round-trips through the cache', () => {
 test('stale heartbeat reads as a miss', () => {
   fs.writeFileSync(path.join(dir, 'heartbeat.txt'), String(Date.now() - 60_000));
   assert.equal(readCache(1500), null);
+});
+
+test('publisher child boots node, not electron', () => {
+  const env = publisherSpawnEnv({ PATH: '/usr/bin', FOO: 'bar' });
+  assert.equal(env.ELECTRON_RUN_AS_NODE, '1');
+  assert.equal(env.PATH, '/usr/bin');
+  assert.equal(env.FOO, 'bar');
 });
 
 test('publisher lifecycle: claim, alive, kill, dead', async () => {
