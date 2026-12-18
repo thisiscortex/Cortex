@@ -198,7 +198,13 @@ async function main(): Promise<void> {
   const realDescriptorJson = JSON.parse(fs.readFileSync(realDescriptorPath, 'utf8'));
   const realDescriptor = validateCuaDriverRuntimeDescriptor(realDescriptorJson);
   const ACTIVE_TARGET_IDS = ['darwin-arm64', 'darwin-x64', 'linux-x64', 'win32-x64', 'win32-arm64'] as const;
-  check('committed runtime-descriptor.json validates', realDescriptor.descriptorId === 'cua-driver-0.19.3-r2');
+  const sdkPin = JSON.parse(fs.readFileSync(path.join(process.cwd(), 'package.json'), 'utf8')).dependencies['@trycua/cua-driver'];
+  check('SDK and runtime use the same exact pin', sdkPin === '0.76.8' && realDescriptor.productVersion === sdkPin
+    && realDescriptor.descriptorId === `cua-driver-${sdkPin}-r${realDescriptor.runtimeRevision}`);
+  check('every runtime URL pins the SDK release', ACTIVE_TARGET_IDS.every((id) => {
+    const target = realDescriptor.targets[id];
+    return target?.status === 'active' && target.artifact.url.includes(`/cua-driver-rs-v${sdkPin}/cua-driver-rs-${sdkPin}-`);
+  }));
   check('descriptor declares every supported target active', ACTIVE_TARGET_IDS.every((id) => realDescriptor.targets[id]?.status === 'active'));
   check('every active target uses an immutable prebuilt artifact', ACTIVE_TARGET_IDS.every((id) => realDescriptor.targets[id]?.status === 'active' && realDescriptor.targets[id].sourceKind === 'prebuilt'));
   // Archive format is what routes an artifact to the tar.gz or zip lane, so it

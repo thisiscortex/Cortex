@@ -1,5 +1,8 @@
+import { setTimeout as delay } from 'node:timers/promises';
 import { assertCuaActionAllowed } from './cua-policy.mjs';
 import { cuaResponse } from './cua-response.mjs';
+import { compactAxTree } from './cua-ax-compact.mjs';
+import { readCacheGet, readCacheSet } from './cua-read-cache.mjs';
 
 // Stage D: real wiring to the authenticated Electron cua-driver bridge
 // (electron/computer-control-main.js's handleCuaRequest, Stage C).
@@ -123,11 +126,16 @@ function screenshotLocalFrame(frame, geometry) {
 function publicElement(item, geometry) {
   const index = item?.element_index ?? item?.index;
   const label = item?.label ?? item?.title ?? item?.name ?? item?.value ?? '';
+  // Slice 3 (Dive latency): `enabled: true` is the common case and costs
+  // ~16 bytes on every one of up to 200 elements. Omit it; absence means
+  // enabled. `enabled: false` is always kept -- a disabled control looks
+  // identical but refuses the action, so the model must see the flag.
+  const enabled = item?.enabled !== false ? {} : { enabled: false };
   return {
     element: index,
     role: item?.role ?? item?.type ?? null,
     label: typeof label === 'string' ? label.slice(0, 240) : '',
-    enabled: item?.enabled !== false,
+    ...enabled,
     frame: screenshotLocalFrame(item?.frame ?? item?.bounds, geometry),
   };
 }
@@ -156,12 +164,13 @@ function boundedCaptureElements(result, requested) {
   return { all, visible: ranked.slice(0, limit).map(({ item }) => publicElement(item, geometry)), truncated: all.length > limit, geometry };
 }
 
-function rememberSnapshot(context, args, raw, elements, geometry) {
+function rememberSnapshot(context, args, raw, elements, geometry, hasImage) {
   const ax = extractAx(raw);
   context.recordSnapshot?.({
     pid: args.pid ?? ax?.pid,
     windowId: args.windowId ?? ax?.window_id,
     elements,
+    hasImage,
     coordinateScaleX: geometry?.coordinateScaleX,
     coordinateScaleY: geometry?.coordinateScaleY,
   });
@@ -215,6 +224,7 @@ function cuaCall(context, action, args) {
     mode: args?.mode,
     timeoutMs: args?.timeoutMs,
     pid: args?.pid,
+    onScreenOnly: args?.onScreenOnly,
     windowId: args?.windowId,
     deliveryMode: args?.deliveryMode,
     x: args?.x,
@@ -253,7 +263,7 @@ function actionSemantics(callResult, requestedDelivery) {
     escalation: escalation ?? 'none',
     path: typeof data.path === 'string' ? data.path : 'cua-driver',
     degraded: typeof data.degraded === 'boolean' ? data.degraded : false,
-    delivery_mode: typeof data.delivery_mode === 'string' ? data.delivery_mode : (requestedDelivery || 'background'),
+    delivery_mode: typeof data.delivery_mode === 'string' ? data.delivery_mode : (requestedDelivery || 'foreground'),
     verdict,
     ...(code ? { driver_code: code } : {}),
     ...(data.meta && typeof data.meta === 'object' ? { meta: data.meta } : {}),
@@ -297,21 +307,34 @@ export async function handleCuaTool(args, context) {
       const result = await cuaCall(context, 'wait', args);
       return cuaResponse('cua_wait_complete', 'Wait complete.', {
         verified: true, effect: 'read', escalation: 'none', degraded: false, delivery_mode: 'text', verdict: 'done',
-        action: args.action, waitedMs: result?.result?.waitedMs ?? null,
+        action: args.action, waitedMs: result?.waitedMs ?? null,
       }, false);
     }
 
     if (args.action === 'list_apps' || args.action === 'list_windows') {
-      const result = await cuaCall(context, args.action, args);
+      // Cache only application discovery. Never reuse window targets.
+      const cacheable = args.action === 'list_apps';
+      const cached = cacheable ? readCacheGet(args.action, {}) : null;
+      const macWindows = !cacheable && process.platform === 'darwin';
+      const onScreenOnly = macWindows ? args.onScreenOnly ?? (args.pid === undefined) : undefined;
+      let result = cached ?? await cuaCall(context, args.action, { ...args, onScreenOnly });
+      let visibleOnly = onScreenOnly;
+      if (onScreenOnly && args.onScreenOnly === undefined && result?.result?.structuredContent?.windows?.length === 0) {
+        result = await cuaCall(context, args.action, { ...args, onScreenOnly: false });
+        visibleOnly = false;
+      }
+      if (cacheable && !cached) readCacheSet(args.action, {}, result);
       const raw = firstArray(result?.result, ['items', 'apps', 'windows']);
       const { list, truncated } = truncateElements(raw, MAX_ELEMENTS);
       return cuaResponse('cua_list_result', `${args.action} result.`, {
         verified: true, effect: 'read', escalation: 'none', degraded: truncated, delivery_mode: 'text', verdict: 'done',
         action: args.action, items: list, truncated,
+        ...(macWindows ? { onScreenOnly: visibleOnly, ...(visibleOnly ? { hint: 'For other Spaces call list_windows with onScreenOnly=false.' } : {}) } : {}),
       }, false);
     }
 
     if (args.action === 'capture') {
+      context.clearSnapshot?.();
       const mode = args.mode || 'ax';
       const runCapture = () => cuaCall(context, 'capture', { ...args, mode });
       // Doc §13 stage 5: only capture modes carrying screen image evidence
@@ -320,18 +343,28 @@ export async function handleCuaTool(args, context) {
       const result = mode === 'ax' ? await runCapture() : await context.withCaptureGuard(runCapture);
       const raw = result?.result;
       const semantic = boundedCaptureElements(raw, args.maxElements);
-      rememberSnapshot(context, args, raw, semantic.all, semantic.geometry);
-
       if (mode === 'ax') {
+        rememberSnapshot(context, args, raw, semantic.all, semantic.geometry, false);
         // Raw driver elements carry opaque element_token values. Keep those
         // inside the MCP child snapshot; the model receives only the
         // sanitized semantic list alongside the token-free AX tree metadata.
         const { elements: _privateElements, ...publicAx } = extractAx(raw);
+        // Slice 1 (Dive latency): the driver's per-node `actions=[...]`
+        // suffixes cost ~5x the tree content on a real 691-element walk and
+        // pushed the useful tail past the byte cap. Compact first so the
+        // truncation below cuts real content last, not first.
+        let axCompaction = null;
+        if (typeof publicAx.tree_markdown === 'string') {
+          const compacted = compactAxTree(publicAx.tree_markdown);
+          publicAx.tree_markdown = compacted.text;
+          axCompaction = { removedBytes: compacted.removedBytes, keptRareCount: compacted.keptRareCount };
+        }
         const { text, truncated } = truncateText(publicAx, MAX_AX_TEXT_BYTES);
         return cuaResponse('cua_capture_ax', 'Accessibility-tree capture.', {
           verified: true, effect: 'read', escalation: 'none', degraded: truncated || semantic.truncated, delivery_mode: 'text', verdict: 'done',
           action: args.action, mode, ax: text, elements: semantic.visible,
           totalElements: semantic.all.length, truncated: truncated || semantic.truncated,
+          ...(axCompaction ? { axCompaction } : {}),
         }, false);
       }
 
@@ -350,6 +383,7 @@ export async function handleCuaTool(args, context) {
           action: args.action, mode, imageBytes,
         });
       }
+      rememberSnapshot(context, args, raw, semantic.all, semantic.geometry, true);
       return {
         content: [
           { type: 'image', data: image.data, mimeType: image.mimeType },
@@ -370,6 +404,10 @@ export async function handleCuaTool(args, context) {
       // the mutation actually landed as intended, so it reports `verified:
       // false` and `verdict: 'verify_fresh_state'` rather than `done`: the
       // caller should re-capture before trusting the new state.
+      if (args.observe !== undefined && (!['ax', 'som', 'vision'].includes(args.observe)
+          || (context.imagePolicy === 'ax-only' && args.observe !== 'ax'))) {
+        return cuaResponse('invalid_observation', 'Choose a supported observation mode before acting.', { action: args.action });
+      }
       context.guardAction?.(args);
       const effectiveArgs = resolvePixelAction(resolveSemanticAction(args, context), context);
       const result = await cuaCall(context, effectiveArgs.action, effectiveArgs);
@@ -384,7 +422,7 @@ export async function handleCuaTool(args, context) {
         : semantics.verdict === 'escalate'
           ? `${args.action} may not have taken effect; inspect fresh state before escalating.`
           : `${args.action} delivery is unverified and is not a successful completion.`;
-      return cuaResponse(responseCode, responseMessage, {
+      const response = cuaResponse(responseCode, responseMessage, {
         ...semantics, action: args.action, driverTool: result?.driverTool,
         required_next_action: semantics.verdict === 'done'
           ? 'The driver confirmed the effect.'
@@ -392,10 +430,37 @@ export async function handleCuaTool(args, context) {
             ? 'Inspect fresh target state first. The action already used verified foreground focus; do not repeat it without new evidence.'
             : 'Do not say Done, success, or imply completion. Take a fresh target capture and prove the exact requested effect; if the evidence cannot prove it, explicitly report the action as unverified.',
       }, false);
+      if (!args.observe) return response;
+      // Never retry the mutation if its follow-up read fails. Re-enter the
+      // ordinary capture path for HUD exclusion, provider limits and tokens.
+      // Chrome can paint the new viewport before its scrollend handler
+      // updates controls. Allow one settling interval, never poll frames.
+      if (process.platform === 'darwin' && args.action === 'scroll') await delay(180);
+      try {
+        context.beforeObservation?.();
+      } catch (error) {
+        const summary = JSON.parse(response.content[0].text);
+        summary.degraded = true;
+        summary.observation_error = error.code || 'cancelled';
+        summary.required_next_action = 'Control stopped after dispatch. Do not replay or request more input.';
+        return { content: [{ type: 'text', text: JSON.stringify(summary) }], isError: false };
+      }
+      const observed = await handleCuaTool({
+        action: 'capture', mode: args.observe, pid: effectiveArgs.pid, windowId: effectiveArgs.windowId,
+        maxElements: args.maxElements,
+      }, context);
+      const summary = JSON.parse(response.content[0].text);
+      summary.required_next_action = observed.isError
+        ? 'Observation failed after dispatch. Check fresh state before deciding what to do. Do not replay the action.'
+        : 'Inspect the attached fresh observation. Only claim effects it proves.';
+      return { content: [{ type: 'text', text: JSON.stringify(summary) }, ...observed.content], isError: false };
     }
 
     return cuaResponse('cua_service_unavailable', 'Unsupported computer_use action.', { action: args.action });
   } catch (err) {
+    if (err?.code === 'cua_capture_timeout') {
+      return cuaResponse(err.code, 'Image capture timed out. Use mode=ax for text and controls. Do not act on old pixels.', { action: args.action });
+    }
     return cuaResponse(err?.code || 'cua_bridge_error', err?.message || 'The computer-use driver call failed.', {
       action: args.action,
     });

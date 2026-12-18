@@ -1,10 +1,10 @@
 {
   "schemaVersion": 1,
-  "descriptorId": "cua-driver-0.19.3-r2",
-  "productVersion": "0.19.3",
-  "runtimeRevision": 2,
-  "upstreamCommit": "a1672e7b11951275ecfba3384264d4530185d0db",
-  "auditedOn": "2026-08-13",
+  "descriptorId": "cua-driver-0.76.8-r1",
+  "productVersion": "0.76.8",
+  "runtimeRevision": 1,
+  "upstreamCommit": "afa160b60648a5f5bca5a78b4eff3ad8cdb3ad99",
+  "auditedOn": "2026-12-18",
   "targets": {
     "darwin-arm64": {
       "status": "active",
@@ -12,22 +12,22 @@
       "platform": "darwin",
       "architecture": "arm64",
       "minimumOs": "13.0",
-      "estimatedDownloadBytes": 64208525,
-      "estimatedInstalledBytes": 178831420,
+      "estimatedDownloadBytes": 73025045,
+      "estimatedInstalledBytes": 165197565,
       "artifact": {
         "id": "cua-driver-darwin-arm64",
-        "url": "https://github.com/trycua/cua/releases/download/cua-driver-rs-v0.19.3/cua-driver-rs-0.19.3-darwin-arm64.tar.gz",
+        "url": "https://github.com/trycua/cua/releases/download/cua-driver-rs-v0.76.8/cua-driver-rs-0.76.8-darwin-arm64.tar.gz",
         "allowedRedirectHosts": [
           "release-assets.githubusercontent.com"
         ],
-        "bytes": 64208525,
-        "sha256": "4f147affe7015dffdb0faeecb784a72d4ff9808b571a2d888231ae11e7966034",
+        "bytes": 73025045,
+        "sha256": "29e618612dedc1245bc42d364959c843eeea3472406a4292ed9e4d318a2bfec8",
         "archiveFormat": "tar.gz",
         "installRelativePath": "driver",
         "archivePolicy": {
           "stripComponents": 1,
           "maxEntries": 32,
-          "expectedUncompressedBytes": 178831420,
+          "expectedUncompressedBytes": 165197565,
           "maxUncompressedBytes": 314572800,
           "allowedSymlinks": []
         }
@@ -66,22 +66,22 @@
       "platform": "darwin",
       "architecture": "x64",
       "minimumOs": "13.0",
-      "estimatedDownloadBytes": 64208538,
-      "estimatedInstalledBytes": 178831420,
+      "estimatedDownloadBytes": 73025058,
+      "estimatedInstalledBytes": 165197565,
       "artifact": {
         "id": "cua-driver-darwin-x64",
-        "url": "https://github.com/trycua/cua/releases/download/cua-driver-rs-v0.19.3/cua-driver-rs-0.19.3-darwin-x86_64.tar.gz",
+        "url": "https://github.com/trycua/cua/releases/download/cua-driver-rs-v0.76.8/cua-driver-rs-0.76.8-darwin-x86_64.tar.gz",
         "allowedRedirectHosts": [
           "release-assets.githubusercontent.com"
         ],
-        "bytes": 64208538,
-        "sha256": "938e4e4524a7a46f26787710258882398226b7fb9cf69c322b75c807b406f5e7",
+        "bytes": 73025058,
+        "sha256": "06bba42e7866905b15dd4dc16c8816a68bfdc62dfc6af8ec384d27c80bd6524b",
         "archiveFormat": "tar.gz",
         "installRelativePath": "driver",
         "archivePolicy": {
           "stripComponents": 1,
           "maxEntries": 32,
-          "expectedUncompressedBytes": 178831420,
+          "expectedUncompressedBytes": 165197565,
           "maxUncompressedBytes": 314572800,
           "allowedSymlinks": []
         }
@@ -120,22 +120,22 @@
       "platform": "linux",
       "architecture": "x64",
       "minimumOs": "glibc 2.31",
-      "estimatedDownloadBytes": 27248386,
-      "estimatedInstalledBytes": 84726153,
+      "estimatedDownloadBytes": 31141563,
+      "estimatedInstalledBytes": 75057727,
       "artifact": {
         "id": "cua-driver-linux-x64",
-        "url": "https://github.com/trycua/cua/releases/download/cua-driver-rs-v0.19.3/cua-driver-rs-0.19.3-linux-x86_64.tar.gz",
+        "url": "https://github.com/trycua/cua/releases/download/cua-driver-rs-v0.76.8/cua-driver-rs-0.76.8-linux-x86_64.tar.gz",
         "allowedRedirectHosts": [
           "release-assets.githubusercontent.com"
         ],
-        "bytes": 27248386,
-        "sha256": "e3b4777975a76f1dfd1460bc48e8181b12954e6f783b87d54af793e425a3644f",
+        "bytes": 31141563,
+        "sha256": "0d798371304ae88ded010ad008e5ed1e1576658cde15da3c634fcc2ab50ed116",
         "archiveFormat": "tar.gz",
         "installRelativePath": "driver",
         "archivePolicy": {
           "stripComponents": 1,
           "maxEntries": 24,
-          "expectedUncompressedBytes": 84726153,
+          "expectedUncompressedBytes": 75057727,
           "maxUncompressedBytes": 209715200,
           "allowedSymlinks": []
         }
@@ -169,22 +169,22 @@
       "platform": "win32",
       "architecture": "x64",
       "minimumOs": "10.0.17763",
-      "estimatedDownloadBytes": 26620796,
-      "estimatedInstalledBytes": 72714558,
+      "estimatedDownloadBytes": 33471563,
+      "estimatedInstalledBytes": 88292119,
       "artifact": {
         "id": "cua-driver-win32-x64",
-        "url": "https://github.com/trycua/cua/releases/download/cua-driver-rs-v0.19.3/cua-driver-rs-0.19.3-windows-x86_64.zip",
+        "url": "https://github.com/trycua/cua/releases/download/cua-driver-rs-v0.76.8/cua-driver-rs-0.76.8-windows-x86_64.zip",
         "allowedRedirectHosts": [
           "release-assets.githubusercontent.com"
         ],
-        "bytes": 26620796,
-        "sha256": "e48b0117e343cec2577fc12693c741e094f389f8d4aef91e06284960bb03bce1",
+        "bytes": 33471563,
+        "sha256": "fb8b99777d09eb85fea34438cb4ce66ebb09f21176404080b696f984d25e0c09",
         "archiveFormat": "zip",
         "installRelativePath": "driver",
         "archivePolicy": {
           "stripComponents": 1,
           "maxEntries": 16,
-          "expectedUncompressedBytes": 72714558,
+          "expectedUncompressedBytes": 88292119,
           "maxUncompressedBytes": 134217728,
           "allowedSymlinks": []
         }
@@ -219,22 +219,22 @@
       "platform": "win32",
       "architecture": "arm64",
       "minimumOs": "10.0.17763",
-      "estimatedDownloadBytes": 25032236,
-      "estimatedInstalledBytes": 62833982,
+      "estimatedDownloadBytes": 31126237,
+      "estimatedInstalledBytes": 75659015,
       "artifact": {
         "id": "cua-driver-win32-arm64",
-        "url": "https://github.com/trycua/cua/releases/download/cua-driver-rs-v0.19.3/cua-driver-rs-0.19.3-windows-arm64.zip",
+        "url": "https://github.com/trycua/cua/releases/download/cua-driver-rs-v0.76.8/cua-driver-rs-0.76.8-windows-arm64.zip",
         "allowedRedirectHosts": [
           "release-assets.githubusercontent.com"
         ],
-        "bytes": 25032236,
-        "sha256": "693cff4618fdcb6b0ea797e2f5b17eb6291dcea4b62da7bc6b5c373f1aa1852f",
+        "bytes": 31126237,
+        "sha256": "0b44011a6247fc327c47915a1cf24d10f06a53ea882b7e7757320ad5942ea641",
         "archiveFormat": "zip",
         "installRelativePath": "driver",
         "archivePolicy": {
           "stripComponents": 1,
           "maxEntries": 16,
-          "expectedUncompressedBytes": 62833982,
+          "expectedUncompressedBytes": 75659015,
           "maxUncompressedBytes": 117440512,
           "allowedSymlinks": []
         }

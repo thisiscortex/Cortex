@@ -211,3 +211,11 @@ test('CuaSessionRegistry: release removes exactly the caller\'s own session', as
   const releasedAgain = await registry.release('does-not-exist');
   assert.equal(releasedAgain, false);
 });
+
+test('window filters are typed and scoped to discovery', () => {
+  const request = { action: 'list_windows', pid: 42, onScreenOnly: false };
+  assert.deepEqual(validateCallRequest(request), { ...request, mode: null, timeoutMs: 10000 });
+  for (const invalid of [{ pid: -1 }, { pid: '42' }, { onScreenOnly: 'false' }, { action: 'list_apps' }]) {
+    assert.throws(() => validateCallRequest({ ...request, ...invalid }), CuaDriverProtocolError);
+  }
+});

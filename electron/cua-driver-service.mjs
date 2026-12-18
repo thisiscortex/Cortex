@@ -12,8 +12,7 @@
 // inside an Electron utility process.
 
 import { createRequire } from 'node:module';
-import { execFile } from 'node:child_process';
-import { createHash, randomUUID } from 'node:crypto';
+import { createHash } from 'node:crypto';
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
@@ -34,8 +33,8 @@ const CURSOR_ACTIONS = new Set(['click', 'type', 'key', 'scroll', 'drag']);
 export const CORTEX_AGENT_CURSOR_PROFILE = Object.freeze({
   themeId: 'cua.default',
   reducedMotion: 'auto',
-  glideDurationMs: 280,
-  dwellAfterClickMs: 700,
+  glideDurationMs: 110,
+  dwellAfterClickMs: 240,
   // Keep the cursor visible across a live computer-use sequence. This matches
   // the registry's idle-session backstop instead of hiding between adjacent
   // model actions; normal toggle-off/release still ends the cursor immediately.
@@ -98,7 +97,7 @@ export function targetFocusWasVerified(result, pid, windowId) {
 }
 
 // Real cua-driver-rs tool names, verified against the actual installed
-// v0.19.3 driver's `tools/list` response (not guessed). Cortex's own action
+// v0.76.8 driver's `tools/list` response (not guessed). Cortex's own action
 // vocabulary (CUA_READ_ACTIONS) is intentionally smaller and more stable than
 // the driver's native surface; this is the one place that maps between them.
 //
@@ -110,10 +109,8 @@ export function targetFocusWasVerified(result, pid, windowId) {
 /**
  * The driver's tool schemas are not identical across platforms, and two of the
  * arguments Cortex sends exist only in the non-Windows builds
- * (`check_permissions.prompt` and `click.action`). Both are tolerated rather
- * than rejected by the Windows driver today -- verified against a real
- * installed v0.19.3 -- but relying on that tolerance means depending on
- * undocumented behaviour, so they are simply not sent there.
+ * (`check_permissions.prompt` and `click.action`). Omit them on Windows instead
+ * of depending on how the driver treats undocumented arguments.
  *
  * scripts/verify-cua-driver-tools.mjs asserts this against the running
  * platform's live `tools/list`, so a future driver that adds or removes either
@@ -172,13 +169,22 @@ function driverArgsFor(validated) {
   const target = validated.pid === undefined ? {} : { pid: validated.pid, window_id: validated.windowId };
   const delivery = validated.deliveryMode ? { delivery_mode: validated.deliveryMode } : {};
   switch (validated.action) {
+    case 'list_windows':
+      if (process.platform !== 'darwin') return {};
+      return {
+        ...(validated.pid !== undefined ? { pid: validated.pid } : {}),
+        ...(validated.onScreenOnly === true ? { on_screen_only: true } : {}),
+      };
     case 'capture':
       // mode 'ax' is a text-only walk: skipping the grab is not just a
       // token saving, it is what keeps the AX payload inside the response
       // budget at all. `get_window_state` otherwise returns a full-resolution
       // window PNG as an MCP image block, and that base64 is serialized ahead
       // of the tree by the response shaper one layer up.
-      return validated.mode === 'ax' ? { ...target, include_screenshot: false } : target;
+      // 0.76.8 omits elements (including private action tokens) by default.
+      return validated.mode === 'ax'
+        ? { ...target, full_output: true, include_screenshot: false }
+        : { ...target, full_output: true, max_dimension: VISION_SCREENSHOT_MAX_LONG_EDGE };
     case 'click':
       // `action: 'press'` names the AX action to invoke on the resolved
       // element. The Windows click tool has no such argument -- its UIA path
@@ -195,7 +201,7 @@ function driverArgsFor(validated) {
       return {
         ...target, ...delivery,
         ...(validated.elementToken ? { element_token: validated.elementToken } : { x: validated.x, y: validated.y }),
-        amount: clampScrollAmount(validated.amount),
+        ...scrollNotches(validated),
         direction: validated.axis === 'horizontal' ? (validated.amount >= 0 ? 'right' : 'left') : (validated.amount >= 0 ? 'down' : 'up'),
       };
     case 'type':
@@ -223,6 +229,16 @@ function clampScrollAmount(amount) {
   return Math.min(DRIVER_SCROLL_MAX_AMOUNT, Math.max(DRIVER_SCROLL_MIN_AMOUNT, magnitude));
 }
 
+function scrollNotches(validated) {
+  const amount = clampScrollAmount(validated.amount);
+  // macOS 0.76.8 uses 120 px per line and 600 px per page on its wheel
+  // path. Preserve exact distance and never remap native AX button presses.
+  if (process.platform === 'darwin' && !validated.elementToken && amount >= 10 && amount % 5 === 0) {
+    return { by: 'page', amount: amount / 5 };
+  }
+  return { amount };
+}
+
 function driverKeyArgs(keyCombo) {
   const aliases = { command: 'cmd', control: 'ctrl', option: 'alt' };
   const tokens = String(keyCombo).toLowerCase().split('+').map((token) => aliases[token.trim()] || token.trim()).filter(Boolean);
@@ -236,19 +252,9 @@ function driverError(message, code) {
   return error;
 }
 
-// Doc §12's "screenshots ≤1280 px long edge, ≤1.5 MB PNG" cap. Verified
-// against a real installed driver: `get_desktop_state`'s inline base64
-// response is the full native-resolution PNG (3840x2160 / ~3.7 MB base64 on
-// a Retina display), which blows past both this cap and the IPC round
-// trip's own MAX_CALL_RESPONSE_BYTES -- every real vision capture failed
-// with `call_response_too_large` before this existed. `get_window_state`
-// (mode 'som') has the same problem at a smaller scale: a 2x window PNG
-// measured ~300 KB base64 on an ordinary window and scales with window size.
+// The pinned driver resizes before encoding. Its screenshot pixels are
+// already the input coordinate space for click, scroll and drag.
 const VISION_SCREENSHOT_MAX_LONG_EDGE = 1280;
-
-/** Tools whose screenshot must be routed to a file and downscaled before its
- * bytes may enter the IPC channel. Both accept `screenshot_out_file`. */
-const FILE_CAPTURE_TOOLS = new Set(['get_desktop_state', 'get_window_state']);
 
 async function fileExists(filePath) {
   try {
@@ -259,109 +265,23 @@ async function fileExists(filePath) {
   }
 }
 
-function runSips(args) {
-  return new Promise((resolve, reject) => {
-    execFile('sips', args, (err, stdout, stderr) => {
-      if (err) reject(new Error(stderr?.toString() || err.message));
-      else resolve(stdout);
-    });
-  });
+// Verify the actual PNG rather than trusting the requested size or metadata.
+function pngDimensions(buffer) {
+  if (buffer.length < 24 || buffer.readBigUInt64BE(0) !== 0x89504e470d0a1a0an
+    || buffer.toString('ascii', 12, 16) !== 'IHDR') {
+    throw driverError('Invalid driver screenshot.', 'invalid_screenshot');
+  }
+  const width = buffer.readUInt32BE(16);
+  const height = buffer.readUInt32BE(20);
+  if (!width || !height || Math.max(width, height) > VISION_SCREENSHOT_MAX_LONG_EDGE) {
+    throw driverError('Unexpected driver screenshot size.', 'invalid_screenshot');
+  }
+  return { width, height };
 }
 
-async function imageDimensions(filePath) {
-  const stdout = String(await runSips(['-g', 'pixelWidth', '-g', 'pixelHeight', filePath]));
-  const width = Number(stdout.match(/pixelWidth:\s*(\d+)/)?.[1]);
-  const height = Number(stdout.match(/pixelHeight:\s*(\d+)/)?.[1]);
-  return Number.isFinite(width) && Number.isFinite(height) && width > 0 && height > 0
-    ? { width, height }
-    : null;
-}
-
-/**
- * Windows counterpart to `sips -Z`: shrink a PNG in place to fit within a
- * maximum long edge, preserving aspect ratio and never enlarging.
- *
- * PowerShell with System.Drawing is used for the same reason `sips` is used on
- * macOS -- it is in-box on every supported Windows version, so this adds no
- * dependency to a lane that deliberately ships no image library. The two
- * alternatives were both worse: the driver's own capture tools expose no
- * downscale argument (checked against a real v0.19.3 `tools/list` schema), and
- * Electron's `nativeImage` is not among the handful of modules available inside
- * a utility process, which is where this code runs.
- *
- * The file path travels in the environment rather than inside the script text.
- * Nothing about a `randomUUID` temp name needs escaping today, but a path
- * interpolated into a shell script is the kind of thing that stops being safe
- * quietly, and reading it from `$env:` costs nothing.
- */
-const WINDOWS_DOWNSCALE_SCRIPT = `
-$ErrorActionPreference = 'Stop'
-Add-Type -AssemblyName System.Drawing
-$path = $env:CUA_DRIVER_CAPTURE_PATH
-$max = [int]$env:CUA_DRIVER_CAPTURE_MAX_EDGE
-$source = [System.Drawing.Image]::FromFile($path)
-try {
-  $longEdge = [Math]::Max($source.Width, $source.Height)
-  if ($longEdge -le $max) { exit 0 }
-  $ratio = $max / $longEdge
-  $w = [Math]::Max(1, [int][Math]::Round($source.Width * $ratio))
-  $h = [Math]::Max(1, [int][Math]::Round($source.Height * $ratio))
-  $target = New-Object System.Drawing.Bitmap $w, $h
-  try {
-    $g = [System.Drawing.Graphics]::FromImage($target)
-    try {
-      $g.InterpolationMode = [System.Drawing.Drawing2D.InterpolationMode]::HighQualityBicubic
-      $g.PixelOffsetMode = [System.Drawing.Drawing2D.PixelOffsetMode]::HighQuality
-      $g.DrawImage($source, 0, 0, $w, $h)
-    } finally { $g.Dispose() }
-    $source.Dispose()
-    $target.Save($path, [System.Drawing.Imaging.ImageFormat]::Png)
-  } finally { $target.Dispose() }
-} finally { $source.Dispose() }
-`;
-
-function runWindowsDownscale(filePath, maxLongEdge) {
-  return new Promise((resolve, reject) => {
-    execFile(
-      'powershell.exe',
-      ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-Command', WINDOWS_DOWNSCALE_SCRIPT],
-      {
-        timeout: 20000,
-        windowsHide: true,
-        env: {
-          ...buildSanitizedDriverEnv(process.env),
-          CUA_DRIVER_CAPTURE_PATH: filePath,
-          CUA_DRIVER_CAPTURE_MAX_EDGE: String(maxLongEdge),
-        },
-      },
-      (err, stdout, stderr) => {
-        if (err) reject(new Error(stderr?.toString() || err.message));
-        else resolve(stdout);
-      },
-    );
-  });
-}
-
-/**
- * `cua-driver describe --tool get_desktop_state` documents
- * `screenshot_out_file: "Write PNG here instead of base64."` for exactly
- * this problem: write the PNG to a file so Cortex can downscale it before
- * the bytes ever enter the IPC channel, instead of receiving (and rejecting)
- * the full native-resolution image inline. macOS-only today, matching the
- * current platform scope of the whole cua-driver bridge (see
- * electron/cua-driver-main.js's socketPath doc comment): `sips` ships with
- * every macOS install, so this adds no new dependency.
- *
- * The normalized `structuredContent.screenshot_png_b64` this produces is
- * Cortex's own field, not the driver's: verified against a real installed
- * v0.19.3, both tools return the image as an MCP *content* image block and
- * put only `screenshot_width`/`_height`/`_scale`/`_mime_type` in
- * `structuredContent`. Normalizing here is what gives the response shaper in
- * scripts/computer-mcp/cua-bridge.mjs a single, bounded place to read it
- * from -- and it drops the driver's own oversized content blocks on the way.
- */
 async function captureViaFile(client, toolName, callArgs) {
-  const filePath = path.join(os.tmpdir(), `cua-driver-capture-${randomUUID()}.png`);
+  const directory = await fs.mkdtemp(path.join(os.tmpdir(), 'cua-driver-capture-'));
+  const filePath = path.join(directory, 'frame.png');
   try {
     const result = await client.callTool(toolName, { ...callArgs, screenshot_out_file: filePath });
     if (result?.isError) return result;
@@ -373,44 +293,24 @@ async function captureViaFile(client, toolName, callArgs) {
     // result as-is and let the response shaper report the missing image --
     // never turn it into a hard failure by reading a file that isn't there.
     if (!(await fileExists(filePath))) return result;
-    const originalDimensions = process.platform === 'darwin' ? await imageDimensions(filePath) : null;
-    if (process.platform === 'darwin') {
-      // `-Z` fits within the given max dimension, preserving aspect ratio,
-      // and only ever shrinks -- safe to run unconditionally rather than
-      // checking the native size first.
-      await runSips(['-Z', String(VISION_SCREENSHOT_MAX_LONG_EDGE), filePath]);
-    } else if (process.platform === 'win32') {
-      // Measured on a real Windows capture: desktop 2704x1696 / ~1.4 MB,
-      // window captures ~1568 px. Both are over the 1280 px / 1.5 MB vision
-      // cap above, and a larger display scales straight toward
-      // MAX_CALL_RESPONSE_BYTES the way Retina already does on macOS.
-      await runWindowsDownscale(filePath, VISION_SCREENSHOT_MAX_LONG_EDGE);
-    }
-    const deliveredDimensions = process.platform === 'darwin' ? await imageDimensions(filePath) : originalDimensions;
     const buffer = await fs.readFile(filePath);
-    const structuredContent = { ...(result?.structuredContent || {}) };
-    structuredContent.screenshot_png_b64 = buffer.toString('base64');
-    structuredContent.screenshot_mime_type = 'image/png';
-    // Pixel actions are expressed in the PNG Cortex actually hands to the
-    // model. `sips` may have resized the driver's original PNG, so retain the
-    // exact inverse transform for the MCP child to apply before calling the
-    // driver. Without this, coordinates from a bounded capture drift on large
-    // Retina windows (and can land on a neighbouring browser tab).
-    if (originalDimensions && deliveredDimensions) {
-      structuredContent.cortex_screenshot_width = deliveredDimensions.width;
-      structuredContent.cortex_screenshot_height = deliveredDimensions.height;
-      structuredContent.cortex_coordinate_scale_x = originalDimensions.width / deliveredDimensions.width;
-      structuredContent.cortex_coordinate_scale_y = originalDimensions.height / deliveredDimensions.height;
-    }
+    const { width, height } = pngDimensions(buffer);
+    const structuredContent = {
+      ...result.structuredContent,
+      screenshot_png_b64: buffer.toString('base64'),
+      screenshot_mime_type: 'image/png',
+      cortex_screenshot_width: width,
+      cortex_screenshot_height: height,
+      cortex_coordinate_scale_x: 1,
+      cortex_coordinate_scale_y: 1,
+    };
     delete structuredContent.screenshot_out_file;
     delete structuredContent.screenshot_file_path;
-    // Drop the driver's own image content block: its bytes are the
-    // pre-downscale original, and leaving it in would defeat both the long-edge
-    // cap above and MAX_CALL_RESPONSE_BYTES.
+    // Keep just the validated file image in the IPC payload.
     const content = Array.isArray(result?.content) ? result.content.filter((block) => block?.type !== 'image') : result?.content;
     return { ...result, content, structuredContent };
   } finally {
-    await fs.unlink(filePath).catch(() => {});
+    await fs.rm(directory, { recursive: true, force: true }).catch(() => {});
   }
 }
 
@@ -473,7 +373,7 @@ export function createCuaDriverService({ createTransport, log = () => {}, now = 
 
   async function handleCall(payload) {
     const {
-      key, action: rawAction, mode: rawMode, timeoutMs, pid, windowId, deliveryMode,
+      key, action: rawAction, mode: rawMode, timeoutMs, pid, windowId, onScreenOnly, deliveryMode,
       x, y, elementToken, button, count, text, keyCombo, amount, axis,
       fromX, fromY, toX, toY, durationMs, steps,
     } = payload || {};
@@ -483,7 +383,7 @@ export function createCuaDriverService({ createTransport, log = () => {}, now = 
     assertBoundedJsonSize(payload, MAX_CALL_REQUEST_BYTES, 'call_request');
     const validated = validateCallRequest(
       {
-        action: rawAction, mode: rawMode, timeoutMs, pid, windowId, deliveryMode,
+        action: rawAction, mode: rawMode, timeoutMs, pid, windowId, onScreenOnly, deliveryMode,
         x, y, elementToken, button, count, text, keyCombo, amount, axis,
         fromX, fromY, toX, toY, durationMs, steps,
       },
@@ -503,9 +403,12 @@ export function createCuaDriverService({ createTransport, log = () => {}, now = 
     const callArgs = {
       ...mapped.args,
       ...driverArgsFor(validated),
-      ...(CURSOR_ACTIONS.has(action) ? { session: cursorSession } : {}),
+      // 0.76.8 resolves screenshot pixels against the calling session's
+      // latest frame. A capture in the default session cannot ground a
+      // named cursor's click or drag. Reads must not focus or show a cursor.
+      ...(action === 'capture' || CURSOR_ACTIONS.has(action) ? { session: cursorSession } : {}),
     };
-    const viaFile = FILE_CAPTURE_TOOLS.has(mapped.toolName) && callArgs.include_screenshot !== false;
+    const viaFile = action === 'capture' && callArgs.include_screenshot !== false;
     const result = await registry.call(key, async (client) => {
       const cursorAction = CURSOR_ACTIONS.has(action);
       if (cursorAction) {
@@ -626,7 +529,8 @@ if (process.parentPort) {
   if (!driverExecutable) {
     process.parentPort.postMessage({ type: 'fatal', code: 'driver_executable_missing' });
   } else {
-    const sanitizedEnv = buildSanitizedDriverEnv(process.env);
+    // EmbeddedHost rejects DO_NOT_TRACK in its allowlist. Set it on the CLI only.
+    const sanitizedEnv = { ...buildSanitizedDriverEnv(process.env), DO_NOT_TRACK: '1' };
 
     const service = createCuaDriverService({
       log: (entry) => process.parentPort.postMessage({ type: 'log', entry }),
@@ -641,7 +545,21 @@ if (process.parentPort) {
         const client = new Client({ name: 'cortex-cua-driver-service', version: '1' }, { capabilities: {} });
         await client.connect(transport);
         return {
-          callTool: async (name, args) => client.callTool({ name, arguments: args }),
+          callTool: async (name, args) => {
+            // Bound the actual MCP request so a stalled frame cannot occupy
+            // this session's queue for the SDK's default 60 seconds.
+            if (name !== 'get_window_state' || !args.screenshot_out_file || process.platform !== 'darwin') {
+              return client.callTool({ name, arguments: args });
+            }
+            try {
+              return await client.callTool({ name, arguments: args }, undefined, { timeout: 6500 });
+            } catch (error) {
+              if (error?.code === -32001) {
+                throw driverError('Window capture timed out. Use mode=ax for fresh text and controls.', 'cua_capture_timeout');
+              }
+              throw error;
+            }
+          },
           close: async () => { await client.close().catch(() => {}); },
         };
       },

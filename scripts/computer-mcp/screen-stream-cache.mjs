@@ -89,6 +89,15 @@ export function readCache(maxAgeMs = 1500) {
   }
 }
 
+/**
+ * Extra env for the publisher child. The Next/Electron server runs under the
+ * app binary, not a shell Node: without ELECTRON_RUN_AS_NODE the spawned
+ * helper would boot Electron instead of running the publisher script.
+ */
+export function publisherSpawnEnv(env = process.env) {
+  return { ...env, ELECTRON_RUN_AS_NODE: '1' };
+}
+
 export function ensurePublisher({ ttlSec = 120, fps = 2 } = {}) {
   if (publisherAlive()) return 'already-running';
   try {
@@ -96,7 +105,7 @@ export function ensurePublisher({ ttlSec = 120, fps = 2 } = {}) {
     const child = spawn(
       process.execPath,
       [path.join(ROOT, 'screen-stream-run.mjs'), '--ttl', String(ttlSec), '--fps', String(fps)],
-      { stdio: 'ignore', detached: true },
+      { stdio: 'ignore', detached: true, env: publisherSpawnEnv() },
     );
     if (typeof child.unref === 'function') child.unref();
     return 'started';
