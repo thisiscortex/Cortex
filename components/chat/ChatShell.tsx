@@ -195,6 +195,8 @@ export function ChatShell({
   voiceSlug,
   voiceFilter,
   voicePersona,
+  voiceDraftIdRef,
+  voiceComputerSaving,
   voiceComputerControl,
   onEnableComputerControlForVoice,
   diveBlockedReason,
@@ -866,6 +868,8 @@ export function ChatShell({
               voiceSlug={voiceSlug}
               voiceFilter={voiceFilter}
               voicePersona={voicePersona}
+              voiceDraftIdRef={voiceDraftIdRef}
+              voiceComputerSaving={voiceComputerSaving}
               voiceComputerControl={voiceComputerControl}
               onEnableComputerControlForVoice={onEnableComputerControlForVoice}
               diveBlockedReason={diveBlockedReason}

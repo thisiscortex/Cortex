@@ -41,6 +41,7 @@ const isRuntimeSource = (name) => /\.(js|cjs|mjs)$/.test(name)
 // exact argument text, so any other dynamic require still fails the review.
 const REVIEWED_DYNAMIC_LOADS = new Set([
   'electron/computer-control-main.js:candidate',
+  "electron/mac-keyboard.js:path.join(base, 'mac-keyboard.node')",
   "electron/claude-desktop-bridge-main.js:path.join(process.resourcesPath, 'claude-desktop-bridge.node')",
   'electron/claude-desktop-bridge-main.js:immutable',
   "electron/pointer-context-main.js:path.join(resourcesPath, 'pointer-context.node')",

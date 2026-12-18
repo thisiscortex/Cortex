@@ -2922,31 +2922,45 @@ export default function SessionsApp({ initialSettings }: { initialSettings: AppS
     }
   }, [chat.source, draftSendEnabled, ponytailMode]);
 
-  const setComputerControlSetting = useCallback(async (next: boolean) => {
-    const nav = sessionNavRef.current;
-    if (!nav?.sendUrl || !localSessionIdsFromSendUrl(nav.sendUrl)) {
-      if (draftSendEnabled && isAgentCliSource(chat.source)) setComputerControlEnabled(next);
-      return;
+  const voiceDraftIdRef = useRef<string | null>(null);
+  const computerRequestRef = useRef(0);
+  const setComputerControlSetting = useCallback(async (next: boolean): Promise<boolean> => {
+    const owner = activeKeyRef.current;
+    const navUrl = sessionNavRef.current?.sendUrl;
+    const request = ++computerRequestRef.current;
+    const draft = draftSendEnabled && isAgentCliSource(chat.source);
+    const draftId = draft && owner?.startsWith('draft:') ? voiceDraftIdRef.current : null;
+    const url = draftId
+      ? `/api/session/draft/${encodeURIComponent(draftId)}?provider=${chat.source}`
+      : navUrl && localSessionIdsFromSendUrl(navUrl) ? navUrl : null;
+    if (!url) {
+      setSavingComputerControl(false);
+      if (draft) setComputerControlEnabled(next);
+      return draft;
     }
 
-    const previous = computerControlEnabled;
+    const current = () => request === computerRequestRef.current && owner === activeKeyRef.current;
     setSavingComputerControl(true);
-    setComputerControlEnabled(next);
     try {
-      const res = await apiClient.fetch(nav.sendUrl, {
+      const res = await apiClient.fetch(url, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ settings: { computerControl: next } }),
       });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data.error || 'Could not update computer control');
-      setComputerControlEnabled(data.settings?.computerControl === true);
-    } catch {
-      setComputerControlEnabled(previous);
+      if (!current()) return false;
+      if (!res.ok || data.settings?.computerControl !== next) {
+        throw new Error(data.error || 'Could not update computer control');
+      }
+      setComputerControlEnabled(next);
+      return true;
+    } catch (error) {
+      if (current()) window.alert(error instanceof Error ? error.message : 'Could not update computer control');
+      return false;
     } finally {
-      setSavingComputerControl(false);
+      if (request === computerRequestRef.current) setSavingComputerControl(false);
     }
-  }, [chat.source, computerControlEnabled, draftSendEnabled]);
+  }, [chat.source, draftSendEnabled]);
 
   const setObsidianSetting = useCallback(async (next: boolean) => {
     const nav = sessionNavRef.current;
@@ -8443,8 +8457,10 @@ export default function SessionsApp({ initialSettings }: { initialSettings: AppS
             voiceFilter={activeSessionProvider && isAgentCliSource(chat.source) ? voiceFilter : undefined}
             voicePersona={activeSessionProvider && isAgentCliSource(chat.source) ? selectedVoicePersona : undefined}
             ponytailMode={isAgentCliSource(chat.source) ? ponytailMode : undefined}
+            voiceDraftIdRef={voiceDraftIdRef}
+            voiceComputerSaving={savingComputerControl}
             voiceComputerControl={isAgentCliSource(chat.source) ? computerControlEnabled : false}
-            onEnableComputerControlForVoice={isAgentCliSource(chat.source) ? () => void setComputerControlSetting(true) : undefined}
+            onEnableComputerControlForVoice={isAgentCliSource(chat.source) ? () => setComputerControlSetting(true) : undefined}
             diveBlockedReason={divePreflight.block}
             onRequestDiveAccess={requestDiveAccess}
             voiceObsidian={isAgentCliSource(chat.source) ? obsidianEnabled : false}
@@ -8946,6 +8962,7 @@ export default function SessionsApp({ initialSettings }: { initialSettings: AppS
                       <ComposerMenuGroup section="tools">
                       <ComputerControlToggle
                         enabled={computerControlEnabled}
+                        saving={savingComputerControl}
                         disabled={savingComputerControl || responding}
                         onChange={setComputerControlSetting}
                       />

@@ -872,11 +872,11 @@ function resolveKeyToken(Key, token) {
   return null;
 }
 
-async function pressCombo(keyboard, Key, spec) {
+async function pressCombo(keyboard, Key, spec, textKeyboard) {
   const tokens = String(spec || '').split('+').map((t) => t.trim()).filter(Boolean);
   if (tokens.length === 0) throw new Error('Empty key spec');
   if (tokens.length === 1 && resolveKeyToken(Key, tokens[0]) === null) {
-    await keyboard.type(tokens[0]);
+    await textKeyboard.type(tokens[0]);
     return;
   }
   const { modifiers } = keyMaps(Key);
@@ -973,7 +973,10 @@ async function performAction(name, args) {
     return { content: [{ type: 'text', text: `Opened ${args.name}` }] };
   }
 
-  const { mouse, keyboard, screen, Point, Button, Key } = configureNut();
+  const nut = configureNut();
+  const { mouse, screen, Point, Button } = nut;
+  // libnut keyToggle can segfault the Electron main thread for macOS IMEs.
+  const { keyboard, Key } = process.platform === 'darwin' ? require('./mac-keyboard') : nut;
   const buttons = { left: Button.LEFT, right: Button.RIGHT, middle: Button.MIDDLE };
 
   switch (name) {
@@ -1041,16 +1044,16 @@ async function performAction(name, args) {
       const perCharDelay = delayMs(args.perCharDelayMs, 0, 2_000);
       if (perCharDelay > 0) {
         for (const ch of Array.from(text)) {
-          await keyboard.type(ch);
+          await nut.keyboard.type(ch);
           await sleep(perCharDelay);
         }
       } else {
-        await keyboard.type(text);
+        await nut.keyboard.type(text);
       }
       return { content: [{ type: 'text', text: `Typed ${text.length} chars` }] };
     }
     case 'press_key':
-      await pressCombo(keyboard, Key, args.key);
+      await pressCombo(keyboard, Key, args.key, nut.keyboard);
       return { content: [{ type: 'text', text: `Pressed ${args.key}` }] };
     case 'mouse_down': {
       const button = buttonName(args.button);

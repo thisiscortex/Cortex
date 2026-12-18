@@ -684,8 +684,8 @@ function verifyAssetsAndContracts(): void {
   requireText('scripts/stt_daemon.py', '"code": "mlx_not_installed" if ENGINE_NAME == MLX_ENGINE');
   rejectText('scripts/stt_daemon.py', '"install_command": install_package_command()');
   requireText('scripts/stt_daemon.py', '"code": "model_missing"');
-  requireText('components/ChatView.tsx', "liveVoiceCommandCopied ? 'Copied' : liveVoiceError.canAutoInstall === false ? 'Copy setup link' : 'Copy command'");
-  requireText('components/ChatView.tsx', "{liveVoiceInstalling ? 'Installing speech model…' : 'Install speech model'}");
+  requireText('components/ChatView.tsx', "liveVoiceCommandCopied ? ui('copied') : liveVoiceError.canAutoInstall === false ? ui('copySetupLink') : ui('copyCommand')");
+  requireText('components/ChatView.tsx', "{liveVoiceInstalling ? ui('installingSpeechModel') : ui('installSpeechModel')}");
   requireText('components/ChatView.tsx', 'liveVoiceError?.canAutoInstall || liveVoiceError?.installCommand');
   requireText('components/ChatView.tsx', 'function liveVoiceInstallStagePercent');
   requireText('components/ChatView.tsx', "aria-label={t('installingLocalSpeechModel')}");
@@ -761,8 +761,8 @@ function verifyAssetsAndContracts(): void {
   requireText('messages/en.json', '"jarvisLiveVoice": "Jarvis live voice"');
   requireText('components/ChatView.tsx', "aria-label={t('liveVoiceAudioControls')}");
   requireText('messages/en.json', '"liveVoiceAudioControls": "Live voice audio controls"');
-  requireText('components/ChatView.tsx', "const inputLabel = inputMuted ? 'Unmute microphone' : 'Mute microphone';");
-  requireText('components/ChatView.tsx', "const outputLabel = outputMuted ? 'Undeafen voice' : 'Deafen voice';");
+  requireText('components/ChatView.tsx', "const inputLabel = inputMuted ? t('unmuteMic') : t('muteMic');");
+  requireText('components/ChatView.tsx', "const outputLabel = outputMuted ? t('unmuteVoice') : t('muteVoice');");
   requireText('components/ChatView.tsx', 'codexRealtimeRef.current?.setInputMuted(muted);');
   requireText('components/ChatView.tsx', 'codexRealtimeRef.current?.setOutputMuted(muted);');
   requireText('components/ChatView.tsx', "event.type === 'audio_control'");
@@ -811,7 +811,7 @@ function verifyAssetsAndContracts(): void {
   requireText('components/ChatView.tsx', "onMisfire: () => {\n          if (!currentRun()) return;\n          setLiveVoicePartial('');");
   requireText('components/ChatView.tsx', 'const liveVoiceGenerationRef = useRef(0);');
   requireText('components/ChatView.tsx', 'liveVoiceGenerationRef.current += 1;');
-  requireText('components/ChatView.tsx', 'const draftRealtimeSessionIdRef = useRef<string | null>(null);');
+  requireText('components/ChatView.tsx', 'const draftRealtimeSessionIdRef = voiceDraftIdRef ?? localDraftIdRef;');
   requireText('components/ChatView.tsx', '`draft-voice-${crypto.randomUUID()}`');
   requireText('components/ChatView.tsx', 'onThreadStarted: (thread) => {');
   requireText('components/ChatView.tsx', 'draftRealtimeSessionIdRef.current = thread.threadId;');
@@ -1105,7 +1105,7 @@ function verifyAssetsAndContracts(): void {
   rejectText('lib/voice/tts/web-speech.ts', 'SpeechSynthesisUtterance');
   rejectText('lib/voice/tts/pcm-tts.ts', 'activateFallback');
   requireText('components/ChatView.tsx', 'voicePlayback.isDuplex()');
-  requireText('components/ChatView.tsx', "'Copy setup link'");
+  requireText('components/ChatView.tsx', "ui('copySetupLink')");
   requireText('components/ChatView.tsx', "liveVoiceState !== 'idle' && liveVoiceState !== 'error'");
   requireText('components/ChatView.tsx', 'className="composer-live-voice-stop"');
   requireText('components/ChatView.tsx', 'onRealtimeVoiceCallStopped={onRealtimeVoiceCallStopped}');
@@ -1466,6 +1466,10 @@ verifyBridgeGuards();
 verifyNarration();
 verifyVoiceRouting();
 verifyAssetsAndContracts();
+const computerVoice = spawnSync(process.execPath, ['scripts/verify-realtime-computer-control.ts'], {
+  cwd: root, encoding: 'utf8', timeout: 30_000,
+});
+assert.equal(computerVoice.status, 0, computerVoice.error?.message || computerVoice.stderr);
 verifyVoiceTtsConfig();
 verifyVoiceApiKeyAutomation();
 verifyReleaseSttProvisioning();

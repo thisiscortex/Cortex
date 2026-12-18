@@ -284,8 +284,52 @@ function releaseMutationLock(operationId: string): void {
   fsyncCuaDriverDirectory(CUA_DRIVER_ROOT);
 }
 
+// An interrupted installer can leave both a valid active receipt and a
+// non-terminal download behind. Age alone never proves the owner is gone.
+export function recoverInterruptedCuaOperation(): CuaDriverOperationStatus {
+  const status = readCuaDriverOperationStatus();
+  if (!status.operationId) return status;
+  const owner = readMutationLock();
+  if (!owner || owner.operationId !== status.operationId || owner.action !== status.action) return status;
+  try {
+    process.kill(owner.pid, 0);
+    return status;
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== 'ESRCH') return status;
+  }
+
+  // Serialize recovery across Electron/Next processes. Keep the original
+  // mutation lock held through the status write. A new operation has its
+  // own UUID and cannot be released by a delayed recovery attempt.
+  const claim = path.join(CUA_DRIVER_ROOT, '.recover-' + owner.operationId);
+  try {
+    fs.mkdirSync(claim, { mode: 0o700 });
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === 'EEXIST') return readCuaDriverOperationStatus();
+    throw error;
+  }
+  try {
+    const current = readCuaDriverOperationStatus();
+    const lock = readMutationLock();
+    if (current.operationId !== owner.operationId || current.action !== owner.action
+      || lock?.operationId !== owner.operationId || lock.pid !== owner.pid
+      || lock.action !== owner.action || lock.startedAt !== owner.startedAt) return current;
+    if (current.terminal) {
+      releaseMutationLock(owner.operationId);
+      return current;
+    }
+    return finishCuaDriverOperation(owner.operationId, {
+      outcome: 'failed',
+      safeErrorCode: 'operation_interrupted',
+      safeMessage: 'The previous driver operation ended unexpectedly.',
+    });
+  } finally {
+    fs.rmdirSync(claim);
+  }
+}
+
 export function beginCuaDriverOperation(action: CuaDriverOperationAction): CuaDriverOperationStatus {
-  const existing = readCuaDriverOperationStatus();
+  const existing = recoverInterruptedCuaOperation();
   if (!existing.terminal) {
     throw new CuaDriverOperationError('Another cua-driver operation is already running.', 'operation_in_progress');
   }

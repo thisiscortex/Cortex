@@ -14,6 +14,26 @@ Owners: `lib/computer-control*.ts`, `electron/computer-control-main.js`,
 Verify: Computer MCP self-test, Stop, policy/permission checks, macro HUD smoke
 where relevant and real platform capture/action proof.
 
+## macOS shortcuts in the classic bridge
+
+Classic `press_key` and `hold_key` (including macro replay) post physical
+macOS virtual keys via `electron/mac-keyboard.js` and the separately compiled
+`mac-keyboard.node`. The mapping follows ANSI key positions. Free text uses
+the existing Unicode string path. Input methods such as Vietnamese Telex can
+lack a Unicode layout table, which makes libnut's character lookup unsafe in
+Electron's main process. A missing native module or denied Accessibility must
+return a tool error without falling back to libnut key transitions. The
+targeted CUA path and Windows keyboard provider are unchanged.
+
+## Interrupted driver operations
+
+Provisioning and explicit installation check the mutation lock before waiting.
+Recovery requires a matching operation and action, plus a PID probe returning
+`ESRCH`. A per-operation claim serializes recovery. The owner is checked again
+before marking a pending operation `operation_interrupted` and releasing its
+lock. Live, inaccessible and mismatched owners keep their locks. The normal
+doctor check can reuse a healthy active driver without downloading it again.
+
 ## CuaDriver 0.76.8
 
 Keep the exact SDK dependency, both lockfiles and the five runtime artifacts

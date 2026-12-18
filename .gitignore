@@ -149,6 +149,7 @@ yarn-error.log*
 /native/macos-call-audio-helper/.build/
 /native/claude-desktop-bridge/build/
 /native/pointer-context/build/
+/native/mac-keyboard/build/
 
 # python
 __pycache__/

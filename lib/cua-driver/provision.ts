@@ -1,8 +1,7 @@
 import type { CuaDriverDoctorResult } from './doctor';
 import { runCuaDriverDoctor } from './doctor';
-import type { CuaDriverOperationStatus } from './install-state';
+import { recoverInterruptedCuaOperation, type CuaDriverOperationStatus } from './install-state';
 import {
-  getCuaDriverInstallerStatus,
   loadCuaDriverDescriptor,
   runCuaDriverRepair,
   startCuaDriverInstall,
@@ -60,7 +59,7 @@ async function provision(trigger: CuaDriverProvisionTrigger): Promise<CuaDriverP
   while (Date.now() < deadline) {
     const descriptor = loadCuaDriverDescriptor();
     const doctor = runCuaDriverDoctor(descriptor);
-    const operation = getCuaDriverInstallerStatus();
+    const operation = recoverInterruptedCuaOperation();
 
     if (startedOperationId && operation.operationId === startedOperationId && operation.terminal) {
       if (operation.phase !== 'complete') throw operationFailure(operation);

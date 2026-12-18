@@ -283,6 +283,8 @@ export function ChatInput({
   voiceSlug,
   voiceFilter = DEFAULT_VOICE_FILTER_PRESET,
   voicePersona,
+  voiceDraftIdRef,
+  voiceComputerSaving,
   voiceComputerControl = false,
   onEnableComputerControlForVoice,
   diveBlockedReason = null,
@@ -362,7 +364,9 @@ export function ChatInput({
   voiceFilter?: VoiceFilterPreset;
   voicePersona?: RealtimePersonaId;
   voiceComputerControl?: boolean;
-  onEnableComputerControlForVoice?: () => void;
+  voiceDraftIdRef?: { current: string | null };
+  voiceComputerSaving?: boolean;
+  onEnableComputerControlForVoice?: () => Promise<boolean>;
   diveBlockedReason?: DiveBlockReason | null;
   onRequestDiveAccess?: () => Promise<DiveBlockReason | null>;
   voiceObsidian?: boolean;
@@ -621,7 +625,8 @@ export function ChatInput({
   // A supported draft has no persisted thread until its first realtime work
   // turn. Retain the provider's canonical id once it is announced so later
   // handoffs and reconnects never fall back to the provisional renderer id.
-  const draftRealtimeSessionIdRef = useRef<string | null>(null);
+  const localDraftIdRef = useRef<string | null>(null);
+  const draftRealtimeSessionIdRef = voiceDraftIdRef ?? localDraftIdRef;
   // A live transport cannot change its backend in place. Remember the
   // preference that opened it so changing Settings cannot leave an existing
   // Pocket connection running while the UI now says Codex realtime.
@@ -2467,11 +2472,11 @@ export function ChatInput({
       }
       return;
     }
-    void startLiveVoice();
+    if (!voiceComputerSaving) void startLiveVoice();
   };
 
   // Dedicated Dive entry: persist computer control for future calls AND force
-  // it for the call being started (the realtime flag is captured at creation).
+  // it for the initial request before React renders the confirmed setting.
   // A missing plan blocks silently; a missing macOS grant turns the click
   // into a permission request (opens the exact Settings pane), and a missing
   // driver turns it into an install request. The voice turn only starts on
@@ -2495,23 +2500,16 @@ export function ChatInput({
     startDiveVoiceLegacy();
   };
 
-  const startDiveVoiceLegacy = () => {
-    if (diveBlockedReason === 'plan') return;
-    if (diveBlockedReason) {
-      void onRequestDiveAccess?.().then((next) => {
-        if (next) return;
-        if (!voiceComputerControl) {
-          diveComputerRef.current = true;
-          void onEnableComputerControlForVoice?.();
-        }
-        toggleLiveVoice();
-      });
-      return;
-    }
-    if (!voiceComputerControl) {
-      diveComputerRef.current = true;
-      void onEnableComputerControlForVoice?.();
-    }
+  const startDiveVoiceLegacy = async () => {
+    if (voiceComputerSaving || diveBlockedReason === 'plan') return;
+    const owner = conversationKeyRef.current;
+    const generation = liveVoiceGenerationRef.current;
+    const current = () => owner === conversationKeyRef.current && generation === liveVoiceGenerationRef.current;
+    if (diveBlockedReason && (!onRequestDiveAccess || await onRequestDiveAccess())) return;
+    if (!current()) return;
+    if (!voiceComputerControl && !await onEnableComputerControlForVoice?.()) return;
+    if (!current()) return;
+    diveComputerRef.current = true;
     toggleLiveVoice();
   };
 
@@ -3313,7 +3311,7 @@ export function ChatInput({
               onStop={stopJarvisVoice}
               onBackToText={closeJarvisVoice}
               hidden={voiceMorph === 'to-text'}
-              computerOn={diveComputerRef.current || voiceComputerControl}
+              computerOn={voiceComputerControl}
               dive={isDiveVoiceTurn(diveComputerRef.current)}
             />
           )}
@@ -3362,7 +3360,7 @@ export function ChatInput({
         ) || shouldShowComputerVoiceNudge({
           voiceActive: liveVoiceState !== 'idle' && liveVoiceState !== 'error',
           computerControlOn: voiceComputerControl,
-          canEnable: typeof onEnableComputerControlForVoice === 'function',
+          canEnable: !voiceComputerSaving && typeof onEnableComputerControlForVoice === 'function',
         })) && (
             <div className={`composer-live-voice-status ${(liveVoiceError && !liveVoiceInstalling && !localVoiceRepairStarting) || localVoiceRepairError ? 'error' : ''}`} role={(liveVoiceError && !liveVoiceInstalling && !localVoiceRepairStarting) || localVoiceRepairError ? 'alert' : 'status'}>
               {liveVoiceInstalling && liveVoiceInstallProgress ? (

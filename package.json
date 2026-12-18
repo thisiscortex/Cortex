@@ -17,7 +17,7 @@
     "start": "node scripts/next-clean-env.cjs start",
     "lint": "next lint",
     "subscriber": "node subscriber/index.js",
-    "electron": "node scripts/build-notification-permission.cjs && electron .",
+    "electron": "node scripts/build-notification-permission.cjs && node scripts/build-mac-keyboard.cjs && electron .",
     "build:notification-permission": "node scripts/build-notification-permission.cjs",
     "electron:dev": "node scripts/electron-dev.js",
     "electron:dev:fast": "node scripts/electron-fast-dev.js",

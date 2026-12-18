@@ -465,7 +465,9 @@ async function main(): Promise<void> {
   const lockRoot = fs.mkdtempSync(path.join(workRoot, 'lock-'));
   const lockChildScript = path.join(workRoot, 'child-lock-check.mjs');
   fs.writeFileSync(lockChildScript, `
-    import { beginCuaDriverOperation, finishCuaDriverOperation, CuaDriverOperationError } from ${JSON.stringify(path.join(process.cwd(), 'lib/cua-driver/install-state.ts'))};
+    import fs from 'node:fs';
+    import { spawnSync } from 'node:child_process';
+    import { beginCuaDriverOperation, finishCuaDriverOperation, recoverInterruptedCuaOperation, CuaDriverOperationError } from ${JSON.stringify(path.join(process.cwd(), 'lib/cua-driver/install-state.ts'))};
     const first = beginCuaDriverOperation('install');
     let secondRejected = false;
     try {
@@ -474,13 +476,25 @@ async function main(): Promise<void> {
       secondRejected = e instanceof CuaDriverOperationError && e.code === 'operation_in_progress';
     }
     finishCuaDriverOperation(first.operationId, { outcome: 'complete', safeMessage: 'done' });
-    process.stdout.write(JSON.stringify({ secondRejected }));
+    const repair = beginCuaDriverOperation('repair');
+    const file = process.env.CORTEX_CUA_DRIVER_ROOT + '/mutation.lock';
+    const lock = JSON.parse(fs.readFileSync(file, 'utf8'));
+    const dead = spawnSync(process.execPath, ['-e', 'process.exit(0)']).pid;
+    fs.writeFileSync(file, JSON.stringify({ ...lock, pid: dead, operationId: first.operationId }));
+    const keptMismatch = !recoverInterruptedCuaOperation().terminal && fs.existsSync(file);
+    fs.writeFileSync(file, JSON.stringify({ ...lock, pid: dead }));
+    const recovered = recoverInterruptedCuaOperation();
+    const interrupted = recovered.operationId === repair.operationId && recovered.terminal
+      && recovered.safeErrorCode === 'operation_interrupted' && !fs.existsSync(file);
+    process.stdout.write(JSON.stringify({ secondRejected, keptMismatch, interrupted }));
   `);
   const lockOutput = execFileSync(process.execPath, [lockChildScript], {
     env: { ...process.env, CORTEX_DATA_DIR: path.join(lockRoot, 'cortex-data'), CORTEX_CUA_DRIVER_ROOT: path.join(lockRoot, 'cua-driver-root') },
     encoding: 'utf8',
   });
   const lockResults = JSON.parse(lockOutput.trim().split('\n').pop() || '{}');
+  check('a mismatched lock is preserved', lockResults.keptMismatch === true);
+  check('an interrupted repair releases only its own lock', lockResults.interrupted === true);
   check('a second concurrent install is rejected, not queued', lockResults.secondRejected === true);
 
   console.log('');

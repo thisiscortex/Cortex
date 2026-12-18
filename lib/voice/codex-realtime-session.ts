@@ -1,3 +1,4 @@
+import { refreshRealtimeComputerControl } from './realtime-computer-control';
 import { isChatLockSessionProtected } from '@/lib/chat-lock/filter';
 import { isDiveComputerExec, shouldCaptionDiveTool, shouldEnsureDivePublisher } from './computer-voice-nudge';
 import { announceTool } from '../../scripts/computer-mcp/computer-caption.mjs';
@@ -1414,6 +1415,7 @@ function record(
       // on belongs to this utterance, not to the previous one's host dispatch.
       session.userTurnSeq += 1;
       session.relayTranscriptHandoff.record(session.userTurnSeq, spokenText);
+      refreshRealtimeComputerControl(session);
       // "The assistant stopped answering after the first turn" is only
       // diagnosable if we can tell a transcript that never arrived from one
       // that arrived and produced no dispatch. Lengths and flags only; the
@@ -2300,10 +2302,13 @@ async function runRelayJob(session: RealtimeSession, job: RelayJob): Promise<Rec
     // A model or voice-policy change made during the call applies from this
     // executor turn on; an in-flight turn keeps the model it started with.
     applyRefreshedExecutorSelection(session);
+    const computerControl = refreshRealtimeComputerControl(session);
+    const dive = session.dive && computerControl;
+    appendInstallLog('voice-realtime', 'voice', `executor provider=${session.provider} computerControl=${computerControl} dive=${dive}`);
     // Dive runs its own Skydive-style screen poll: one publisher captures at
     // N fps into the shared socket + warm cache (idempotent; TTL reaps it).
     // Without this every screenshot pays a full fresh capture per step.
-    if (shouldEnsureDivePublisher(session.dive)) {
+    if (shouldEnsureDivePublisher(dive)) {
       try { ensurePublisher(); } catch { /* warm cache is optional */ }
     }
     const context = await realtimeExecutorContext({
@@ -2318,8 +2323,8 @@ async function runRelayJob(session: RealtimeSession, job: RelayJob): Promise<Rec
       cortexBuilder: session.cortexBuilder,
       capforge: session.capforge,
       surface: session.surface,
-      computerControl: session.computerControl,
-      dive: session.dive,
+      computerControl,
+      dive,
       voiceModel: session.executorModel,
       voiceReasoning: session.executorReasoning,
       sessionModel: session.executorFullModel,
@@ -2352,58 +2357,61 @@ async function runRelayJob(session: RealtimeSession, job: RelayJob): Promise<Rec
       initialPrompt: context.prompt,
       getSessionId: () => controlledSessionId,
       setSessionId: (next) => { controlledSessionId = next; session.sessionId = next; },
-      run: ({ prompt, sessionId, signal, control }) => engine.runTurn({
-        sessionId,
-        slug: mintExecutorSession && !sessionId ? undefined : session.slug,
-        cwd: session.cwd,
-        prompt,
-        systemPrompt: context.systemPrompt,
-        model: context.model,
-        reasoning: context.reasoning,
-        onDelta: (delta) => {
-          if (!firstExecutorActivity) { firstExecutorActivity = true; timeline.mark('r3'); }
-          if (!executorTurnAbort.signal.aborted) queueExecutorDelta(session, delta);
-        },
-        onEvent: publishProgress,
-        onApproval: session.onApproval,
-        permissionMode: session.permissionMode,
-        approvalTurnId: session.approvalTurnId,
-        approvalBaseUrl: session.approvalBaseUrl,
-        computerControl: session.computerControl,
-        // A voice request initiated from the Chat HUD is the same explicit
-        // per-session Computer opt-in as a typed HUD request. Carry the
-        // trusted origin into its delegated executor so it selects the
-        // CUA-only MCP server instead of the legacy Nut.js server. A Dive
-        // turn is that same opt-in by construction (it forces computer on),
-        // so it rides the CUA path on every surface.
-        computerControlCuaMutation: session.computerControl && (session.surface === 'chat-hud' || session.dive),
-        // A relay session only learns its project slug after the provider
-        // confirms the minted executor session, but the Computer identity is
-        // signed before the first tool call. An empty slug fails the capability
-        // mint, so fall back to a draft placeholder the way the CapForge and
-        // CRM capabilities above already do.
-        sessionIdentity: {
-          provider: session.provider,
-          slug: session.slug || `draft-voice:${session.id}`,
-          sessionId: sessionId || session.sessionId || session.cortexSessionId,
-        },
-        obsidian: session.obsidian,
-        appMcps: session.capforge ? [CAPFORGE_PRODUCT_ID] : [],
-        crm: crmCapability,
-        cortexBuilder: session.cortexBuilder,
-        cortexContext: {
-          origin: session.browserBaseUrl,
-          surface: session.cortexBuilder ? 'builder' : 'cortex',
-          sessionId: session.sessionId,
-          browserWorkspaceOwner: session.browserWorkspaceOwner || `session:${session.provider}:${session.sessionId}`,
+      run: ({ prompt, sessionId, signal, control }) => {
+        const allowed = computerControl && refreshRealtimeComputerControl(session);
+        return engine.runTurn({
+          sessionId,
+          slug: mintExecutorSession && !sessionId ? undefined : session.slug,
+          cwd: session.cwd,
+          prompt,
+          systemPrompt: context.systemPrompt,
+          model: context.model,
+          reasoning: context.reasoning,
+          onDelta: (delta) => {
+            if (!firstExecutorActivity) { firstExecutorActivity = true; timeline.mark('r3'); }
+            if (!executorTurnAbort.signal.aborted) queueExecutorDelta(session, delta);
+          },
+          onEvent: publishProgress,
+          onApproval: session.onApproval,
+          permissionMode: session.permissionMode,
           approvalTurnId: session.approvalTurnId,
-          workspaceRoot: session.cwd,
-          ...(!session.cortexBuilder ? { voiceSessionId: session.id } : {}),
-        },
-        providerBrowserAccess: 'disabled',
-        control: composeControlCallbacks(control, mintedSessionCallbacks),
-        signal: AbortSignal.any([signal, executorTurnAbort.signal]),
-      }),
+          approvalBaseUrl: session.approvalBaseUrl,
+          computerControl: allowed,
+          // A voice request initiated from the Chat HUD is the same explicit
+          // per-session Computer opt-in as a typed HUD request. Carry the
+          // trusted origin into its delegated executor so it selects the
+          // CUA-only MCP server instead of the legacy Nut.js server. A Dive
+          // turn is that same opt-in by construction (it forces computer on),
+          // so it rides the CUA path on every surface.
+          computerControlCuaMutation: allowed && (session.surface === 'chat-hud' || dive),
+          // A relay session only learns its project slug after the provider
+          // confirms the minted executor session, but the Computer identity is
+          // signed before the first tool call. An empty slug fails the capability
+          // mint, so fall back to a draft placeholder the way the CapForge and
+          // CRM capabilities above already do.
+          sessionIdentity: {
+            provider: session.provider,
+            slug: session.slug || `draft-voice:${session.id}`,
+            sessionId: sessionId || session.sessionId || session.cortexSessionId,
+          },
+          obsidian: session.obsidian,
+          appMcps: session.capforge ? [CAPFORGE_PRODUCT_ID] : [],
+          crm: crmCapability,
+          cortexBuilder: session.cortexBuilder,
+          cortexContext: {
+            origin: session.browserBaseUrl,
+            surface: session.cortexBuilder ? 'builder' : 'cortex',
+            sessionId: session.sessionId,
+            browserWorkspaceOwner: session.browserWorkspaceOwner || `session:${session.provider}:${session.sessionId}`,
+            approvalTurnId: session.approvalTurnId,
+            workspaceRoot: session.cwd,
+            ...(!session.cortexBuilder ? { voiceSessionId: session.id } : {}),
+          },
+          providerBrowserAccess: 'disabled',
+          control: composeControlCallbacks(control, mintedSessionCallbacks),
+          signal: AbortSignal.any([signal, executorTurnAbort.signal]),
+        });
+      },
     });
     timeline.mark('r5');
     flushExecutorDelta(session);

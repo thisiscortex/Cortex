@@ -50,6 +50,7 @@ const DEVELOPMENT_PORT_RANGE = productPortRange(activeProductProfile, 'desktop',
 // owner. Windows uses the platform-total local-bin resolver below instead.
 const ELECTRON_EXECUTABLE = require('electron');
 require('./build-notification-permission.cjs').buildNotificationPermission();
+require('./build-mac-keyboard.cjs').buildMacKeyboard();
 require('./build-claude-desktop-bridge.cjs').buildClaudeDesktopBridge();
 if (typeof ELECTRON_EXECUTABLE !== 'string'
   || !path.isAbsolute(ELECTRON_EXECUTABLE)

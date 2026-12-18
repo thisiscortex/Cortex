@@ -235,6 +235,9 @@ export async function realtimeExecutorContext(input: {
       // Only when the turn genuinely carries the tool. Instructing the executor
       // to call a capture tool that was never attached is what makes it invent
       // a permission or session failure instead of reporting a real one.
+      input.computerControl
+        ? 'For local GUI actions use the advertised computer_control tools. If missing, report tool unavailability. Only diagnose OS permissions when the tool confirms denial.'
+        : 'Computer control is off for this turn. For local desktop actions ask the user to enable Computer and retry. Do not substitute shell input or AppleScript or assume OS permissions are missing.',
       computerInstructionForTurn(input),
       preflight.multiSource ? MULTI_SOURCE_RESEARCH_INSTRUCTIONS : '',
       // Dive turns drive the screen through computer_use only: the full

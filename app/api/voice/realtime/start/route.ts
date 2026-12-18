@@ -1,3 +1,4 @@
+import { ensureSharedCuaDriverProvisioned } from '@/lib/cua-driver/provision';
 import { REALTIME_APPROVAL_TURN_PREFIX } from '@/lib/cortex-turn-authority';
 import { randomUUID } from 'node:crypto';
 import { NextResponse } from 'next/server';
@@ -553,7 +554,17 @@ export async function POST(req: Request) {
     // Existing sessions are authorized exclusively by their server-owned
     // settings. A fresh draft has no row yet, so carry the same explicit tool
     // toggles that its first typed `/api/session/new` turn would receive.
-    const computerControl = !businessCallMedia && (freshDraft ? body.computerControl === true : persistedSettings.computerControl);
+    const computerControl = !businessCallMedia && !!provider && (freshDraft
+      ? body.computerControl === true
+      : getScopedSessionSettings({ provider, providerHomeKey: sessionCatalogHomeIdentity(provider), sessionId }).computerControl);
+    if (!businessCallMedia && !computerControl && (body.computerControl === true || body.dive === true)) {
+      throw Object.assign(new Error('Computer Use is off for this session. Enable Computer and retry.'), {
+        status: 409, code: 'computer_control_off',
+      });
+    }
+    if (freshDraft && computerControl) {
+      await ensureSharedCuaDriverProvisioned({ trigger: 'session-opt-in' });
+    }
     const obsidian = !businessCallMedia && (freshDraft ? body.obsidian === true : persistedSettings.obsidian);
     const capforge = !businessCallMedia
       && installedSessionAppMcpAvailable(CAPFORGE_PRODUCT_ID, provider ?? undefined)
@@ -583,12 +594,13 @@ export async function POST(req: Request) {
       if (!provider) return;
       const providerHomeKey = sessionCatalogHomeIdentity(provider);
       const targetIdentity = { provider, providerHomeKey, sessionId: canonicalSessionId } as const;
-      const adoptedSettings = freshDraft ? freshDraftSessionSettings : persistedSettings;
+      const currentSettings = getScopedSessionSettings({ provider, providerHomeKey, sessionId });
+      const adoptedSettings = { ...freshDraftSessionSettings, computerControl: currentSettings.computerControl };
       try {
         if (freshDraft) {
           adoptScopedSessionSettings({ provider, providerHomeKey, sessionId }, targetIdentity, adoptedSettings);
         } else {
-          setScopedSessionSettings(targetIdentity, adoptedSettings);
+          setScopedSessionSettings(targetIdentity, currentSettings);
         }
       } finally {
         rebindApprovalTurnSession(turnId, canonicalSessionId, {
@@ -650,7 +662,7 @@ export async function POST(req: Request) {
       // the first capture serves a warm frame instead of paying a full fresh
       // capture. The publisher is idempotent with a TTL reap, and the in-turn
       // ensure in codex-realtime-session remains the backstop.
-      if (!businessCallMedia && body.dive === true) {
+      if (computerControl && body.dive === true) {
         try { ensurePublisher(); } catch { /* warm cache is optional */ }
       }
       return startRealtimeSession({
@@ -667,7 +679,7 @@ export async function POST(req: Request) {
         approvalTurnId: turnId,
         approvalBaseUrl: businessCallMedia ? '' : new URL(req.url).origin,
         computerControl,
-        dive: body.dive === true,
+        dive: computerControl && body.dive === true,
         obsidian,
         capforge,
         cortexBuilder,

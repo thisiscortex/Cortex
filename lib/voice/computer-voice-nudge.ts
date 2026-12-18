@@ -3,9 +3,8 @@
 // composer should offer enabling it mid-call instead of burying the toggle
 // two menus deep.
 
-// The realtime flag is captured once at call creation, so the Dive button
-// carries its own override for the call being started (persisting the
-// session setting alone would only apply to the NEXT call).
+// Carry the confirmed Dive opt-in across the first React render. The
+// executor independently checks persisted settings on each handoff.
 export function diveVoiceComputerControl(voiceComputerControl: boolean, diveRequested: boolean): boolean {
   return diveRequested === true || voiceComputerControl === true;
 }

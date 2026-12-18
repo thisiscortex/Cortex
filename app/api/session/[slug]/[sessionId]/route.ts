@@ -111,6 +111,7 @@ import {
 import {
   deleteSessionSettingsForIdentity,
   getScopedSessionSettings,
+  scopedSessionSettingsKey,
   materializeScopedSessionPermissionMode,
   setScopedSessionSettings,
 } from '@/lib/session-settings';
@@ -149,6 +150,7 @@ import { normalizeRealtimePersona, REALTIME_PERSONA_PRESETS } from '@/lib/voice/
 import { mintIosSimulatorTurnCapability, revokeIosSimulatorTurnCapability } from '@/lib/ios-simulator/capability';
 import { mintAndroidEmulatorTurnCapability, revokeAndroidEmulatorTurnCapability } from '@/lib/android-emulator/capability';
 import {
+  getRealtimeSession,
   updateRealtimePermissionMode,
   updateRealtimePersonality,
   updateRealtimePonytailMode,
@@ -421,11 +423,14 @@ export async function DELETE(
   }
 }
 
+// A later off request must win even while the driver is being installed.
+const pendingComputerOptIns = new Map<string, symbol>();
+
 export async function PATCH(
   req: Request,
   { params }: { params: Promise<{ slug: string; sessionId: string }> },
 ) {
-  const { slug, sessionId } = await params;
+  let { slug, sessionId } = await params;
   const body = await req.json().catch(() => ({}));
   const patch = body.settings && typeof body.settings === 'object' ? body.settings : body;
   const resetPermissions = body.resetPermissions === true;
@@ -486,11 +491,34 @@ export async function PATCH(
     return NextResponse.json({ error: 'settings.voicePersona is not a supported realtime persona' }, { status: 400 });
   }
 
+  // The renderer may still own the draft while the executor already has
+  // its real id. Resolve only the matching active voice session.
+  const voice = typeof patch.computerControl === 'boolean' && sessionId.startsWith('draft-voice-')
+    ? getRealtimeSession(sessionId) : undefined;
+  if (voice && voice.cortexSessionId === sessionId && !voice.businessCall
+      && voice.provider === patchProvider && voice.continuityIdentity?.providerHomeKey === sessionCatalogHomeIdentity(patchProvider)) {
+    sessionId = voice.continuityIdentity.sessionId;
+    slug = voice.slug || `draft-voice:${voice.id}`;
+  }
   const identity = settingsIdentity(patchProvider, sessionId);
   const previousSettings = getScopedSessionSettings(identity);
   try {
-    if (patch.computerControl === true && !previousSettings.computerControl) {
-      await ensureSharedCuaDriverProvisioned({ trigger: 'session-opt-in' });
+    if (typeof patch.computerControl === 'boolean') {
+      const key = scopedSessionSettingsKey(identity);
+      pendingComputerOptIns.delete(key);
+      if (patch.computerControl && !previousSettings.computerControl) {
+        const request = Symbol();
+        pendingComputerOptIns.set(key, request);
+        try {
+          await ensureSharedCuaDriverProvisioned({ trigger: 'session-opt-in' });
+          if (pendingComputerOptIns.get(key) !== request
+            || (voice && voice.continuityIdentity?.sessionId !== sessionId)) {
+            return NextResponse.json({ error: 'Computer Use request superseded' }, { status: 409 });
+          }
+        } finally {
+          if (pendingComputerOptIns.get(key) === request) pendingComputerOptIns.delete(key);
+        }
+      }
     }
     const settings = setScopedSessionSettings(identity, {
       permissionMode: patch.permissionMode,
@@ -529,7 +557,7 @@ export async function PATCH(
       // owns that map, not this process). Best-effort and non-fatal: the
       // session-manager idle TTL is the backstop if this call fails.
       void releaseCuaDriverSession({
-        provider: normalizeEngineKind(patch.provider ?? body.provider) || loadSettings().defaultProvider,
+        provider: patchProvider,
         slug,
         sessionId,
       }).catch((error) => {

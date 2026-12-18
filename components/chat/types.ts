@@ -276,7 +276,9 @@ export interface ChatViewProps {
   voiceFilter?: VoiceFilterPreset;
   voicePersona?: RealtimePersonaId;
   voiceComputerControl?: boolean;
-  onEnableComputerControlForVoice?: () => void;
+  voiceDraftIdRef?: { current: string | null };
+  voiceComputerSaving?: boolean;
+  onEnableComputerControlForVoice?: () => Promise<boolean>;
   diveBlockedReason?: DiveBlockReason | null;
   onRequestDiveAccess?: () => Promise<DiveBlockReason | null>;
   voiceObsidian?: boolean;

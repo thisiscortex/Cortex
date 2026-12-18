@@ -31,6 +31,22 @@ single trailing capture over capturing between every step.
 Verify: `bun run verify:codex-realtime-voice`, media/browser/context/executor
 verifiers, typecheck and the manual matrix in the realtime plan.
 
+## Computer Use during a call
+
+A fresh draft records its opt-in after driver provisioning. Existing chats use
+the saved provider, home and session setting. A conflicting request to start
+with Computer enabled returns HTTP 409 (`computer_control_off`). The legacy
+Dive button waits for confirmation before starting. The speech connection
+itself has no desktop tools.
+
+Jarvis checks the settings owner at transcript arrival, executor handoff and
+before dispatch. Ownership moves from the draft to the canonical chat with
+continuity. Enabling applies on the next handoff. Disabling uses the session
+Stop path immediately. Only HUD and Dive request the CUA mutation path.
+Business calls never inherit this opt-in. For diagnostics compare the saved
+setting, the executor flag and the `turn.tools` MCP inventory before diagnosing
+an OS permission error.
+
 ## Dive launches the real Skydive (macOS)
 
 When OpenAI's Skydive is installed (`~/.codex/skydive/Skydive.app`, placed by
