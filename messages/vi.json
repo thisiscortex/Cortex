@@ -1089,7 +1089,7 @@
     "pdfTitle": "PDF: {name}"
   },
   "chat": {
-    "workOnHud": "Làm trên HUD",
+    "workOnHud": "HUD",
     "aMoment": "một lát",
     "inputPlaceholder": "Nhập tin nhắn... (Enter để gửi, Shift+Enter xuống dòng)",
     "dropFilesToAttach": "Thả tệp để đính kèm",

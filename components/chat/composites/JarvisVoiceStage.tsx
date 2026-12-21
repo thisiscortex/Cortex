@@ -93,6 +93,12 @@ export function JarvisVoiceStage({
       aria-hidden={hidden || undefined}
       inert={hidden}
     >
+      {onWorkOnHud && (
+        <button type="button" className="jarvis-voice-back jarvis-voice-hud" onClick={onWorkOnHud}>
+          <PictureInPicture2 size={15} strokeWidth={2.2} aria-hidden="true" />
+          {t('workOnHud')}
+        </button>
+      )}
       <div className="jarvis-voice-stage">
         <div className="jarvis-voice-glow" aria-hidden="true" />
         <JarvisVoiceOrb state={state} size={JARVIS_ORB_INLINE_SIZE} />
@@ -113,12 +119,6 @@ export function JarvisVoiceStage({
             onToggleOutput={onToggleOutput}
           />
           <VoiceReplyModelControl />
-          {onWorkOnHud && (
-            <button type="button" className="jarvis-voice-back" onClick={onWorkOnHud}>
-              <PictureInPicture2 size={13} strokeWidth={2.2} aria-hidden="true" />
-              {t('workOnHud')}
-            </button>
-          )}
           <button type="button" className="jarvis-voice-back" onClick={onBackToText}>
             <Keyboard size={13} strokeWidth={2.2} aria-hidden="true" />
             {t('typeInstead')}

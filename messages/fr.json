@@ -1069,7 +1069,7 @@
     "pdfTitle": "PDF : {name}"
   },
   "chat": {
-    "workOnHud": "Continuer sur le HUD",
+    "workOnHud": "HUD",
     "computerOffTitle": "Contrôle de l’ordinateur désactivé",
     "computerTurnOn": "Activer",
     "computerTurningOn": "Activation…",
