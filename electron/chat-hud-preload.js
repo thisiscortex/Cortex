@@ -45,6 +45,12 @@ contextBridge.exposeInMainWorld('claudeSessions', {
     resume: (identity) => ipcRenderer.invoke('deskdive:resume', identity),
     revealInputMonitoring: () => ipcRenderer.invoke('deskdive:reveal-input-monitoring'),
   },
+  // Dive opens the real Skydive.app when installed, as in the workspace.
+  // Without this the HUD silently falls back to Cortex's own voice call.
+  skydive: {
+    status: () => ipcRenderer.invoke('skydive:status'),
+    launch: () => ipcRenderer.invoke('skydive:launch'),
+  },
   // macOS grant popup, shown when Jarvis voice starts without them.
   permissionFlow: {
     ensure: () => ipcRenderer.invoke('permission-flow:ensure'),
