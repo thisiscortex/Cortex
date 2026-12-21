@@ -67,7 +67,7 @@ test('native Close Pet persists disabled state, notifies settings, and can be re
     restoreMainWindow: async () => { restored = true; },
     userDataDir: '/tmp',
     fs: {
-      readFileSync: () => '{}',
+      readFileSync: () => JSON.stringify({ version: 2, enabled: true }),
       writeFileSync: (_path, contents) => { saved = JSON.parse(contents); },
       renameSync() {}, chmodSync() {},
     },

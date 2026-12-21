@@ -10,7 +10,10 @@ const PET_SIZE_BOUNDS = Object.freeze({
   medium: Object.freeze({ width: 168, height: 182 }),
   large: Object.freeze({ width: 216, height: 234 }),
 });
-const DEFAULT_SETTINGS = Object.freeze({ enabled: true, size: 'medium', followPointer: true });
+// State files older than this stored `enabled: true` automatically at startup,
+// so that value is not a user choice and falls back to the hidden default.
+const PET_STATE_VERSION = 2;
+const DEFAULT_SETTINGS = Object.freeze({ enabled: false, size: 'medium', followPointer: true });
 const READY_TIMEOUT_MS = 8000;
 const CURSOR_POLL_MS = 50;
 const GEOMETRY_DEBOUNCE_MS = 300;
@@ -38,7 +41,10 @@ function isFiniteNumber(value) {
 function sanitizePersistedState(value) {
   const source = value && typeof value === 'object' && !Array.isArray(value) ? value : {};
   return {
-    enabled: typeof source.enabled === 'boolean' ? source.enabled : DEFAULT_SETTINGS.enabled,
+    version: PET_STATE_VERSION,
+    enabled: source.version === PET_STATE_VERSION && typeof source.enabled === 'boolean'
+      ? source.enabled
+      : DEFAULT_SETTINGS.enabled,
     size: Object.prototype.hasOwnProperty.call(PET_SIZE_BOUNDS, source.size) ? source.size : DEFAULT_SETTINGS.size,
     followPointer: typeof source.followPointer === 'boolean' ? source.followPointer : DEFAULT_SETTINGS.followPointer,
     ...(isFiniteNumber(source.x) ? { x: Math.round(source.x) } : {}),

@@ -92,7 +92,7 @@ async function createPetControllerHarness({
       getPrimaryDisplay: () => display,
     },
     fs: {
-      readFileSync: () => { throw new Error('no saved state'); },
+      readFileSync: () => JSON.stringify({ version: 2, enabled: true }),
       writeFileSync() {},
       renameSync() {},
       chmodSync() {},
@@ -116,7 +116,7 @@ async function createPetControllerHarness({
   };
 }
 
-test('desktop pet defaults on and rejects malformed persisted values', () => {
+test('desktop pet defaults off and rejects malformed persisted values', () => {
   assert.deepEqual(sanitizePersistedState({
     enabled: 'yes',
     size: 'huge',
@@ -126,13 +126,20 @@ test('desktop pet defaults on and rejects malformed persisted values', () => {
     displayId: 7,
     transcript: 'must not persist',
   }), {
-    enabled: true,
+    version: 2,
+    enabled: false,
     size: 'medium',
     followPointer: true,
     y: 42,
     displayId: '7',
   });
   assert.equal(PET_SIZE_BOUNDS.medium.width / PET_SIZE_BOUNDS.medium.height, 12 / 13);
+});
+
+test('desktop pet hides legacy auto-saved visibility but keeps a later opt-in', () => {
+  assert.equal(sanitizePersistedState({ enabled: true }).enabled, false);
+  assert.equal(sanitizePersistedState({ version: 2, enabled: true }).enabled, true);
+  assert.equal(sanitizePersistedState(null).enabled, false);
 });
 
 test('desktop pet recovery clamps the complete window into a negative-origin display', () => {
