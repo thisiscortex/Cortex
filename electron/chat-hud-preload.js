@@ -45,6 +45,10 @@ contextBridge.exposeInMainWorld('claudeSessions', {
     resume: (identity) => ipcRenderer.invoke('deskdive:resume', identity),
     revealInputMonitoring: () => ipcRenderer.invoke('deskdive:reveal-input-monitoring'),
   },
+  // macOS grant popup, shown when Jarvis voice starts without them.
+  permissionFlow: {
+    ensure: () => ipcRenderer.invoke('permission-flow:ensure'),
+  },
   ensureMicrophone: () => ipcRenderer.invoke('ensure-microphone'),
   voice: {
     getConnection: () => ipcRenderer.invoke('voice:get-connection'),

@@ -1069,6 +1069,7 @@
     "pdfTitle": "PDF : {name}"
   },
   "chat": {
+    "workOnHud": "Continuer sur le HUD",
     "computerOffTitle": "Contrôle de l’ordinateur désactivé",
     "computerTurnOn": "Activer",
     "computerTurningOn": "Activation…",
@@ -3608,6 +3609,11 @@
     "loadingLimits": "Chargement des limites…"
   },
   "chatHud": {
+    "cardWorking": "En cours",
+    "cardUsing": "Utilise {tool}",
+    "cardDone": "Dernière réponse",
+    "cardError": "Une erreur est survenue",
+    "cardDismiss": "Fermer",
     "computerUse": "Utilisation de l'ordinateur",
     "notAvailableOnThis": "Indisponible sur cette plateforme",
     "startingInstall": "Démarrage install...",
@@ -5046,7 +5052,23 @@
     "macroStopped": "Lecture arrêtée",
     "macroFailed": "Échec de l’enregistrement",
     "macroEnd": "Enregistrement arrêté",
-    "notificationsEnabled": "Notifications activées"
+    "notificationsEnabled": "Notifications activées",
+    "permFlowTitle": "{app} fonctionne avec macOS",
+    "permFlowSubtitle": "Autorisez les deux dans Réglages Système pour utiliser votre Mac avec {app}.",
+    "permFlowAccessibility": "Accessibilité",
+    "permFlowAccessibilityDetail": "Laissez {app} cliquer et saisir pour vous pendant qu’il travaille.",
+    "permFlowScreenRecording": "Enregistrement de l’écran",
+    "permFlowScreenRecordingDetail": "Laissez {app} voir votre écran pendant qu’il travaille.",
+    "permFlowAllow": "Autoriser",
+    "permFlowAllowed": "Autorisé",
+    "permFlowWaiting": "Terminez dans Réglages Système",
+    "permFlowBack": "Retour",
+    "permFlowContinue": "Continuer",
+    "permFlowRelaunchHint": "Déjà activé ? Redémarrez pour appliquer.",
+    "permFlowRelaunch": "Redémarrer {app}",
+    "permFlowDragAccessibility": "Faites glisser {app} dans la liste Accessibilité ci-dessus, ou activez son interrupteur.",
+    "permFlowDragScreenRecording": "Faites glisser {app} dans la liste Enregistrement de l’écran ci-dessus, ou activez son interrupteur.",
+    "permFlowClose": "Fermer"
   },
   "providerOnboarding": {
     "installing": "Installation…",

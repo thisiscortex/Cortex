@@ -20752,17 +20752,16 @@ html[data-cortex-window="chat-hud"] [data-chat-hud-shell][data-chat-hud-band="re
   opacity: 0.82;
 }
 
-/* Pinning is a deliberate "let me read the conversation" request, not the
-   glanceable peek the 152px cap is tuned for. Stay bounded by the window's own
-   height so the composer below can never be pushed out of it — the window is
-   resizable, so a user who wants more transcript can drag it taller. */
-html[data-cortex-window="chat-hud"] [data-chat-hud-shell][data-chat-hud-pinned="true"] #chat-body {
-  max-height: min(420px, 62vh);
-}
-
 html[data-cortex-window="chat-hud"] [data-chat-hud-shell][data-chat-hud-band="engaged"] #chat-body {
   opacity: 1;
   pointer-events: auto;
+}
+
+/* The HUD keeps no transcript: HudLiveCard carries what is happening now, and
+   the body survives only to hold a card that is waiting on the user. */
+html[data-cortex-window="chat-hud"] [data-chat-hud-shell] #chat-body:not(:has(.approval-message)),
+html[data-cortex-window="chat-hud"] [data-chat-hud-shell] #chat-body .msg:not(.approval-message) {
+  display: none !important;
 }
 
 /* Each message reads as its own floating row. On a transparent window a bare
@@ -21121,9 +21120,7 @@ html[data-cortex-window="chat-hud"] [data-chat-hud-shell] .chat-hud-chrome-group
   pointer-events: auto;
 }
 
-html[data-cortex-window="chat-hud"] [data-chat-hud-shell] .chat-hud-close,
-html[data-cortex-window="chat-hud"] [data-chat-hud-shell] .chat-hud-transcript,
-html[data-cortex-window="chat-hud"] [data-chat-hud-shell] .chat-hud-switch {
+html[data-cortex-window="chat-hud"] [data-chat-hud-shell] .chat-hud-close {
   height: 22px;
   min-height: 22px;
   border: 1px solid var(--chat-hud-hairline);
@@ -21141,9 +21138,6 @@ html[data-cortex-window="chat-hud"] [data-chat-hud-shell] .chat-hud-switch {
   transition: background 120ms ease;
 }
 
-html[data-cortex-window="chat-hud"] [data-chat-hud-shell] .chat-hud-switch {
-  padding: 0 10px;
-}
 
 html[data-cortex-window="chat-hud"] [data-chat-hud-shell] .chat-hud-close {
   width: 22px;
@@ -21153,41 +21147,22 @@ html[data-cortex-window="chat-hud"] [data-chat-hud-shell] .chat-hud-close {
   font-weight: 400;
 }
 
-html[data-cortex-window="chat-hud"] [data-chat-hud-shell] .chat-hud-transcript {
-  width: 22px;
-  min-width: 22px;
-  padding: 0;
-  color: var(--cortex-text-muted);
-}
 
-html[data-cortex-window="chat-hud"] [data-chat-hud-shell] .chat-hud-transcript-glyph {
-  width: 13px;
-  height: 13px;
-}
 
-html[data-cortex-window="chat-hud"] [data-chat-hud-shell] .chat-hud-close:hover,
-html[data-cortex-window="chat-hud"] [data-chat-hud-shell] .chat-hud-transcript:hover,
-html[data-cortex-window="chat-hud"] [data-chat-hud-shell] .chat-hud-switch:hover,
-html[data-cortex-window="chat-hud"] [data-chat-hud-shell] .chat-hud-switch[aria-expanded="true"] {
+
+
+html[data-cortex-window="chat-hud"] [data-chat-hud-shell] .chat-hud-close:hover {
   background: rgba(var(--cortex-line), 0.28);
 }
 
 /* Pinned is a sticky mode, not a momentary press: it must stay legible as the
    one control currently holding the band open. */
-html[data-cortex-window="chat-hud"] [data-chat-hud-shell] .chat-hud-transcript[aria-pressed="true"] {
-  background: rgba(var(--cortex-line), 0.34);
-  border-color: var(--chat-hud-hairline-strong);
-  color: var(--cortex-text);
-}
+
 
 /* ── Session switcher popover ─────────────────────────────────────────────
    No backdrop-filter here on purpose: a nested filter inside a transparent
    native window halos against the composer's own glass layer (§12). A single
    near-opaque tint reads correctly over both the desktop and the composer. */
-html[data-cortex-window="chat-hud"] [data-chat-hud-shell] .chat-hud-switch-wrap {
-  position: relative;
-  display: flex;
-}
 
 html[data-cortex-window="chat-hud"] [data-chat-hud-shell] .chat-hud-switch-panel {
   position: absolute;
@@ -21258,28 +21233,8 @@ html[data-cortex-window="chat-hud"] [data-chat-hud-shell] .chat-hud-switch-item[
   font-weight: 650;
 }
 
-html[data-cortex-window="chat-hud"] [data-chat-hud-shell] .chat-hud-switch-item-dot {
-  flex: 0 0 auto;
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: var(--switch-item-accent);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--switch-item-accent) 22%, transparent);
-}
 
-html[data-cortex-window="chat-hud"] [data-chat-hud-shell] .chat-hud-switch-item-label {
-  flex: 1 1 auto;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
 
-html[data-cortex-window="chat-hud"] [data-chat-hud-shell] .chat-hud-switch-item-check {
-  flex: 0 0 auto;
-  width: 13px;
-  height: 13px;
-  color: var(--switch-item-accent);
-}
 
 html[data-cortex-window="chat-hud"] [data-chat-hud-shell] .chat-hud-switch-empty {
   padding: 8px;

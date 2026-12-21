@@ -1,5 +1,7 @@
 import { relayLocale } from '@/lib/voice/relay-phrases';
 import { ComposerComputerNudge } from './ComposerComputerNudge';
+import { useHudVoiceHandoff } from './useHudVoiceHandoff';
+import { promptForComputerPermissions } from '@/lib/voice/computer-permission-prompt';
 import { diveVoiceComputerControl, isDiveVoiceTurn, shouldShowComputerVoiceNudge } from '@/lib/voice/computer-voice-nudge';
 import type { DiveBlockReason } from '@/lib/voice/dive-plan-gate';
 import { resumePausedDeskDive } from '@/components/computer-backend/resumePausedDeskDive';
@@ -2487,7 +2489,9 @@ export function ChatInput({
       }
       return;
     }
-    if (!voiceComputerSaving) void startLiveVoice();
+    if (voiceComputerSaving) return;
+    promptForComputerPermissions();
+    void startLiveVoice();
   };
 
   // Dedicated Dive entry: persist computer control for future calls AND force
@@ -2547,6 +2551,20 @@ export function ChatInput({
   };
 
   const liveCallActive = liveVoiceState !== 'idle' && liveVoiceState !== 'error';
+
+  const workOnHud = useHudVoiceHandoff({
+    surface,
+    provider: voiceProvider,
+    slug: voiceSlug,
+    sessionId: voiceSessionId,
+    ready: liveVoiceEnabled && liveVoiceSupported && !busy && (!voiceSessionId || !!voiceCwd),
+    stopVoice: () => stopLiveVoice({ keepExecutorTurn: true }),
+    resumeVoice: (dive) => {
+      diveComputerRef.current = dive;
+      promptForComputerPermissions();
+      void latestStartLiveVoiceRef.current?.();
+    },
+  });
 
   // Escape returns to the text box without ending the voice session. Scoped to
   // when the stage is showing so it cannot swallow Escape from other surfaces.
@@ -3336,6 +3354,7 @@ export function ChatInput({
               computerOn={voiceComputerControl}
               dive={isDiveVoiceTurn(diveComputerRef.current)}
               aside={computerNudge}
+              onWorkOnHud={workOnHud ? () => void workOnHud(diveComputerRef.current) : undefined}
             />
           )}
         </div>

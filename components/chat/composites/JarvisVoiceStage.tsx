@@ -7,7 +7,7 @@ import type {
 import { VOICE_OUTPUT_RESOLUTION_COPY } from '@/lib/voice/types';
 import type { RealtimeVoiceFilterState } from '@/lib/voice/codex-realtime-client';
 import { JarvisVoiceOrb, LiveVoiceAudioControls, JARVIS_ORB_INLINE_SIZE } from '../primitives/JarvisVoiceOrb';
-import { Keyboard, Square } from 'lucide-react';
+import { Keyboard, PictureInPicture2, Square } from 'lucide-react';
 import { VoiceReplyModelControl } from '@/components/voice-model/VoiceReplyModelControl';
 
 export function jarvisVoiceStatus(
@@ -57,6 +57,7 @@ export function JarvisVoiceStage({
   computerOn = false,
   dive = false,
   aside,
+  onWorkOnHud,
 }: {
   layerRef: RefObject<HTMLDivElement | null>;
   state: VoiceConversationState;
@@ -75,6 +76,8 @@ export function JarvisVoiceStage({
   dive?: boolean;
   /** Optional prompt shown under the action row. */
   aside?: ReactNode;
+  /** Continue this call in the Chat HUD; absent where there is no HUD. */
+  onWorkOnHud?: () => void;
 }) {
   const t = useTranslations('chat');
   const speechNotice = state === 'armed' && capability?.tts === 'none'
@@ -110,6 +113,12 @@ export function JarvisVoiceStage({
             onToggleOutput={onToggleOutput}
           />
           <VoiceReplyModelControl />
+          {onWorkOnHud && (
+            <button type="button" className="jarvis-voice-back" onClick={onWorkOnHud}>
+              <PictureInPicture2 size={13} strokeWidth={2.2} aria-hidden="true" />
+              {t('workOnHud')}
+            </button>
+          )}
           <button type="button" className="jarvis-voice-back" onClick={onBackToText}>
             <Keyboard size={13} strokeWidth={2.2} aria-hidden="true" />
             {t('typeInstead')}

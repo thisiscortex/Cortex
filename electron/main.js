@@ -85,6 +85,7 @@ const { registerDeskDiveIpc } = require('./deskdive-ipc');
 const { createDeskDiveDoctor } = require('./deskdive-doctor');
 const { resolveDeskDive } = require('./deskdive-resolve');
 const { revealCuaDriverPermission } = require('./cua-driver-permissions');
+const { createPermissionFlow } = require('./permission-flow-main');
 const { createCuaDriverController } = require('./cua-driver-main');
 const { resolveCuaDriverInstall } = require('./cua-driver-resolve');
 const { createNativeAutomationController } = require('./native-automation-main');
@@ -2356,6 +2357,33 @@ ipcMain.handle('local-concierge-windows-phone-automation:probe', async () => {
   }
 });
 
+// The drag-into-System-Settings popup, built on first use (needs `ready`).
+let permissionFlow = null;
+async function showPermissionFlow(target) {
+  if (process.platform !== 'darwin') return false;
+  try {
+    permissionFlow ??= createPermissionFlow({
+      app, BrowserWindow, ipcMain, screen, shell, systemPreferences, nativeImage, appLocale,
+    });
+    return await permissionFlow.show(target);
+  } catch (error) {
+    console.error('[permission-flow] unavailable', error);
+    return false;
+  }
+}
+
+// Same contract as revealCuaDriverPermission, which stays as the fallback.
+async function revealComputerPermission(target, openExternal) {
+  return (await showPermissionFlow(target)) || revealCuaDriverPermission(target, openExternal);
+}
+
+// Starting Jarvis voice surfaces the popup while a grant is still missing;
+// with everything granted (or off macOS) nothing opens.
+ipcMain.handle('permission-flow:ensure', async (event) => {
+  if (!isTrustedRenderer(event?.senderFrame?.url || '', APP_URL)) return false;
+  return showPermissionFlow();
+});
+
 const ACTION_MACRO_PERMISSION_DIALOGS = {
   accessibility: {
     title: 'Step 1: Grant Accessibility',
@@ -2382,6 +2410,7 @@ ipcMain.handle('show-action-macro-permission', async (_event, payload = {}) => {
   const kind = typeof payload?.kind === 'string' ? payload.kind : '';
   const prompt = ACTION_MACRO_PERMISSION_DIALOGS[kind];
   if (!prompt) return 'unsupported';
+  if (kind === 'accessibility' && await showPermissionFlow('accessibility')) return 'opened';
   const { response } = await dialog.showMessageBox(mainWindow ?? undefined, {
     type: 'info',
     buttons: [prompt.button, 'Later'],
@@ -2490,6 +2519,7 @@ async function ensureScreenRecordingAccess({ interactive } = {}) {
 
   if (interactive && !screenAccessPromptedThisRun) {
     screenAccessPromptedThisRun = true;
+    if (await showPermissionFlow('screen-recording')) return status;
     const { response } = await dialog.showMessageBox(mainWindow ?? undefined, {
       type: 'info',
       buttons: ['Open System Settings', 'Later'],
@@ -2905,6 +2935,7 @@ app.whenReady().then(async () => {
     shell,
     getMainWindow: () => mainWindow,
     getAppUrl: () => APP_URL,
+    requestPermission: revealComputerPermission,
     attachedViewCoordinator,
     userDataDir: app.getPath('userData'),
     isFlagEnabled: () => process.env.CORTEX_CHAT_HUD === '1',
@@ -3129,7 +3160,7 @@ app.whenReady().then(async () => {
     // the agent-facing tool must still land the user on the right pane.
     revealCuaPermission: async (target) => {
       const openExternal = (url) => shell.openExternal(url);
-      if (await revealCuaDriverPermission(target, openExternal)) return true;
+      if (await revealComputerPermission(target, openExternal)) return true;
       const pane = target === 'screen-recording' ? 'Privacy_ScreenCapture' : 'Privacy_Accessibility';
       try {
         await openExternal(`x-apple.systempreferences:com.apple.preference.security?${pane}`);

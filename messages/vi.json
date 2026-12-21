@@ -1089,6 +1089,7 @@
     "pdfTitle": "PDF: {name}"
   },
   "chat": {
+    "workOnHud": "Làm trên HUD",
     "aMoment": "một lát",
     "inputPlaceholder": "Nhập tin nhắn... (Enter để gửi, Shift+Enter xuống dòng)",
     "dropFilesToAttach": "Thả tệp để đính kèm",
@@ -3703,6 +3704,11 @@
     "loadingLimits": "Đang tải hạn mức..."
   },
   "chatHud": {
+    "cardWorking": "Đang làm",
+    "cardUsing": "Đang dùng {tool}",
+    "cardDone": "Câu trả lời mới nhất",
+    "cardError": "Có lỗi xảy ra",
+    "cardDismiss": "Đóng",
     "computerUse": "Điều khiển máy tính",
     "notAvailableOnThis": "Không khả dụng trên nền tảng này",
     "startingInstall": "Đang bắt đầu cài đặt...",
@@ -5156,7 +5162,23 @@
     "macroStopped": "Đã dừng phát lại",
     "macroFailed": "Ghi thất bại",
     "macroEnd": "Đã dừng ghi",
-    "notificationsEnabled": "Đã bật thông báo"
+    "notificationsEnabled": "Đã bật thông báo",
+    "permFlowTitle": "{app} làm việc cùng macOS",
+    "permFlowSubtitle": "Cho phép cả hai trong Cài đặt hệ thống để dùng máy Mac với {app}.",
+    "permFlowAccessibility": "Trợ năng",
+    "permFlowAccessibilityDetail": "Cho phép {app} bấm và gõ thay bạn khi đang làm việc.",
+    "permFlowScreenRecording": "Ghi màn hình",
+    "permFlowScreenRecordingDetail": "Cho phép {app} xem màn hình khi đang làm việc.",
+    "permFlowAllow": "Cho phép",
+    "permFlowAllowed": "Đã cho phép",
+    "permFlowWaiting": "Hoàn tất trong Cài đặt hệ thống",
+    "permFlowBack": "Quay lại",
+    "permFlowContinue": "Tiếp tục",
+    "permFlowRelaunchHint": "Đã bật rồi? Khởi động lại để áp dụng.",
+    "permFlowRelaunch": "Khởi động lại {app}",
+    "permFlowDragAccessibility": "Kéo {app} vào danh sách Trợ năng ở trên, hoặc bật công tắc của nó.",
+    "permFlowDragScreenRecording": "Kéo {app} vào danh sách Ghi màn hình ở trên, hoặc bật công tắc của nó.",
+    "permFlowClose": "Đóng"
   },
   "providerOnboarding": {
     "installing": "Đang cài đặt…",

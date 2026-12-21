@@ -412,6 +412,9 @@ const claudeSessionsBridge = {
     },
   } : {}),
   showActionMacroPermission: (kind) => ipcRenderer.invoke('show-action-macro-permission', { kind }),
+  permissionFlow: {
+    ensure: () => ipcRenderer.invoke('permission-flow:ensure'),
+  },
   chatHud: {
     status: () => ipcRenderer.invoke('chat-hud:status'),
     open: (identity) => ipcRenderer.invoke('chat-hud:open', identity),

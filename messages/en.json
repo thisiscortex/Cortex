@@ -1069,6 +1069,7 @@
     "pdfTitle": "PDF: {name}"
   },
   "chat": {
+    "workOnHud": "Work on HUD",
     "aMoment": "a moment",
     "addFilesOrPhotos": "Add files or photos",
     "addToMessage": "Add to message",
@@ -3614,6 +3615,11 @@
     "loadingLimits": "Loading limits..."
   },
   "chatHud": {
+    "cardWorking": "Working",
+    "cardUsing": "Using {tool}",
+    "cardDone": "Latest answer",
+    "cardError": "Something went wrong",
+    "cardDismiss": "Dismiss",
     "computerUse": "Computer use",
     "notAvailableOnThis": "Not available on this platform",
     "startingInstall": "Starting install...",
@@ -5052,7 +5058,23 @@
     "macroStopped": "Replay stopped",
     "macroFailed": "Recording failed",
     "macroEnd": "Recording stopped",
-    "notificationsEnabled": "Notifications enabled"
+    "notificationsEnabled": "Notifications enabled",
+    "permFlowTitle": "{app} works with macOS",
+    "permFlowSubtitle": "Allow both in System Settings to use your Mac with {app}.",
+    "permFlowAccessibility": "Accessibility",
+    "permFlowAccessibilityDetail": "Let {app} click and type for you while it is working.",
+    "permFlowScreenRecording": "Screen Recording",
+    "permFlowScreenRecordingDetail": "Let {app} see your screen while it is working.",
+    "permFlowAllow": "Allow",
+    "permFlowAllowed": "Allowed",
+    "permFlowWaiting": "Complete in System Settings",
+    "permFlowBack": "Back",
+    "permFlowContinue": "Continue",
+    "permFlowRelaunchHint": "Turned it on already? Restart to apply.",
+    "permFlowRelaunch": "Restart {app}",
+    "permFlowDragAccessibility": "Drag {app} into the Accessibility list above, or turn its switch on.",
+    "permFlowDragScreenRecording": "Drag {app} into the Screen Recording list above, or turn its switch on.",
+    "permFlowClose": "Close"
   },
   "providerOnboarding": {
     "installing": "Installing…",

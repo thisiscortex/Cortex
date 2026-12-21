@@ -23,15 +23,6 @@ export interface UseChatHudBandStateInput {
   awaitingInput: boolean;
   /** A sent turn is still waiting for or streaming its reply. */
   waitingForReply: boolean;
-  /**
-   * The user explicitly pinned the band open from the chrome row. Every other
-   * path into `engaged` is incidental — composer focus, an approval, an
-   * in-flight turn — and all three are unavailable during a live voice call,
-   * which swaps the textarea out for the voice stage and leaves long stretches
-   * with no turn running. Without an explicit pin the transcript collapses and
-   * there is no way to bring it back.
-   */
-  pinned: boolean;
 }
 
 /**
@@ -46,7 +37,7 @@ export interface UseChatHudBandStateInput {
  * `#chat-input`) rather than threaded through `ChatView` as a prop, so the
  * real composer needs no HUD-specific callback wiring.
  */
-export function useChatHudBandState({ signature, awaitingInput, waitingForReply, pinned }: UseChatHudBandStateInput): ChatHudBandState {
+export function useChatHudBandState({ signature, awaitingInput, waitingForReply }: UseChatHudBandStateInput): ChatHudBandState {
   const [composerFocused, setComposerFocused] = useState(false);
   const [recent, setRecent] = useState(false);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -84,6 +75,6 @@ export function useChatHudBandState({ signature, awaitingInput, waitingForReply,
     if (timerRef.current) clearTimeout(timerRef.current);
   }, []);
 
-  if (pinned || composerFocused || awaitingInput || waitingForReply) return 'engaged';
+  if (composerFocused || awaitingInput || waitingForReply) return 'engaged';
   return recent ? 'recent' : 'idle';
 }
