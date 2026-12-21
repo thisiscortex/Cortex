@@ -73,7 +73,7 @@ export function JarvisVoiceStage({
   computerOn?: boolean;
   /** Dive turn: brand the stage Dive instead of Jarvis. */
   dive?: boolean;
-  /** Optional card beside the status text; wraps under it when there is no room. */
+  /** Optional prompt shown under the action row. */
   aside?: ReactNode;
 }) {
   const t = useTranslations('chat');
@@ -95,17 +95,12 @@ export function JarvisVoiceStage({
         <JarvisVoiceOrb state={state} size={JARVIS_ORB_INLINE_SIZE} />
       </div>
       <div className="jarvis-voice-copy">
-        <div className="jarvis-voice-head">
-          <div className="jarvis-voice-summary">
-            <div className="jarvis-voice-kicker">{dive ? t('dive') : t('cortexJarvis')}{computerOn && <span className="jarvis-voice-computer-badge">{t('computerOn')}</span>}</div>
-            <div className="jarvis-voice-state" role="status" aria-live="polite">
-              {jarvisVoiceStatus(state, capability, filterState, inputMuted, outputMuted)}
-            </div>
-            <div className={`jarvis-voice-transcript${partial || speechNotice ? '' : ' is-empty'}`}>
-              {partial || speechNotice || 'Speak naturally when you are ready.'}
-            </div>
-          </div>
-          {aside ? <div className="jarvis-voice-aside">{aside}</div> : null}
+        <div className="jarvis-voice-kicker">{dive ? t('dive') : t('cortexJarvis')}{computerOn && <span className="jarvis-voice-computer-badge">{t('computerOn')}</span>}</div>
+        <div className="jarvis-voice-state" role="status" aria-live="polite">
+          {jarvisVoiceStatus(state, capability, filterState, inputMuted, outputMuted)}
+        </div>
+        <div className={`jarvis-voice-transcript${partial || speechNotice ? '' : ' is-empty'}`}>
+          {partial || speechNotice || 'Speak naturally when you are ready.'}
         </div>
         <div className="jarvis-voice-actions">
           <LiveVoiceAudioControls
@@ -124,6 +119,7 @@ export function JarvisVoiceStage({
             {t('stopLiveVoice')}
           </button>
         </div>
+        {aside ? <div className="jarvis-voice-aside">{aside}</div> : null}
       </div>
     </div>
   );
