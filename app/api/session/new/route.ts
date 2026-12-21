@@ -1,4 +1,10 @@
 import fs from 'fs';
+import {
+  DEFAULT_COMPUTER_BACKEND,
+  effectiveComputerBackend,
+  normalizeComputerBackend,
+  type ComputerBackend,
+} from '@/lib/computer-backend';
 import { reportServerError } from '@/lib/observability/server';
 import os from 'os';
 import path from 'path';
@@ -188,6 +194,7 @@ export async function POST(req: Request) {
   let modelInput: unknown;
   let reasoningInput: unknown;
   let computerControl = false;
+  let computerBackend: ComputerBackend = DEFAULT_COMPUTER_BACKEND;
   let obsidian = false;
   let rea = false;
   let capforge = false;
@@ -233,6 +240,7 @@ export async function POST(req: Request) {
     }
     if (isPonytailMode(multipartPonytailMode)) ponytailMode = multipartPonytailMode;
     computerControl = form.get('computerControl') === 'true';
+    computerBackend = normalizeComputerBackend(form.get('computerBackend'));
     surface = ((form.get('surface') as string | null) ?? '').trim() || undefined;
     obsidian = form.get('obsidian') === 'true';
     rea = form.get('rea') === 'true';
@@ -281,6 +289,7 @@ export async function POST(req: Request) {
     }
     if (isPonytailMode(body.ponytailMode)) ponytailMode = body.ponytailMode;
     computerControl = body.computerControl === true;
+    computerBackend = normalizeComputerBackend(body.computerBackend);
     surface = typeof body.surface === 'string' ? body.surface.trim() || undefined : undefined;
     obsidian = body.obsidian === true;
     rea = body.rea === true;
@@ -646,6 +655,7 @@ export async function POST(req: Request) {
           permissionMode,
           ponytailMode,
           computerControl,
+          computerBackend,
           obsidian,
           rea,
           capforge,
@@ -867,8 +877,21 @@ export async function POST(req: Request) {
                 getSessionId: () => retrySessionId,
               },
               runAttempt: async (attemptPrompt, markActivity) => {
-                if (computerControl) {
+                const backend = effectiveComputerBackend(providerKind, computerBackend);
+                if (computerControl && backend === 'cua') {
                   await ensureSharedCuaDriverProvisioned({ trigger: 'session-opt-in' });
+                }
+                // The spawn spec reads the backend from this turn's settings row,
+                // which a new session does not have yet.
+                if (computerControl && backend !== DEFAULT_COMPUTER_BACKEND) {
+                  setScopedSessionSettings({
+                    provider: providerKind,
+                    providerHomeKey: sessionCatalogHomeIdentity(providerKind),
+                    sessionId: retrySessionId || `draft:${turnId}`,
+                  }, {
+                    permissionMode, ponytailMode, computerControl, computerBackend: backend,
+                    obsidian, rea, capforge, cortexBuilder, chromeDevToolsTarget,
+                  });
                 }
                 const iosSimulator = retrySessionId
                   ? await mintIosSimulatorTurnCapability({
@@ -994,6 +1017,7 @@ export async function POST(req: Request) {
             permissionMode,
             ponytailMode,
             computerControl,
+            computerBackend,
             obsidian,
             rea,
             capforge,
@@ -1023,11 +1047,12 @@ export async function POST(req: Request) {
             cwd,
           });
           forkLease = null;
-        } else if (!forkAuthority && (ponytailMode !== 'off' || computerControl || obsidian || rea || capforge || cortexBuilder || voiceTurn || chromeDevToolsTarget !== 'isolated')) {
+        } else if (!forkAuthority && (ponytailMode !== 'off' || computerControl || obsidian || rea || capforge || cortexBuilder || voiceTurn || chromeDevToolsTarget !== 'isolated' || computerBackend !== DEFAULT_COMPUTER_BACKEND)) {
           setSessionSettings(result.sessionId, {
             permissionMode,
             ponytailMode,
             ...(computerControl ? { computerControl: true } : {}),
+            ...(computerBackend !== DEFAULT_COMPUTER_BACKEND ? { computerBackend } : {}),
             ...(obsidian ? { obsidian: true } : {}),
             ...(rea ? { rea: true } : {}),
             ...(capforge ? { capforge: true } : {}),

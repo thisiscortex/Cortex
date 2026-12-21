@@ -1069,6 +1069,9 @@
     "pdfTitle": "PDF : {name}"
   },
   "chat": {
+    "computerOffTitle": "Contrôle de l’ordinateur désactivé",
+    "computerTurnOn": "Activer",
+    "computerTurningOn": "Activation…",
     "aMoment": "un instant",
     "addFilesOrPhotos": "Ajouter des fichiers ou des photos",
     "addToMessage": "Add to message",
@@ -3392,6 +3395,7 @@
     "lastEvent": "dernier événement il y a {minutes} min"
   },
   "sessionWorkspace": {
+    "computerBackendGroup": "Fournisseur de contrôle de l’ordinateur",
     "moreActions": "Plus d’actions",
     "sessionTools": "Outils de la session",
     "toolsGroup": "Outils",
@@ -3629,7 +3633,6 @@
     "deskDiveStopped": "Arrêté. Reprenez pour que Jarvis contrôle de nouveau l'ordinateur.",
     "deskDiveResume": "Reprendre",
     "deskDiveStop": "Arrêter le contrôle",
-    "backendNutjs": "Nut.js (ancien)",
     "backendOpenai": "OpenAI Computer Use"
   },
   "webArtifacts": {

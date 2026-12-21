@@ -55,11 +55,11 @@ export default function ChatHudComputerUse({ enabled, onToggle, deskDive: deskDi
     deskDiveTarget ? { provider: deskDiveTarget.provider, sessionId: deskDiveTarget.sessionId } : null,
     backend === 'deskdive' && enabled,
   );
-  // DeskDive, Nut.js and OpenAI Computer Use do not use Cortex's CUA driver, so
+  // DeskDive and OpenAI Computer Use do not use Cortex's CUA driver, so
   // its install state must not gate (or auto-install for) a session on them.
   const usingDeskDive = backend === 'deskdive' && providerSupportsDeskDive(deskDiveTarget?.provider) && deskDive.available;
   const usingOpenAi = backend === 'openai' && computerBackendsFor(deskDiveTarget?.provider).includes('openai');
-  const independentOfCua = usingDeskDive || usingOpenAi || backend === 'nutjs';
+  const independentOfCua = usingDeskDive || usingOpenAi;
   const state = independentOfCua && cuaState !== 'loading' ? 'ready' : cuaState;
   // When there is another backend to pick, opening the panel must not start the
   // CUA download behind the user's back: they may be here to pick one of those.

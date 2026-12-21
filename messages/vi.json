@@ -1165,7 +1165,9 @@
     "diveNeedsDriver": "Thiếu driver computer-use — bấm Dive để cài, xong bấm Dive lại",
     "dive": "Dive",
     "diveTitle": "Bắt đầu voice kèm điều khiển máy tính",
-    "enableComputerForVoice": "Bật điều khiển máy tính",
+    "computerOffTitle": "Điều khiển máy tính đang tắt",
+    "computerTurnOn": "Bật",
+    "computerTurningOn": "Đang bật…",
     "explainArchitecture": "Explain this project’s architecture",
     "fileChange": "File change",
     "findAndFixBug": "Find and fix a bug",
@@ -3488,6 +3490,7 @@
     "lastEvent": "sự kiện gần nhất {minutes} phút trước"
   },
   "sessionWorkspace": {
+    "computerBackendGroup": "Nhà cung cấp điều khiển máy tính",
     "moreActions": "Thêm thao tác",
     "sessionTools": "Công cụ phiên",
     "toolsGroup": "Công cụ",
@@ -3725,7 +3728,6 @@
     "deskDiveStopped": "Đã dừng. Bấm Tiếp tục để Jarvis điều khiển máy tính lại.",
     "deskDiveResume": "Tiếp tục",
     "deskDiveStop": "Dừng điều khiển",
-    "backendNutjs": "Nut.js (cũ)",
     "backendOpenai": "OpenAI Computer Use"
   },
   "webArtifacts": {

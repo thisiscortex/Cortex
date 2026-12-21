@@ -1,4 +1,5 @@
 import { relayLocale } from '@/lib/voice/relay-phrases';
+import { ComposerComputerNudge } from './ComposerComputerNudge';
 import { diveVoiceComputerControl, isDiveVoiceTurn, shouldShowComputerVoiceNudge } from '@/lib/voice/computer-voice-nudge';
 import type { DiveBlockReason } from '@/lib/voice/dive-plan-gate';
 import { resumePausedDeskDive } from '@/components/computer-backend/resumePausedDeskDive';
@@ -2937,6 +2938,13 @@ export function ChatInput({
     });
   };
 
+  // Only offered on the full Jarvis stage, never in the text composer.
+  const computerNudge = onEnableComputerControlForVoice && shouldShowComputerVoiceNudge({
+    voiceActive: liveVoiceState !== 'idle' && liveVoiceState !== 'error',
+    computerControlOn: voiceComputerControl,
+    canEnable: true,
+  }) ? <ComposerComputerNudge saving={voiceComputerSaving} onEnable={() => void onEnableComputerControlForVoice()} /> : null;
+
   return (
     <div id="chat-input" data-toast-avoid="">
       {composerNotice}
@@ -3327,6 +3335,7 @@ export function ChatInput({
               hidden={voiceMorph === 'to-text'}
               computerOn={voiceComputerControl}
               dive={isDiveVoiceTurn(diveComputerRef.current)}
+              aside={computerNudge}
             />
           )}
         </div>
@@ -3371,11 +3380,7 @@ export function ChatInput({
         />
         {(liveVoiceInstalling || localVoiceRepairStarting || localVoiceRepairError || liveVoicePartial || liveVoiceFallbackNotice || liveVoiceError || (
           shouldShowLocalJarvisVoiceStatus
-        ) || shouldShowComputerVoiceNudge({
-          voiceActive: liveVoiceState !== 'idle' && liveVoiceState !== 'error',
-          computerControlOn: voiceComputerControl,
-          canEnable: !voiceComputerSaving && typeof onEnableComputerControlForVoice === 'function',
-        })) && (
+        )) && (
             <div className={`composer-live-voice-status ${(liveVoiceError && !liveVoiceInstalling && !localVoiceRepairStarting) || localVoiceRepairError ? 'error' : ''}`} role={(liveVoiceError && !liveVoiceInstalling && !localVoiceRepairStarting) || localVoiceRepairError ? 'alert' : 'status'}>
               {liveVoiceInstalling && liveVoiceInstallProgress ? (
                 <div className="composer-live-voice-install-progress">
@@ -3422,19 +3427,6 @@ export function ChatInput({
                 </div>
               ) : (
                 <span>{localVoiceRepairError || liveVoiceError?.message || liveVoiceFallbackNotice || liveVoicePartial || liveVoiceCapability?.reason}</span>
-              )}
-              {shouldShowComputerVoiceNudge({
-                voiceActive: liveVoiceState !== 'idle' && liveVoiceState !== 'error',
-                computerControlOn: voiceComputerControl,
-                canEnable: typeof onEnableComputerControlForVoice === 'function',
-              }) && (
-                <button
-                  type="button"
-                  className="primary"
-                  onClick={() => void onEnableComputerControlForVoice?.()}
-                >
-                  {t('enableComputerForVoice')}
-                </button>
               )}
               {canRepairLocalJarvisVoice && !liveVoiceInstalling && !localVoiceRepairStarting && (
                 <button

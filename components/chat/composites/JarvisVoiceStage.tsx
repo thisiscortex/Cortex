@@ -1,4 +1,4 @@
-import type { RefObject } from 'react';
+import type { ReactNode, RefObject } from 'react';
 import { useTranslations } from 'next-intl';
 import type {
   VoiceCapability,
@@ -56,6 +56,7 @@ export function JarvisVoiceStage({
   hidden,
   computerOn = false,
   dive = false,
+  aside,
 }: {
   layerRef: RefObject<HTMLDivElement | null>;
   state: VoiceConversationState;
@@ -72,6 +73,8 @@ export function JarvisVoiceStage({
   computerOn?: boolean;
   /** Dive turn: brand the stage Dive instead of Jarvis. */
   dive?: boolean;
+  /** Optional card beside the status text; wraps under it when there is no room. */
+  aside?: ReactNode;
 }) {
   const t = useTranslations('chat');
   const speechNotice = state === 'armed' && capability?.tts === 'none'
@@ -92,12 +95,17 @@ export function JarvisVoiceStage({
         <JarvisVoiceOrb state={state} size={JARVIS_ORB_INLINE_SIZE} />
       </div>
       <div className="jarvis-voice-copy">
-        <div className="jarvis-voice-kicker">{dive ? t('dive') : t('cortexJarvis')}{computerOn && <span className="jarvis-voice-computer-badge">{t('computerOn')}</span>}</div>
-        <div className="jarvis-voice-state" role="status" aria-live="polite">
-          {jarvisVoiceStatus(state, capability, filterState, inputMuted, outputMuted)}
-        </div>
-        <div className={`jarvis-voice-transcript${partial || speechNotice ? '' : ' is-empty'}`}>
-          {partial || speechNotice || 'Speak naturally when you are ready.'}
+        <div className="jarvis-voice-head">
+          <div className="jarvis-voice-summary">
+            <div className="jarvis-voice-kicker">{dive ? t('dive') : t('cortexJarvis')}{computerOn && <span className="jarvis-voice-computer-badge">{t('computerOn')}</span>}</div>
+            <div className="jarvis-voice-state" role="status" aria-live="polite">
+              {jarvisVoiceStatus(state, capability, filterState, inputMuted, outputMuted)}
+            </div>
+            <div className={`jarvis-voice-transcript${partial || speechNotice ? '' : ' is-empty'}`}>
+              {partial || speechNotice || 'Speak naturally when you are ready.'}
+            </div>
+          </div>
+          {aside ? <div className="jarvis-voice-aside">{aside}</div> : null}
         </div>
         <div className="jarvis-voice-actions">
           <LiveVoiceAudioControls

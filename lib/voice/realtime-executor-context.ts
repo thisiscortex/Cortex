@@ -93,7 +93,7 @@ const CHAT_HUD_REALTIME_DESKDIVE_INSTRUCTIONS = [
   'If a desktop call fails with session_not_active the user stopped or took over the computer: stop acting, say so in one sentence, and wait. Never try to resume it. If a result says reviewing or awaiting_user_confirm, DeskDive held a destructive action and Cortex cannot confirm it: say in one sentence that it was held and not done and the user can cancel it from the HUD or do it themselves, then wait. Only report another computer-control failure after a tool call returns that error.',
 ].join('\n');
 
-// Nut.js and OpenAI Computer Use carry a different tool set than CUA, so the
+// OpenAI Computer Use carries a different tool set than CUA, so the
 // instruction names no tool: it points at whatever computer tools this turn has.
 const CHAT_HUD_REALTIME_GENERIC_COMPUTER_INSTRUCTIONS = [
   'This is a Chat HUD desktop-control turn. When the user asks to see, inspect, or analyze the screen, or asks the computer to act (open an app, click, type, scroll, press keys), use the computer-control tools available in this session rather than answering from chat. Spoken Vietnamese requests count the same as English ones: "mở", "chụp màn hình", "nhấn", "bấm", "gõ", "đóng", "tìm" are computer commands, not chat.',
@@ -109,10 +109,10 @@ export function computerInstructionForTurn(input: { surface?: string; computerCo
   if (input.computerControl !== true) return '';
   // A Dive turn carries the computer tools without the Chat HUD surface.
   if (input.surface !== 'chat-hud' && input.dive !== true) return '';
-  // DeskDive, Nut.js and OpenAI Computer Use have their own tool sets, so the
+  // DeskDive and OpenAI Computer Use have their own tool sets, so the
   // computer_use-centred Dive/HUD wording must not be sent for them.
   if (input.computerBackend === 'deskdive') return CHAT_HUD_REALTIME_DESKDIVE_INSTRUCTIONS;
-  if (input.computerBackend === 'nutjs' || input.computerBackend === 'openai') return CHAT_HUD_REALTIME_GENERIC_COMPUTER_INSTRUCTIONS;
+  if (input.computerBackend === 'openai') return CHAT_HUD_REALTIME_GENERIC_COMPUTER_INSTRUCTIONS;
   return input.dive === true ? DIVE_REALTIME_COMPUTER_INSTRUCTIONS : CHAT_HUD_REALTIME_COMPUTER_INSTRUCTIONS;
 }
 

@@ -1107,7 +1107,9 @@
     "diveNeedsDriver": "Computer-use driver is missing — click Dive to install it, then click Dive again",
     "dive": "Dive",
     "diveTitle": "Start voice with computer control",
-    "enableComputerForVoice": "Enable computer control",
+    "computerOffTitle": "Computer control is off",
+    "computerTurnOn": "Turn on",
+    "computerTurningOn": "Turning on…",
     "explainArchitecture": "Explain this project’s architecture",
     "fileChange": "File change",
     "findAndFixBug": "Find and fix a bug",
@@ -3399,6 +3401,7 @@
     "lastEvent": "last event {minutes}m ago"
   },
   "sessionWorkspace": {
+    "computerBackendGroup": "Computer control provider",
     "moreActions": "More actions",
     "sessionTools": "Session tools",
     "toolsGroup": "Tools",
@@ -3636,7 +3639,6 @@
     "deskDiveStopped": "Stopped. Resume to let Jarvis control the computer again.",
     "deskDiveResume": "Resume",
     "deskDiveStop": "Stop control",
-    "backendNutjs": "Nut.js (legacy)",
     "backendOpenai": "OpenAI Computer Use"
   },
   "webArtifacts": {

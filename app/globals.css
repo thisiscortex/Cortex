@@ -15724,7 +15724,9 @@ code {
   transition: border-color 320ms ease, background-color 320ms ease;
 }
 
-.composer-shell.voice-active .composer-toolbar-controls> :not(.composer-live-voice-btn):not(.composer-live-voice-stop):not(.composer-live-voice-status):not(.live-voice-audio-controls) {
+/* A control with its popup open is never dimmed: opacity would fade the popup
+   with it and trap its z-index under the voice surface. */
+.composer-shell.voice-active .composer-toolbar-controls> :not(.composer-live-voice-btn):not(.composer-live-voice-stop):not(.composer-live-voice-status):not(.live-voice-audio-controls):not(:has([aria-expanded='true'])) {
   opacity: 0.45;
   transition: opacity 320ms ease;
 }
@@ -15786,6 +15788,27 @@ code {
   display: flex;
   flex-direction: column;
   gap: 3px;
+}
+
+.jarvis-voice-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 8px 16px;
+}
+
+.jarvis-voice-summary {
+  flex: 1 1 260px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.jarvis-voice-aside {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .jarvis-voice-kicker {
@@ -15864,6 +15887,10 @@ code {
 
   .jarvis-voice-copy {
     align-items: center;
+  }
+
+  .jarvis-voice-head {
+    justify-content: center;
   }
 }
 
