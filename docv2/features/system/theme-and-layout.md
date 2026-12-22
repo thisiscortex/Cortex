@@ -11,6 +11,22 @@ modules and special renderer color adapters.
 Verify: both themes, all font scales, reduced motion, keyboard/focus/accessibility
 and narrow-window layouts in real UI. Typecheck/build for structural changes.
 
+## Native startup surface
+
+The Electron workspace is created hidden and becomes visible only after its
+first renderer frame is ready. During cold startup, a small sandboxed native
+surface shows the active product name and an indeterminate progress mark. This
+keeps older Windows machines from exposing the workspace's dark background as
+a long black screen while native bridges, the bundled server and hydration are
+still starting. The startup surface has no preload, renderer Node access or
+remote content, and release-smoke launches remain fully hidden. Electron logs
+`electron-ready`, `server-started`, `server-ready` and `workspace-visible`
+milestones with elapsed milliseconds so physical-machine regressions can be
+localized without adding persistent state.
+The readiness probe accepts only a successful or redirect response. A local
+server error keeps the startup surface open in an explicit failure state rather
+than revealing a black or HTTP-error workspace.
+
 ## Display language
 
 The renderer and Electron main process share the English, Vietnamese and

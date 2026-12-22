@@ -25,6 +25,9 @@ const fragmentedHiddenSessionId = '00000000-0000-4000-8000-000000000113';
 const oversizedHiddenSessionId = '00000000-0000-4000-8000-000000000114';
 const fragmentedAssistantSessionId = '00000000-0000-4000-8000-000000000115';
 const largeSourceSessionId = '00000000-0000-4000-8000-000000000116';
+const capturedAliasSessionId = '00000000-0000-4000-8000-000000000117';
+const capturedAliasCwd = path.join(root, 'captured-alias-project');
+const capturedAliasSlug = capturedAliasCwd.replace(/[^a-zA-Z0-9]/g, '-');
 
 function rolloutPath(id: string): string {
   return path.join(home, '.codex', 'sessions', '2026', '09', `rollout-2026-09-15-${id}.jsonl`);
@@ -188,14 +191,27 @@ try {
   writeOversizedHiddenRollout();
   const fragmentedAssistantVisible = writeFragmentedAssistantRollout();
   writeLargeSourceRollout();
+  writeRollout(capturedAliasSessionId, 'captured alias answer');
   const staleAt = new Date(Date.now() - 31 * 60 * 1000);
   fs.utimesSync(rolloutPath(staleActiveSessionId), staleAt, staleAt);
   const route = await import('../app/api/session/[slug]/[sessionId]/page/route');
+  const { ensureCortexSessionMetadata } = await import('../lib/session-metadata/store');
   const { closeSessionTranscriptPageWorkerForTest } = await import('../lib/session-transcripts/page-service');
   const { readCachedUi } = await import('../lib/mcp-ui');
   const { chatMessageUsage } = await import('../lib/message-usage');
   const params = { params: Promise.resolve({ slug, sessionId }) };
   const endpoint = `http://127.0.0.1/api/session/${encodeURIComponent(slug)}/${sessionId}/page?provider=codex&limit=1`;
+  assert.ok(ensureCortexSessionMetadata({
+    provider: 'codex', sessionId: capturedAliasSessionId, slug: capturedAliasSlug,
+    cwd: capturedAliasCwd, origin: { kind: 'create' },
+  }));
+
+  const capturedAliasResponse = await route.GET(
+    new Request(`http://127.0.0.1/api/session/${encodeURIComponent(capturedAliasSlug)}/${capturedAliasSessionId}/page?provider=codex&limit=1`),
+    { params: Promise.resolve({ slug: capturedAliasSlug, sessionId: capturedAliasSessionId }) },
+  );
+  assert.equal(capturedAliasResponse.status, 200, 'an immutable catalog cwd must remain a valid page route after the thread runs from another cwd');
+  assert.equal((await capturedAliasResponse.json()).conversation.cwd, cwd, 'the parsed provider cwd remains the Send cwd');
 
   // Metadata lookup uses bounded descriptor reads. Any legacy full-reader call
   // from the route would synchronously read this rollout and fail the test.

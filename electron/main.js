@@ -1,3 +1,4 @@
+const electronStartupStartedAt = Date.now();
 const {
   app,
   BrowserWindow,
@@ -151,6 +152,8 @@ const {
 } = require('./dev-shutdown');
 const { createMainWindowRecovery } = require('./main-window-recovery');
 const { buildMainWindowOptions } = require('./main-window-options');
+const { createStartupWindow } = require('./startup-window');
+const { waitForServer } = require('./server-readiness');
 const { claimSingleInstance, installSecondInstanceFocusHandler } = require('./single-instance');
 const { resolveWindowOpenTarget } = require('./external-link-routing');
 const {
@@ -439,6 +442,16 @@ process.env.CORTEX_INTERNAL_BROWSER_DIR = INTERNAL_BROWSER_DIR;
 
 let serverProcess = null;
 let mainWindow = null;
+let startupWindow = null;
+
+function logStartupMilestone(name) {
+  console.log(`[startup] ${name} +${Date.now() - electronStartupStartedAt}ms`);
+}
+
+function closeStartupWindow() {
+  startupWindow?.close?.();
+  startupWindow = null;
+}
 let aboutWindow = null;
 let internalBrowser = null;
 let sessionWorkbenchFocusedOwner = null;
@@ -878,23 +891,6 @@ function startServer() {
   observability.observeServer(serverProcess);
 }
 
-function waitForServer(url, timeoutMs = 30000) {
-  const deadline = Date.now() + timeoutMs;
-  return new Promise((resolve, reject) => {
-    const attempt = () => {
-      const req = http.get(url, (res) => {
-        res.destroy();
-        resolve();
-      });
-      req.on('error', () => {
-        if (Date.now() > deadline) return reject(new Error('Server did not start in time'));
-        setTimeout(attempt, 400);
-      });
-    };
-    attempt();
-  });
-}
-
 function canListenOnPort(port) {
   return new Promise((resolve) => {
     const server = net.createServer()
@@ -977,14 +973,27 @@ async function startInstalledAppShell() {
 }
 
 async function createWindow() {
+  const hideForWindowsReleaseSmoke = process.platform === 'win32'
+    && app.isPackaged
+    && !!process.env.CORTEX_WINDOWS_RELEASE_SMOKE_FILE;
   const win = new BrowserWindow(buildMainWindowOptions({
     preloadPath: path.join(__dirname, 'preload.js'),
     productId: ACTIVE_PRODUCT_PROFILE.id,
-    hideForWindowsReleaseSmoke: process.platform === 'win32'
-      && app.isPackaged
-      && !!process.env.CORTEX_WINDOWS_RELEASE_SMOKE_FILE,
   }));
   mainWindow = win;
+
+  let workspaceRevealed = false;
+  const revealWorkspace = () => {
+    if (workspaceRevealed || win.isDestroyed()) return;
+    workspaceRevealed = true;
+    if (!hideForWindowsReleaseSmoke) {
+      win.show();
+      win.focus();
+    }
+    closeStartupWindow();
+    logStartupMilestone('workspace-visible');
+  };
+  win.once('ready-to-show', revealWorkspace);
 
   win.on('close', (event) => {
     if (process.platform === 'win32' && localConciergeWindowsInboundRuntime?.state?.().enabled && !electronExplicitQuit) {
@@ -1045,7 +1054,11 @@ async function createWindow() {
 
   try {
     await win.loadURL(APP_URL);
+    // `ready-to-show` normally fires first. Keep a deterministic fallback for
+    // GPU/driver combinations that complete navigation without emitting it.
+    revealWorkspace();
   } catch (error) {
+    closeStartupWindow();
     if (mainWindow === win) mainWindow = null;
     if (!win.isDestroyed()) win.destroy();
     throw error;
@@ -2564,6 +2577,16 @@ app.whenReady().then(async () => {
     }
     return;
   }
+  logStartupMilestone('electron-ready');
+  const hideStartupForWindowsReleaseSmoke = process.platform === 'win32'
+    && app.isPackaged
+    && !!process.env.CORTEX_WINDOWS_RELEASE_SMOKE_FILE;
+  if (!hideStartupForWindowsReleaseSmoke) {
+    startupWindow = createStartupWindow({
+      BrowserWindow,
+      productName: ACTIVE_PRODUCT_PROFILE.marketingName,
+    });
+  }
   await observability.start();
   const { startHealthObserver } = require('./observability/health');
   if (!reportingSmoke) startHealthObserver({ app, host: observability, config: observability.config,
@@ -3109,6 +3132,9 @@ app.whenReady().then(async () => {
   // bundle's own Info.plist; unpackaged dev runs under Electron.app's id,
   // which is correct -- that is the app macOS will prompt for.
   function resolveHostBundleId() {
+    // The Windows SDK still validates this identifier even without macOS TCC.
+    // Marketing/development names contain spaces and fail Configuration.
+    if (process.platform === 'win32') return ACTIVE_PRODUCT_PROFILE.appId;
     if (process.platform !== 'darwin') return app.getName();
     try {
       // .../Cortex.app/Contents/MacOS/Cortex -> .../Cortex.app/Contents/Info.plist
@@ -3543,10 +3569,14 @@ app.whenReady().then(async () => {
     },
   });
   startServer();
+  logStartupMilestone('server-started');
   try {
     await waitForServer(APP_URL);
+    logStartupMilestone('server-ready');
   } catch (err) {
     console.error(err);
+    startupWindow?.showFailure?.();
+    return;
   }
   if (isDev) {
     // Development Next has no utilityProcess parentPort; hand it the Google

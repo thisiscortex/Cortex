@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { Worker } from 'node:worker_threads';
 import type { CuaDriverArchivePolicy, CuaDriverArtifact } from './runtime-manifest';
+import { cuaDriverWorkerModuleAnchor } from './worker-module-anchor';
 
 // Bounded ZIP inspection and worker-isolated extraction, the format counterpart
 // to this directory's tar.gz path in archive.ts. Windows is the only platform
@@ -25,7 +26,7 @@ import type { CuaDriverArchivePolicy, CuaDriverArtifact } from './runtime-manife
 // decompressed data, and its default `strictFileNames: false` deliberately
 // tolerates backslashes in member names. Both are handled here.
 
-const ZIP_WORKER_MODULE_ANCHOR = path.resolve(process.argv[1] || 'package.json');
+const ZIP_WORKER_MODULE_ANCHOR = cuaDriverWorkerModuleAnchor();
 
 type ExtractedEntryType = 'file' | 'directory' | 'symlink';
 

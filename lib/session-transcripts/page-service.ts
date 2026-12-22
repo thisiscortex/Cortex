@@ -21,6 +21,7 @@ import {
 } from './codex-host-policy';
 import { sessionTranscriptZstdCapability } from './zstd-capability';
 import {
+  SESSION_TRANSCRIPT_SOURCE_MAX_BYTES,
   SessionTranscriptWorkerClient,
   SessionTranscriptWorkerError,
   type SessionTranscriptWorkerPageFieldSuccess,
@@ -33,9 +34,9 @@ import { sessionPageParserRevision } from './page-parser-revision';
 
 const PAGE_SCHEMA_VERSION = 1 as const;
 const PAGE_RESPONSE_BYTES = 2 * 1024 * 1024;
-// Source bytes are streamed in the worker. Its independent 128 MiB normalized
+// Source bytes are streamed in the worker. Its independent 512 MiB normalized
 // cache remains the memory backstop after verbose provider records are reduced.
-const PAGE_INPUT_BYTES = 256 * 1024 * 1024;
+const PAGE_INPUT_BYTES = SESSION_TRANSCRIPT_SOURCE_MAX_BYTES;
 const DEFAULT_PAGE_SIZE = 200;
 const MAX_PAGE_SIZE = 500;
 const CURSOR_MAX_BYTES = 1_024;
@@ -596,7 +597,11 @@ export async function readSessionTranscriptPage(input: ReadSessionTranscriptPage
     recordSessionDiagnostic('worker_identity', { requestedSlug: input.slug,
       resolvedSlug: resolvedCwd ? codexProjectForCwd(resolvedCwd).slug : undefined,
       sessionIdMatches: result.source.sessionId === input.sessionId, parserArtifactSha256: result.parserArtifactSha256 });
-    if (!resolvedCwd || result.source.sessionId !== input.sessionId || codexProjectForCwd(resolvedCwd).slug !== input.slug) {
+    // resolvePageFile already checked the requested project identity against
+    // the provider source (including immutable session-metadata aliases). A
+    // thread may legitimately span working directories, so recomputing the
+    // route slug from its latest parsed cwd would reject the catalog's link.
+    if (!resolvedCwd || result.source.sessionId !== input.sessionId) {
       throw new SessionTranscriptPageServiceError('page_source_changed', 409, 'The transcript changed while its page was being read.');
     }
     if (source.fileRevision !== result.fileRevision || source.cwd !== null && source.cwd !== resolvedCwd) {

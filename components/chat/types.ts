@@ -282,6 +282,7 @@ export interface ChatViewProps {
   voiceComputerSaving?: boolean;
   onEnableComputerControlForVoice?: () => Promise<boolean>;
   diveBlockedReason?: DiveBlockReason | null;
+  diveAccessBusy?: boolean;
   onRequestDiveAccess?: () => Promise<DiveBlockReason | null>;
   voiceObsidian?: boolean;
   voiceCapforge?: boolean;

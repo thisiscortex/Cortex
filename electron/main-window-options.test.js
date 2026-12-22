@@ -11,10 +11,10 @@ test('workspace enables Chromium PDF rendering without renderer Node access', ()
   assert.equal(webPreferences.contextIsolation, true);
 });
 
-test('normal workspace windows preserve Electron’s visible-by-default behavior', () => {
+test('normal workspace windows stay hidden until their first renderer frame', () => {
   const options = buildMainWindowOptions({ preloadPath: '/tmp/cortex-preload.js', productId: 'w3i', platform: 'win32' });
 
-  assert.equal(Object.hasOwn(options, 'show'), false);
+  assert.equal(options.show, false);
   assert.equal(options.width, 1280);
   assert.equal(options.height, 860);
   assert.equal(options.title, 'Web3Intelligence');

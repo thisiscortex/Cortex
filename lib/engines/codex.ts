@@ -43,7 +43,7 @@ import {
   type AppServerThreadTurn,
 } from './codex-app-server';
 import { chatGptWebError, classifyChatGptWebFailure, interruptChatGptWebTurn, isChatGptWebModel, prepareChatGptWebRoute } from '@/lib/chatgpt-web-app';
-import { codexThreadNames, codexThreadNamesVerified, fillBlankCodexThreadName, invalidateCodexThreadNames } from './codex-thread-names';
+import { codexThreadMetadata, codexThreadNames, codexThreadNamesVerified, fillBlankCodexThreadName, invalidateCodexThreadNames } from './codex-thread-names';
 import { humanizeToolJsonText } from './codex-text';
 import {
   forgetMaterializedRolloutHistory,
@@ -64,6 +64,7 @@ import {
   normalizeCodexTranscriptSource,
 } from '@/lib/session-transcripts/codex-parser';
 import { promptSuggestionsEnabled } from '@/lib/prompt-suggestions-settings';
+import { readCortexSessionMetadata } from '@/lib/session-metadata/store';
 import {
   codexParserMessageToChat,
   createCodexHostParserPolicy,
@@ -445,6 +446,26 @@ export function codexSessionSlug(sessionId: string): string | null {
   return findRollout(sessionId, codexStore)?.slug || null;
 }
 
+function sessionSlugMatchesCatalogIdentity(
+  slug: string,
+  sessionId: string,
+  rolloutSlug: string,
+  store: CodexRolloutStore,
+): boolean {
+  if (rolloutSlug === slug) return true;
+  const captured = readCortexSessionMetadata({ provider: store.contactProvider, sessionId });
+  const capturedSlug = captured?.cwd ? codexProjectForCwd(captured.cwd).slug : null;
+  const indexedCwd = codexThreadMetadata(path.dirname(store.sessionsDir)).get(sessionId)?.cwd;
+  const indexedSlug = indexedCwd ? codexProjectForCwd(indexedCwd).slug : null;
+  return (captured?.slug === slug && capturedSlug === slug) || indexedSlug === slug;
+}
+
+/** Canonical rollout or validated immutable catalog identity for route guards. */
+export function codexSessionMatchesSlug(slug: string, sessionId: string): boolean {
+  const rollout = findRollout(sessionId, codexStore);
+  return !!rollout && sessionSlugMatchesCatalogIdentity(slug, sessionId, rollout.slug, codexStore);
+}
+
 function runCodexGoalOperation(operation: Parameters<typeof runAppServerGoalOperation>[0]['operation']) {
   return runAppServerGoalOperation({
     binPath: findCodexBin(),
@@ -585,7 +606,12 @@ function sessionPageSourceForSession(
   }
   try {
     const rollout = parseRolloutMetadata(filePath, stat);
-    if (!rollout || rollout.sessionId !== sessionId || rollout.slug !== slug) return null;
+    if (!rollout || rollout.sessionId !== sessionId) return null;
+    // The catalog deliberately keeps the immutable create/resume directory.
+    // Older provider-owned index metadata is the same catalog fallback. A
+    // long-lived or reverted thread can later run from another cwd; accept
+    // either validated catalog identity while retaining the parsed cwd for Send.
+    if (!sessionSlugMatchesCatalogIdentity(slug, sessionId, rollout.slug, store)) return null;
     const title = pageSourceTitle(filePath, stat, rollout, store);
     return {
       filePath,

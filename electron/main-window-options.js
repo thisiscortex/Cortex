@@ -3,11 +3,11 @@
 /**
  * Builds the native options for Web3Intelligence's primary workspace window.
  *
- * Electron treats an explicitly supplied `show: undefined` as falsy. Keep the
- * property absent for normal launches so the BrowserWindow default (`true`) is
- * preserved; only the Windows release-smoke harness starts hidden.
+ * The workspace starts hidden and is revealed by main.js only after Electron
+ * reports its first frame ready. This prevents a slow renderer from exposing a
+ * minute-long black native window on older Windows hardware.
  */
-function buildMainWindowOptions({ preloadPath, productId, hideForWindowsReleaseSmoke = false, platform = process.platform }) {
+function buildMainWindowOptions({ preloadPath, productId, platform = process.platform }) {
   if (typeof preloadPath !== 'string' || !preloadPath) {
     throw new Error('Main window options require a preload path.');
   }
@@ -23,7 +23,7 @@ function buildMainWindowOptions({ preloadPath, productId, hideForWindowsReleaseS
       titleBarStyle: 'hidden',
       trafficLightPosition: { x: 14, y: 19 },
     } : {}),
-    ...(hideForWindowsReleaseSmoke ? { show: false } : {}),
+    show: false,
     backgroundColor: '#111111',
     webPreferences: {
       contextIsolation: true,

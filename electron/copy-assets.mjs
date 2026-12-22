@@ -566,7 +566,18 @@ const requiredNextRuntimeFile = path.join(
 if (!existsSync(requiredNextRuntimeFile)) {
   throw new Error(`Next standalone runtime module is missing: ${requiredNextRuntimeFile}`);
 }
-for (const name of ['@sentry/core', 'node-pty', 'tar']) {
+// `yauzl` is loaded inside an eval worker after Next tracing has finished, so
+// neither it nor its transitive packages can be discovered from the route
+// bundle. Keep this exact dependency chain beside standalone/package.json.
+for (const name of [
+  '@sentry/core',
+  'node-pty',
+  'tar',
+  'yauzl',
+  'buffer-crc32',
+  'fd-slicer',
+  'pend',
+]) {
   const source = path.join(root, 'node_modules', ...name.split('/'));
   if (!existsSync(source)) continue;
   const dest = path.join(standaloneNodeModules, ...name.split('/'));

@@ -13,8 +13,14 @@ export const SESSION_TRANSCRIPT_WORKER_PROTOCOL_VERSION = 6 as const;
 // The reader streams source records and retains only normalized state. Keep the
 // source authority separate from the smaller normalized-cache budget so a
 // transcript with verbose tool results is not rejected before paging begins.
-const MAX_PROBE_BYTES = 256 * 1024 * 1024;
-const PARSER_WORKER_MAX_OLD_GENERATION_MB = 384;
+// Real provider rollouts can grow well past 256 MiB when they contain repeated
+// screenshots or verbose tool results. This is only an on-disk source bound:
+// each record, normalized state, cache entry and response keep their smaller
+// independent limits below.
+export const SESSION_TRANSCRIPT_SOURCE_MAX_BYTES = 1024 * 1024 * 1024;
+export const SESSION_TRANSCRIPT_NORMALIZED_CACHE_MAX_BYTES = 512 * 1024 * 1024;
+const MAX_PROBE_BYTES = SESSION_TRANSCRIPT_SOURCE_MAX_BYTES;
+const PARSER_WORKER_MAX_OLD_GENERATION_MB = 1024;
 const DEFAULT_MAX_QUEUED_JOBS = 32;
 const DEFAULT_STARTUP_TIMEOUT_MS = 5_000;
 const DEFAULT_JOB_TIMEOUT_MS = 30_000;
@@ -423,7 +429,7 @@ function isWorkerParseDigestSuccess(
     && completeLineCount <= (compressedInput ? 70 * 1024 * 1024 : job.input.file.size)
     && (record.cacheState === 'hit' || record.cacheState === 'miss')
     && isCacheHit === (sourcePasses === 0)
-    && typeof cacheBytes === 'number' && Number.isSafeInteger(cacheBytes) && cacheBytes >= 0 && cacheBytes <= 128 * 1024 * 1024
+    && typeof cacheBytes === 'number' && Number.isSafeInteger(cacheBytes) && cacheBytes >= 0 && cacheBytes <= SESSION_TRANSCRIPT_NORMALIZED_CACHE_MAX_BYTES
     && typeof cacheEntryCount === 'number' && Number.isSafeInteger(cacheEntryCount) && cacheEntryCount >= 0 && cacheEntryCount <= 1_000_000
     && typeof parserInvocationCount === 'number' && Number.isSafeInteger(parserInvocationCount) && parserInvocationCount >= 0
     && !!metricRecord
@@ -432,8 +438,8 @@ function isWorkerParseDigestSuccess(
     && typeof metricRecord.heapUsedBytes === 'number' && Number.isSafeInteger(metricRecord.heapUsedBytes) && metricRecord.heapUsedBytes >= 0
     && metricRecord.rawBytes === 0
     && typeof metricRecord.lineBytes === 'number' && Number.isSafeInteger(metricRecord.lineBytes) && metricRecord.lineBytes >= 0 && metricRecord.lineBytes <= Math.min(job.input.maxBytes, MAX_SESSION_TRANSCRIPT_RECORD_BYTES)
-    && typeof metricRecord.normalizedBytes === 'number' && Number.isSafeInteger(metricRecord.normalizedBytes) && metricRecord.normalizedBytes >= 0 && metricRecord.normalizedBytes <= 128 * 1024 * 1024
-    && typeof metricRecord.cacheBytes === 'number' && Number.isSafeInteger(metricRecord.cacheBytes) && metricRecord.cacheBytes >= 0 && metricRecord.cacheBytes <= 128 * 1024 * 1024
+    && typeof metricRecord.normalizedBytes === 'number' && Number.isSafeInteger(metricRecord.normalizedBytes) && metricRecord.normalizedBytes >= 0 && metricRecord.normalizedBytes <= SESSION_TRANSCRIPT_NORMALIZED_CACHE_MAX_BYTES
+    && typeof metricRecord.cacheBytes === 'number' && Number.isSafeInteger(metricRecord.cacheBytes) && metricRecord.cacheBytes >= 0 && metricRecord.cacheBytes <= SESSION_TRANSCRIPT_NORMALIZED_CACHE_MAX_BYTES
     && metricRecord.queueBytes === 0
     && (metricRecord.parseMode === 'cache' || metricRecord.parseMode === 'full' || metricRecord.parseMode === 'incremental')
     && (parseMode === 'cache'

@@ -16,6 +16,12 @@ managers/config, sidecar process owner, matching APIs/components.
 Provider execution profiles are restricted and differ from ordinary chat.
 Secrets/session strings must never reach logs/releases/support archives.
 
+The standalone desktop installer installs the Puppeteer JavaScript runtime but
+does not make application installation depend on Puppeteer's optional browser
+download. WhatsApp provisions or repairs its isolated browser lazily when the
+user starts that feature; a browser download failure must not roll back the
+desktop application or unrelated support tools.
+
 Current evidence: app-owned darwin-arm64 Telegram/WhatsApp build and release
 verification pass; Core Telegram, sidecar and Accountant aggregates pass. Core's
 cross-runtime `verify:messenger-runtime` fails on the WhatsApp ownership mismatch.
