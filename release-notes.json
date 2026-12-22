@@ -2,6 +2,44 @@
   "schema": 1,
   "releases": [
     {
+      "tag": "1.1.6",
+      "date": "2026-12-22",
+      "items": [
+        {
+          "kind": "new",
+          "text": {
+            "en": "Jarvis Live: open a compact voice and text HUD with Cmd/Ctrl+Shift+H. It shares one ChatGPT conversation and needs a ChatGPT account.",
+            "vi": "Jarvis Live: mở HUD nhỏ gọn để nói hoặc gõ bằng Cmd/Ctrl+Shift+H. HUD dùng chung một cuộc trò chuyện ChatGPT và cần tài khoản ChatGPT.",
+            "fr": "Jarvis Live : ouvrez un HUD compact vocal et texte avec Cmd/Ctrl+Maj+H. Il partage une seule conversation ChatGPT et nécessite un compte ChatGPT."
+          }
+        },
+        {
+          "kind": "new",
+          "text": {
+            "en": "Choose the computer control backend (CUA, DeskDive or OpenAI Computer Use) from the + menu in chat.",
+            "vi": "Chọn backend điều khiển máy tính (CUA, DeskDive hoặc OpenAI Computer Use) trong menu + của chat.",
+            "fr": "Choisissez le moteur de contrôle de l’ordinateur (CUA, DeskDive ou OpenAI Computer Use) dans le menu + du chat."
+          }
+        },
+        {
+          "kind": "improved",
+          "text": {
+            "en": "The desktop pet is now hidden by default.",
+            "vi": "Thú cưng trên màn hình nay được ẩn theo mặc định.",
+            "fr": "Le compagnon de bureau est désormais masqué par défaut."
+          }
+        },
+        {
+          "kind": "fixed",
+          "text": {
+            "en": "The Chat HUD opens on the screen you are using, and its Dive button opens Skydive.",
+            "vi": "Chat HUD mở đúng màn hình đang dùng và nút Dive mở được Skydive.",
+            "fr": "Le Chat HUD s’ouvre sur l’écran utilisé et son bouton Dive ouvre Skydive."
+          }
+        }
+      ]
+    },
+    {
       "tag": "1.1.4",
       "date": "2026-12-18",
       "items": [
