@@ -81,6 +81,11 @@ Run `verify:cua-driver-live` for the disposable install lifecycle. Run
 `verify:cua-driver-tools` and `verify:cua-driver-embedded-live` with
 `CORTEX_DATA_DIR` pointing to a verified installation. Check that the latter
 actually exercised AX and PNG capture. A skipped capture provides no proof.
+Archive extraction workers resolve `tar` and `yauzl` from the packaged
+standalone server working directory. Electron's executable/app.asar argument
+is not a valid module anchor for those unpacked runtime dependencies. Packaging
+must copy `yauzl` and its dependency chain because eval-worker imports are not
+visible to Next's static file tracer.
 
 ### Service timings on macOS arm64
 

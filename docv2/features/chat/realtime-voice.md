@@ -34,10 +34,18 @@ verifiers, typecheck and the manual matrix in the realtime plan.
 ## Computer Use during a call
 
 A fresh draft records its opt-in after driver provisioning. Existing chats use
-the saved provider, home and session setting. A conflicting request to start
-with Computer enabled returns HTTP 409 (`computer_control_off`). The legacy
-Dive button waits for confirmation before starting. The speech connection
-itself has no desktop tools.
+the saved provider, home and session setting. Dive requires Screen Recording
+and Accessibility only on macOS; Windows skips those unavailable grant probes
+but still requires an eligible plan and a verified CUA driver. Its preflight
+uses the shared live Codex quota loader, so a slow app-server read can fall back
+to the authenticated usage endpoint instead of leaving Dive disabled. When the
+driver is missing, the first Dive click shows a busy state, waits for the shared
+installer to reach a verified terminal success, refreshes preflight, and continues
+the same click into voice; failures and timeouts leave the driver hint visible.
+A conflicting
+request to start with Computer enabled returns HTTP 409
+(`computer_control_off`). The legacy Dive button waits for confirmation before
+starting. The speech connection itself has no desktop tools.
 
 Jarvis checks the settings owner at transcript arrival, executor handoff and
 before dispatch. Ownership moves from the draft to the canonical chat with
@@ -143,11 +151,12 @@ call.
 
 Verify: `bun run verify:jarvis-live`.
 
-## Dive launches the real Skydive (macOS)
+## Dive launches the real Skydive (macOS and Windows)
 
-When OpenAI's Skydive is installed (`~/.codex/skydive/Skydive.app`, placed by
-ChatGPT.app, or the copy inside ChatGPT.app), the composer Dive button no
-longer starts Cortex's own realtime voice call. `electron/skydive-main.js`
+When OpenAI's Skydive is installed (`~/.codex/skydive/Skydive.app` or the copy
+inside ChatGPT.app on macOS; the `OpenAI.Codex` packaged Skydive app on Windows),
+the composer Dive button no longer starts Cortex's own realtime voice call.
+`electron/skydive-main.js`
 launches it like Jarvis voice: trusted-renderer IPC (`skydive:status|launch|stop`,
 event `skydive:state`) exposed as `claudeSessions.skydive`.
 
@@ -160,6 +169,21 @@ event `skydive:state`) exposed as `claudeSessions.skydive`.
   must be the token; then newline-delimited JSON launcher state
   (`working` / `visible` / `returning` / `closed`); `{stop:true}` stops a task.
 - Voice, screen capture and the computer-use model live in Skydive/OpenAI.
-- Not installed or non-macOS: falls back to the previous Dive flow.
+- Windows checks the registered `OpenAI.Codex_2p2nqsd0c76g0!Skydive` Start
+  app, then opens the host's `codex://skydive` activation route. The host reveals
+  the companion directly, including an existing background instance. Launching
+  the Start app or taskbar executable alone can instead show shortcut setup.
+  Dive does not synthesize a shortcut or route an installed Skydive into Jarvis;
+  OpenAI's own account, onboarding and OS permission checks still apply.
+  This route opens the text composer; it does not start voice. Automatic voice
+  start is not qualified on Windows: the current Skydive runs at High/UIAccess,
+  and the pinned CUA daemon cannot obtain its actionable microphone tree from
+  a normal-integrity host. A signed UIAccess worker being present is not proof
+  that its parent-daemon forwarding path is available. Do not report voice ready
+  from a successful URI launch or an unconfirmed click.
+- The Windows embedded CUA host uses the selected product's app ID, including
+  development runs. The SDK rejects display names containing spaces as an
+  invalid host identifier. The macOS bundle-ID lookup is unchanged.
+- Not installed or unsupported platforms: falls back to the previous Dive flow.
 - Owned-host mode is verified against a protocol stand-in only
   (`electron/skydive-main.test.js`), not against the real app.

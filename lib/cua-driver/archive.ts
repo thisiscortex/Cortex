@@ -6,6 +6,7 @@ import { Parser, type ReadEntry } from 'tar';
 import type { CuaDriverArchivePolicy, CuaDriverArtifact } from './runtime-manifest';
 import { ensureOwnerDirectory, isDirectoryEmpty, resolveInside } from './fs';
 import { CuaDriverZipError, inspectCuaDriverZip, runZipExtractionWorker } from './zip';
+import { cuaDriverWorkerModuleAnchor } from './worker-module-anchor';
 
 // Independent copy of lib/appstore/engine/artifact-archive.ts's bounded tar.gz
 // inspection and worker-isolated extraction (D2). The generic engine path is untouched.
@@ -16,7 +17,7 @@ import { CuaDriverZipError, inspectCuaDriverZip, runZipExtractionWorker } from '
 // -- staging containment, artifact identity, and the extracted-tree audit at
 // the bottom of extractVerifiedCuaDriverArchive -- is shared by both formats.
 
-const ARCHIVE_WORKER_MODULE_ANCHOR = path.resolve(process.argv[1] || 'package.json');
+const ARCHIVE_WORKER_MODULE_ANCHOR = cuaDriverWorkerModuleAnchor();
 
 type ExtractedEntryType = 'file' | 'directory' | 'symlink';
 

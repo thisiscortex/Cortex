@@ -3,6 +3,7 @@ import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import * as zlib from 'node:zlib';
 import { clearCodexRolloutHeaderFacts, createCodexRolloutReader } from '../lib/engines/codex';
 import { rolloutFileIdentity, supersedesRolloutHead } from '../lib/engines/codex-history-chain';
@@ -196,6 +197,18 @@ try {
     assert.equal(fs.statSync(page.filePath).mode & 0o777, 0o600);
   }
   assert.equal(Math.round(fs.statSync(page.filePath).mtimeMs / 1000), Math.round(fs.statSync(aHead).mtimeMs / 1000));
+  // A separate renderer/server process must adopt the persisted effective-file
+  // authority instead of rebuilding identical bytes with a new inode/ctime.
+  const beforeIndependentReader = fs.statSync(page.filePath);
+  const codexModuleUrl = new URL('../lib/engines/codex.ts', import.meta.url).href;
+  execFileSync(process.execPath, ['-e', `
+    const { createCodexRolloutReader } = await import(${JSON.stringify(codexModuleUrl)});
+    const reader = createCodexRolloutReader(${JSON.stringify(sessionsDir)}, 'codex', { effectiveHistoryDir: ${JSON.stringify(effectiveDir)} });
+    if (!reader.getSessionPageSource(${JSON.stringify(slug)}, ${JSON.stringify(id(1))})) process.exit(2);
+  `], { cwd: path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), stdio: 'pipe' });
+  const afterIndependentReader = fs.statSync(page.filePath);
+  assert.equal(afterIndependentReader.ino, beforeIndependentReader.ino, 'an independent reader must not replace an unchanged effective file');
+  assert.equal(afterIndependentReader.ctimeMs, beforeIndependentReader.ctimeMs, 'an independent reader must preserve the effective-file revision');
   assert.equal(reader.getSessionPageSource(slug, id(3))?.readRoot, undefined, 'a base-less segment is read in place');
   // Export writes the whole history, not only the newest segment; a plain head exports itself.
   assert.equal(reader.getSessionExportFilePath(slug, id(1)), page.filePath);
@@ -250,6 +263,8 @@ try {
   assert.equal(fs.existsSync(grandchildFile), false, 'deleting the root recursively deletes nested child-agent rollouts');
   assert.equal(fs.existsSync(forkFile), true, 'deleting the root preserves an ordinary user fork');
   assert.ok(!fs.existsSync(path.join(effectiveDir, `rollout-effective-${id(1)}.jsonl`)));
+  assert.ok(!fs.existsSync(path.join(effectiveDir, `rollout-effective-${id(1)}.jsonl.state.json`)));
+  assert.ok(!fs.existsSync(path.join(effectiveDir, `rollout-effective-${id(1)}.jsonl.lock`)));
   assert.deepEqual(fs.readdirSync(effectiveDir).filter((name) => name.endsWith('.tmp')), []);
   console.log('Codex history segment verification passed.');
 } finally {

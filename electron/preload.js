@@ -314,9 +314,9 @@ const claudeSessionsBridge = {
     // native label.
     checkLocalConciergeWindowsPhoneAutomation: () => ipcRenderer.invoke('local-concierge-windows-phone-automation:probe'),
   } : {}),
-  ...(process.platform === 'darwin' ? {
-    // Real Skydive host controls; the main process owns the bundle path,
-    // spawn environment and settings socket.
+  ...(process.platform === 'darwin' || process.platform === 'win32' ? {
+    // Real Skydive host controls. Main owns the macOS bundle/settings socket
+    // or the fixed Windows packaged-app identity; neither is renderer input.
     skydive: {
       status: () => ipcRenderer.invoke('skydive:status'),
       launch: () => ipcRenderer.invoke('skydive:launch'),

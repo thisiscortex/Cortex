@@ -68,7 +68,8 @@ try {
     }),
   }));
   mock.module('../lib/engines/codex', () => ({
-    codexSessionSlug: (sessionId: string) => sessionId === validSessionId ? validSlug : null,
+    codexSessionMatchesSlug: (slug: string, sessionId: string) =>
+      sessionId === validSessionId && (slug === validSlug || slug === 'captured-project'),
   }));
   mock.module('../lib/skills', () => ({
     listSkills: () => nativeCollision ? [{ name: 'i-have-adhd' }] : [],
@@ -168,6 +169,11 @@ try {
   await check('forged Codex slug is rejected before the provider reader can accept it', async () => {
     const { response } = await send('/i-have-adhd status', { provider: 'codex', slug: 'forged-project' });
     assert.equal(response.status, 404);
+  });
+
+  await check('validated Codex catalog alias is accepted by session controls', async () => {
+    const { response } = await send('/i-have-adhd status', { provider: 'codex', slug: 'captured-project' });
+    assert.notEqual(response.status, 404);
   });
 
   await check('a nonexistent session is rejected', async () => {
