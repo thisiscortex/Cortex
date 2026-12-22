@@ -1838,6 +1838,14 @@ function buildAppMenu() {
           },
         },
         {
+          label: appLocale.t('viewDive'),
+          // The chat composer in the main window starts the call.
+          click: () => {
+            mainWindow?.show();
+            mainWindow?.webContents.send('view:toggle', 'dive');
+          },
+        },
+        {
           id: 'desktop-pet-toggle',
           label: appLocale.t('viewDesktopPet'),
           type: 'checkbox',

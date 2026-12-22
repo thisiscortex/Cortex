@@ -44,7 +44,7 @@ installer to reach a verified terminal success, refreshes preflight, and continu
 the same click into voice; failures and timeouts leave the driver hint visible.
 A conflicting
 request to start with Computer enabled returns HTTP 409
-(`computer_control_off`). The legacy Dive button waits for confirmation before
+(`computer_control_off`). The legacy Dive start (View > Dive) waits for confirmation before
 starting. The speech connection itself has no desktop tools.
 
 Jarvis checks the settings owner at transcript arrival, executor handoff and
@@ -134,6 +134,9 @@ call.
 - Creating a connector needs the tunnel to be polled, or ChatGPT answers 424.
 - The tunnel is polled during a call, while creating a connector, and while a
   typed turn streams so out-of-call tool attempts fail closed without hanging.
+- Vision only is enforced in `service.js`: ChatGPT was seen running tools
+  without asking on a link at its default, so a call started with control off
+  refuses every tool but `stop_control` itself.
 - A tool command runs only if this call's datachannel announced the same tool
   and arguments, once. The connector is account-wide, so this is the boundary.
 
@@ -180,9 +183,12 @@ Verify: `bun run verify:jarvis-live`.
 
 ## Dive launches the real Skydive (macOS and Windows)
 
+Dive is an item of the app's View menu, next to Chat HUD; it sends `view:toggle`
+`dive` to the workspace composer, so a chat must be open.
+
 When OpenAI's Skydive is installed (`~/.codex/skydive/Skydive.app` or the copy
 inside ChatGPT.app on macOS; the `OpenAI.Codex` packaged Skydive app on Windows),
-the composer Dive button no longer starts Cortex's own realtime voice call.
+View > Dive no longer starts Cortex's own realtime voice call.
 `electron/skydive-main.js`
 launches it like Jarvis voice: trusted-renderer IPC (`skydive:status|launch|stop`,
 event `skydive:state`) exposed as `claudeSessions.skydive`.

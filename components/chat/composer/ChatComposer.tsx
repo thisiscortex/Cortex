@@ -119,7 +119,6 @@ import {
 import { ComposerToolbar } from './ComposerToolbar';
 import { ComposerMenuGroup } from './ComposerMenuGroup';
 import { ComposerVoiceButton } from './ComposerVoiceButton';
-import { ComposerDiveButton } from './ComposerDiveButton';
 import { ComposerVoiceSessionControls } from './ComposerVoiceSessionControls';
 import { ComposerDictationButton } from './ComposerDictationButton';
 import { ComposerProjectControls } from './ComposerProjectControls';
@@ -2533,6 +2532,20 @@ export function ChatInput({
     toggleLiveVoice();
   };
 
+  // Dive is an item of the app's View menu; the workspace composer answers it.
+  const diveFromMenu = useRef<() => void>(() => {});
+  diveFromMenu.current = () => {
+    if (!liveVoiceEnabled || !liveVoiceSupported) return;
+    if (liveVoiceInstalling || localVoiceRepairStarting
+      || ((liveVoiceState === 'idle' || liveVoiceState === 'error') && (busy || voiceBusy))) return;
+    if (diveBlockedReason === 'plan') { window.alert(t('diveRequiresPro')); return; }
+    startDiveVoice();
+  };
+  useEffect(() => {
+    if (surface !== 'workspace') return undefined;
+    return window.claudeSessions?.view?.onToggle?.((key) => { if ((key as string) === 'dive') diveFromMenu.current(); });
+  }, [surface]);
+
   const changePermissionMode = async (next: PermissionMode, resetPermissions = false) => {
     const result = await onPermissionModeChange?.(next, { resetPermissions });
     if (!result?.restartRequired || !codexRealtimeRef.current) return;
@@ -3350,14 +3363,9 @@ export function ChatInput({
           directAttachmentPicker={directAttachmentPicker}
           controls={{
             voice: liveVoiceEnabled && liveVoiceSupported ? (
-              <>
                 <ComposerVoiceButton state={liveVoiceState} brand={liveVoiceBrand} persona={effectiveVoicePersona}
                   disabled={liveVoiceInstalling || localVoiceRepairStarting || ((liveVoiceState === 'idle' || liveVoiceState === 'error') && (busy || voiceBusy))}
                   onClick={toggleLiveVoice} />
-                <ComposerDiveButton computerOn={voiceComputerControl} blockedReason={diveBlockedReason} busy={diveAccessBusy}
-                  disabled={liveVoiceInstalling || localVoiceRepairStarting || ((liveVoiceState === 'idle' || liveVoiceState === 'error') && (busy || voiceBusy))}
-                  onClick={startDiveVoice} />
-              </>
             ) : undefined,
             model: composerActions,
             dictation: !liveVoiceSetupRequested ? <ComposerDictationButton disabled={busy || dictating} onStart={startDictation} /> : undefined,

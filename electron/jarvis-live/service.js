@@ -20,6 +20,8 @@ function createJarvisLive({ storeFile, api = createApi(), execute, emit = () => 
   const connector = createConnector({ api, store });
   const conversation = createConversation({ api, store, emit: (event) => emit(event), log });
   let call = null;
+  // Whether the HUD that is open now has talked or typed, so closing it has something to show.
+  let used = false;
   let queue = Promise.resolve();
   // Account changes run one at a time.
   const serial = (work) => {
@@ -45,6 +47,13 @@ function createJarvisLive({ storeFile, api = createApi(), execute, emit = () => 
     }
     log('tool', { name, args: name === 'type_text' ? { characters: valid.text.length } : valid });
     if (name === 'stop_control') { halt(current); return 'Computer control is stopped for this call.'; }
+    // Vision only. ChatGPT runs tools without asking even when the link is at its
+    // default, so the refusal has to happen here.
+    if (!current.control) {
+      log('tool-refused', { name, reason: 'vision-only' });
+      emit({ kind: 'approval-needed', name });
+      throw new Error('Refused: computer control is off for this call, so nothing was done. Tell the user to turn on "Run without asking" and start again.');
+    }
     // One action at a time: three pollers can deliver commands together.
     const result = current.chain.then(async () => {
       if (current.abort.signal.aborted) throw new Error('Computer control is stopped.');
@@ -130,7 +139,8 @@ function createJarvisLive({ storeFile, api = createApi(), execute, emit = () => 
         onError: (message) => emit({ kind: 'error', message }),
       });
       const poller = startPolling({ api, tunnel, callTool, onControl: (ok) => emit({ kind: ok ? 'control-restored' : 'control-lost' }) });
-      call = { reader, poller, abort: new AbortController(), chain: Promise.resolve(), frame: null, source: 0 };
+      call = { control: autoApprove, reader, poller, abort: new AbortController(), chain: Promise.resolve(), frame: null, source: 0 };
+      used = true;
       log('call-started', {});
     }),
 
@@ -156,6 +166,7 @@ function createJarvisLive({ storeFile, api = createApi(), execute, emit = () => 
     sendText: (text) => serial(async () => {
       if (call) throw new Error('End the call to type a message.');
       sameAccount();
+      used = true;
       if (store.read().enabled !== true) return conversation.send(text);
       const tunnel = await ensureTunnel({ api, store });
       await connector.ensure(tunnel.id, {
@@ -164,8 +175,15 @@ function createJarvisLive({ storeFile, api = createApi(), execute, emit = () => 
       return serving(tunnel)(() => conversation.send(text));
     }),
 
-    /** The conversation shared by typed turns and calls, for opening it in the chat view. */
-    conversation: () => conversation.target(),
+    /**
+     * The conversation to open in the chat view as the HUD closes: none when
+     * that HUD never started a session (setup or permission card).
+     */
+    conversation: () => {
+      const target = used ? conversation.target() : null;
+      used = false;
+      return target;
+    },
 
     stopCall,
   };

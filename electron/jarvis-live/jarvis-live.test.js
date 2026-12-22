@@ -40,6 +40,7 @@ function fakeServer() {
     if (url.endsWith('/response')) { server.responses.push(JSON.parse(body)); return reply(200, {}); }
     if (url.endsWith('/sentinel/chat-requirements')) return reply(200, { token: 'sentinel-test-token' });
     if (url.endsWith('aip/connectors/mcp')) { if (server.needPoll && !server.polls) return reply(424, {}); server.polls = 0; const { name } = JSON.parse(body); if (server.names.has(name)) return reply(409, {}); server.names.add(name); const id = `app_${++created}`; server.apps.add(id); server.installed.push({ canonical_app_id: id, release: { display_name: name } }); return reply(200, { connector: { id } }); }
+    if (url.endsWith('/conversation/conv_1')) return reply(200, { current_node: 'msg_1', title: 'Jarvis HUD' });
     if (url.endsWith('links/noauth')) {
       if (server.failLink) return reply(500, {});
       const id = `link_${created}`; server.links.add(id); return reply(200, { id });
@@ -166,8 +167,8 @@ test('enable, call, refuse foreign commands, stop, disable', async () => {
     execute: async (name, args) => { executed.push([name, args]); return 'done'; }, emit: (e) => events.push(e),
   });
   await assert.rejects(live.startCall(), /not enabled/);
-  await live.enable();
-  await live.enable();
+  await live.enable({ autoApprove: true });
+  await live.enable({ autoApprove: true });
   assert.equal(server.apps.size, 1);
   server.commands.push(command(1, 'click', { x: 9, y: 9 })); // queued from another chat
   await live.startCall();
@@ -475,7 +476,7 @@ test('stop_control leaves the call up but runs nothing more', async () => {
   const executed = [];
   const events = [];
   const live = createJarvisLive({ storeFile: temporaryFile(), api: server.api, execute: async (name) => { executed.push(name); return 'ok'; }, emit: (e) => events.push(e.kind) });
-  await live.enable();
+  await live.enable({ autoApprove: true });
   await live.startCall();
   live.event(toolCall('s', 'link_1', 'stop_control', {}));
   server.commands.push(command(1, 'stop_control', {}));
@@ -581,4 +582,33 @@ test('typed text continues the shared conversation, and is refused during a call
   await assert.rejects(live.sendText('during'), /End the call/);
   await live.stopCall();
   await live.disable();
+});
+
+test('closing a HUD that started no session opens no conversation', async () => {
+  const server = fakeServer();
+  const storeFile = temporaryFile();
+  createStore(storeFile).update({ accountId: server.account, conversation: { id: 'conv_1', parent: 'msg_1' } });
+  const live = createJarvisLive({ storeFile, api: server.api });
+  assert.equal(await live.conversation(), null);
+  await live.enable({ autoApprove: false });
+  assert.equal(await live.conversation(), null);
+  await live.startCall();
+  await live.stopCall();
+  assert.equal((await live.conversation()).id, 'conv_1');
+  assert.equal(await live.conversation(), null); // that HUD is closed now
+});
+
+test('vision only runs no tool, even when ChatGPT sends one without asking', async () => {
+  const server = fakeServer();
+  const executed = [];
+  const events = [];
+  const live = createJarvisLive({ storeFile: temporaryFile(), api: server.api, execute: async (name) => { executed.push(name); return 'ok'; }, emit: (e) => events.push(e.kind) });
+  await live.enable({ autoApprove: false });
+  await live.startCall();
+  live.event(toolCall('v', 'link_1', 'open_app', { name: 'Calculator' }));
+  server.commands.push(command(1, 'open_app', { name: 'Calculator' }));
+  await until(() => server.responses.length === 1);
+  assert.equal(server.responses[0].resp_json.result.isError, true);
+  assert.deepEqual([executed, events], [[], ['approval-needed']]);
+  await live.stopCall();
 });
