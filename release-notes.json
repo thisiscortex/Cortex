@@ -2,6 +2,28 @@
   "schema": 1,
   "releases": [
     {
+      "tag": "1.1.7",
+      "date": "2026-12-22",
+      "items": [
+        {
+          "kind": "fixed",
+          "text": {
+            "en": "Jarvis Live is now on by default; 1.1.6 kept it hidden. Open it with Cmd/Ctrl+Shift+H (needs a ChatGPT account).",
+            "vi": "Jarvis Live nay được bật mặc định (bản 1.1.6 vẫn ẩn). Mở bằng Cmd/Ctrl+Shift+H (cần tài khoản ChatGPT).",
+            "fr": "Jarvis Live est désormais activé par défaut (la version 1.1.6 le masquait). Ouvrez-le avec Cmd/Ctrl+Maj+H (compte ChatGPT requis)."
+          }
+        },
+        {
+          "kind": "fixed",
+          "text": {
+            "en": "Jarvis Live clicks land more accurately when you use more than one display.",
+            "vi": "Jarvis Live click chính xác hơn khi bạn dùng nhiều màn hình.",
+            "fr": "Les clics de Jarvis Live sont plus précis avec plusieurs écrans."
+          }
+        }
+      ]
+    },
+    {
       "tag": "1.1.6",
       "date": "2026-12-22",
       "items": [
