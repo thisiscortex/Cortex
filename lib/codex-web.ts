@@ -1,4 +1,5 @@
 import path from 'path';
+import { chatGptPartText } from './chatgpt-markup/part-text';
 import fs from 'fs';
 import os from 'os';
 import { spawn } from 'child_process';
@@ -679,7 +680,7 @@ function partsToText(content: any): string {
   // model emits around file references — ChatGPT renders them as chips; our
   // transcript is plain text.
   return parts
-    .filter((p: unknown): p is string => typeof p === 'string')
+    .map(chatGptPartText)
     .join('')
     .replace(/\uE200.*?\uE201/gs, '');
 }

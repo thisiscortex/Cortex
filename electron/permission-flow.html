@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src data:">
+  <title>Permissions</title>
+  <link rel="stylesheet" href="permission-flow.css">
+</head>
+<body>
+  <main id="main" hidden>
+    <header>
+      <img id="settings-icon" class="hero" alt="">
+      <h1 data-text="title"></h1>
+      <p data-text="subtitle"></p>
+    </header>
+    <section id="rows"></section>
+    <div id="relaunch" class="relaunch" hidden>
+      <span data-text="relaunchHint"></span>
+      <button type="button" id="relaunch-button" class="pill" data-text="relaunch"></button>
+    </div>
+    <footer>
+      <button type="button" id="back" class="round">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path class="stroke" d="M10 3.5 5.5 8l4.5 4.5"/></svg>
+      </button>
+      <button type="button" id="continue" class="pill" data-text="continue"></button>
+    </footer>
+  </main>
+
+  <aside id="helper" hidden>
+    <button type="button" id="helper-close" class="close">
+      <svg viewBox="0 0 16 16" aria-hidden="true"><path class="stroke" d="m4.5 4.5 7 7m0-7-7 7"/></svg>
+    </button>
+    <p><svg class="arrow" viewBox="0 0 24 24" aria-hidden="true"><path class="stroke" d="M12 20V5m-6.5 6L12 4.5 18.5 11"/></svg><span id="helper-hint"></span></p>
+    <div id="chip" class="chip" draggable="true">
+      <img id="app-icon" alt="" draggable="false">
+      <strong id="app-name"></strong>
+      <svg class="grip" viewBox="0 0 10 16" aria-hidden="true"><path class="dots" d="M2 3h.01M8 3h.01M2 8h.01M8 8h.01M2 13h.01M8 13h.01"/></svg>
+    </div>
+  </aside>
+
+  <template id="icon-ax">
+    <svg class="glyph" viewBox="0 0 44 44" aria-hidden="true">
+      <defs><linearGradient id="ax-fill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3fa9ff"/><stop offset="1" stop-color="#0866e8"/></linearGradient></defs>
+      <rect width="44" height="44" rx="11" fill="url(#ax-fill)"/>
+      <circle cx="22" cy="22" r="15.5" fill="none" stroke="#fff" stroke-width="2"/>
+      <circle cx="22" cy="13.5" r="2.8" fill="#fff"/>
+      <path fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" d="M12.5 18.5 19 20h6l6.5-1.5M22 20v6m0 0-4 8m4-8 4 8"/>
+    </svg>
+  </template>
+  <template id="icon-screen">
+    <svg class="glyph" viewBox="0 0 44 44" aria-hidden="true">
+      <defs><linearGradient id="screen-fill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6b6d75"/><stop offset="1" stop-color="#2c2d32"/></linearGradient></defs>
+      <rect width="44" height="44" rx="11" fill="url(#screen-fill)"/>
+      <rect x="7.5" y="10" width="29" height="20" rx="3.5" fill="none" stroke="#fff" stroke-width="2.2"/>
+      <path fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" d="M16 35h12m-6-5v5"/>
+      <circle cx="22" cy="20" r="5" fill="#ff453a"/>
+    </svg>
+  </template>
+
+  <script src="permission-flow.js"></script>
+</body>
+</html>

@@ -89,6 +89,10 @@ const { registerDeskDiveIpc } = require('./deskdive-ipc');
 const { createDeskDiveDoctor } = require('./deskdive-doctor');
 const { resolveDeskDive } = require('./deskdive-resolve');
 const { revealCuaDriverPermission } = require('./cua-driver-permissions');
+const { createPermissionFlow } = require('./permission-flow-main');
+const { setupJarvisLive } = require('./jarvis-live/setup');
+// On by default; CORTEX_JARVIS_LIVE=0 turns it off.
+const JARVIS_LIVE_ENABLED = process.env.CORTEX_JARVIS_LIVE !== '0';
 const { createCuaDriverController } = require('./cua-driver-main');
 const { resolveCuaDriverInstall } = require('./cua-driver-resolve');
 const { createNativeAutomationController } = require('./native-automation-main');
@@ -1075,7 +1079,8 @@ async function restoreCortexWorkspace() {
   // Chat HUD deliberately hides the workspace and its attached views. Closing
   // it first uses its own restore sequence rather than exposing a hidden view
   // above a newly shown workspace.
-  if (chatHudController?.status?.().open) {
+  // The Jarvis HUD hides nothing, so it stays while the workspace comes forward.
+  if (chatHudController?.status?.().open && !chatHudController.status().target?.jarvis) {
     try {
       await chatHudController.close();
     } catch (error) {
@@ -1871,10 +1876,21 @@ function buildAppMenu() {
           checked: false,
           visible: process.env.CORTEX_CHAT_HUD === '1',
           accelerator: 'CmdOrCtrl+Shift+H',
+          // With Jarvis Live the global shortcut (startJarvisLive) owns the keys; the menu only shows them.
+          registerAccelerator: !JARVIS_LIVE_ENABLED,
           click: async () => {
+            if (JARVIS_LIVE_ENABLED) { await chatHudController?.toggleJarvis(); return; }
             const status = chatHudController?.status();
             if (status?.open) await chatHudController?.close();
             else mainWindow?.webContents.send('chat-hud:request-open');
+          },
+        },
+        {
+          label: appLocale.t('viewDive'),
+          // The chat composer in the main window starts the call.
+          click: () => {
+            mainWindow?.show();
+            mainWindow?.webContents.send('view:toggle', 'dive');
           },
         },
         {
@@ -2416,6 +2432,61 @@ ipcMain.handle('local-concierge-windows-phone-automation:probe', async () => {
   }
 });
 
+// The drag-into-System-Settings popup, built on first use (needs `ready`).
+let permissionFlow = null;
+async function showPermissionFlow(target) {
+  if (process.platform !== 'darwin') return false;
+  try {
+    permissionFlow ??= createPermissionFlow({
+      app, BrowserWindow, ipcMain, screen, shell, systemPreferences, nativeImage, appLocale,
+    });
+    return await permissionFlow.show(target);
+  } catch (error) {
+    console.error('[permission-flow] unavailable', error);
+    return false;
+  }
+}
+
+// Same contract as revealCuaDriverPermission, which stays as the fallback.
+async function revealComputerPermission(target, openExternal) {
+  return (await showPermissionFlow(target)) || revealCuaDriverPermission(target, openExternal);
+}
+
+// Starting Jarvis voice surfaces the popup while a grant is still missing;
+// with everything granted (or off macOS) nothing opens.
+ipcMain.handle('permission-flow:ensure', async (event) => {
+  if (!isTrustedRenderer(event?.senderFrame?.url || '', APP_URL)) return false;
+  return showPermissionFlow();
+});
+
+// Experimental voice-with-screen computer control. Off unless opted in; see
+// plans/jarvis-live-computer-control.md.
+let jarvisLive = null;
+const JARVIS_HUD_SHORTCUT = 'CommandOrControl+Shift+H';
+function startJarvisLive() {
+  if (!JARVIS_LIVE_ENABLED) return;
+  jarvisLive = setupJarvisLive({
+    app, ipcMain, screen, globalShortcut, desktopCapturer, session, BrowserWindow, systemPreferences,
+    driver: () => cuaDriverController,
+    arbitration: () => desktopOverlayArbitration,
+    isTrustedSender: (event) => isTrustedRenderer(event?.senderFrame?.url || '', APP_URL),
+  });
+  // The HUD is Jarvis: one shortcut opens or closes it over any app.
+  const registered = globalShortcut.register(JARVIS_HUD_SHORTCUT, () => {
+    chatHudController?.toggleJarvis().catch((error) => console.error('[jarvis-live] HUD toggle failed:', error.message));
+  });
+  if (!registered) console.warn(`[jarvis-live] ${JARVIS_HUD_SHORTCUT} is taken by another app; use View > Chat HUD.`);
+}
+
+/** Adds screen capture for a live Jarvis call to another permission policy. */
+function withJarvisLiveCapture(policy) {
+  return {
+    allowsPermissionCheck: (...args) => policy.allowsPermissionCheck(...args) === true,
+    allowsPermissionRequest: (...args) => policy.allowsPermissionRequest(...args) === true
+      || jarvisLive?.allowsPermissionRequest(...args) === true,
+  };
+}
+
 const ACTION_MACRO_PERMISSION_DIALOGS = {
   accessibility: {
     title: 'Step 1: Grant Accessibility',
@@ -2442,6 +2513,7 @@ ipcMain.handle('show-action-macro-permission', async (_event, payload = {}) => {
   const kind = typeof payload?.kind === 'string' ? payload.kind : '';
   const prompt = ACTION_MACRO_PERMISSION_DIALOGS[kind];
   if (!prompt) return 'unsupported';
+  if (kind === 'accessibility' && await showPermissionFlow('accessibility')) return 'opened';
   const { response } = await dialog.showMessageBox(mainWindow ?? undefined, {
     type: 'info',
     buttons: [prompt.button, 'Later'],
@@ -2550,6 +2622,7 @@ async function ensureScreenRecordingAccess({ interactive } = {}) {
 
   if (interactive && !screenAccessPromptedThisRun) {
     screenAccessPromptedThisRun = true;
+    if (await showPermissionFlow('screen-recording')) return status;
     const { response } = await dialog.showMessageBox(mainWindow ?? undefined, {
       type: 'info',
       buttons: ['Open System Settings', 'Later'],
@@ -2656,7 +2729,7 @@ app.whenReady().then(async () => {
     getMainWebContents: () => mainWindow?.webContents ?? null,
     allowsVideoCapture: (webContents) => cameraCaptureLease.allows(webContents),
     getAllowedWebContents: () => [localConciergeWindowsInboundMediaWindow?.webContents?.(), chatHudController?.getWebContents?.()].filter(Boolean),
-    additionalPermissionPolicy: (taskNotificationPermissionController = createTaskNotificationPermissionController({
+    additionalPermissionPolicy: withJarvisLiveCapture((taskNotificationPermissionController = createTaskNotificationPermissionController({
       app,
       appUserModelId: ACTIVE_INSTANCE_IDENTITY.appUserModelId,
       ipcMain,
@@ -2664,8 +2737,9 @@ app.whenReady().then(async () => {
       Notification,
       getAppUrl: () => APP_URL,
       getMainWebContents: () => mainWindow?.webContents ?? null,
-    })).policy,
+    })).policy),
   });
+  startJarvisLive();
   taskNotificationPreferencesController = createTaskNotificationPreferencesController({
     app,
     dialog,
@@ -2996,9 +3070,11 @@ app.whenReady().then(async () => {
     shell,
     getMainWindow: () => mainWindow,
     getAppUrl: () => APP_URL,
+    requestPermission: revealComputerPermission,
     attachedViewCoordinator,
     userDataDir: app.getPath('userData'),
     isFlagEnabled: () => process.env.CORTEX_CHAT_HUD === '1',
+    getJarvisConversation: async () => jarvisLive?.conversation() ?? null,
     onChanged: (status) => {
       const menu = Menu.getApplicationMenu();
       const item = menu?.getMenuItemById('chat-hud-toggle');
@@ -3231,7 +3307,7 @@ app.whenReady().then(async () => {
     // the agent-facing tool must still land the user on the right pane.
     revealCuaPermission: async (target) => {
       const openExternal = (url) => shell.openExternal(url);
-      if (await revealCuaDriverPermission(target, openExternal)) return true;
+      if (await revealComputerPermission(target, openExternal)) return true;
       const pane = target === 'screen-recording' ? 'Privacy_ScreenCapture' : 'Privacy_Accessibility';
       try {
         await openExternal(`x-apple.systempreferences:com.apple.preference.security?${pane}`);
@@ -3686,6 +3762,7 @@ app.on('before-quit', (event) => {
   if (electronQuitReady) return;
   const shutdowns = [];
   if (computerControlBridge) shutdowns.push(computerControlBridge.stop());
+  if (jarvisLive) shutdowns.push(jarvisLive.dispose());
   if (iosSimulatorController) shutdowns.push(iosSimulatorController.dispose());
   if (androidEmulatorController) shutdowns.push(androidEmulatorController.dispose());
   // Mini app development processes are detached, so quitting waits for them to end.
@@ -3724,6 +3801,7 @@ app.on('quit', () => {
   void localConciergeWindowsInboundCallAudioRoute?.dispose?.();
   void localConciergeWindowsVoiceMeeterEngine?.dispose?.();
   void localConciergeWindowsPhoneAutomation?.dispose?.();
+  if (JARVIS_LIVE_ENABLED) globalShortcut.unregister(JARVIS_HUD_SHORTCUT);
   chatHudController?.dispose({ isQuit: true });
   void iosSimulatorController?.dispose();
   void androidEmulatorController?.dispose();

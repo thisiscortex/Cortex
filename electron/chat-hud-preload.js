@@ -45,6 +45,36 @@ contextBridge.exposeInMainWorld('claudeSessions', {
     resume: (identity) => ipcRenderer.invoke('deskdive:resume', identity),
     revealInputMonitoring: () => ipcRenderer.invoke('deskdive:reveal-input-monitoring'),
   },
+  // Dive opens the real Skydive.app when installed, as in the workspace.
+  // Without this the HUD silently falls back to Cortex's own voice call.
+  skydive: {
+    status: () => ipcRenderer.invoke('skydive:status'),
+    launch: () => ipcRenderer.invoke('skydive:launch'),
+  },
+  // Unanswered when the main process runs with CORTEX_JARVIS_LIVE=0.
+  jarvisLive: {
+    status: () => ipcRenderer.invoke('jarvis-live:status'),
+    enable: (autoApprove) => ipcRenderer.invoke('jarvis-live:enable', { autoApprove }),
+    disable: () => ipcRenderer.invoke('jarvis-live:disable'),
+    start: () => ipcRenderer.invoke('jarvis-live:start'),
+    frame: (width, height) => ipcRenderer.invoke('jarvis-live:frame', { width, height }),
+    source: (index) => ipcRenderer.invoke('jarvis-live:source', { index }),
+    permissions: () => ipcRenderer.invoke('jarvis-live:permissions'),
+    signal: (offer, locale) => ipcRenderer.invoke('jarvis-live:signal', { offer, locale }),
+    datachannel: (data) => ipcRenderer.invoke('jarvis-live:datachannel', { data }),
+    stop: () => ipcRenderer.invoke('jarvis-live:stop'),
+    send: (text) => ipcRenderer.invoke('jarvis-live:send', { text }),
+    conversation: () => ipcRenderer.invoke('jarvis-live:conversation'),
+    onEvent: (callback) => {
+      const listener = (_event, payload) => callback(payload);
+      ipcRenderer.on('jarvis-live:event', listener);
+      return () => ipcRenderer.removeListener('jarvis-live:event', listener);
+    },
+  },
+  // macOS grant popup, shown when Jarvis voice starts without them.
+  permissionFlow: {
+    ensure: () => ipcRenderer.invoke('permission-flow:ensure'),
+  },
   ensureMicrophone: () => ipcRenderer.invoke('ensure-microphone'),
   voice: {
     getConnection: () => ipcRenderer.invoke('voice:get-connection'),
@@ -69,7 +99,8 @@ contextBridge.exposeInMainWorld('chatHud', {
   setAttention: (pendingKind) => ipcRenderer.invoke('chat-hud:attention', pendingKind),
   setIgnoreMouse: (ignore) => ipcRenderer.invoke('chat-hud:set-ignore-mouse', ignore),
   moveBy: (delta) => ipcRenderer.invoke('chat-hud:move-by', delta),
-  close: () => ipcRenderer.invoke('chat-hud:close'),
+  // `options.openConversation` ({ id, title }, Jarvis HUD only) asks the main window to show that ChatGPT conversation.
+  close: (options) => ipcRenderer.invoke('chat-hud:close', options),
   // Lets the HUD's own provider/session switcher request a different target,
   // unlike `chat-hud:open` which only the main window may call.
   retarget: (identity) => ipcRenderer.invoke('chat-hud:retarget', identity),

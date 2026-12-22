@@ -20,13 +20,13 @@ describe('computer backend selection', () => {
     expect(effectiveComputerBackend('claude', 'cua')).toBe('cua');
   });
 
-  test('nutjs is allowed everywhere and openai only for codex', () => {
-    for (const provider of ['claude', 'codex', 'grok', undefined]) expect(effectiveComputerBackend(provider, 'nutjs')).toBe('nutjs');
+  test('openai is codex only and a stored nutjs choice falls back to cua', () => {
+    expect(normalizeComputerBackend('nutjs')).toBe('cua');
     expect(effectiveComputerBackend('codex', 'openai')).toBe('openai');
     for (const provider of ['claude', 'grok', 'kimi', undefined]) expect(effectiveComputerBackend(provider, 'openai')).toBe('cua');
-    expect(computerBackendsFor('codex')).toEqual(['cua', 'deskdive', 'nutjs', 'openai']);
-    expect(computerBackendsFor('claude')).toEqual(['cua', 'deskdive', 'nutjs']);
-    expect(computerBackendsFor('grok')).toEqual(['cua', 'nutjs']);
+    expect(computerBackendsFor('codex')).toEqual(['cua', 'deskdive', 'openai']);
+    expect(computerBackendsFor('claude')).toEqual(['cua', 'deskdive']);
+    expect(computerBackendsFor('grok')).toEqual(['cua']);
   });
 });
 
@@ -93,7 +93,7 @@ describe('spawn-time backend lookup', () => {
 describe('spawn spec for non-HUD turns', () => {
   const base = { provider: 'codex', slug: 'demo', sessionId: 's-1', providerHomeKey: 'h' };
   const identity = base as never;
-  test('an explicit DeskDive choice avoids the legacy Nut.js server even without HUD mutation', () => {
+  test('an explicit DeskDive choice avoids the legacy server even without HUD mutation', () => {
     const spec = computerControlSpawnSpec('s-1', identity, { computerBackend: 'deskdive' });
     expect(spec?.serverPath.endsWith('deskdive-server.mjs')).toBe(true);
     expect(spec?.env.CC_DESKDIVE_ENABLED).toBe('1');
@@ -105,9 +105,6 @@ describe('spawn spec for non-HUD turns', () => {
   test('HUD turns pick the server that matches the chosen backend', () => {
     const hud = { enableCuaMutation: true };
     expect(computerControlSpawnSpec('s-1', identity, { ...hud, computerBackend: 'cua' })?.serverPath.endsWith('cua-server.mjs')).toBe(true);
-    const nut = computerControlSpawnSpec('s-1', identity, { ...hud, computerBackend: 'nutjs' });
-    expect(nut?.serverPath.endsWith('/server.mjs')).toBe(true);
-    expect(nut?.env.CC_CUA_MUTATION_ENABLED).toBe('0');
     // OpenAI Computer Use is Codex's own plugin: no Cortex server at all.
     expect(computerControlSpawnSpec('s-1', identity, { ...hud, computerBackend: 'openai' })).toBeNull();
     // A provider that cannot use it keeps the CUA surface rather than losing computer control.
@@ -138,9 +135,9 @@ describe('computer tools first', () => {
 
   test('outside the HUD only non-CUA backends add guidance', () => {
     expect(surfaceContextBlockFor('main', 'cua')).toBe('');
-    expect(surfaceContextBlockFor('main', 'nutjs')).not.toBe('');
     expect(surfaceContextBlockFor('main', 'openai')).not.toBe('');
-    expect(surfaceContextBlockFor('chat-hud', 'nutjs')).toContain('computer-control tools');
+    expect(surfaceContextBlockFor('main', 'openai')).not.toBe('');
+    expect(surfaceContextBlockFor('chat-hud', 'openai')).toContain('computer-control tools');
   });
 });
 
@@ -165,6 +162,27 @@ describe('session capability reuse', () => {
       expect(computerControlSpawnSpec('s', id('reuse-3'), { computerBackend: 'deskdive' })?.env.CC_SESSION_KEY).not.toBe(first?.env.CC_SESSION_KEY);
     } finally {
       Date.now = realNow;
+    }
+  });
+});
+
+describe('new session backend row', () => {
+  // Same throwaway-HOME child as above: /api/session/new writes this row under the draft turn id.
+  test('a draft turn id is found by the spawn-time lookup', async () => {
+    const { mkdtempSync, rmSync } = await import('node:fs');
+    const { tmpdir } = await import('node:os');
+    const { join } = await import('node:path');
+    const { spawnSync } = await import('node:child_process');
+    const home = mkdtempSync(join(tmpdir(), 'cb-'));
+    const code = `
+      import { setScopedSessionSettings, findSessionSettings } from ${JSON.stringify(join(__dirname, 'session-settings'))};
+      setScopedSessionSettings({ provider: 'codex', providerHomeKey: 'h', sessionId: 'draft:turn-1' }, { computerControl: true, computerBackend: 'openai' });
+      console.log(findSessionSettings('codex', 'draft:turn-1').computerBackend);`;
+    try {
+      const run = spawnSync(process.execPath, ['-e', code], { env: { ...process.env, HOME: home, CORTEX_PROJECT_DIR: home, CORTEX_SHARED_STATE_DIR: home }, cwd: home, encoding: 'utf8' });
+      expect(run.stdout.trim().split('\n').pop()).toBe('openai');
+    } finally {
+      rmSync(home, { recursive: true, force: true });
     }
   });
 });

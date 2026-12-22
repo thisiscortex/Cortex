@@ -1,4 +1,4 @@
-import type { RefObject } from 'react';
+import type { ReactNode, RefObject } from 'react';
 import { useTranslations } from 'next-intl';
 import type {
   VoiceCapability,
@@ -56,6 +56,7 @@ export function JarvisVoiceStage({
   hidden,
   computerOn = false,
   dive = false,
+  aside,
 }: {
   layerRef: RefObject<HTMLDivElement | null>;
   state: VoiceConversationState;
@@ -72,6 +73,8 @@ export function JarvisVoiceStage({
   computerOn?: boolean;
   /** Dive turn: brand the stage Dive instead of Jarvis. */
   dive?: boolean;
+  /** Optional prompt shown under the action row. */
+  aside?: ReactNode;
 }) {
   const t = useTranslations('chat');
   const speechNotice = state === 'armed' && capability?.tts === 'none'
@@ -116,6 +119,7 @@ export function JarvisVoiceStage({
             {t('stopLiveVoice')}
           </button>
         </div>
+        {aside ? <div className="jarvis-voice-aside">{aside}</div> : null}
       </div>
     </div>
   );

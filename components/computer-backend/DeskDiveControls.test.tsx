@@ -41,12 +41,10 @@ describe('DeskDiveControls', () => {
 
   test('lists only the backends a provider and window can use', () => {
     const grok = render({ provider: 'grok', backend: 'cua' });
-    expect(grok).toContain('Cortex driver');
-    expect(grok).toContain('Nut.js (legacy)');
-    expect(grok).not.toContain('DeskDive');
-    expect(grok).not.toContain('OpenAI Computer Use');
+    // Only one backend left for grok, so there is nothing to choose.
+    expect(grok).toBe('');
     const codex = render({ provider: 'codex', backend: 'cua' });
-    for (const name of ['Cortex driver', 'DeskDive', 'Nut.js (legacy)', 'OpenAI Computer Use']) expect(codex).toContain(name);
+    for (const name of ['Cortex driver', 'DeskDive', 'OpenAI Computer Use']) expect(codex).toContain(name);
     expect(render({ provider: 'claude', backend: 'cua' })).not.toContain('OpenAI Computer Use');
     // Without the DeskDive bridge that option disappears but the others stay.
     const noBridge = render({ provider: 'codex', backend: 'cua', deskDive: hook({ available: false }) });

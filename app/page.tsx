@@ -3,6 +3,7 @@
 // release contract requires that closure to live only in the main chunk.
 import SessionsApp from '@/components/SessionsApp';
 import ChatHudShell from '@/components/chat-hud/ChatHudShell';
+import JarvisHud from '@/components/chat-hud/JarvisHud';
 import DesktopPetWindow from '@/components/pets/DesktopPetWindow';
 import ChatPopupShell from '@/components/chat-popup/ChatPopupShell';
 import { NativeViewOcclusionProvider } from '@/components/NativeViewOcclusion';
@@ -37,6 +38,8 @@ export default async function Page({
       const firstValue = Array.isArray(value) ? value[0] : value;
       if (typeof firstValue === 'string') hudSearch.set(key, firstValue);
     }
+    // The Jarvis HUD is its own surface: no session, provider or chat view.
+    if (hudSearch.get('mode') === 'jarvis') return <JarvisHud />;
     return (
       <NativeViewOcclusionProvider>
         <ChatHudShell initialTarget={parseChatHudTarget(hudSearch.toString())} />

@@ -25,6 +25,28 @@ Electron's main process. A missing native module or denied Accessibility must
 return a tool error without falling back to libnut key transitions. The
 targeted CUA path and Windows keyboard provider are unchanged.
 
+## macOS permission popup
+
+Starting Jarvis voice (main composer or Chat HUD) calls `permission-flow:ensure`;
+the window opens only while Accessibility or Screen Recording is missing, and the
+call starts regardless.
+
+`electron/permission-flow-main.js` asks for Accessibility and Screen Recording.
+A "Cortex works with macOS" window lists both; choosing one opens its System
+Settings pane and floats a helper from which the user drags the app bundle into
+the list (or uses the pane's own switch). Cortex polls the grant every second and
+closes the helper once it is visible to the process. Screen Recording usually
+applies only after a restart, so packaged builds offer one.
+
+The HUD permission rows, the agent/dive `cua/reveal-permission` route, the first
+interactive screen-capture request and the Action macro Accessibility step all
+open it. `revealCuaDriverPermission` and the older dialogs remain the fallback.
+Input Monitoring still uses its own pane link. In a dev run the dragged bundle is
+`Electron.app`, and macOS may attribute the grant to the launching terminal.
+
+Verify: `bun run verify:permission-flow`, then a live drag into both panes on a
+packaged build.
+
 ## Interrupted driver operations
 
 Provisioning and explicit installation check the mutation lock before waiting.

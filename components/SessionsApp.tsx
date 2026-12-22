@@ -1,4 +1,5 @@
 'use client';
+import { useOpenHudConversation } from '@/components/chat-hud/useOpenHudConversation';
 import { browserContextDedupeKey } from '@/lib/browser-context-dedupe';
 import { useMcpSessionDraft } from './session-workspace/hooks/useMcpSessionDraft';
 import { useSidebarAgent } from './session-workspace/hooks/useSidebarAgent';
@@ -449,6 +450,9 @@ import {isDivePlanEligible, resolveDiveBlock, type DiveBlockReason} from '@/lib/
 import {installDiveDriverAndWait} from '@/lib/voice/dive-driver-install';
 import {attentionPollDelay} from '@/lib/poll-attention';
 import {resumePausedDeskDive} from '@/components/computer-backend/resumePausedDeskDive';
+import {ComputerBackendPicker} from '@/components/computer-backend/ComputerBackendPicker';
+import {useComputerBackend} from '@/components/computer-backend/useComputerBackend';
+import {DEFAULT_COMPUTER_BACKEND, normalizeComputerBackend} from '@/lib/computer-backend';
 import {
   applySessionStreamEvent,
   createInitialSessionStreamState,
@@ -1368,6 +1372,8 @@ function isVoiceEligibleApproval(approval: PendingApproval): approval is VoiceEl
   return approval.kind !== 'question';
 }
 
+const alertComputerBackendError = (message: string) => window.alert(message);
+
 export default function SessionsApp({ initialSettings }: { initialSettings: AppSettings }) {
   const ui = useTranslations('interfaceLabels');
   const t_sidebar = useTranslations('sidebar');
@@ -1999,6 +2005,11 @@ export default function SessionsApp({ initialSettings }: { initialSettings: AppS
   const draftResponseStyleOverrideRef = useRef(draftResponseStyleOverride);
   draftResponseStyleOverrideRef.current = draftResponseStyleOverride;
   const [computerControlEnabled, setComputerControlEnabled] = useState(false);
+  const {
+    backend: computerBackend,
+    adopt: adoptComputerBackend,
+    change: changeComputerBackend,
+  } = useComputerBackend(null, null, alertComputerBackendError);
   // Dive (Skydive-style voice computer-use) needs an eligible ChatGPT
   // subscription (pro), the CUA driver, and — on macOS only — Screen Recording
   // plus Accessibility. Windows has no equivalent grant probe, so its unknown
@@ -3534,6 +3545,7 @@ export default function SessionsApp({ initialSettings }: { initialSettings: AppS
     setDraftSendEnabled(false);
     setPonytailMode(DEFAULT_PONYTAIL_MODE);
     setComputerControlEnabled(false);
+    adoptComputerBackend(DEFAULT_COMPUTER_BACKEND);
     setObsidianEnabled(false);
     setCapforgeEnabled(false);
     setReaEnabled(false);
@@ -4257,6 +4269,7 @@ export default function SessionsApp({ initialSettings }: { initialSettings: AppS
       setContextControl(null);
       setPonytailMode(DEFAULT_PONYTAIL_MODE);
       setComputerControlEnabled(false);
+      adoptComputerBackend(DEFAULT_COMPUTER_BACKEND);
       setObsidianEnabled(false);
       setCapforgeEnabled(false);
       setReaEnabled(false);
@@ -4369,6 +4382,7 @@ export default function SessionsApp({ initialSettings }: { initialSettings: AppS
         setPermissionMode(normalizePermissionMode(data.settings?.permissionMode));
         setPonytailMode(normalizePonytailMode(data.settings?.ponytailMode));
         setComputerControlEnabled(data.settings?.computerControl === true);
+        adoptComputerBackend(normalizeComputerBackend(data.settings?.computerBackend));
         setObsidianEnabled(data.settings?.obsidian === true);
         setCapforgeEnabled(data.settings?.capforge === true);
         setReaEnabled(data.settings?.rea === true);
@@ -4536,6 +4550,7 @@ export default function SessionsApp({ initialSettings }: { initialSettings: AppS
       setVoiceApproval(null);
       setPonytailMode(DEFAULT_PONYTAIL_MODE);
       setComputerControlEnabled(false);
+      adoptComputerBackend(DEFAULT_COMPUTER_BACKEND);
       setObsidianEnabled(false);
       setCapforgeEnabled(false);
       setReaEnabled(false);
@@ -5156,6 +5171,8 @@ export default function SessionsApp({ initialSettings }: { initialSettings: AppS
   useEffect(() => { agentModelOptionsByProviderRef.current = agentModelOptionsByProvider; }, [agentModelOptionsByProvider]);
   const computerControlEnabledRef = useRef(computerControlEnabled);
   useEffect(() => { computerControlEnabledRef.current = computerControlEnabled; }, [computerControlEnabled]);
+  const computerBackendRef = useRef(computerBackend);
+  useEffect(() => { computerBackendRef.current = computerBackend; }, [computerBackend]);
   const obsidianEnabledRef = useRef(obsidianEnabled);
   useEffect(() => { obsidianEnabledRef.current = obsidianEnabled; }, [obsidianEnabled]);
   const capforgeEnabledRef = useRef(capforgeEnabled);
@@ -5187,6 +5204,7 @@ export default function SessionsApp({ initialSettings }: { initialSettings: AppS
         setPermissionMode(normalizePermissionMode(data.settings?.permissionMode));
         setPonytailMode(normalizePonytailMode(data.settings?.ponytailMode));
         setComputerControlEnabled(data.settings?.computerControl === true);
+        adoptComputerBackend(normalizeComputerBackend(data.settings?.computerBackend));
         setObsidianEnabled(data.settings?.obsidian === true);
         setCapforgeEnabled(data.settings?.capforge === true);
         setReaEnabled(data.settings?.rea === true);
@@ -5286,6 +5304,7 @@ export default function SessionsApp({ initialSettings }: { initialSettings: AppS
     setPermissionMode(normalizePermissionMode(adoptedSessionData.settings?.permissionMode));
     setPonytailMode(normalizePonytailMode(adoptedSessionData.settings?.ponytailMode));
     setComputerControlEnabled(adoptedSessionData.settings?.computerControl === true);
+    adoptComputerBackend(normalizeComputerBackend(adoptedSessionData.settings?.computerBackend));
     setObsidianEnabled(adoptedSessionData.settings?.obsidian === true);
     setCapforgeEnabled(adoptedSessionData.settings?.capforge === true);
     setReaEnabled(adoptedSessionData.settings?.rea === true);
@@ -6040,6 +6059,7 @@ export default function SessionsApp({ initialSettings }: { initialSettings: AppS
             setPermissionMode(normalizePermissionMode(data.settings?.permissionMode));
             setPonytailMode(normalizePonytailMode(data.settings?.ponytailMode));
             setComputerControlEnabled(data.settings?.computerControl === true);
+            adoptComputerBackend(normalizeComputerBackend(data.settings?.computerBackend));
             setObsidianEnabled(data.settings?.obsidian === true);
             setCapforgeEnabled(data.settings?.capforge === true);
             setReaEnabled(data.settings?.rea === true);
@@ -6516,6 +6536,7 @@ export default function SessionsApp({ initialSettings }: { initialSettings: AppS
   // path — this is not a new fetch mechanism.
   const openChatRef = useRef(openChat);
   openChatRef.current = openChat;
+  useOpenHudConversation(openChat);
   useEffect(() => window.claudeSessions?.chatHud?.onChanged?.((status) => {
     if (status.open) return;
     const target = status.target as { provider: Provider; slug: string; sessionId: string } | null;
@@ -6718,6 +6739,7 @@ export default function SessionsApp({ initialSettings }: { initialSettings: AppS
             ponytailMode: ponytailModeRef.current,
             responseStyleOverride: draftResponseStyleOverrideRef.current,
             computerControl,
+            computerBackend: computerBackendRef.current,
             obsidian,
             rea,
             capforge,
@@ -9057,6 +9079,18 @@ export default function SessionsApp({ initialSettings }: { initialSettings: AppS
                         saving={savingComputerControl}
                         disabled={savingComputerControl || responding}
                         onChange={setComputerControlSetting}
+                      />
+                      <ComputerBackendPicker
+                        provider={activeSessionProvider}
+                        backend={computerBackend}
+                        disabled={savingComputerControl || responding}
+                        onChange={(next) => {
+                          const draftId = draftSendEnabled && activeKey?.startsWith('draft:') ? voiceDraftIdRef.current : null;
+                          const url = draftId
+                            ? `/api/session/draft/${encodeURIComponent(draftId)}?provider=${chat.source}`
+                            : activeLocalIds ? sessionNav?.sendUrl : null;
+                          changeComputerBackend(next, url && activeSessionProvider ? { provider: activeSessionProvider, url } : null);
+                        }}
                       />
                       {!museSubscriptionControls && pointerContextSupported() && <PointerContextToggle
                         enabled={pointerContextOn}

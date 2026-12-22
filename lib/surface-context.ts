@@ -150,7 +150,7 @@ export const CHAT_HUD_DESKDIVE_SURFACE_BLOCK = [
   '  destructive action. Never type a secret.',
 ].join('\n');
 
-/** Nut.js and OpenAI Computer Use: same HUD facts, no CUA-specific tool names. */
+/** OpenAI Computer Use: same HUD facts, no CUA-specific tool names. */
 export const CHAT_HUD_GENERIC_SURFACE_BLOCK = [
   '**Cortex surface: Chat HUD.** This conversation is displayed in a small always-on-top window',
   'floating over the user\'s desktop. The user is looking at their own screen, not at Cortex.',
@@ -185,9 +185,9 @@ export function surfaceContextBlockFor(surface: unknown, computerBackend: Comput
   if (surface === 'sweet-onboarding') return SWEET_ONBOARDING_SURFACE_BLOCK;
   if (surface !== 'chat-hud') {
     if (computerBackend === 'deskdive') return COMPUTER_FIRST_DESKDIVE_BLOCK;
-    return computerBackend === 'nutjs' || computerBackend === 'openai' ? COMPUTER_FIRST_GENERIC_BLOCK : '';
+    return computerBackend === 'openai' ? COMPUTER_FIRST_GENERIC_BLOCK : '';
   }
   if (computerBackend === 'deskdive') return CHAT_HUD_DESKDIVE_SURFACE_BLOCK;
-  if (computerBackend === 'nutjs' || computerBackend === 'openai') return CHAT_HUD_GENERIC_SURFACE_BLOCK;
+  if (computerBackend === 'openai') return CHAT_HUD_GENERIC_SURFACE_BLOCK;
   return CHAT_HUD_SURFACE_BLOCK;
 }

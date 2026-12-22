@@ -8,6 +8,22 @@ import { readNdjsonLines } from '@/components/useSessionStream';
 import { registerDraftNotificationOwner } from '@/components/task-notifications/registerDraftNotificationOwner';
 import { applySecondaryTurnEvent, secondaryTurnError } from '@/components/secondary-chat/turn-state';
 
+/**
+ * The HUD has no picker: a turn runs on the model and effort the main window
+ * would use for this session. Read at send time so a change there applies.
+ */
+async function sessionModelSelection(provider: string): Promise<{ model?: string; reasoning?: string }> {
+  const settings = await fetch('/api/settings', { cache: 'no-store' })
+    .then((response) => (response.ok ? response.json() : null))
+    .catch(() => null);
+  const model: unknown = settings?.agentModelByProvider?.[provider];
+  const reasoning: unknown = settings?.agentReasoningByProvider?.[provider];
+  return {
+    ...(typeof model === 'string' && model ? { model } : {}),
+    ...(typeof reasoning === 'string' && reasoning ? { reasoning } : {}),
+  };
+}
+
 /** The HUD's POST owner, separate from its read-only peer observer. */
 export function useHudTypedTurn(input: {
   target: ChatHudTarget | null; sessionUrl: string | null; computerControlEnabled: boolean; observing: boolean;
@@ -27,9 +43,10 @@ export function useHudTypedTurn(input: {
     let state: SessionStreamState = { ...createInitialSessionStreamState(), userMessage: { text, timestamp: new Date().toISOString() } };
     setDirectState(state);
     try {
+      const selection = await sessionModelSelection(target.provider);
       const response = await fetch(url, {
         method: 'POST', headers: { 'Content-Type': 'application/json', ...(target.provider === 'meta' ? { 'x-cortex-meta-model-api': '1' } : {}) },
-        body: JSON.stringify({ message: text, provider: target.provider, surface: 'chat-hud', ...(target.draft ? { computerControl: computerControlEnabled } : {}) }),
+        body: JSON.stringify({ message: text, provider: target.provider, surface: 'chat-hud', ...selection, ...(target.draft ? { computerControl: computerControlEnabled } : {}) }),
       });
       if (!response.ok) throw new Error('Could not send this message.');
       await readNdjsonLines(response, event => {

@@ -52,6 +52,7 @@ const CORTEX_DRIVER_TOOLS = Object.freeze([
   'click',
   'type_text',
   'press_key',
+  'hotkey',
   'scroll',
   'drag',
 ]);

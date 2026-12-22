@@ -478,7 +478,7 @@ export async function PATCH(
     return NextResponse.json({ error: 'Ponytail is not supported for Kimi sessions yet' }, { status: 400 });
   }
   if ('computerBackend' in patch && !isComputerBackend(patch.computerBackend)) {
-    return NextResponse.json({ error: 'settings.computerBackend must be cua, deskdive, nutjs or openai' }, { status: 400 });
+    return NextResponse.json({ error: 'settings.computerBackend must be cua, deskdive or openai' }, { status: 400 });
   }
   if ('voiceNarration' in patch && !isVoiceNarrationVerbosity(patch.voiceNarration)) {
     return NextResponse.json({ error: 'settings.voiceNarration must be off, minimal, normal, or detailed' }, { status: 400 });
@@ -498,7 +498,7 @@ export async function PATCH(
 
   // The renderer may still own the draft while the executor already has
   // its real id. Resolve only the matching active voice session.
-  const voice = typeof patch.computerControl === 'boolean' && sessionId.startsWith('draft-voice-')
+  const voice = (typeof patch.computerControl === 'boolean' || 'computerBackend' in patch) && sessionId.startsWith('draft-voice-')
     ? getRealtimeSession(sessionId) : undefined;
   if (voice && voice.cortexSessionId === sessionId && !voice.businessCall
       && voice.provider === patchProvider && voice.continuityIdentity?.providerHomeKey === sessionCatalogHomeIdentity(patchProvider)) {

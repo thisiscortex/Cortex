@@ -4,6 +4,7 @@ import { buildSourceIndex, enrichChatGptContent } from '@/lib/chatgpt-markup/enr
 import { stripBrowserMemory } from '@/lib/browser-memory';
 import { codexGet, codexSendStream, isCodexLockedChatError, type CodexAttachment } from '@/lib/codex-web';
 import { codexLockedAccess, LockedChatsError, lockedChatsErrorResponse, lockedChatsPinFromRequest } from '@/lib/codex-locked-chats';
+import { chatGptPartText } from '@/lib/chatgpt-markup/part-text';
 import type { ChatMessage, MessageImage, MessageSchedule } from '@/lib/types';
 
 export const runtime = 'nodejs';
@@ -22,7 +23,7 @@ function stripCitations(text: string): string {
 function partsToText(content: any): string {
   const parts = content?.parts;
   if (!Array.isArray(parts)) return '';
-  return stripCitations(parts.filter((p: unknown): p is string => typeof p === 'string').join(''));
+  return stripCitations(parts.map(chatGptPartText).join(''));
 }
 
 // A ChatGPT file id, e.g. file_<hex> or file-<hex> — the shape the image proxy

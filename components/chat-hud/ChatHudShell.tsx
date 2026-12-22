@@ -6,7 +6,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import ChatView from '@/components/ChatView';
 import type { ChatMessage } from '@/lib/types';
-import { ENGINE_KINDS, type ApprovalUiDecision, type EngineKind } from '@/lib/engines/types';
+import { type ApprovalUiDecision, type EngineKind } from '@/lib/engines/types';
 import {
   chatHudAssistantBrandForProvider,
   chatHudSourceForProvider,
@@ -27,6 +27,7 @@ import { useHudTypedTurn } from './useHudTypedTurn';
 import { mergeTurnTranscript } from '@/components/secondary-chat/mergeTurnTranscript';
 import { secondaryTurnError } from '@/components/secondary-chat/turn-state';
 import { useChatLockSurfaceFocus } from '@/components/chat-lock/useChatLockSurfaceFocus';
+import HudLiveCard from './HudLiveCard';
 
 /**
  * The chat-hud renderer's real chat surface
@@ -58,26 +59,7 @@ export default function ChatHudShell({ initialTarget }: { initialTarget: ChatHud
   useChatLockSurfaceFocus(durableTarget, close);
   const [responding, setResponding] = useState(false);
   const liveTurn = useLiveTurnObserver(durableTarget, responding);
-  const [switcherOpen, setSwitcherOpen] = useState(false);
-  // The band's other routes into `engaged` are all incidental to doing
-  // something else, and a live voice call has none of them: the composer's
-  // textarea is swapped out for the voice stage so it can never take focus,
-  // and between turns nothing is responding. This is the one deliberate
-  // "show me the conversation" control, and it works in every mode.
-  const [transcriptPinned, setTranscriptPinned] = useState(false);
   const shellRef = useRef<HTMLDivElement>(null);
-  const switchPanelRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    if (!switcherOpen) return undefined;
-    const handlePointerDown = (event: PointerEvent) => {
-      if (switchPanelRef.current?.contains(event.target as Node)) return;
-      setSwitcherOpen(false);
-    };
-    document.addEventListener('pointerdown', handlePointerDown, true);
-    return () => document.removeEventListener('pointerdown', handlePointerDown, true);
-  }, [switcherOpen]);
-
   // app/layout.tsx's pre-paint script sets this before hydration to avoid an
   // opaque flash, but a hydration-mismatch recovery elsewhere in the app can
   // discard that early DOM mutation along with the rest of the pre-hydration
@@ -111,7 +93,6 @@ export default function ChatHudShell({ initialTarget }: { initialTarget: ChatHud
   const [cwd, setCwd] = useState<string | null>(null);
   const [loading, setLoading] = useState(!initialTarget?.draft);
   const [error, setError] = useState<string | null>(null);
-  const [metaReady, setMetaReady] = useState(false);
   // Opening the HUD is the product-level opt-in for Computer on its target.
   // Drafts carry this default into their first turn; durable sessions persist
   // it through the ordinary settings PATCH below. The icon can still turn it
@@ -120,19 +101,6 @@ export default function ChatHudShell({ initialTarget }: { initialTarget: ChatHud
     () => resolveChatHudComputerControlOnOpen(undefined).enabled,
   );
   const adoptingDraftRef = useRef(false);
-
-  useEffect(() => {
-    let cancelled = false;
-    fetch('/api/meta-model-api/status', { cache: 'no-store', headers: { 'x-cortex-meta-model-api': '1' } })
-      .then((response) => response.json())
-      .then((status) => {
-        if (!cancelled) setMetaReady(status?.enabled === true && status?.configured === true);
-      })
-      .catch(() => {
-        if (!cancelled) setMetaReady(false);
-      });
-    return () => { cancelled = true; };
-  }, []);
 
   const sessionUrl = durableTarget
     ? `/api/session/${encodeURIComponent(durableTarget.slug)}/${encodeURIComponent(durableTarget.sessionId)}`
@@ -363,7 +331,6 @@ export default function ChatHudShell({ initialTarget }: { initialTarget: ChatHud
     // visible for the entire wait. Without this the 1100ms recent hold expires
     // during a slow reply and collapses exactly the feedback the user needs.
     waitingForReply: responding || liveTurn.observing,
-    pinned: transcriptPinned,
   });
 
   if (!target) {
@@ -375,7 +342,7 @@ export default function ChatHudShell({ initialTarget }: { initialTarget: ChatHud
   }
 
   return (
-    <div data-chat-hud-shell="true" data-chat-hud-band={bandState} data-chat-hud-pinned={transcriptPinned ? 'true' : undefined} ref={shellRef}>
+    <div data-chat-hud-shell="true" data-chat-hud-band={bandState} ref={shellRef}>
       {/*
         Rendered as a sibling of ChatView, not via `headerActions` — that prop
         lands inside ChatView's own `#chat-header`, which the scoped HUD CSS
@@ -394,7 +361,7 @@ export default function ChatHudShell({ initialTarget }: { initialTarget: ChatHud
           `space-between`, so every direct child becomes its own anchored
           column and these two capability toggles ended up stranded at
           opposite ends of the window. Grouping them keeps space-between
-          distributing the *sections* — toggles, provider, close.
+          distributing the *sections* — toggles and close.
         */}
         <div className="chat-hud-chrome-group">
           <ChatHudComputerUse
@@ -407,75 +374,18 @@ export default function ChatHudShell({ initialTarget }: { initialTarget: ChatHud
               onBackendChange: computerBackendState.change,
             } : undefined}
           />
-          <button
-            type="button"
-            className="chat-hud-transcript"
-            onClick={() => setTranscriptPinned((prev) => !prev)}
-            aria-label={transcriptPinned ? ui('hideMessages') : ui('showMessages')}
-            aria-pressed={transcriptPinned}
-            title={transcriptPinned ? ui('hideMessages') : ui('showMessages')}
-          >
-            <svg viewBox="0 0 16 16" aria-hidden="true" className="chat-hud-transcript-glyph">
-              <path d="M2.5 4.5h11M2.5 8h11M2.5 11.5h7" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
-            </svg>
-          </button>
-        </div>
-        <div className="chat-hud-switch-wrap" ref={switchPanelRef}>
-          <button
-            type="button"
-            className="chat-hud-switch"
-            onClick={() => setSwitcherOpen((prev) => !prev)}
-            aria-label={t('switchProvider')}
-            aria-expanded={switcherOpen}
-          >
-            {PROVIDER_LABELS[target.provider]}
-          </button>
-          {switcherOpen ? (
-            <div className="chat-hud-switch-panel" role="menu">
-              {/*
-                A provider picker, not a session browser: picking a different
-                engine always opens a fresh draft in it, the same as starting
-                the HUD from scratch against that provider. There is no
-                per-session list to maintain here — recent-session resume
-                stays the main window's job.
-              */}
-              {ENGINE_KINDS.map((provider) => {
-                const isCurrent = provider === target.provider;
-                const metaUnavailable = provider === 'meta' && !metaReady && !isCurrent;
-                return (
-                  <button
-                    type="button"
-                    key={provider}
-                    className="chat-hud-switch-item"
-                    data-provider={provider}
-                    aria-current={isCurrent}
-                    disabled={metaUnavailable}
-                    title={metaUnavailable ? ui('connectMetaInTheMainWindowFirst') : undefined}
-                    onClick={() => {
-                      setSwitcherOpen(false);
-                      if (isCurrent || metaUnavailable) return;
-                      retarget({ provider, draft: true });
-                    }}
-                  >
-                    <span className="chat-hud-switch-item-dot" aria-hidden="true" />
-                    <span className="chat-hud-switch-item-label">
-                      {PROVIDER_LABELS[provider]}{metaUnavailable ? ui('connectInMainWindow') : ''}
-                    </span>
-                    {isCurrent && (
-                      <svg className="chat-hud-switch-item-check" viewBox="0 0 16 16" aria-hidden="true">
-                        <path d="M3 8.5 6.2 12 13 4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-                      </svg>
-                    )}
-                  </button>
-                );
-              })}
-            </div>
-          ) : null}
         </div>
         <button type="button" className="chat-hud-close" onClick={close} aria-label={t('closeChatHud')}>
           ×
         </button>
       </div>
+      {/* No transcript here: ChatView's body only shows approval cards. */}
+      <HudLiveCard
+        key={target.draft ? target.provider : target.sessionId}
+        messages={loading ? null : displayMessages}
+        working={responding || liveTurn.observing}
+        error={error || secondaryTurnError(liveTurn.state)}
+      />
       <ChatView
         surface="chat-hud"
         title={title || (target.draft ? ui('newValueChat', { value: PROVIDER_LABELS[target.provider] }) : target.slug)}

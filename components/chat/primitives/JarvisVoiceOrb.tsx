@@ -7,12 +7,19 @@ import { Mic, MicOff, Volume2, VolumeX } from 'lucide-react';
 export const JARVIS_ORB_RENDER_SIZE = 260;
 export const JARVIS_ORB_INLINE_SIZE = 168;
 
-export function JarvisVoiceOrb({ state, size = JARVIS_ORB_RENDER_SIZE }: { state: VoiceConversationState; size?: number }) {
+/**
+ * `level` (0..1, written by the caller each frame) makes the orb follow real audio:
+ * the mouth opens with the voice and the particles swell with it. Without it the
+ * orb animates from the state alone, as in the chat view.
+ */
+export function JarvisVoiceOrb({ state, size = JARVIS_ORB_RENDER_SIZE, level }: { state: VoiceConversationState; size?: number; level?: { current: number } }) {
   const t = useTranslations('chat');
 
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const stateRef = useRef(state);
   stateRef.current = state;
+  const levelRef = useRef(level);
+  levelRef.current = level;
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -123,10 +130,11 @@ export function JarvisVoiceOrb({ state, size = JARVIS_ORB_RENDER_SIZE }: { state
       const listening = current === 'capturing' || current === 'awaiting_approval';
       const working = current === 'thinking' || current === 'finalizing' || current === 'arming';
       const speed = speaking ? 0.0022 : working ? 0.011 : listening ? 0.0042 : 0.0016;
+      const heard = levelRef.current ? Math.min(1, Math.max(0, levelRef.current.current)) : null;
       const target = speaking
-        ? 0.16 + 0.06 * Math.abs(Math.sin(time * 0.008))
+        ? (heard === null ? 0.16 + 0.06 * Math.abs(Math.sin(time * 0.008)) : 0.14 + 0.3 * heard)
         : listening
-          ? 0.34 + 0.16 * Math.abs(Math.sin(time * 0.012))
+          ? (heard === null ? 0.34 + 0.16 * Math.abs(Math.sin(time * 0.012)) : 0.26 + 0.4 * heard)
           : working
             ? 0.24 + 0.1 * Math.sin(time * 0.006)
             : 0.12 + 0.05 * Math.sin(time * 0.002);
@@ -144,7 +152,7 @@ export function JarvisVoiceOrb({ state, size = JARVIS_ORB_RENDER_SIZE }: { state
           + 0.32 * Math.sin(time * 0.018 + 1.4),
         );
       const easedMouthWave = mouthWave * mouthWave * (3 - 2 * mouthWave);
-      const mouthTarget = speaking ? 0.05 + 0.95 * easedMouthWave : 0.05;
+      const mouthTarget = speaking ? 0.05 + 0.95 * (heard === null ? easedMouthWave : Math.min(1, heard * 1.4)) : 0.05;
       mouthOpen += (mouthTarget - mouthOpen) * smoothToward(85);
       const faceBreath = reducedMotion ? 1 : 1 + 0.004 * Math.sin(time * 0.002);
       const faceYawTarget = speaking && !reducedMotion ? Math.sin(time * 0.00042) * 0.075 : 0;
