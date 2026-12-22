@@ -2,6 +2,36 @@
   "schema": 1,
   "releases": [
     {
+      "tag": "1.1.8",
+      "date": "2026-12-22",
+      "items": [
+        {
+          "kind": "improved",
+          "text": {
+            "en": "Jarvis Live has a single bottom toolbar and clearer setup and permission cards. Closing it opens the conversation in chat.",
+            "vi": "Jarvis Live có một thanh công cụ ở dưới cùng, thẻ cài đặt và cấp quyền rõ ràng hơn. Khi đóng, cuộc trò chuyện mở ra trong khung chat.",
+            "fr": "Jarvis Live a une seule barre d’outils en bas et des cartes de configuration et d’autorisation plus claires. La fermer ouvre la conversation dans le chat."
+          }
+        },
+        {
+          "kind": "fixed",
+          "text": {
+            "en": "With computer control off, Jarvis Live now blocks every computer action itself.",
+            "vi": "Khi tắt điều khiển máy tính, Jarvis Live nay tự chặn mọi thao tác trên máy.",
+            "fr": "Quand le contrôle de l’ordinateur est désactivé, Jarvis Live bloque désormais lui-même toute action."
+          }
+        },
+        {
+          "kind": "fixed",
+          "text": {
+            "en": "Fixes for startup, Dive and installation on Windows, and for Jarvis Live on Windows.",
+            "vi": "Sửa lỗi khởi động, Dive, cài đặt và Jarvis Live trên Windows.",
+            "fr": "Correction du démarrage, de Dive, de l’installation et de Jarvis Live sous Windows."
+          }
+        }
+      ]
+    },
+    {
       "tag": "1.1.7",
       "date": "2026-12-22",
       "items": [
