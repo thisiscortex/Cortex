@@ -24,11 +24,12 @@ const temporaryFile = () => path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'jar
 
 /** A ChatGPT account that remembers connectors and replays tunnel commands. */
 function fakeServer() {
-  const server = { patched: [], apps: new Set(), links: new Set(), commands: [], responses: [], calls: [], account: 'a1', failLink: false, polls: 0, needPoll: true };
+  const server = { patched: [], apps: new Set(), links: new Set(), names: new Set(), installed: [], commands: [], responses: [], calls: [], account: 'a1', failLink: false, polls: 0, needPoll: true };
   let created = 0;
   server.fetch = async (url, { method, body, signal }) => {
     server.calls.push(`${method} ${url}`);
     const reply = (status, data) => ({ status, text: async () => (data === undefined ? '' : JSON.stringify(data)) });
+    if (url.endsWith('ps/plugins/installed')) return reply(200, { plugins: server.installed.filter((item) => server.apps.has(item.canonical_app_id)) });
     if (url.endsWith('browser-use/sessions')) return reply(201, { tunnel_id: 'tunnel_1', base_url: 'https://api.openai.com' });
     if (url.includes('/poll?')) {
       server.polls += 1;
@@ -38,7 +39,7 @@ function fakeServer() {
     }
     if (url.endsWith('/response')) { server.responses.push(JSON.parse(body)); return reply(200, {}); }
     if (url.endsWith('/sentinel/chat-requirements')) return reply(200, { token: 'sentinel-test-token' });
-    if (url.endsWith('aip/connectors/mcp')) { if (server.needPoll && !server.polls) return reply(424, {}); server.polls = 0; const id = `app_${++created}`; server.apps.add(id); return reply(200, { connector: { id } }); }
+    if (url.endsWith('aip/connectors/mcp')) { if (server.needPoll && !server.polls) return reply(424, {}); server.polls = 0; const { name } = JSON.parse(body); if (server.names.has(name)) return reply(409, {}); server.names.add(name); const id = `app_${++created}`; server.apps.add(id); server.installed.push({ canonical_app_id: id, release: { display_name: name } }); return reply(200, { connector: { id } }); }
     if (url.endsWith('links/noauth')) {
       if (server.failLink) return reply(500, {});
       const id = `link_${created}`; server.links.add(id); return reply(200, { id });
@@ -136,6 +137,24 @@ test('an interrupted connector create is removed on recovery', async () => {
   await createConnector({ api: server.api, store }).recover();
   assert.equal(server.apps.size, 0);
   assert.equal(store.read().connector, undefined);
+});
+
+test('the install in use keeps the only Jarvis connector of the account', async () => {
+  const server = fakeServer();
+  server.needPoll = false;
+  // Someone else's plugin, and one whose name only starts like ours.
+  for (const [id, name] of [['other', 'Google Contacts'], ['probe', 'cortex-jarvis-live-notes']]) {
+    server.apps.add(id);
+    server.installed.push({ canonical_app_id: id, release: { display_name: name } });
+  }
+  const one = createConnector({ api: server.api, store: createStore(temporaryFile()) });
+  const two = createConnector({ api: server.api, store: createStore(temporaryFile()) });
+  const first = await one.ensure('tunnel_one');
+  const second = await two.ensure('tunnel_two'); // no name clash
+  assert.deepEqual([...server.apps], ['other', 'probe', second.app]);
+  const again = await one.ensure('tunnel_one'); // the first computer is used again
+  assert.notEqual(again.app, first.app);
+  assert.deepEqual([...server.apps], ['other', 'probe', again.app]);
 });
 
 test('enable, call, refuse foreign commands, stop, disable', async () => {

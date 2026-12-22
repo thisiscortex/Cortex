@@ -9,7 +9,7 @@ const { orderedDisplays, videoLayout } = require('./screens');
 
 const STOP_SHORTCUT = 'CommandOrControl+Alt+.';
 
-function setupJarvisLive({ app, ipcMain, screen, globalShortcut, desktopCapturer, session, BrowserWindow, driver, arbitration, isTrustedSender }) {
+function setupJarvisLive({ app, ipcMain, screen, globalShortcut, desktopCapturer, session, BrowserWindow, systemPreferences, driver, arbitration, isTrustedSender }) {
   const primary = () => screen.getPrimaryDisplay();
   const displays = () => orderedDisplays(screen);
   // Moves a Chat HUD that covers the point out of the way for this one input.
@@ -42,6 +42,10 @@ function setupJarvisLive({ app, ipcMain, screen, globalShortcut, desktopCapturer
       if (!driver()?.installed()) throw new Error('Install the Computer Control driver first.');
     },
     videoSize: () => videoLayout(displays()),
+    // macOS grants belong to this build of the app; without them a call cannot see or act.
+    permissions: () => (process.platform === 'darwin'
+      ? { accessibility: systemPreferences.isTrustedAccessibilityClient(false) === true, screen: systemPreferences.getMediaAccessStatus('screen') === 'granted' }
+      : { accessibility: true, screen: true }),
     stopShortcut: {
       register: (onPress) => globalShortcut.register(STOP_SHORTCUT, onPress),
       unregister: () => globalShortcut.unregister(STOP_SHORTCUT),
@@ -77,7 +81,7 @@ function setupJarvisLive({ app, ipcMain, screen, globalShortcut, desktopCapturer
     permission === 'display-capture' && details?.isMainFrame === true && controller.ownsFrame(webContents?.mainFrame)
   );
 
-  return { dispose: () => controller.dispose(), stop: controller.stop, allowsPermissionRequest };
+  return { dispose: () => controller.dispose(), stop: controller.stop, conversation: controller.conversation, allowsPermissionRequest };
 }
 
 module.exports = { setupJarvisLive, STOP_SHORTCUT };

@@ -1039,7 +1039,8 @@ async function restoreCortexWorkspace() {
   // Chat HUD deliberately hides the workspace and its attached views. Closing
   // it first uses its own restore sequence rather than exposing a hidden view
   // above a newly shown workspace.
-  if (chatHudController?.status?.().open) {
+  // The Jarvis HUD hides nothing, so it stays while the workspace comes forward.
+  if (chatHudController?.status?.().open && !chatHudController.status().target?.jarvis) {
     try {
       await chatHudController.close();
     } catch (error) {
@@ -2410,7 +2411,7 @@ const JARVIS_HUD_SHORTCUT = 'CommandOrControl+Shift+H';
 function startJarvisLive() {
   if (!JARVIS_LIVE_ENABLED) return;
   jarvisLive = setupJarvisLive({
-    app, ipcMain, screen, globalShortcut, desktopCapturer, session, BrowserWindow,
+    app, ipcMain, screen, globalShortcut, desktopCapturer, session, BrowserWindow, systemPreferences,
     driver: () => cuaDriverController,
     arbitration: () => desktopOverlayArbitration,
     isTrustedSender: (event) => isTrustedRenderer(event?.senderFrame?.url || '', APP_URL),
@@ -2997,6 +2998,7 @@ app.whenReady().then(async () => {
     attachedViewCoordinator,
     userDataDir: app.getPath('userData'),
     isFlagEnabled: () => process.env.CORTEX_CHAT_HUD === '1',
+    getJarvisConversation: async () => jarvisLive?.conversation() ?? null,
     onChanged: (status) => {
       const menu = Menu.getApplicationMenu();
       const item = menu?.getMenuItemById('chat-hud-toggle');

@@ -55,6 +55,12 @@ main {
 
 main button { -webkit-app-region: no-drag; }
 
+/* The floating helper has no title bar, so its background moves it; the app
+   chip keeps its own drag into System Settings. */
+aside { -webkit-app-region: drag; }
+aside button,
+aside .chip { -webkit-app-region: no-drag; }
+
 header { text-align: center; }
 .hero { width: 60px; height: 60px; }
 h1 { margin: 16px 0 8px; font-size: 25px; }

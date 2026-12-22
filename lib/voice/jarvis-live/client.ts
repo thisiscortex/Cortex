@@ -22,12 +22,16 @@ type Area = { x: number; y: number; width: number; height: number };
 /** The video to send: its size and where each display goes in it. */
 export type JarvisLiveVideo = { width: number; height: number; screens: Area[] };
 
+/** The macOS grants a call needs; both true elsewhere. */
+export type JarvisLivePermissions = { accessibility: boolean; screen: boolean };
+
 export type JarvisLiveBridge = {
   status(): Promise<Reply<{ enabled: boolean; autoApprove: boolean; inCall: boolean; account: JarvisLiveAccount }>>;
   enable(autoApprove: boolean): Promise<Reply<{ enabled: boolean }>>;
   disable(): Promise<Reply<void>>;
   start(): Promise<Reply<JarvisLiveVideo>>;
   source(index: number): Promise<Reply<void>>;
+  permissions(): Promise<Reply<JarvisLivePermissions>>;
   signal(offer: string, locale: string): Promise<Reply<string>>;
   frame(width: number, height: number): Promise<Reply<void>>;
   datachannel(data: string): Promise<Reply<void>>;

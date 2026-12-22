@@ -3,9 +3,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useLocale } from 'next-intl';
 import type { VoiceConversationState } from '@/lib/voice/types';
-import { startJarvisLive, type JarvisLiveCall, type JarvisLiveAccount, type JarvisLiveBridge, type JarvisLiveEvent } from '@/lib/voice/jarvis-live/client';
+import { startJarvisLive, type JarvisLiveCall, type JarvisLiveAccount, type JarvisLiveBridge, type JarvisLiveEvent, type JarvisLivePermissions } from '@/lib/voice/jarvis-live/client';
 
-export type JarvisLivePhase = 'hidden' | 'off' | 'settingUp' | 'ready' | 'connecting' | 'live';
+export type JarvisLivePhase = 'hidden' | 'off' | 'settingUp' | 'turningOff' | 'permission' | 'ready' | 'connecting' | 'live';
 export type JarvisLiveNotice = { kind: 'approval' | 'controlLost' | 'controlStopped'; tool?: string } | { kind: 'error'; message: string };
 
 type HudWindow = Window & {
@@ -30,6 +30,7 @@ export function useJarvisLive() {
   const [autoApprove, setAutoApprove] = useState(false);
   const [account, setAccount] = useState<JarvisLiveAccount | null>(null);
   const call = useRef<JarvisLiveCall | null>(null);
+  const [permissions, setPermissions] = useState<JarvisLivePermissions>({ accessibility: true, screen: true });
   const [voice, setVoice] = useState<VoiceConversationState>('idle');
   /** What the orb follows: the loudness of whoever is talking, 0..1. */
   const level = useRef(0);
@@ -102,15 +103,21 @@ export function useJarvisLive() {
     }
   }, []);
 
-  const enable = useCallback(async () => {
+  // Opening the HUD is asking to talk: once set up, the call starts by itself, once.
+  const autoStarted = useRef(false);
+
+  /** `autoApprove` is the user's answer to the one-time permission question. */
+  const enable = useCallback(async (autoApprove: boolean) => {
     const bridge = bridgeOf();
     if (!bridge) return;
     setNotice(null);
+    autoStarted.current = false;
+    setAutoApprove(autoApprove);
     setPhase('settingUp');
     const reply = await bridge.enable(autoApprove).catch((error) => ({ ok: false as const, error: errorText(error) }));
     if (!reply.ok) setNotice({ kind: 'error', message: reply.error });
     setPhase(reply.ok && reply.value.enabled ? 'ready' : 'off');
-  }, [autoApprove]);
+  }, []);
 
   /** Changes connector access only after the user explicitly changes the checkbox. */
   const configureAutoApprove = useCallback(async (next: boolean) => {
@@ -132,10 +139,17 @@ export function useJarvisLive() {
     const bridge = bridgeOf();
     if (!bridge) return;
     setNotice(null);
-    setPhase('settingUp');
+    setPhase('turningOff');
     const reply = await bridge.disable().catch((error) => ({ ok: false as const, error: errorText(error) }));
     if (!reply.ok) setNotice({ kind: 'error', message: reply.error });
     setPhase(reply.ok ? 'off' : 'ready');
+  }, []);
+
+  const readPermissions = useCallback(async () => {
+    const reply = await bridgeOf()?.permissions().catch(() => null);
+    if (!reply?.ok) return null;
+    setPermissions(reply.value);
+    return reply.value;
   }, []);
 
   const start = useCallback(async () => {
@@ -144,16 +158,45 @@ export function useJarvisLive() {
     setNotice(null);
     setPhase('connecting');
     const shell = (window as HudWindow).claudeSessions;
+    const grants = await readPermissions();
+    if (grants && !(grants.accessibility && grants.screen)) { setPhase('permission'); return; }
     try {
-      await shell?.permissionFlow?.ensure();
       await shell?.ensureMicrophone?.();
       call.current = await startJarvisLive({ bridge, locale: locale === 'vi' ? 'vi-VN' : locale === 'fr' ? 'fr-FR' : 'en-US', onEvent });
       setPhase('live');
     } catch (error) {
-      setNotice({ kind: 'error', message: errorText(error) });
+      const message = errorText(error);
+      // macOS can list the app as allowed and still refuse the capture (another build of it was granted).
+      if (/capture constraints|NotAllowed|Permission denied/i.test(message)) {
+        setPermissions((now) => ({ ...now, screen: false }));
+        setPhase('permission');
+        return;
+      }
+      setNotice({ kind: 'error', message });
       setPhase('ready');
     }
-  }, [locale, onEvent]);
+  }, [locale, onEvent, readPermissions]);
+
+  /** Opens the macOS grant guide; the call starts by itself once both are granted. */
+  const grant = useCallback(async () => {
+    await (window as HudWindow).claudeSessions?.permissionFlow?.ensure();
+  }, []);
+
+  const missing = phase === 'permission' && !(permissions.accessibility && permissions.screen);
+  useEffect(() => {
+    if (!missing) return undefined;
+    const timer = window.setInterval(() => {
+      void readPermissions().then((now) => { if (now?.accessibility && now.screen) void start(); });
+    }, 1500);
+    return () => window.clearInterval(timer);
+  }, [missing, readPermissions, start]);
+
+  const signedIn = account?.signedIn === true;
+  useEffect(() => {
+    if (phase !== 'ready' || !signedIn || autoStarted.current) return;
+    autoStarted.current = true;
+    void start();
+  }, [phase, signedIn, start]);
 
   const stop = useCallback(async () => {
     const current = call.current;
@@ -164,5 +207,5 @@ export function useJarvisLive() {
     await current?.stop();
   }, []);
 
-  return { phase, voice, level, tool, notice, autoApprove, configureAutoApprove, account, refreshStatus, enable, disable, start, stop };
+  return { phase, voice, level, tool, notice, autoApprove, configureAutoApprove, account, permissions, refreshStatus, enable, disable, start, stop, grant };
 }

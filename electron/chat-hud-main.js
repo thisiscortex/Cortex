@@ -70,6 +70,7 @@ function createChatHudController({
   getMainWindow,
   attachedViewCoordinator,
   userDataDir,
+  getJarvisConversation = async () => null,
   isFlagEnabled = () => process.env.CORTEX_CHAT_HUD === '1',
   onChanged,
   /**
@@ -462,9 +463,10 @@ function createChatHudController({
     wireWindowEvents(win);
     publishBoundsChanged(win.getBounds(), false); // created hidden (show: false above); markReady()/show() publishes visible=true.
 
-    // Like the chat HUD, Jarvis steps the workspace aside so it sees the screen behind it;
-    // closing restores it (or focuses it to show the conversation).
-    await hideMainWindowForHud();
+    // The chat HUD steps the workspace aside. Jarvis is about whatever is on screen,
+    // the workspace included, so it leaves every window where it is.
+    if (jarvis) await restoreMainWindowIfHidden();
+    else await hideMainWindowForHud();
 
     clearReadyTimer();
     readyTimer = setTimeout(() => {
@@ -589,20 +591,24 @@ function createChatHudController({
     return open(identity);
   });
 
+  /** Brings the workspace forward on the conversation Jarvis was having. */
+  function showConversation(value) {
+    const conversation = validConversation(value);
+    const win = getMainWindow?.();
+    if (!conversation || !win || win.isDestroyed()) return;
+    if (win.isMinimized?.()) win.restore?.();
+    win.show();
+    win.focus?.();
+    win.webContents.send('chat-hud:open-conversation', conversation);
+  }
+
   ipcMain.handle('chat-hud:close', async (event, options) => {
     assertTopFrame(event);
     assertMainOrHudSender(event);
     const fromHud = !!hudWindow && !hudWindow.isDestroyed() && event.sender.id === hudWindow.webContents.id;
     const wasJarvis = currentTarget?.jarvis === true;
     const result = await closeHud();
-    const conversation = fromHud && wasJarvis ? validConversation(options?.openConversation) : null;
-    const win = getMainWindow?.();
-    if (conversation && win && !win.isDestroyed()) {
-      if (win.isMinimized?.()) win.restore?.();
-      win.show();
-      win.focus?.();
-      win.webContents.send('chat-hud:open-conversation', conversation);
-    }
+    if (fromHud && wasJarvis) showConversation(options?.openConversation);
     return result;
   });
 
@@ -691,7 +697,11 @@ function createChatHudController({
     prepareCapture,
     /** The Jarvis HUD's shortcut: opens from anywhere, closes if already open. */
     async toggleJarvis() {
-      if (hudWindow && !hudWindow.isDestroyed() && currentTarget?.jarvis === true) return closeHud();
+      if (hudWindow && !hudWindow.isDestroyed() && currentTarget?.jarvis === true) {
+        const result = await closeHud();
+        showConversation(await getJarvisConversation().catch(() => null));
+        return result;
+      }
       return open({ jarvis: true });
     },
     restoreCapture,

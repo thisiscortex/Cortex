@@ -1,7 +1,7 @@
 'use strict';
 
 // IPC contract (`jarvis-live:*`). One renderer owns a call; losing it ends it.
-function registerJarvisLiveIpc({ ipcMain, createService, isTrustedSender, videoSize, stopShortcut, ready = () => {} }) {
+function registerJarvisLiveIpc({ ipcMain, createService, isTrustedSender, videoSize, stopShortcut, ready = () => {}, permissions = () => ({ accessibility: true, screen: true }) }) {
   let owner = null;
   let release = null;
   // Typed messages need a listener too, but no call: the window that last asked.
@@ -77,6 +77,7 @@ function registerJarvisLiveIpc({ ipcMain, createService, isTrustedSender, videoS
     }
   });
   handle('frame', owned((payload) => service.frame(payload)));
+  handle('permissions', () => permissions());
   handle('source', owned((payload) => service.selectSource(payload.index)));
   handle('signal', owned((payload) => service.signal(payload)));
   handle('datachannel', owned((payload) => service.event(payload.data)));
@@ -85,7 +86,7 @@ function registerJarvisLiveIpc({ ipcMain, createService, isTrustedSender, videoS
   handle('conversation', () => service.conversation());
 
   void service.recover().catch((error) => console.error('[jarvis-live] cleanup failed:', error.message));
-  return { dispose: end, stop, source: () => service.source?.() ?? 0, ownsFrame: (frame) => Boolean(owner && frame && owner.mainFrame
+  return { dispose: end, stop, conversation: () => service.conversation(), source: () => service.source?.() ?? 0, ownsFrame: (frame) => Boolean(owner && frame && owner.mainFrame
     && frame.processId === owner.mainFrame.processId && frame.routingId === owner.mainFrame.routingId) };
 }
 

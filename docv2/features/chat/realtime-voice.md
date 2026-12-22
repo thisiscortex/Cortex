@@ -60,24 +60,30 @@ an OS permission error.
 A voice call that also sees the screen and calls computer tools itself:
 `electron/jarvis-live/` (main), `lib/voice/jarvis-live/client.ts` (media) and
 `components/chat-hud/JarvisHud.tsx` (the HUD itself) with
-`JarvisLivePanel.tsx` (set up, start, stop, turn off). It registers unless
+`JarvisBar.tsx` (the toolbar at the bottom: message field, start, stop, turn off). It registers unless
 the app runs with `CORTEX_JARVIS_LIVE=0`, which leaves the Chat HUD unchanged.
-Set up turns it on
-at once; there is no separate consent dialog. With "Run without asking" off,
-the HUD labels Start as vision-only: Jarvis can see and talk, but a requested
-computer action does not run. The checkbox remains available after setup so the
-user can explicitly enable or revoke control before a call. Turning it on sets
-the connector link to `apps_privacy_control: full_access`, so ChatGPT asks for
-no per-action approval; anything the model reads on screen can then steer input
-unreviewed. The choice is kept per account and reapplied to a new link. It uses private OpenAI endpoints with the Codex token, sends screen video
+Until it is set up, the HUD shows one
+question (`JarvisSetupCard.tsx`): "Allow all and start" or "Talk only". Either
+answer installs the Computer Control driver if needed, sets up the account and
+starts the call; once set up, every HUD opening starts the call by itself.
+"Allow all" sets the connector link to `apps_privacy_control: full_access`, so
+ChatGPT asks for no approval; anything the model reads on screen can then steer
+input unreviewed. With "Talk only" the call is vision-only: tool calls do not run, Start
+says so, and the toolbar's "Run without asking" toggle turns control on or off
+before a call. The choice is kept per account and reapplied to
+a new link. Once the call is listening, the HUD asks the user to speak. The call takes no
+typed messages (every `relay_message` shape tried was ignored). While a call is up the HUD shows a red screen-sharing badge. Without the macOS Accessibility and Screen Recording grants the HUD shows
+`JarvisPermissionCard.tsx` and starts the call once both are given. Opening the
+Jarvis HUD hides no window; closing it by any route opens its conversation in
+the chat view, voice turns included. It uses private OpenAI endpoints with the Codex token, sends screen video
 to OpenAI, and calls stay in the user's ChatGPT history.
 
 **The HUD is its own feature** with the flag on: `CmdOrCtrl+Shift+H` is a global
 shortcut (`startJarvisLive` in `electron/main.js`) that opens or closes it over
 any app, via `toggleJarvis()` in `electron/chat-hud-main.js`. It loads
 `?cortexWindow=chat-hud&mode=jarvis` (`app/page.tsx` renders `JarvisHud`), has no
-provider/session identity, steps the workspace aside while open (closing brings it
-back), and does not mount `ChatView`. It needs a ChatGPT account: `status().account` is `signedIn` or a
+provider/session identity, hides no window while open, and does not mount
+`ChatView`. It needs a ChatGPT account: `status().account` is `signedIn` or a
 `notSignedIn` / `apiKey` reason (Codex `auth.json` `auth_mode` must be
 `chatgpt`), and the HUD shows a gate card until that is true.
 
@@ -119,7 +125,11 @@ that owns the call, or else the window that last asked. Only that window
 may signal, forward the datachannel or stop; closing or navigating it ends the
 call.
 
-- `enable` registers one tunnel per install and one account connector; ids are
+- `enable` registers one tunnel per install and one account connector, named
+  with a random suffix because names are unique per account. ChatGPT offers the
+  model every connector of the account, so each enable and call deletes the
+  other `cortex-jarvis-live*` ones (one computer at a time). Tunnels cannot be
+  deleted with the account token (needs a platform admin key); ids are
   kept in `jarvis-live.json` under userData. `disable` removes the connector.
 - Creating a connector needs the tunnel to be polled, or ChatGPT answers 424.
 - The tunnel is polled during a call, while creating a connector, and while a

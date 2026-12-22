@@ -10,71 +10,30 @@
   overflow: hidden;
   display: flex;
   flex-direction: column;
+  /* The bar is at the bottom; whatever there is to show grows upward from it. */
+  justify-content: flex-end;
   gap: 6px;
   padding: 8px;
   color: #f4f7fa;
   font-size: calc(13px * var(--font-scale, 1));
 }
 
-.header,
 .reply,
-.composer,
 .gate {
   border: 1px solid rgba(255, 255, 255, 0.14);
-  background: rgba(16, 20, 26, 0.88);
-  backdrop-filter: blur(28px) saturate(1.6);
+  background: rgba(16, 20, 26, 0.96);
 }
 
-.header {
-  display: flex;
-  align-items: center;
-  gap: 8px;
+.notice {
   flex: 0 0 auto;
-  padding: 3px 4px 3px 14px;
-  border-radius: 999px;
-  /* The title bar is the window's drag handle; the close button opts out. */
-  -webkit-app-region: drag;
+  margin: 0;
+  padding: 6px 14px;
+  border-radius: 14px;
+  background: rgba(16, 20, 26, 0.96);
+  color: #ffd27a;
+  font-size: calc(11px * var(--font-scale, 1));
+  line-height: 1.35;
 }
-
-.headerLive { border-color: rgba(62, 230, 176, 0.6); }
-
-.dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: rgba(244, 247, 250, 0.35);
-}
-
-.dotLive {
-  background: #3ee6b0;
-  box-shadow: 0 0 0 0 rgba(62, 230, 176, 0.6);
-  animation: pulse 1.8s ease-out infinite;
-}
-
-@keyframes pulse {
-  to { box-shadow: 0 0 0 7px rgba(62, 230, 176, 0); }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .dotLive { animation: none; }
-}
-
-.brand { flex: 1 1 auto; min-width: 0; font-weight: 600; letter-spacing: 0.04em; }
-
-.close {
-  -webkit-app-region: no-drag;
-  display: inline-flex;
-  padding: 6px;
-  border: 0;
-  border-radius: 999px;
-  background: transparent;
-  color: inherit;
-  opacity: 0.65;
-  cursor: pointer;
-}
-
-.close:hover:not(:disabled) { opacity: 1; background: rgba(255, 255, 255, 0.1); }
-.close:disabled { cursor: default; }
 
 .gate {
   padding: 12px 14px;
@@ -92,6 +51,54 @@
   color: inherit;
   font: inherit;
   cursor: pointer;
+}
+
+/* First run: one question, then setup and the call follow on their own. */
+.setup {
+  flex: 0 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 14px;
+  border: 1px solid rgba(91, 140, 255, 0.4);
+  border-radius: 20px;
+  background: radial-gradient(circle at 0 0, rgba(91, 140, 255, 0.22), transparent 60%), rgba(16, 20, 26, 0.96);
+  backdrop-filter: blur(28px) saturate(1.6);
+}
+
+.setup strong { font-size: calc(14px * var(--font-scale, 1)); }
+.setup p { margin: 0; line-height: 1.3; opacity: 0.75; font-size: calc(11.5px * var(--font-scale, 1)); }
+.setup .error { opacity: 1; }
+.setup kbd { padding: 0 6px; border: 1px solid rgba(255, 255, 255, 0.25); border-radius: 5px; font: inherit; white-space: nowrap; }
+.setupActions { display: flex; gap: 8px; margin-top: 2px; }
+
+.setupActions button {
+  padding: 5px 14px;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.setupActions button:first-child { flex: 1; background: #3ee6b0; color: #07130f; font-weight: 600; }
+.setupActions button:hover { filter: brightness(1.1); }
+.grants { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; font-size: calc(12px * var(--font-scale, 1)); }
+.grants li { display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px; border-radius: 999px; background: rgba(255, 176, 32, 0.18); color: #ffd27a; }
+.grants li[data-granted="true"] { background: rgba(62, 230, 176, 0.16); color: #3ee6b0; }
+.progress { height: 4px; overflow: hidden; border-radius: 999px; background: rgba(255, 255, 255, 0.12); }
+.progress span { display: block; height: 100%; background: #3ee6b0; transition: width 0.3s ease; }
+.progress .busy { width: 35%; border-radius: inherit; animation: slide 1.2s ease-in-out infinite; }
+
+@keyframes slide {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(290%); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .progress .busy { width: 100%; animation: none; opacity: 0.5; }
 }
 
 /* The latest exchange: what was said, then the answer. */
@@ -138,21 +145,12 @@
 
 .error { color: #ffd27a; font-size: calc(12px * var(--font-scale, 1)); }
 
-.composer {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  flex: 0 0 auto;
-  padding: 4px 4px 4px 16px;
-  border-radius: 999px;
-}
-
-.composer:focus-within { border-color: rgba(62, 230, 176, 0.55); }
+.composer { display: flex; flex: 1 1 auto; align-items: center; gap: 4px; min-width: 0; }
 
 .composer input {
   flex: 1;
   min-width: 0;
-  padding: 6px 0;
+  padding: 6px 4px;
   border: 0;
   outline: 0;
   background: transparent;
@@ -166,15 +164,13 @@
 .composer button {
   display: inline-flex;
   align-items: center;
-  padding: 7px 11px;
+  padding: 6px 10px;
   border: 0;
   border-radius: 999px;
   background: rgba(62, 230, 176, 0.28);
   color: inherit;
   cursor: pointer;
 }
-
-.composer button:disabled { opacity: 0.35; cursor: default; }
 
 /* In a call: the orb and the answer being spoken, nothing to scroll or press. */
 .stage {
@@ -186,9 +182,10 @@
   padding: 4px 16px 4px 6px;
   border: 1px solid rgba(255, 255, 255, 0.14);
   border-radius: 22px;
-  background: radial-gradient(circle at 15% 50%, rgba(91, 140, 255, 0.2), transparent 55%), rgba(16, 20, 26, 0.88);
-  backdrop-filter: blur(28px) saturate(1.6);
+  background: radial-gradient(circle at 15% 50%, rgba(91, 140, 255, 0.2), transparent 55%), rgba(16, 20, 26, 0.96);
   overflow: hidden;
+  /* Nothing to press here, so it drags the window too. */
+  -webkit-app-region: drag;
 }
 
 .orb { flex: 0 0 auto; display: grid; place-items: center; width: 120px; height: 120px; }
@@ -209,3 +206,9 @@
 }
 
 .caption:empty { visibility: hidden; }
+/* The call has no percentage to report, so its bar only keeps moving. */
+.connecting { display: flex; flex: 1 1 auto; flex-direction: column; gap: 10px; min-width: 0; }
+.connecting p { margin: 0; opacity: 0.75; }
+
+/* Until the first answer: the call is open and waiting for the user. */
+.prompt { opacity: 0.65; }

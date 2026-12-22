@@ -59,6 +59,7 @@ contextBridge.exposeInMainWorld('claudeSessions', {
     start: () => ipcRenderer.invoke('jarvis-live:start'),
     frame: (width, height) => ipcRenderer.invoke('jarvis-live:frame', { width, height }),
     source: (index) => ipcRenderer.invoke('jarvis-live:source', { index }),
+    permissions: () => ipcRenderer.invoke('jarvis-live:permissions'),
     signal: (offer, locale) => ipcRenderer.invoke('jarvis-live:signal', { offer, locale }),
     datachannel: (data) => ipcRenderer.invoke('jarvis-live:datachannel', { data }),
     stop: () => ipcRenderer.invoke('jarvis-live:stop'),

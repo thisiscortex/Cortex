@@ -47,11 +47,14 @@ export function useJarvisChat() {
     return reply.ok;
   }, []);
 
+  /** Empties what the HUD shows; the conversation itself is untouched. */
+  const clear = useCallback(() => { setExchange({ user: null, assistant: null }); setError(null); }, []);
+
   /** The conversation to show in the chat view, if there is one. */
   const conversation = useCallback(async () => {
     const reply = await bridgeOf()?.conversation().catch(() => null);
     return reply?.ok ? reply.value : null;
   }, []);
 
-  return { exchange, sending, error, send, conversation };
+  return { exchange, sending, error, send, clear, conversation };
 }

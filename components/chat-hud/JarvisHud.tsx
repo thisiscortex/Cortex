@@ -2,10 +2,12 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
-import { Mic, SendHorizontal, X } from 'lucide-react';
+import { Mic, SendHorizontal } from 'lucide-react';
 import { getChatHudWindowBridge } from '@/lib/chat-hud';
 import { JarvisVoiceOrb } from '@/components/chat/primitives/JarvisVoiceOrb';
-import JarvisLivePanel from './JarvisLivePanel';
+import JarvisBar from './JarvisBar';
+import JarvisPermissionCard from './JarvisPermissionCard';
+import JarvisSetupCard from './JarvisSetupCard';
 import { useJarvisChat } from './useJarvisChat';
 import { useJarvisLive } from './useJarvisLive';
 import styles from './JarvisHud.module.css';
@@ -29,6 +31,9 @@ export default function JarvisHud() {
   const signedIn = live.account?.signedIn !== false;
   const canType = signedIn && live.phase !== 'hidden' && !inCall && !chat.sending;
   const { refreshStatus, stop } = live;
+  const { clear } = chat;
+  // A new call must not open on the last one's answer.
+  useEffect(() => { if (live.phase === 'connecting') clear(); }, [live.phase, clear]);
 
   // Transparent window: the same attribute the chat HUD sets for its styles.
   useEffect(() => {
@@ -64,33 +69,58 @@ export default function JarvisHud() {
   const { user, assistant } = chat.exchange;
 
   const showReply = !!(user || assistant || chat.sending || chat.error);
+  const needsSetup = live.phase === 'off' || live.phase === 'settingUp';
+  const notice = live.notice && !needsSetup
+    ? live.notice.kind === 'error' ? live.notice.message
+      : live.notice.kind === 'approval' ? t('liveApproval', { tool: (live.notice.tool ?? '').replace(/_/g, ' ') })
+        : live.notice.kind === 'controlLost' ? t('liveControlLost') : t('liveControlStopped')
+    : null;
+  // Voice or typing, never both: the field is only in the bar between calls.
+  const composer = accountProblem || needsSetup || inCall || live.phase === 'turningOff' || live.phase === 'permission' ? null : (
+    <form className={styles.composer} onSubmit={(event) => { event.preventDefault(); void submit(); }}>
+      <input
+        ref={input}
+        value={draft}
+        onChange={(event) => setDraft(event.target.value)}
+        placeholder={t('liveTypePlaceholder')}
+        disabled={!canType}
+        aria-label={t('liveTypePlaceholder')}
+        autoFocus
+      />
+      {draft.trim() && (
+        <button type="submit" disabled={!canType} aria-label={t('liveSend')}>
+          <SendHorizontal size={15} aria-hidden="true" />
+        </button>
+      )}
+    </form>
+  );
 
   return (
     <div className={styles.shell} data-jarvis-hud="true">
-      <div className={`${styles.header}${live.phase === 'live' ? ` ${styles.headerLive}` : ''}`}>
-        <span className={`${styles.dot}${live.phase === 'live' ? ` ${styles.dotLive}` : ''}`} aria-hidden="true" />
-        <span className={styles.brand}>Jarvis</span>
-        {!accountProblem && <JarvisLivePanel live={live} />}
-        <button type="button" className={styles.close} onClick={() => void close()} disabled={closing} aria-label={t('closeJarvis')} title={t('closeJarvis')}>
-          <X size={14} aria-hidden="true" />
-        </button>
-      </div>
-
       {accountProblem ? (
         <div className={styles.gate} role="alert">
           <strong>{t('liveAccountTitle')}</strong>
           <p>{t(accountProblem === 'apiKey' ? 'liveAccountApiKey' : 'liveAccountMissing')}</p>
           <button type="button" onClick={() => void refreshStatus()}>{t('liveRecheck')}</button>
         </div>
-      ) : (
-        <>
-          {inCall ? (
+      ) : needsSetup ? <JarvisSetupCard live={live} />
+        : live.phase === 'permission' ? <JarvisPermissionCard live={live} />
+          : inCall ? (
             // The orb is the call: it follows the real voice on both sides, and the answer is captioned beside it.
             <div className={styles.stage}>
               <div className={styles.orb}>
                 <JarvisVoiceOrb state={live.tool ? 'thinking' : live.voice} size={ORB_SIZE} level={live.level} />
               </div>
-              <p className={styles.caption} aria-live="polite">{assistant?.text}</p>
+              {live.phase === 'connecting' ? (
+                <div className={styles.connecting}>
+                  <p>{t('liveConnecting')}</p>
+                  <div className={styles.progress} role="progressbar" aria-label={t('liveConnecting')}><span className={styles.busy} /></div>
+                </div>
+              ) : (
+                <p className={`${styles.caption}${assistant ? '' : ` ${styles.prompt}`}`} aria-live="polite">
+                  {assistant?.text ?? t('liveSpeakNow')}
+                </p>
+              )}
             </div>
           ) : showReply && (
             <div className={styles.reply} aria-live="polite">
@@ -105,25 +135,8 @@ export default function JarvisHud() {
               {chat.error && <p className={styles.error}>{chat.error}</p>}
             </div>
           )}
-          {/* Voice or typing, never both: the field is only there between calls. */}
-          {!inCall && (
-            <form className={styles.composer} onSubmit={(event) => { event.preventDefault(); void submit(); }}>
-              <input
-                ref={input}
-                value={draft}
-                onChange={(event) => setDraft(event.target.value)}
-                placeholder={t('liveTypePlaceholder')}
-                disabled={!canType}
-                aria-label={t('liveTypePlaceholder')}
-                autoFocus
-              />
-              <button type="submit" disabled={!canType || !draft.trim()} aria-label={t('liveSend')}>
-                <SendHorizontal size={15} aria-hidden="true" />
-              </button>
-            </form>
-          )}
-        </>
-      )}
+      {notice && <p className={styles.notice} role="alert">{notice}</p>}
+      <JarvisBar live={live} composer={composer} onClose={() => void close()} closing={closing} />
     </div>
   );
 }

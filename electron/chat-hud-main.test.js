@@ -620,7 +620,7 @@ test('getWebContents exposes the live HUD renderer for the media permission poli
   }
 });
 
-test('toggleJarvis opens the Jarvis HUD with the workspace aside, then closes it', async () => {
+test('toggleJarvis opens the Jarvis HUD over the workspace as it is, then closes it', async () => {
   const ctx = makeController();
   try {
     ctx.electron.mainWindow.visible = true;
@@ -628,7 +628,7 @@ test('toggleJarvis opens the Jarvis HUD with the workspace aside, then closes it
     assert.equal(status.open, true);
     assert.deepEqual(status.target, { jarvis: true });
     assert.ok(ctx.electron.instances[0].loadedUrl.includes('mode=jarvis'));
-    assert.equal(ctx.electron.mainWindow.visible, false); // the workspace steps aside, as for the chat HUD
+    assert.equal(ctx.electron.mainWindow.visible, true); // nothing is hidden: Jarvis is about what is on screen
     await ctx.controller.toggleJarvis();
     assert.equal(ctx.controller.status().open, false);
     assert.equal(ctx.electron.mainWindow.visible, true);
@@ -668,6 +668,19 @@ test('the Jarvis HUD opens on the screen being used, not where it was last left'
     await ctx.controller.toggleJarvis();
     const { x } = ctx.electron.instances[0].options;
     assert.ok(x >= 0 && x < 1920, `opened at x=${x}`);
+  } finally {
+    cleanup(ctx);
+  }
+});
+
+test('closing Jarvis with the shortcut also opens its conversation', async () => {
+  const id = '6b29e0b6-7698-83ec-ab6f-61bfabdc470f';
+  const ctx = makeController({ getJarvisConversation: async () => ({ id, title: 'Shared chat' }) });
+  try {
+    ctx.electron.mainWindow.visible = true;
+    await ctx.controller.toggleJarvis();
+    await ctx.controller.toggleJarvis();
+    assert.deepEqual(ctx.electron.mainWindow.webContents.sentMessages.filter(([channel]) => channel === 'chat-hud:open-conversation'), [['chat-hud:open-conversation', { source: 'chatgpt', id, title: 'Shared chat' }]]);
   } finally {
     cleanup(ctx);
   }

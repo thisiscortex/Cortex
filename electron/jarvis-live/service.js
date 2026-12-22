@@ -52,6 +52,7 @@ function createJarvisLive({ storeFile, api = createApi(), execute, emit = () => 
       try {
         return await execute(name, valid, { signal: current.abort.signal, frame: current.frame });
       } catch (error) {
+        log('tool-failed', { name, error: error.message });
         if (error.code === 'emergency_stop') halt(current);
         throw error;
       }
