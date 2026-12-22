@@ -223,17 +223,18 @@ function createChatHudController({
 
   function resolveInitialBounds() {
     const saved = readGeometry();
-    if (saved && screen) {
-      const displays = screen.getAllDisplays?.() || [];
-      const onAnyDisplay = displays.some((d) => intersectsDisplay(saved, d.bounds));
-      if (onAnyDisplay) return saved;
-    }
-    // Center above the bottom of the display nearest the cursor.
     let display = null;
     if (screen) {
       const point = screen.getCursorScreenPoint?.() || { x: 0, y: 0 };
       display = screen.getDisplayNearestPoint?.(point) || screen.getPrimaryDisplay?.();
     }
+    if (saved && screen) {
+      // Jarvis is summoned from wherever the user is: a position saved on
+      // another screen would open it out of sight.
+      const displays = currentKindIsJarvis && display ? [display] : screen.getAllDisplays?.() || [];
+      if (displays.some((d) => intersectsDisplay(saved, d.bounds))) return saved;
+    }
+    // Center above the bottom of the display nearest the cursor.
     const bounds = display?.workArea || { x: 0, y: 0, width: 1280, height: 800 };
     const size = currentKindIsJarvis ? JARVIS_BOUNDS : DEFAULT_BOUNDS;
     const width = size.width;
@@ -471,6 +472,7 @@ function createChatHudController({
       if (hudWindow === win && !win.isDestroyed() && !win.isVisible()) {
         // The renderer never signaled ready — fail closed rather than leave an
         // invisible always-on-top window the user cannot see or dismiss.
+        console.warn('[chat-hud] the HUD never became ready; closing it');
         void closeHud();
       }
     }, READY_TIMEOUT_MS);

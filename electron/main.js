@@ -1811,8 +1811,9 @@ function buildAppMenu() {
           type: 'checkbox',
           checked: false,
           visible: process.env.CORTEX_CHAT_HUD === '1',
-          // With Jarvis Live the global shortcut (startJarvisLive) owns the keys.
-          ...(process.env.CORTEX_JARVIS_LIVE === '1' ? {} : { accelerator: 'CmdOrCtrl+Shift+H' }),
+          accelerator: 'CmdOrCtrl+Shift+H',
+          // With Jarvis Live the global shortcut (startJarvisLive) owns the keys; the menu only shows them.
+          registerAccelerator: process.env.CORTEX_JARVIS_LIVE !== '1',
           click: async () => {
             if (process.env.CORTEX_JARVIS_LIVE === '1') { await chatHudController?.toggleJarvis(); return; }
             const status = chatHudController?.status();

@@ -6,9 +6,8 @@ not inherit retained Internal Browser memory. Computer mutation exposure is
 separately gated.
 
 The HUD shows no transcript: `HudLiveCard` shows only the running turn or the
-latest answer, and ChatView's body appears only for approval cards. "Work on
-HUD" on the Jarvis stage stops the call in the main window and restarts it in
-the HUD (`lib/voice/hud-voice-handoff.ts`, 20 s one-shot note).
+latest answer, and ChatView's body appears only for approval cards. The HUD is
+opened from View > Chat HUD or `CmdOrCtrl+Shift+H`.
 
 Owners: `lib/live-turn-broker.ts`, session stream modules,
 `app/api/session/live-turn/route.ts`, `electron/chat-hud-*.js`,

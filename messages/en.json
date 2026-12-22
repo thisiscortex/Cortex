@@ -1069,7 +1069,6 @@
     "pdfTitle": "PDF: {name}"
   },
   "chat": {
-    "workOnHud": "HUD",
     "aMoment": "a moment",
     "addFilesOrPhotos": "Add files or photos",
     "addToMessage": "Add to message",

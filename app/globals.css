@@ -15853,24 +15853,6 @@ code {
   background: rgba(var(--cortex-line), 0.11);
 }
 
-/* "HUD" sits apart from the call controls, in the stage's top-right corner. */
-.jarvis-voice-back.jarvis-voice-hud {
-  position: absolute;
-  top: 8px;
-  right: 8px;
-  z-index: 2;
-  padding: 7px 13px;
-  color: color-mix(in srgb, #3b82f6 82%, var(--cortex-text));
-  background: rgba(91, 140, 255, 0.1);
-  border-color: rgba(91, 140, 255, 0.24);
-  transition: background 0.18s ease, border-color 0.18s ease;
-}
-
-.jarvis-voice-back.jarvis-voice-hud:hover {
-  background: rgba(91, 140, 255, 0.18);
-  border-color: rgba(91, 140, 255, 0.45);
-}
-
 /* Narrow composers stack the orb above the copy instead of clipping it. */
 @media (max-width: 680px) {
   .jarvis-voice-inline {
@@ -15902,8 +15884,7 @@ code {
 
   .composer-morph,
   .composer-shell,
-  .jarvis-voice-glow,
-  .jarvis-voice-back.jarvis-voice-hud {
+  .jarvis-voice-glow {
     transition: none;
   }
 

@@ -658,3 +658,17 @@ test('closing the Jarvis HUD can open its conversation in the workspace, and not
     cleanup(ctx);
   }
 });
+
+test('the Jarvis HUD opens on the screen being used, not where it was last left', async () => {
+  const ctx = makeController();
+  try {
+    // Saved on a second screen, while the cursor is on the first.
+    ctx.electron.screen.getAllDisplays = () => [{ bounds: { x: 0, y: 0, width: 1920, height: 1080 } }, { bounds: { x: -1152, y: 0, width: 1152, height: 2048 } }];
+    fs.writeFileSync(path.join(ctx.userDataDir, 'jarvis-hud-state.json'), JSON.stringify({ x: -900, y: 500, width: 460, height: 216 }));
+    await ctx.controller.toggleJarvis();
+    const { x } = ctx.electron.instances[0].options;
+    assert.ok(x >= 0 && x < 1920, `opened at x=${x}`);
+  } finally {
+    cleanup(ctx);
+  }
+});
