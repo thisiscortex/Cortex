@@ -51,7 +51,7 @@ contextBridge.exposeInMainWorld('claudeSessions', {
     status: () => ipcRenderer.invoke('skydive:status'),
     launch: () => ipcRenderer.invoke('skydive:launch'),
   },
-  // Answers only when the main process runs with CORTEX_JARVIS_LIVE=1.
+  // Unanswered when the main process runs with CORTEX_JARVIS_LIVE=0.
   jarvisLive: {
     status: () => ipcRenderer.invoke('jarvis-live:status'),
     enable: (autoApprove) => ipcRenderer.invoke('jarvis-live:enable', { autoApprove }),

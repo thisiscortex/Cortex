@@ -308,14 +308,19 @@ test('a mouse resting on a screen left of or above the main one is not the stop 
 test('one video shows every display where it sits, and its pixels reach the right one', async () => {
   // The portrait screen left of the main one and above it, as on a desk.
   const layout = videoLayout(TWO_SCREENS);
-  assert.deepEqual(layout, { width: 2048, height: 1365, screens: [{ x: 768, y: 479, width: 1280, height: 720 }, { x: 0, y: 0, width: 768, height: 1365 }] });
+  assert.deepEqual(layout, { width: 1440, height: 960, screens: [{ x: 540, y: 337, width: 900, height: 506 }, { x: 0, y: 0, width: 540, height: 960 }] });
   assert.equal(videoLayout([TWO_SCREENS[0]]).width, 1280);
+  // No layout is large enough for the model to shrink it.
+  for (const displays of [TWO_SCREENS, [TWO_SCREENS[1]], [TWO_SCREENS[0], { bounds: { x: 1920, y: 0, width: 1920, height: 1080 } }]]) {
+    const { width, height } = videoLayout(displays);
+    assert.ok(width <= 1440 && height <= 1440 && width * height <= 1_400_000, `${width}x${height}`);
+  }
   const { performed, run } = testHands({ getDisplays: () => TWO_SCREENS });
-  const video = { frame: { width: 2048, height: 1365 } };
-  await run('drag', { x: 1408, y: 839, to_x: 384, to_y: 683 }, undefined, video);
+  const video = { frame: { width: 1440, height: 960 } };
+  await run('drag', { x: 990, y: 590, to_x: 270, to_y: 480 }, undefined, video);
   const drag = performed.find(([tool]) => tool === 'drag')[1];
-  assert.deepEqual([drag.from_x, drag.from_y, drag.to_x, drag.to_y], [960, 540, -576, 306]);
-  await assert.rejects(run('click', { x: 1000, y: 100 }, undefined, video), /not on any screen/);
+  assert.deepEqual([drag.from_x, drag.from_y, drag.to_x, drag.to_y], [960, 540, -576, 305]);
+  await assert.rejects(run('click', { x: 700, y: 100 }, undefined, video), /not on any screen/);
   assert.deepEqual(orderedDisplays({ getPrimaryDisplay: () => TWO_SCREENS[0], getAllDisplays: () => [TWO_SCREENS[1], TWO_SCREENS[0]] }).map((d) => d.id), [1, 2]);
 });
 
@@ -327,10 +332,10 @@ test('a window is focused before a click only when the focus is on another scree
   ];
   const calls = [];
   const { run } = testHands({ getDisplays: () => TWO_SCREENS, perform: async (tool, args) => { calls.push(tool === 'bring_to_front' ? args.window_id : tool); return tool === 'list_windows' ? { windows } : {}; } });
-  await run('click', { x: 100, y: 800 }, undefined, { frame: { width: 2048, height: 1365 } });
+  await run('click', { x: 70, y: 560 }, undefined, { frame: { width: 1440, height: 960 } });
   assert.deepEqual(calls, ['list_windows', 22, 'click']);
   calls.length = 0;
-  await run('click', { x: 1100, y: 600 }, undefined, { frame: { width: 2048, height: 1365 } }); // the main screen, where the focus is on the focused screen: left as it is
+  await run('click', { x: 770, y: 420 }, undefined, { frame: { width: 1440, height: 960 } }); // the main screen, where the focus is on the focused screen: left as it is
   assert.deepEqual(calls, ['list_windows', 'click']);
 });
 

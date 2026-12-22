@@ -155,7 +155,16 @@ export async function startJarvisLive({ bridge, locale = 'en-US', onEvent, micro
       speakerLevel = meter(remote, audio);
     };
     peer.addTrack(mic.getAudioTracks()[0], mic);
-    peer.addTransceiver(shared.getVideoTracks()[0], { direction: 'sendonly', streams: [shared] });
+    // Tool coordinates are pixels of the picture the model receives, so a slow
+    // link must cost frames, never resolution.
+    const [video] = shared.getVideoTracks();
+    video.contentHint = 'detail';
+    const { sender } = peer.addTransceiver(video, { direction: 'sendonly', streams: [shared] });
+    const keepResolution = async () => {
+      const parameters = sender.getParameters();
+      parameters.degradationPreference = 'maintain-resolution';
+      await sender.setParameters(parameters);
+    };
     const channel = peer.createDataChannel('oai-events');
     channel.onmessage = (event) => void bridge.datachannel(String(event.data));
 
@@ -169,6 +178,7 @@ export async function startJarvisLive({ bridge, locale = 'en-US', onEvent, micro
     const answer = await unwrap(bridge.signal(peer.localDescription?.sdp ?? '', locale));
     if (closed) throw new Error('Voice call was stopped.');
     await peer.setRemoteDescription({ type: 'answer', sdp: answer });
+    await keepResolution();
   } catch (error) {
     await stop();
     throw error;

@@ -87,6 +87,8 @@ const { resolveDeskDive } = require('./deskdive-resolve');
 const { revealCuaDriverPermission } = require('./cua-driver-permissions');
 const { createPermissionFlow } = require('./permission-flow-main');
 const { setupJarvisLive } = require('./jarvis-live/setup');
+// On by default; CORTEX_JARVIS_LIVE=0 turns it off.
+const JARVIS_LIVE_ENABLED = process.env.CORTEX_JARVIS_LIVE !== '0';
 const { createCuaDriverController } = require('./cua-driver-main');
 const { resolveCuaDriverInstall } = require('./cua-driver-resolve');
 const { createNativeAutomationController } = require('./native-automation-main');
@@ -1813,9 +1815,9 @@ function buildAppMenu() {
           visible: process.env.CORTEX_CHAT_HUD === '1',
           accelerator: 'CmdOrCtrl+Shift+H',
           // With Jarvis Live the global shortcut (startJarvisLive) owns the keys; the menu only shows them.
-          registerAccelerator: process.env.CORTEX_JARVIS_LIVE !== '1',
+          registerAccelerator: !JARVIS_LIVE_ENABLED,
           click: async () => {
-            if (process.env.CORTEX_JARVIS_LIVE === '1') { await chatHudController?.toggleJarvis(); return; }
+            if (JARVIS_LIVE_ENABLED) { await chatHudController?.toggleJarvis(); return; }
             const status = chatHudController?.status();
             if (status?.open) await chatHudController?.close();
             else mainWindow?.webContents.send('chat-hud:request-open');
@@ -2393,7 +2395,7 @@ ipcMain.handle('permission-flow:ensure', async (event) => {
 let jarvisLive = null;
 const JARVIS_HUD_SHORTCUT = 'CommandOrControl+Shift+H';
 function startJarvisLive() {
-  if (process.env.CORTEX_JARVIS_LIVE !== '1') return;
+  if (!JARVIS_LIVE_ENABLED) return;
   jarvisLive = setupJarvisLive({
     app, ipcMain, screen, globalShortcut, desktopCapturer, session, BrowserWindow,
     driver: () => cuaDriverController,
@@ -3683,7 +3685,7 @@ app.on('quit', () => {
   void localConciergeWindowsInboundCallAudioRoute?.dispose?.();
   void localConciergeWindowsVoiceMeeterEngine?.dispose?.();
   void localConciergeWindowsPhoneAutomation?.dispose?.();
-  if (process.env.CORTEX_JARVIS_LIVE === '1') globalShortcut.unregister(JARVIS_HUD_SHORTCUT);
+  if (JARVIS_LIVE_ENABLED) globalShortcut.unregister(JARVIS_HUD_SHORTCUT);
   chatHudController?.dispose({ isQuit: true });
   void iosSimulatorController?.dispose();
   void androidEmulatorController?.dispose();

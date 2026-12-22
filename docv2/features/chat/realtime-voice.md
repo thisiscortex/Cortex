@@ -47,13 +47,13 @@ Business calls never inherit this opt-in. For diagnostics compare the saved
 setting, the executor flag and the `turn.tools` MCP inventory before diagnosing
 an OS permission error.
 
-## Jarvis Live (experimental, off)
+## Jarvis Live (experimental, on by default)
 
 A voice call that also sees the screen and calls computer tools itself:
 `electron/jarvis-live/` (main), `lib/voice/jarvis-live/client.ts` (media) and
 `components/chat-hud/JarvisHud.tsx` (the HUD itself) with
-`JarvisLivePanel.tsx` (set up, start, stop, turn off). It registers only when
-the app runs with `CORTEX_JARVIS_LIVE=1`; without it the Chat HUD is unchanged.
+`JarvisLivePanel.tsx` (set up, start, stop, turn off). It registers unless
+the app runs with `CORTEX_JARVIS_LIVE=0`, which leaves the Chat HUD unchanged.
 Set up turns it on
 at once; there is no separate consent dialog. "Run without asking" (off by
 default) sets the connector link to `apps_privacy_control: full_access`, so
@@ -114,8 +114,11 @@ call.
   the spoken name against installed apps (`apps.js`), runs `open`, waits for the
   app to be in front and names its display.
 - With several displays the one video is a canvas of all of them, placed as they
-  sit (`screens.js`; 2048 wide at most, so a 1920 main display stays at 1280).
-  Tool coordinates are pixels of that picture. There is no screen switching: the
+  sit (`screens.js`; at most 1440 on an edge and 1.4 million pixels, because
+  the model shrinks larger pictures and then answers in shrunken coordinates).
+  Tool coordinates are pixels of that picture, so the video track is `detail`
+  with `maintain-resolution`: WebRTC would otherwise start a large picture at a
+  quarter of its width and the model's coordinates would be off by that factor. There is no screen switching: the
   voice model receives new frames only with the user's next words, so it could
   not look at another display in the middle of a task. Adding or removing a
   display ends the call. A click or drag on a display other than the focused one

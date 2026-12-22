@@ -3,9 +3,12 @@
 // One video shows every display, placed as they sit on the desk. The voice model
 // only receives new pictures with the user's next words, so it cannot switch
 // between displays in the middle of a task.
-const SINGLE = { width: 1280, height: 1600 };
-// 2048 keeps a 1920 main screen at 1280 beside a second one.
-const SEVERAL = { width: 2048, height: 1536 };
+//
+// The model shrinks a picture above roughly 1.45 million pixels before reading
+// it, and then answers in the shrunken picture's coordinates: stay below that.
+const MAX_EDGE = 1440;
+const MAX_PIXELS = 1_400_000;
+const MAX_SINGLE_WIDTH = 1280;
 
 /** Main display first, the others left to right. */
 function orderedDisplays(screen) {
@@ -22,8 +25,8 @@ function videoLayout(displays) {
   const top = Math.min(...displays.map(({ bounds }) => bounds.y));
   const width = Math.max(...displays.map(({ bounds }) => bounds.x + bounds.width)) - left;
   const height = Math.max(...displays.map(({ bounds }) => bounds.y + bounds.height)) - top;
-  const max = displays.length > 1 ? SEVERAL : SINGLE;
-  const scale = Math.min(1, max.width / width, max.height / height);
+  const maxWidth = displays.length > 1 ? MAX_EDGE : MAX_SINGLE_WIDTH;
+  const scale = Math.min(1, maxWidth / width, MAX_EDGE / height, Math.sqrt(MAX_PIXELS / (width * height)));
   const fit = (value) => Math.round(value * scale);
   return {
     width: fit(width),
