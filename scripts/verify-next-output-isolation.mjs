@@ -50,6 +50,16 @@ assert.equal(productionConfig.distDir, '.next', 'production builds must retain t
 assert.equal(devConfig.typescript.tsconfigPath, 'tsconfig.next-dev-4310.json');
 assert.equal(secondDevConfig.typescript.tsconfigPath, 'tsconfig.next-dev-4311.json');
 assert.equal(productionConfig.typescript.tsconfigPath, 'tsconfig.json');
+assert.equal(
+  productionConfig.experimental?.preloadEntriesOnStart,
+  false,
+  'packaged desktop startup must not eagerly load every App Router entry',
+);
+assert.equal(
+  turbopackProductionConfig.experimental?.preloadEntriesOnStart,
+  false,
+  'Turbopack packaged startup must preserve lazy App Router entry loading',
+);
 assert.equal(devConfig.experimental?.turbopackMemoryLimit, 4 * 1024 * 1024 * 1024,
   'development Turbopack must bound its long-lived task graph');
 assert.equal(productionConfig.experimental?.turbopackMemoryLimit, undefined,
