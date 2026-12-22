@@ -15,15 +15,24 @@ const tool = (name, description, properties, required) => ({
 });
 
 // The descriptions are all the voice model is told about using the computer.
-const TOOLS = [
-  tool('open_app', 'Open or switch to an application by name, for example "Safari" or "Calculator". Always use this instead of looking for an icon, the Dock or Spotlight.', { name: string }, ['name']),
-  tool('press_key', 'Press a key or a keyboard shortcut such as "return", "escape", "cmd+t", "cmd+l", "cmd+w", "cmd+c", "cmd+v", "cmd+space" or "cmd+tab". Prefer a shortcut over clicking menus or buttons.', { key: string }, ['key']),
+function toolsForPlatform(platform = process.platform) {
+  const windows = platform === 'win32';
+  return [
+  tool('open_app', windows
+    ? 'Open or switch to an installed application by name, for example "Notepad" or "Calculator". Always use this instead of looking for a taskbar or Start-menu icon.'
+    : 'Open or switch to an application by name, for example "Safari" or "Calculator". Always use this instead of looking for an icon, the Dock or Spotlight.', { name: string }, ['name']),
+  tool('press_key', windows
+    ? 'Press a key or a keyboard shortcut such as "return", "escape", "ctrl+t", "ctrl+l", "ctrl+w", "ctrl+c", "ctrl+v" or "alt+tab". Prefer a shortcut over clicking menus or buttons.'
+    : 'Press a key or a keyboard shortcut such as "return", "escape", "cmd+t", "cmd+l", "cmd+w", "cmd+c", "cmd+v", "cmd+space" or "cmd+tab". Prefer a shortcut over clicking menus or buttons.', { key: string }, ['key']),
   tool('type_text', 'Type text into the focused field; click the field first if it is not focused. Set submit to true to press return afterwards.', { text: string, submit: bool }, ['text']),
   tool('click', 'Click a point of the shared screen video. x and y are pixels of the video, origin top left. With several screens the one video shows all of them, arranged as they really sit; black areas are not screens. double opens files and items; button "right" opens the context menu.', { x: int, y: int, double: bool, button: { type: 'string', enum: ['left', 'right'] } }, ['x', 'y']),
   tool('drag', 'Press at x,y, move, and release at to_x,to_y: move windows (also to another screen), files, sliders, selections. Pixels of the video.', { x: int, y: int, to_x: int, to_y: int }, ['x', 'y', 'to_x', 'to_y']),
   tool('scroll', 'Scroll at a point of the video. dy is in wheel steps: positive scrolls down, negative up; 3 to 5 is usual, at most 20.', { x: int, y: int, dy: int }, ['x', 'y', 'dy']),
   tool('stop_control', 'Stop operating the computer for the rest of this call. Use when the user says stop.', {}, []),
-];
+  ];
+}
+
+const TOOLS = toolsForPlatform();
 
 /** Arguments exactly as the tool declares them, or null. */
 function validArguments(name, args) {
@@ -67,4 +76,4 @@ async function answerRpc(message, callTool) {
   }
 }
 
-module.exports = { TOOLS, validArguments, answerRpc };
+module.exports = { TOOLS, toolsForPlatform, validArguments, answerRpc };

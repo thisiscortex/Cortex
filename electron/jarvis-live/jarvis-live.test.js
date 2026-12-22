@@ -12,11 +12,11 @@ const { createStore } = require('./store');
 const { createConnector } = require('./connector');
 const { createCallGate } = require('./call-gate');
 const { createEventReader } = require('./events');
-const { answerRpc, validArguments } = require('./mcp');
+const { answerRpc, toolsForPlatform, validArguments } = require('./mcp');
 const { createJarvisLive } = require('./service');
 const { registerJarvisLiveIpc } = require('./ipc');
 const { createHands } = require('./hands');
-const { matchApp, listApps } = require('./apps');
+const { matchApp, listApps, listWindowsApps, launchWindowsApp } = require('./apps');
 const { parseKey } = require('./keys');
 const { orderedDisplays, videoLayout } = require('./screens');
 
@@ -37,6 +37,7 @@ function fakeServer() {
       return { status: 204, text: async () => '' };
     }
     if (url.endsWith('/response')) { server.responses.push(JSON.parse(body)); return reply(200, {}); }
+    if (url.endsWith('/sentinel/chat-requirements')) return reply(200, { token: 'sentinel-test-token' });
     if (url.endsWith('aip/connectors/mcp')) { if (server.needPoll && !server.polls) return reply(424, {}); server.polls = 0; const id = `app_${++created}`; server.apps.add(id); return reply(200, { connector: { id } }); }
     if (url.endsWith('links/noauth')) {
       if (server.failLink) return reply(500, {});
@@ -51,7 +52,11 @@ function fakeServer() {
     }
     return reply(404, {});
   };
-  server.api = createApi({ readAuth: () => ({ token: 't', accountId: server.account }), fetchImpl: server.fetch });
+  server.api = createApi({
+    readAuth: () => ({ token: 't', accountId: server.account }),
+    readDevice: () => '00000000-0000-4000-8000-000000000001',
+    fetchImpl: server.fetch,
+  });
   return server;
 }
 
@@ -115,6 +120,9 @@ test('MCP answers discover and refuses bad arguments', async () => {
   assert.equal(validArguments('press_key', { key: 5 }), null);
   assert.equal(validArguments('type_text', { text: 'a', submit: 'yes' }), null);
   assert.equal(validArguments('open_url', {}), null);
+  assert.match(toolsForPlatform('win32').find((tool) => tool.name === 'open_app').description, /Notepad/);
+  assert.match(toolsForPlatform('win32').find((tool) => tool.name === 'press_key').description, /ctrl\+t/);
+  assert.doesNotMatch(toolsForPlatform('win32').find((tool) => tool.name === 'open_app').description, /Dock/);
 });
 
 test('an interrupted connector create is removed on recovery', async () => {
@@ -219,6 +227,7 @@ function testHands(overrides = {}) {
     getCursor: () => ({ x: 500, y: 500 }),
     getFocusedOwnBounds: () => null,
     getFrontmost: async () => 'com.apple.TextEdit',
+    platform: 'darwin',
     ...overrides,
   });
   const run = (name, args, signal = new AbortController().signal, extra = {}) => hands(name, args, { signal, frame: { width: 1280, height: 800 }, ...extra });
@@ -297,6 +306,8 @@ test('drag, double and right click, shortcuts and submit reach the driver', asyn
   await assert.rejects(run('press_key', { key: 'cmd+ctrl+q' }), /locks the screen/);
   await assert.rejects(run('press_key', { key: 'cmd+volume' }), /Unknown key/);
   assert.equal(performed.length, 6);
+  assert.deepEqual(parseKey('cmd+shift+t', 'win32'), { key: 't', modifiers: ['ctrl', 'shift'] });
+  assert.throws(() => parseKey('ctrl+alt+delete', 'win32'), /secure system surface/);
 });
 
 test('a mouse resting on a screen left of or above the main one is not the stop corner', async () => {
@@ -354,6 +365,35 @@ test('apps are matched the way people name them', () => {
   assert.deepEqual(listed.map((app) => app.name), ['One', 'Two']);
 });
 
+test('Windows Start apps are parsed without interpolating an app name into PowerShell', async () => {
+  const calls = [];
+  const apps = await listWindowsApps({ execute: async (file, args) => {
+    calls.push([file, args]);
+    return { stdout: JSON.stringify([{ Name: 'Notepad', AppID: 'Microsoft.WindowsNotepad_8wekyb3d8bbwe!App' }]) };
+  } });
+  assert.deepEqual(apps, [{ name: 'Notepad', id: 'Microsoft.WindowsNotepad_8wekyb3d8bbwe!App' }]);
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0][1].some((arg) => /Notepad/.test(arg)), false);
+});
+
+test('Windows app launch resolves on shell handoff instead of Explorer exit code', async () => {
+  const child = new EventEmitter();
+  child.unref = () => { child.unrefCalled = true; };
+  const launched = launchWindowsApp('Microsoft.WindowsCalculator_8wekyb3d8bbwe!App', {
+    spawnProcess(file, args, options) {
+      assert.equal(file, 'explorer.exe');
+      assert.deepEqual(args, ['shell:AppsFolder\\Microsoft.WindowsCalculator_8wekyb3d8bbwe!App']);
+      assert.deepEqual(options, { detached: true, windowsHide: true, stdio: 'ignore' });
+      queueMicrotask(() => child.emit('spawn'));
+      return child;
+    },
+  });
+  await launched;
+  assert.equal(child.unrefCalled, true);
+  // The shell process is allowed to exit non-zero after Windows accepted the URI.
+  child.emit('exit', 1);
+});
+
 test('open_app launches by name, waits for it, says which screen it is on and refuses protected apps', async () => {
   let front = 'com.apple.TextEdit';
   const launched = [];
@@ -372,6 +412,35 @@ test('open_app launches by name, waits for it, says which screen it is on and re
   assert.deepEqual(launched, ['/c']);
   await assert.rejects(run('open_app', { name: 'system settings' }), /Refused/);
   assert.equal(launched.length, 1);
+});
+
+test('open_app launches and focuses a Windows Start app and refuses Windows settings', async () => {
+  const launched = [];
+  let listed = 0;
+  const apps = {
+    listWindowsApps: async () => [
+      { name: 'Notepad', id: 'Microsoft.WindowsNotepad_8wekyb3d8bbwe!App' },
+      { name: 'Settings', id: 'windows.immersivecontrolpanel_cw5n1h2txyewy!microsoft.windows.immersivecontrolpanel' },
+    ],
+    matchApp,
+    isProtectedWindowsApp: (app) => /settings|controlpanel/i.test(`${app.name} ${app.id}`),
+    matchesWindowsWindow: (app, window) => app.name === 'Notepad' && window.app === 'Notepad.exe',
+    launchWindowsApp: async (id) => launched.push(id),
+  };
+  const calls = [];
+  const window = { app: 'Notepad.exe', pid: 8, window_id: 9, bounds: { x: 10, y: 10, width: 400, height: 300 } };
+  const { run } = testHands({
+    apps, platform: 'win32',
+    perform: async (tool, args) => {
+      calls.push([tool, args]);
+      if (tool === 'list_windows') return { windows: listed++ ? [window] : [] };
+      return {};
+    },
+  });
+  assert.match(await run('open_app', { name: 'notepad' }), /open and in front/);
+  assert.deepEqual(launched, ['Microsoft.WindowsNotepad_8wekyb3d8bbwe!App']);
+  assert.ok(calls.some(([tool, args]) => tool === 'bring_to_front' && args.window_id === 9));
+  await assert.rejects(run('open_app', { name: 'settings' }), /Refused/);
 });
 
 test('stopping interrupts a long text', async () => {
@@ -429,12 +498,26 @@ test('the call transcript and conversation ids are read from events', () => {
 test('typed text continues the shared conversation, and is refused during a call', async () => {
   const server = fakeServer();
   const sent = [];
+  const androidHeaders = [];
   const sse = (events) => new Response(events.map((e) => `data: ${JSON.stringify(e)}\n\n`).join('') + 'data: [DONE]\n\n', { status: 200 });
   const fetchImpl = async (url, options = {}) => {
+    if (url.endsWith('/backend-api/sentinel/chat-requirements')) {
+      androidHeaders.push(options.headers);
+      return new Response(JSON.stringify({ token: 'sentinel-test-token' }), { status: 200 });
+    }
     if (url.endsWith('/backend-api/f/conversation')) {
       const body = JSON.parse(options.body);
       sent.push(body);
+      androidHeaders.push(options.headers);
+      // Keep the third turn open long enough to prove its tunnel poller answers a tool request.
+      if (sent.length === 3) await new Promise((resolve) => setTimeout(resolve, 50));
       const reply = { id: `a${sent.length}`, author: { role: 'assistant' }, content: { parts: [`reply ${sent.length}`] }, status: 'finished_successfully' };
+      if (sent.length === 1) return sse([
+        { type: 'resume_conversation_token', conversation_id: 'c1' },
+        { p: '', o: 'add', v: { message: { ...reply, content: { parts: ['rep'] } } } },
+        { o: 'patch', v: [{ p: '/message/content/parts/0', o: 'append', v: 'ly 1' }] },
+        { type: 'message_stream_complete', conversation_id: 'c1' },
+      ]);
       return sse([{ type: 'resume_conversation_token', conversation_id: 'c1' }, { message: { ...reply, status: 'in_progress', content: { parts: ['rep'] } } }, { message: reply }]);
     }
     if (url.includes('backend-api/conversation/c1')) {
@@ -447,20 +530,34 @@ test('typed text continues the shared conversation, and is refused during a call
     }
     return server.fetch(url, options);
   };
-  const api = createApi({ readAuth: () => ({ token: 't', accountId: 'a1' }), fetchImpl });
+  const api = createApi({
+    readAuth: () => ({ token: 't', accountId: 'a1' }),
+    readDevice: () => '00000000-0000-4000-8000-000000000001',
+    fetchImpl,
+  });
   const events = [];
   const live = createJarvisLive({ storeFile: temporaryFile(), api, gate: createCallGate({ waitMs: 50 }), execute: async () => 'done', emit: (e) => events.push(e) });
   assert.equal(live.status().account.signedIn, true);
   assert.deepEqual(await live.sendText('first'), { id: 'a1', text: 'reply 1' });
   assert.equal(sent[0].conversation_id, undefined);
-  assert.equal(sent[0].parent_message_id, 'client-created-root');
+  assert.equal(sent[0].parent_message_id, undefined);
+  assert.equal(sent[0].model, 'gpt-5-5-instant');
+  assert.equal(sent[0].supports_buffering, false);
+  assert.equal(sent[0].force_use_sse, true);
+  assert.equal(sent[0].messages[0].status, 'finished_successfully');
+  assert.ok(androidHeaders.every((headers) => headers['OAI-Client-Type'] === 'android'));
+  assert.ok(androidHeaders.some((headers) => headers['X-Sentinel-Payload'] === JSON.stringify({ token: 'sentinel-test-token' })));
   assert.deepEqual(events.map((e) => e.text), ['rep', 'reply 1']);
   await live.sendText('second');
   assert.equal(sent[1].conversation_id, 'c1');
   assert.equal(sent[1].parent_message_id, 's1'); // the head the server reports, not a guess
+  await live.enable();
+  server.commands.push(command(90, 'click', { x: 10, y: 10 }));
+  await live.sendText('third');
+  await until(() => server.responses.some((response) => response.request_id === 'r90'));
+  assert.equal(server.responses.find((response) => response.request_id === 'r90').resp_json.result.isError, true);
   assert.deepEqual(await live.conversation(), { id: 'c1', title: 'Shared chat' }); // what closing the HUD opens in the chat view
   await assert.rejects(live.sendText('  '), /Type a message/);
-  await live.enable();
   await live.startCall();
   await assert.rejects(live.sendText('during'), /End the call/);
   await live.stopCall();

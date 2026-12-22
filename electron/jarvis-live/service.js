@@ -151,11 +151,16 @@ function createJarvisLive({ storeFile, api = createApi(), execute, emit = () => 
       if (call && typeof raw === 'string' && raw.length < 1_000_000) call.reader(raw);
     },
 
-    /** Typed message: an ordinary ChatGPT turn in the conversation calls continue. */
+    /** Typed message: an ordinary ChatGPT turn. Serve the connector so tool attempts fail fast instead of hanging. */
     sendText: (text) => serial(async () => {
       if (call) throw new Error('End the call to type a message.');
       sameAccount();
-      return conversation.send(text);
+      if (store.read().enabled !== true) return conversation.send(text);
+      const tunnel = await ensureTunnel({ api, store });
+      await connector.ensure(tunnel.id, {
+        whileServing: serving(tunnel), tools: TOOLS_VERSION, autoApprove: store.read().autoApprove === true,
+      });
+      return serving(tunnel)(() => conversation.send(text));
     }),
 
     /** The conversation shared by typed turns and calls, for opening it in the chat view. */

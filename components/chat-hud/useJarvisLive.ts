@@ -112,6 +112,22 @@ export function useJarvisLive() {
     setPhase(reply.ok && reply.value.enabled ? 'ready' : 'off');
   }, [autoApprove]);
 
+  /** Changes connector access only after the user explicitly changes the checkbox. */
+  const configureAutoApprove = useCallback(async (next: boolean) => {
+    setAutoApprove(next);
+    if (phase !== 'ready') return;
+    const bridge = bridgeOf();
+    if (!bridge) return;
+    setNotice(null);
+    setPhase('settingUp');
+    const reply = await bridge.enable(next).catch((error) => ({ ok: false as const, error: errorText(error) }));
+    if (!reply.ok) {
+      setNotice({ kind: 'error', message: reply.error });
+      await refreshStatus();
+    }
+    setPhase('ready');
+  }, [phase, refreshStatus]);
+
   const disable = useCallback(async () => {
     const bridge = bridgeOf();
     if (!bridge) return;
@@ -148,5 +164,5 @@ export function useJarvisLive() {
     await current?.stop();
   }, []);
 
-  return { phase, voice, level, tool, notice, autoApprove, setAutoApprove, account, refreshStatus, enable, disable, start, stop };
+  return { phase, voice, level, tool, notice, autoApprove, configureAutoApprove, account, refreshStatus, enable, disable, start, stop };
 }

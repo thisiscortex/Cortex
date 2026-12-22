@@ -63,10 +63,13 @@ A voice call that also sees the screen and calls computer tools itself:
 `JarvisLivePanel.tsx` (set up, start, stop, turn off). It registers unless
 the app runs with `CORTEX_JARVIS_LIVE=0`, which leaves the Chat HUD unchanged.
 Set up turns it on
-at once; there is no separate consent dialog. "Run without asking" (off by
-default) sets the connector link to `apps_privacy_control: full_access`, so
-ChatGPT asks for no approval; anything the model reads on screen can then steer
-input unreviewed. The choice is kept per account and reapplied to a new link. It uses private OpenAI endpoints with the Codex token, sends screen video
+at once; there is no separate consent dialog. With "Run without asking" off,
+the HUD labels Start as vision-only: Jarvis can see and talk, but a requested
+computer action does not run. The checkbox remains available after setup so the
+user can explicitly enable or revoke control before a call. Turning it on sets
+the connector link to `apps_privacy_control: full_access`, so ChatGPT asks for
+no per-action approval; anything the model reads on screen can then steer input
+unreviewed. The choice is kept per account and reapplied to a new link. It uses private OpenAI endpoints with the Codex token, sends screen video
 to OpenAI, and calls stay in the user's ChatGPT history.
 
 **The HUD is its own feature** with the flag on: `CmdOrCtrl+Shift+H` is a global
@@ -81,12 +84,20 @@ back), and does not mount `ChatView`. It needs a ChatGPT account: `status().acco
 **One conversation for text and voice** (`electron/jarvis-live/conversation.js`),
 like the ChatGPT mobile app. Typed text is an ordinary ChatGPT turn
 (`POST android.chat.openai.com/backend-api/f/conversation`, SSE) in the stored
-conversation. A call continues it: the session config carries `conversation_id`
+conversation. Before that turn the main process obtains the Android Sentinel
+chat-requirements token, sends the stable per-install Android device headers,
+and uses the fast text model rather than `auto` (which can route a one-line HUD
+message to a long reasoning turn). The SSE reader supports full snapshots,
+abbreviated append events and patch batches, and finishes on
+`message_stream_complete` instead of leaving the HUD on an indefinite ellipsis.
+A call continues it: the session config carries `conversation_id`
 and `parent_message_id` (the head read back with `GET conversation/{id}` just
 before; a missing head or a stale one ends the call with `goodbye
 internal_error`). `startup_telemetry` / `conversation_update` events keep the
 stored head current. Typing is refused during a call, and typed replies are
-ChatGPT's: they have no Cortex tools. The HUD shows only the latest exchange, no
+ChatGPT's: they have no Cortex tools. While a typed turn streams, Cortex polls
+the connector so an attempted computer tool receives an immediate refusal
+instead of leaving the turn pending. The HUD shows only the latest exchange, no
 message list. Its close button (stops a running call first) sends
 `chat-hud:close` with `openConversation: { id, title }` from
 `jarvis-live:conversation`; the main process accepts it only from the Jarvis HUD
@@ -111,16 +122,22 @@ call.
 - `enable` registers one tunnel per install and one account connector; ids are
   kept in `jarvis-live.json` under userData. `disable` removes the connector.
 - Creating a connector needs the tunnel to be polled, or ChatGPT answers 424.
-- The tunnel is polled only during a call (and while creating).
+- The tunnel is polled during a call, while creating a connector, and while a
+  typed turn streams so out-of-call tool attempts fail closed without hanging.
 - A tool command runs only if this call's datachannel announced the same tool
   and arguments, once. The connector is account-wide, so this is the boundary.
 
 - Tools (`mcp.js`, whose descriptions are all the model is told): `open_app`,
   `press_key` (with shortcuts, `keys.js`; lock and log-out chords refused),
   `type_text` (`submit` presses return), `click` (double, right), `drag`,
-  `scroll`, `stop_control`. `open_app` is macOS only: it matches
-  the spoken name against installed apps (`apps.js`), runs `open`, waits for the
-  app to be in front and names its display.
+  `scroll`, `stop_control`. `open_app` matches the spoken name against installed
+  apps (`apps.js`). On macOS it uses registered `.app` bundles and `open`; on
+  Windows it reads the Start-app registry with a fixed PowerShell command,
+  launches the selected AppID through `shell:AppsFolder`, waits for a matching
+  CuaDriver window, and brings it to the front. Password, security, settings and
+  Cortex-owned surfaces are refused on both platforms. Tool descriptions and
+  shortcut examples are selected for the host OS; legacy `cmd+` model output is
+  translated to `ctrl+` on Windows.
 - With several displays the one video is a canvas of all of them, placed as they
   sit (`screens.js`; at most 1440 on an edge and 1.4 million pixels, because
   the model shrinks larger pictures and then answers in shrunken coordinates).

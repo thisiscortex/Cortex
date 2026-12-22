@@ -10,7 +10,7 @@ const STOP_SHORTCUT = typeof navigator !== 'undefined' && /Mac/.test(navigator.p
 /** Start, stop and status of a Jarvis Live call (experimental). */
 export default function JarvisLivePanel({ live }: { live: JarvisLive }) {
   const t = useTranslations('chatHud');
-  const { phase, tool, notice, autoApprove, setAutoApprove, enable, disable, start, stop } = live;
+  const { phase, tool, notice, autoApprove, configureAutoApprove, enable, disable, start, stop } = live;
   if (phase === 'hidden') return null;
 
   const busy = phase === 'settingUp' || phase === 'connecting';
@@ -28,7 +28,7 @@ export default function JarvisLivePanel({ live }: { live: JarvisLive }) {
         {phase === 'ready' && (
           <>
             <button type="button" className={styles.quiet} onClick={disable}>{t('liveTurnOff')}</button>
-            <button type="button" className={styles.primary} onClick={start}>{t('liveStart')}</button>
+            <button type="button" className={styles.primary} onClick={start}>{autoApprove ? t('liveStart') : t('liveStartVision')}</button>
           </>
         )}
         {(phase === 'live' || busy) && (
@@ -37,13 +37,13 @@ export default function JarvisLivePanel({ live }: { live: JarvisLive }) {
           </button>
         )}
       </span>
-      {phase === 'off' && (
+      {(phase === 'off' || phase === 'ready') && (
         <label className={styles.option}>
-          <input type="checkbox" checked={autoApprove} onChange={(event) => setAutoApprove(event.target.checked)} />
+          <input type="checkbox" checked={autoApprove} onChange={(event) => void configureAutoApprove(event.target.checked)} />
           {t('liveAutoApprove')}
         </label>
       )}
-      {phase === 'off' && autoApprove && <p className={styles.notice}>{t('liveAutoApproveHint')}</p>}
+      {(phase === 'off' || phase === 'ready') && <p className={styles.notice}>{autoApprove ? t('liveAutoApproveHint') : t('liveVisionOnly')}</p>}
       {notice && (
         <p className={styles.notice}>
           {notice.kind === 'error' ? notice.message

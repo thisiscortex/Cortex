@@ -63,8 +63,15 @@ function createHands({
     const own = ownWindow && getFocusedOwnBounds();
     if (own && (!point || inside(point, own))) throw new Error('Refused: Cortex does not operate its own window.');
     // Unknown frontmost app means no input.
-    const front = await getFrontmost();
-    if (PROTECTED_APPS.has(front)) throw new Error('Refused: a password or system settings window is in front.');
+    if (platform === 'win32') {
+      const front = (await perform('list_windows', {}).catch(() => null))?.windows?.[0];
+      if (front && apps.isProtectedWindowsApp?.({ name: front.app, id: front.app })) {
+        throw new Error('Refused: a password or system settings window is in front.');
+      }
+    } else {
+      const front = await getFrontmost();
+      if (PROTECTED_APPS.has(front)) throw new Error('Refused: a password or system settings window is in front.');
+    }
   }
 
   /**
@@ -85,22 +92,43 @@ function createHands({
   }
 
   async function openApp(name, { signal }) {
-    if (platform !== 'darwin') throw new Error('Opening apps by name works only on macOS. Use the keyboard or click instead.');
-    const installed = apps.listApps();
+    if (platform !== 'darwin' && platform !== 'win32') throw new Error('Opening apps by name is not available on this operating system.');
+    const isWindows = platform === 'win32';
+    const installed = isWindows ? await apps.listWindowsApps() : apps.listApps();
     const app = apps.matchApp(name, installed);
     if (!app) throw new Error(`No installed app is called "${name}".`);
-    const bundleId = await apps.bundleIdOf(app.path);
-    if (PROTECTED_APPS.has(bundleId) || /cortex/i.test(bundleId)) throw new Error(`Refused: ${app.name} cannot be opened this way.`);
+    const identity = isWindows ? app.id : await apps.bundleIdOf(app.path);
+    if ((isWindows ? apps.isProtectedWindowsApp(app) : PROTECTED_APPS.has(identity) || /cortex/i.test(identity))) {
+      throw new Error(`Refused: ${app.name} cannot be opened this way.`);
+    }
     await guard(null, { ownWindow: false });
     signal.throwIfAborted();
-    await apps.launchApp(app.path);
+    if (isWindows) await apps.launchWindowsApp(app.id);
+    else await apps.launchApp(app.path);
+
+    if (isWindows) {
+      let window;
+      for (let waited = 0; waited < APP_WAIT_MS && !window; waited += APP_POLL_MS) {
+        await pause(APP_POLL_MS);
+        signal.throwIfAborted();
+        const listed = (await perform('list_windows', {}).catch(() => null))?.windows || [];
+        window = listed.find((item) => apps.matchesWindowsWindow(app, item));
+      }
+      if (!window) return `${app.name} is opening; its window is not ready yet. Check the screen before the next step.`;
+      await perform('bring_to_front', { pid: window.pid, window_id: window.window_id });
+      const displays = getDisplays();
+      const index = displays.findIndex((display) => inside(centre(window.bounds), display.bounds));
+      const where = index < 0 ? '' : `, on screen ${index + 1} (${describeDisplay(displays[index], displays[0])})`;
+      return `${app.name} is open and in front${where}.`;
+    }
+
     let front = '';
-    for (let waited = 0; waited < APP_WAIT_MS && front !== bundleId; waited += APP_POLL_MS) {
+    for (let waited = 0; waited < APP_WAIT_MS && front !== identity; waited += APP_POLL_MS) {
       await pause(APP_POLL_MS);
       signal.throwIfAborted();
       front = await getFrontmost();
     }
-    if (front !== bundleId) return `${app.name} is opening; it is not in front yet. Check the screen before the next step.`;
+    if (front !== identity) return `${app.name} is opening; it is not in front yet. Check the screen before the next step.`;
     const displays = getDisplays();
     const windows = displays.length > 1 ? (await perform('list_windows', {}).catch(() => null))?.windows || [] : [];
     const window = windows.find((item) => item.app === app.name);
@@ -116,7 +144,7 @@ function createHands({
     const point = args.x === undefined ? null : screenPoint(args, frame);
     const end = args.to_x === undefined ? null : screenPoint({ x: args.to_x, y: args.to_y }, frame);
     // Parsed before anything is sent, so a bad key does nothing.
-    const combo = name === 'press_key' ? parseKey(args.key) : null;
+    const combo = name === 'press_key' ? parseKey(args.key, platform) : null;
     const check = async () => { await guard(point); if (end) await guard(end); signal.throwIfAborted(); };
     await check();
     // Best effort: without it the click still goes through, it may only focus.

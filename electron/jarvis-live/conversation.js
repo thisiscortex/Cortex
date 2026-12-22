@@ -4,9 +4,11 @@
 // ChatGPT mobile app: text turns go through the ordinary conversation endpoint,
 // a call continues from the conversation's head, and both land in one history.
 const crypto = require('crypto');
-const { API_BASE } = require('./api');
+const { API_BASE, ANDROID_BASE } = require('./api');
 
-const SEND_URL = 'https://android.chat.openai.com/backend-api/f/conversation';
+const SEND_PATH = '/backend-api/f/conversation';
+const SEND_URL = `${ANDROID_BASE}${SEND_PATH}`;
+const TEXT_MODEL = 'gpt-5-5-instant';
 
 /** Speech transcripts and typed text both live in `content.parts`. */
 function textOf(message) {
@@ -17,6 +19,14 @@ function textOf(message) {
 function visible(message) {
   return Boolean(message) && ['user', 'assistant'].includes(message.author?.role)
     && (message.recipient ?? 'all') === 'all' && !message.metadata?.is_visually_hidden_from_conversation;
+}
+
+function cleanText(value) {
+  return String(value || '')
+    .replace(/\ue200.*?\ue201/gs, '')
+    .replace(/\ue200.*$/s, '')
+    .replace(/[\ue200-\ue202]/g, '')
+    .trim();
 }
 
 function createConversation({ api, store, emit = () => {}, log = () => {} }) {
@@ -72,34 +82,104 @@ function createConversation({ api, store, emit = () => {}, log = () => {} }) {
       sending = true;
       try {
         const current = await refresh().catch(() => state());
-        const message = { id: crypto.randomUUID(), author: { role: 'user' }, create_time: Date.now() / 1000, content: { content_type: 'text', parts: [text.trim()] }, metadata: {} };
+        const message = {
+          id: crypto.randomUUID(),
+          author: { role: 'user' },
+          create_time: Date.now() / 1000,
+          content: { content_type: 'text', parts: [text.trim()] },
+          status: 'finished_successfully',
+          recipient: 'all',
+          metadata: {},
+        };
         let conversationId = current?.id;
         let head = null;
         let reply = null;
+        let streamed = '';
+        let emitted = '';
+        let assistantId = null;
+        let currentPath = '';
+        let currentOperation = '';
+        const publish = (value, id = assistantId) => {
+          const said = cleanText(value);
+          if (!said || said === emitted) return;
+          emitted = said;
+          assistantId = typeof id === 'string' && id ? id : assistantId;
+          reply = { id: assistantId || 'streaming-assistant', text: said };
+          emit({ kind: 'message', id: reply.id, role: 'assistant', text: said, voice: false });
+        };
+        const applyDelta = (delta) => {
+          if (!delta || typeof delta !== 'object') return;
+          const operation = delta.o ?? currentOperation;
+          const pointer = delta.p ?? currentPath;
+          if (typeof delta.p === 'string') currentPath = delta.p;
+          if (typeof delta.o === 'string') currentOperation = delta.o;
+          const value = delta.v;
+          if (pointer === '' && ['add', 'replace'].includes(operation) && value?.message) {
+            const item = value.message;
+            if (item.author?.role === 'assistant' && visible(item)) {
+              assistantId = typeof item.id === 'string' ? item.id : assistantId;
+              streamed = textOf(item);
+              publish(streamed, assistantId);
+            }
+            return;
+          }
+          if (operation === 'append'
+            && (pointer === '/message/content/parts/0' || pointer === '/message/content/parts/0/text')
+            && typeof value === 'string') {
+            streamed += value;
+            publish(streamed);
+          }
+        };
+        const sentinelToken = await api.chatRequirements();
         await api.stream(SEND_URL, {
           body: {
             action: 'next',
             messages: [message],
             ...(current?.id ? { conversation_id: current.id } : {}),
-            parent_message_id: current?.head || 'client-created-root',
-            model: 'auto',
+            ...(current?.head ? { parent_message_id: current.head } : {}),
+            model: TEXT_MODEL,
             timezone_offset_min: new Date().getTimezoneOffset(),
             history_and_training_disabled: false,
-            conversation_mode: { kind: 'primary_assistant' },
-            supports_buffering: true,
+            force_use_sse: true,
+            supported_encodings: ['v1'],
+            supports_buffering: false,
+            system_hints: [],
+            client_prepare_state: 'failure',
+            stream: true,
+          },
+          android: true,
+          targetPath: SEND_PATH,
+          timeoutMs: 60_000,
+          headers: {
+            'X-Sentinel-Payload': JSON.stringify({ token: sentinelToken }),
+            'X-OAI-Convo-Session-ID': crypto.randomUUID(),
+            'X-OAI-Turn-Trace-ID': crypto.randomUUID(),
           },
           onEvent: (event) => {
-            if (typeof event.conversation_id === 'string') conversationId = event.conversation_id;
+            if (typeof event?.conversation_id === 'string') conversationId = event.conversation_id;
+            if (event?.type === 'message_stream_complete') return false;
+            if (typeof event === 'string') {
+              applyDelta({ p: currentPath, o: currentOperation, v: event });
+              return undefined;
+            }
             const item = event.message;
-            if (!item || item.author?.role !== 'assistant' || !visible(item)) return;
-            const said = textOf(item);
-            if (!said) return;
-            reply = { id: item.id, text: said };
-            emit({ kind: 'message', id: item.id, role: 'assistant', text: said, voice: false });
-            if (item.status === 'finished_successfully') head = item.id;
+            if (item?.author?.role === 'assistant' && visible(item)) {
+              assistantId = typeof item.id === 'string' ? item.id : assistantId;
+              streamed = textOf(item);
+              publish(streamed, assistantId);
+              if (item.status === 'finished_successfully') head = item.id;
+            }
+            if (event?.o === 'patch' && Array.isArray(event.v)) event.v.forEach(applyDelta);
+            else applyDelta(event);
+            return undefined;
           },
         });
-        if (conversationId) save(conversationId, head ?? undefined);
+        if (conversationId) {
+          const data = await fetchConversation(conversationId).catch(() => null);
+          head = typeof data?.current_node === 'string' ? data.current_node : head;
+          save(conversationId, head ?? undefined, typeof data?.title === 'string' ? data.title : undefined);
+        }
+        if (reply && reply.id === 'streaming-assistant' && head) reply.id = head;
         if (!reply) throw new Error('ChatGPT did not answer.');
         log('text-turn', { characters: text.length });
         return reply;
@@ -110,4 +190,4 @@ function createConversation({ api, store, emit = () => {}, log = () => {} }) {
   };
 }
 
-module.exports = { createConversation, textOf };
+module.exports = { createConversation, textOf, cleanText, TEXT_MODEL };
