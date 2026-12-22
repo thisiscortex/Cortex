@@ -1,4 +1,5 @@
 'use client';
+import { useOpenHudConversation } from '@/components/chat-hud/useOpenHudConversation';
 import { browserContextDedupeKey } from '@/lib/browser-context-dedupe';
 import { useMcpSessionDraft } from './session-workspace/hooks/useMcpSessionDraft';
 import { useSidebarAgent } from './session-workspace/hooks/useSidebarAgent';
@@ -6505,6 +6506,7 @@ export default function SessionsApp({ initialSettings }: { initialSettings: AppS
   // path — this is not a new fetch mechanism.
   const openChatRef = useRef(openChat);
   openChatRef.current = openChat;
+  useOpenHudConversation(openChat);
   useEffect(() => window.claudeSessions?.chatHud?.onChanged?.((status) => {
     if (status.open) return;
     const target = status.target as { provider: Provider; slug: string; sessionId: string } | null;

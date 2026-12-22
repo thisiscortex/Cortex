@@ -1,0 +1,367 @@
+'use strict';
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
+const { EventEmitter } = require('events');
+const { createApi, readCodexAuth, accountState } = require('./api');
+const { sessionConfig } = require('./signaling');
+const { createStore } = require('./store');
+const { createConnector } = require('./connector');
+const { createCallGate } = require('./call-gate');
+const { createEventReader } = require('./events');
+const { answerRpc, validArguments } = require('./mcp');
+const { createJarvisLive } = require('./service');
+const { registerJarvisLiveIpc } = require('./ipc');
+const { createHands } = require('./hands');
+
+const temporaryFile = () => path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'jarvis-live-')), 'state.json');
+
+/** A ChatGPT account that remembers connectors and replays tunnel commands. */
+function fakeServer() {
+  const server = { patched: [], apps: new Set(), links: new Set(), commands: [], responses: [], calls: [], account: 'a1', failLink: false, polls: 0, needPoll: true };
+  let created = 0;
+  server.fetch = async (url, { method, body, signal }) => {
+    server.calls.push(`${method} ${url}`);
+    const reply = (status, data) => ({ status, text: async () => (data === undefined ? '' : JSON.stringify(data)) });
+    if (url.endsWith('browser-use/sessions')) return reply(201, { tunnel_id: 'tunnel_1', base_url: 'https://api.openai.com' });
+    if (url.includes('/poll?')) {
+      server.polls += 1;
+      if (server.commands.length) return reply(200, { commands: [server.commands.shift()] });
+      await new Promise((resolve) => { const t = setTimeout(resolve, 10); signal.addEventListener('abort', () => { clearTimeout(t); resolve(); }, { once: true }); });
+      return { status: 204, text: async () => '' };
+    }
+    if (url.endsWith('/response')) { server.responses.push(JSON.parse(body)); return reply(200, {}); }
+    if (url.endsWith('aip/connectors/mcp')) { if (server.needPoll && !server.polls) return reply(424, {}); server.polls = 0; const id = `app_${++created}`; server.apps.add(id); return reply(200, { connector: { id } }); }
+    if (url.endsWith('links/noauth')) {
+      if (server.failLink) return reply(500, {});
+      const id = `link_${created}`; server.links.add(id); return reply(200, { id });
+    }
+    const match = /aip\/connectors\/(links\/)?([^/]+)$/.exec(url);
+    if (match) {
+      const set = match[1] ? server.links : server.apps;
+      if (method === 'PATCH') { server.patched.push([match[2], JSON.parse(body).apps_privacy_control]); return reply(200, {}); }
+      if (method === 'DELETE') return reply(set.delete(match[2]) ? 200 : 404, {});
+      return reply(set.has(match[2]) ? 200 : 404, { actions: [{ name: 'click' }] });
+    }
+    return reply(404, {});
+  };
+  server.api = createApi({ readAuth: () => ({ token: 't', accountId: server.account }), fetchImpl: server.fetch });
+  return server;
+}
+
+const delta = (value, extra = {}) => JSON.stringify({ data: JSON.stringify({ payload: { type: 'chat_message_delta', delta: { v: value, ...extra } } }) });
+const toolCall = (id, link, name, args) => delta({ message: { id, author: { role: 'assistant' }, recipient: 'api_tool.call_tool', content: { text: JSON.stringify({ path: `/c/${link}/${name}`, args }) } } }, { o: 'add', p: '' });
+const command = (id, name, args) => ({ request_id: `r${id}`, channel: 'main', jsonrpc: { jsonrpc: '2.0', id, method: 'tools/call', params: { name, arguments: args } } });
+const until = async (check) => { for (let i = 0; i < 200 && !check(); i += 1) await new Promise((r) => setTimeout(r, 10)); assert.ok(check(), 'timed out'); };
+
+test('only an announced command runs, once, with the same arguments', async () => {
+  const gate = createCallGate({ waitMs: 20 });
+  assert.equal(await gate.authorize('click', { x: 1, y: 2 }), false); // no call
+  gate.open('link_1');
+  gate.announce({ path: '/c/link_other/click', args: { x: 1, y: 2 } });
+  assert.equal(await gate.authorize('click', { x: 1, y: 2 }), false);
+  gate.announce({ path: '/c/link_1/click', args: { x: 1, y: 2 } });
+  assert.equal(await gate.authorize('click', { x: 1, y: 3 }), false);
+  assert.equal(await gate.authorize('click', { y: 2, x: 1 }), true);
+  assert.equal(await gate.authorize('click', { x: 1, y: 2 }), false);
+  const late = gate.authorize('click', { x: 5, y: 5 });
+  gate.announce({ path: '/c/link_1/click', args: { x: 5, y: 5 } });
+  assert.equal(await late, true);
+  const pending = gate.authorize('click', { x: 6, y: 6 });
+  gate.close();
+  assert.equal(await pending, false);
+});
+
+test('announcements expire', async () => {
+  let time = 0;
+  const gate = createCallGate({ waitMs: 5, ttlMs: 100, now: () => time });
+  gate.open('l');
+  gate.announce({ path: 'l/click', args: {} });
+  time = 101;
+  assert.equal(await gate.authorize('click', {}), false);
+});
+
+test('tool calls and approvals are read from deltas, including streamed text', () => {
+  const calls = [];
+  const approvals = [];
+  const read = createEventReader({ onToolCall: (c) => calls.push(c), onApproval: (a) => approvals.push(a) });
+  const text = JSON.stringify({ path: '/c/link_1/type_text', args: { text: 'hi' } });
+  read(delta({ message: { id: 'm1', author: { role: 'assistant' }, recipient: 'api_tool.call_tool', content: { text: text.slice(0, 10) } } }, { o: 'add', p: '' }));
+  assert.equal(calls.length, 0);
+  read(delta(text.slice(10), { o: 'append', p: '/message/content/text' }));
+  read(delta([{ p: '/message/status', o: 'replace', v: 'finished_successfully' }], { o: 'patch', p: '' }));
+  assert.deepEqual(calls, [{ path: '/c/link_1/type_text', args: { text: 'hi' } }]);
+  read(toolCall('m2', 'link_1', 'click', { x: 1, y: 1 }).replace('assistant', 'user'));
+  assert.equal(calls.length, 1); // only the model's own messages count
+  read(delta({ message: { id: 'm3', author: { role: 'tool' }, metadata: { jit_plugin_data: { from_server: { type: 'confirm_action', body: { params: { path: '/a/l/send', args: {} } } } } } } }, { o: 'add', p: '' }));
+  assert.equal(approvals.length, 1);
+  read('not json');
+});
+
+test('MCP answers discover and refuses bad arguments', async () => {
+  const discover = await answerRpc({ id: 1, method: 'server/discover' }, async () => '');
+  assert.deepEqual(discover.result.supportedVersions, ['2026-07-28']);
+  assert.equal(await answerRpc({ method: 'notifications/initialized' }, async () => ''), null);
+  const failed = await answerRpc({ id: 2, method: 'tools/call', params: { name: 'click' } }, async () => { throw new Error('no'); });
+  assert.equal(failed.result.isError, true);
+  assert.equal(validArguments('click', { x: 1.5, y: 1 }), null);
+  assert.equal(validArguments('click', { x: 1, y: 1, extra: 1 }), null);
+  assert.equal(validArguments('press_key', { key: 'f13' }), null);
+  assert.equal(validArguments('open_url', {}), null);
+});
+
+test('an interrupted connector create is removed on recovery', async () => {
+  const server = fakeServer();
+  server.needPoll = false; // the connector alone, without a tunnel
+  const store = createStore(temporaryFile());
+  const connector = createConnector({ api: server.api, store });
+  server.failLink = true;
+  await assert.rejects(connector.ensure('tunnel_1'), /Linking/);
+  assert.equal(server.apps.size, 1);
+  await createConnector({ api: server.api, store }).recover();
+  assert.equal(server.apps.size, 0);
+  assert.equal(store.read().connector, undefined);
+});
+
+test('enable, call, refuse foreign commands, stop, disable', async () => {
+  const server = fakeServer();
+  const executed = [];
+  const events = [];
+  const live = createJarvisLive({
+    storeFile: temporaryFile(), api: server.api, gate: createCallGate({ waitMs: 50 }),
+    execute: async (name, args) => { executed.push([name, args]); return 'done'; }, emit: (e) => events.push(e),
+  });
+  await assert.rejects(live.startCall(), /not enabled/);
+  await live.enable();
+  await live.enable();
+  assert.equal(server.apps.size, 1);
+  server.commands.push(command(1, 'click', { x: 9, y: 9 })); // queued from another chat
+  await live.startCall();
+  await until(() => server.responses.length === 1);
+  assert.equal(server.responses[0].resp_json.result.isError, true);
+  live.event(toolCall('m1', 'link_1', 'click', { x: 1, y: 2 }));
+  server.commands.push(command(2, 'click', { x: 1, y: 2 }));
+  await until(() => server.responses.length === 2);
+  assert.deepEqual(executed, [['click', { x: 1, y: 2 }]]);
+  await live.stopCall();
+  const polls = server.calls.length;
+  await new Promise((r) => setTimeout(r, 40));
+  assert.equal(server.calls.length, polls); // nothing polls between calls
+  await live.disable();
+  assert.deepEqual([server.apps.size, server.links.size, live.status().enabled], [0, 0, false]);
+});
+
+test('tools are allowed without asking only when the user chose it', async () => {
+  const server = fakeServer();
+  const live = createJarvisLive({ storeFile: temporaryFile(), api: server.api });
+  await live.enable();
+  assert.deepEqual([server.patched, live.status().autoApprove], [[], false]);
+  await live.disable();
+  await live.enable({ autoApprove: true });
+  assert.deepEqual(server.patched, [['link_2', 'full_access']]);
+  server.apps.clear(); // deleted elsewhere: the new link is allowed again
+  server.links.clear();
+  await live.startCall();
+  await live.stopCall();
+  assert.deepEqual(server.patched.at(-1), ['link_3', 'full_access']);
+  await live.disable();
+  await live.enable();
+  assert.equal(server.patched.length, 2);
+});
+
+test('a connector deleted elsewhere is recreated, and another account starts clean', async () => {
+  const server = fakeServer();
+  const live = createJarvisLive({ storeFile: temporaryFile(), api: server.api });
+  await live.enable();
+  server.apps.clear();
+  server.links.clear();
+  await live.startCall();
+  assert.equal(server.apps.size, 1);
+  await live.stopCall();
+  server.account = 'a2';
+  await assert.rejects(live.startCall(), /not enabled/);
+});
+
+test('IPC rejects untrusted and non-owner senders, and ends the call with its window', async () => {
+  const handlers = {};
+  const calls = [];
+  const keys = [];
+  const sent = [];
+  const service = { recover: async () => {}, startCall: async () => calls.push('start'), stopCall: async () => calls.push('stop'), event: () => calls.push('event') };
+  registerJarvisLiveIpc({ ipcMain: { handle: (name, fn) => { handlers[name] = fn; } }, createService: () => service, isTrustedSender: (e) => e.trusted,
+    videoSize: () => ({ width: 1280, height: 800 }), stopShortcut: { register: (fn) => { keys.push(fn); return keys.length < 3; }, unregister: () => calls.push('unregister') } });
+  const window = Object.assign(new EventEmitter(), { isDestroyed: () => false, send: (_c, e) => sent.push(e.kind), mainFrame: {} });
+  assert.equal((await handlers['jarvis-live:start']({ sender: window, trusted: false })).ok, false);
+  assert.equal((await handlers['jarvis-live:start']({ sender: window, trusted: true })).ok, true);
+  assert.equal((await handlers['jarvis-live:datachannel']({ sender: new EventEmitter(), trusted: true }, {})).ok, false);
+  window.emit('did-start-navigation', { isMainFrame: true, isSameDocument: false });
+  assert.deepEqual(calls, ['start', 'unregister', 'stop']);
+  assert.equal((await handlers['jarvis-live:datachannel']({ sender: window, trusted: true }, {})).ok, false);
+  calls.length = 0;
+  await handlers['jarvis-live:start']({ sender: window, trusted: true });
+  keys[1](); // the stop shortcut ends the call and tells the window to drop its media
+  assert.deepEqual([calls, sent], [['start', 'unregister', 'stop'], ['stopped']]);
+  assert.match((await handlers['jarvis-live:start']({ sender: window, trusted: true })).error, /shortcut is taken/);
+});
+
+function testHands(overrides = {}) {
+  const performed = [];
+  const hands = createHands({
+    perform: async (name, args) => { performed.push([name, args]); },
+    getDisplayBounds: () => ({ x: 0, y: 0, width: 2560, height: 1600 }),
+    getCursor: () => ({ x: 500, y: 500 }),
+    getFocusedOwnBounds: () => null,
+    getFrontmost: async () => 'com.apple.TextEdit',
+    ...overrides,
+  });
+  const run = (name, args, signal = new AbortController().signal) => hands(name, args, { signal, frame: { width: 1280, height: 800 } });
+  return { performed, run };
+}
+
+test('video pixels map to screen points, and keys and scroll are translated', async () => {
+  const { performed, run } = testHands();
+  await run('click', { x: 100, y: 200 });
+  await run('scroll', { x: 0, y: 0, dy: -5 });
+  await run('press_key', { key: 'delete' });
+  assert.deepEqual(performed, [['click', { x: 200, y: 400 }], ['scroll', { x: 0, y: 0, direction: 'up', amount: 5 }], ['press_key', { key: 'delete' }]]);
+  await assert.rejects(run('click', { x: 1280, y: 0 }), /outside/);
+});
+
+test('input is refused on Cortex, on password windows and from the stop corner', async () => {
+  const own = testHands({ getFocusedOwnBounds: () => ({ x: 0, y: 0, width: 400, height: 400 }) });
+  await assert.rejects(own.run('click', { x: 100, y: 100 }), /own window/);
+  await assert.rejects(own.run('type_text', { text: 'a' }), /own window/);
+  await own.run('click', { x: 900, y: 500 }); // outside the Cortex window
+  await assert.rejects(testHands({ getFrontmost: async () => 'com.apple.SecurityAgent' }).run('press_key', { key: 'return' }), /password/);
+  await assert.rejects(testHands({ getCursor: () => ({ x: 0, y: 0 }) }).run('click', { x: 5, y: 5 }), { code: 'emergency_stop' });
+  assert.equal(own.performed.filter(([name]) => name === 'click').length, 1);
+});
+
+test('a covered app is raised, checked again, then clicked', async () => {
+  const calls = [];
+  let front = 'com.apple.TextEdit';
+  const behind = async (tool) => {
+    calls.push(tool);
+    return tool === 'click' && !calls.includes('bring_to_front') ? { behind: { pid: 7, window_id: 9 } } : {};
+  };
+  await testHands({ perform: behind, getFrontmost: async () => front }).run('click', { x: 1, y: 1 });
+  assert.deepEqual(calls, ['click', 'bring_to_front', 'click']);
+  calls.length = 0;
+  const raised = testHands({ perform: async (tool) => { if (tool === 'bring_to_front') front = 'com.apple.systempreferences'; return behind(tool); }, getFrontmost: async () => front });
+  await assert.rejects(raised.run('click', { x: 1, y: 1 }), /password/);
+  assert.deepEqual(calls, ['click', 'bring_to_front']); // nothing is clicked in it
+});
+
+test('the driver service sends desktop input and names the window that covers a point', async () => {
+  const { createCuaDriverService } = await import('../cua-driver-service.mjs');
+  const sent = [];
+  const callTool = async (name, args) => {
+    sent.push([name, args.scope]);
+    return name === 'click'
+      ? { isError: true, content: [{ type: 'text', text: 'over Chrome (pid 14, window 37), which is not in front' }], structuredContent: { code: 'background_unavailable' } }
+      : {};
+  };
+  const make = (mutationEnabled) => createCuaDriverService({ mutationEnabled, createTransport: async () => ({ callTool, close: async () => {} }) });
+  const ask = (service, tool, args) => service.handleMessage({ type: 'desktop', requestId: 1, key: 'jarvis-live', tool, args });
+  assert.deepEqual((await ask(make(true), 'click', { x: 1, y: 2 })).result, { behind: { pid: 14, window_id: 37 } });
+  assert.equal((await ask(make(true), 'type_text', { text: 'a' })).ok, true);
+  assert.deepEqual(sent, [['click', 'desktop'], ['type_text', 'desktop']]);
+  assert.equal((await ask(make(true), 'kill_app', {})).code, 'action_not_allowed');
+  assert.equal((await ask(make(false), 'click', {})).code, 'mutation_disabled');
+});
+
+test('stopping interrupts a long text', async () => {
+  const abort = new AbortController();
+  const typed = [];
+  const { run } = testHands({ perform: async (_name, args) => { typed.push(args.text); abort.abort(new Error('stopped')); } });
+  await assert.rejects(run('type_text', { text: 'x'.repeat(100) }, abort.signal), /stopped/);
+  assert.equal(typed.join('').length, 16);
+});
+
+test('stop_control leaves the call up but runs nothing more', async () => {
+  const server = fakeServer();
+  const executed = [];
+  const events = [];
+  const live = createJarvisLive({ storeFile: temporaryFile(), api: server.api, execute: async (name) => { executed.push(name); return 'ok'; }, emit: (e) => events.push(e.kind) });
+  await live.enable();
+  await live.startCall();
+  live.event(toolCall('s', 'link_1', 'stop_control', {}));
+  server.commands.push(command(1, 'stop_control', {}));
+  await until(() => server.responses.length === 1);
+  live.event(toolCall('c', 'link_1', 'click', { x: 1, y: 1 }));
+  server.commands.push(command(2, 'click', { x: 1, y: 1 }));
+  await until(() => server.responses.length === 2);
+  assert.equal(server.responses[1].resp_json.result.isError, true);
+  assert.deepEqual([executed, events, live.status().inCall], [[], ['control-stopped'], true]);
+  await live.stopCall();
+});
+
+test('a ChatGPT account is required: no login and API-key logins are named', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'jarvis-auth-'));
+  const file = path.join(dir, 'auth.json');
+  const state = () => accountState(() => readCodexAuth(file));
+  assert.deepEqual(state(), { signedIn: false, reason: 'notSignedIn' });
+  fs.writeFileSync(file, JSON.stringify({ auth_mode: 'apikey', OPENAI_API_KEY: 'k', tokens: null }));
+  assert.deepEqual(state(), { signedIn: false, reason: 'apiKey' });
+  fs.writeFileSync(file, JSON.stringify({ auth_mode: 'chatgpt', tokens: { access_token: 't', account_id: 'a' } }));
+  assert.deepEqual(state(), { signedIn: true });
+});
+
+test('the call transcript and conversation ids are read from events', () => {
+  const said = [];
+  const seen = [];
+  const read = createEventReader({ onToolCall() {}, onApproval() {}, onPayload: (p) => seen.push(p.type), onMessage: (m) => said.push(m) });
+  const wrap = (payload) => JSON.stringify({ data: JSON.stringify({ payload }) });
+  read(wrap({ type: 'conversation_update', conversation_id: 'c1', parent_message_id: 'm9' }));
+  read(delta({ message: { id: 'u1', author: { role: 'user' }, content: { parts: [{ content_type: 'audio_transcription', text: ' Hello' }] } } }, { o: 'add', p: '' }));
+  read(delta([{ p: '/message/content/parts/0/text', o: 'append', v: ' there' }]));
+  read(delta({ message: { id: 't1', author: { role: 'assistant' }, recipient: 'api_tool.call_tool', content: { parts: ['{"path":'] } } }, { o: 'add', p: '' }));
+  assert.deepEqual(seen, ['conversation_update']);
+  assert.deepEqual(said, [{ id: 'u1', role: 'user', text: 'Hello' }, { id: 'u1', role: 'user', text: 'Hello there' }]);
+  assert.equal(sessionConfig('en-US', { id: 'c1', head: 'm9' }).parent_message_id, 'm9');
+  assert.equal(sessionConfig('en-US', { id: 'c1' }).conversation_id, undefined); // an id without a head would end the call
+});
+
+test('typed text continues the shared conversation, and is refused during a call', async () => {
+  const server = fakeServer();
+  const sent = [];
+  const sse = (events) => new Response(events.map((e) => `data: ${JSON.stringify(e)}\n\n`).join('') + 'data: [DONE]\n\n', { status: 200 });
+  const fetchImpl = async (url, options = {}) => {
+    if (url.endsWith('/backend-api/f/conversation')) {
+      const body = JSON.parse(options.body);
+      sent.push(body);
+      const reply = { id: `a${sent.length}`, author: { role: 'assistant' }, content: { parts: [`reply ${sent.length}`] }, status: 'finished_successfully' };
+      return sse([{ type: 'resume_conversation_token', conversation_id: 'c1' }, { message: { ...reply, status: 'in_progress', content: { parts: ['rep'] } } }, { message: reply }]);
+    }
+    if (url.includes('backend-api/conversation/c1')) {
+      const mapping = {
+        u0: { parent: null, message: { author: { role: 'user' }, content: { content_type: 'multimodal_text', parts: [{ asset: 1 }, { content_type: 'audio_transcription', text: 'spoken' }] } } },
+        a1: { parent: 'u0', message: { author: { role: 'assistant' }, content: { parts: ['reply 1'] } } },
+        s1: { parent: 'a1', message: { author: { role: 'system' }, content: { parts: ['hidden'] } } },
+      };
+      return new Response(JSON.stringify({ current_node: 's1', title: 'Shared chat', mapping }), { status: 200 });
+    }
+    return server.fetch(url, options);
+  };
+  const api = createApi({ readAuth: () => ({ token: 't', accountId: 'a1' }), fetchImpl });
+  const events = [];
+  const live = createJarvisLive({ storeFile: temporaryFile(), api, gate: createCallGate({ waitMs: 50 }), execute: async () => 'done', emit: (e) => events.push(e) });
+  assert.equal(live.status().account.signedIn, true);
+  assert.deepEqual(await live.sendText('first'), { id: 'a1', text: 'reply 1' });
+  assert.equal(sent[0].conversation_id, undefined);
+  assert.equal(sent[0].parent_message_id, 'client-created-root');
+  assert.deepEqual(events.map((e) => e.text), ['rep', 'reply 1']);
+  await live.sendText('second');
+  assert.equal(sent[1].conversation_id, 'c1');
+  assert.equal(sent[1].parent_message_id, 's1'); // the head the server reports, not a guess
+  assert.deepEqual(await live.conversation(), { id: 'c1', title: 'Shared chat' }); // what closing the HUD opens in the chat view
+  await assert.rejects(live.sendText('  '), /Type a message/);
+  await live.enable();
+  await live.startCall();
+  await assert.rejects(live.sendText('during'), /End the call/);
+  await live.stopCall();
+  await live.disable();
+});

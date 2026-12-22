@@ -61,3 +61,13 @@ test('isSameProvider distinguishes retarget-in-place from a provider switch', ()
   assert.equal(isSameProvider({ provider: 'codex' }, { provider: 'claude' }), false);
   assert.equal(isSameProvider(null, { provider: 'claude' }), false);
 });
+
+test('the Jarvis HUD has its own URL with no provider or session', () => {
+  const url = buildChatHudUrl('http://localhost:3100/', { jarvis: true });
+  const parsed = new URL(url);
+  assert.equal(parsed.searchParams.get('cortexWindow'), 'chat-hud');
+  assert.equal(parsed.searchParams.get('mode'), 'jarvis');
+  assert.equal(parsed.searchParams.has('provider'), false);
+  assert.deepEqual(parseChatHudUrl(url), { jarvis: true });
+  assert.equal(isSameProvider({ jarvis: true }, { jarvis: true }), false);
+});

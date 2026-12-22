@@ -415,6 +415,24 @@ const claudeSessionsBridge = {
   permissionFlow: {
     ensure: () => ipcRenderer.invoke('permission-flow:ensure'),
   },
+  // Answers only when the main process runs with CORTEX_JARVIS_LIVE=1.
+  jarvisLive: {
+    status: () => ipcRenderer.invoke('jarvis-live:status'),
+    enable: (autoApprove) => ipcRenderer.invoke('jarvis-live:enable', { autoApprove }),
+    disable: () => ipcRenderer.invoke('jarvis-live:disable'),
+    start: () => ipcRenderer.invoke('jarvis-live:start'),
+    frame: (width, height) => ipcRenderer.invoke('jarvis-live:frame', { width, height }),
+    signal: (offer, locale) => ipcRenderer.invoke('jarvis-live:signal', { offer, locale }),
+    datachannel: (data) => ipcRenderer.invoke('jarvis-live:datachannel', { data }),
+    stop: () => ipcRenderer.invoke('jarvis-live:stop'),
+    send: (text) => ipcRenderer.invoke('jarvis-live:send', { text }),
+    conversation: () => ipcRenderer.invoke('jarvis-live:conversation'),
+    onEvent: (callback) => {
+      const listener = (_event, payload) => callback(payload);
+      ipcRenderer.on('jarvis-live:event', listener);
+      return () => ipcRenderer.removeListener('jarvis-live:event', listener);
+    },
+  },
   chatHud: {
     status: () => ipcRenderer.invoke('chat-hud:status'),
     open: (identity) => ipcRenderer.invoke('chat-hud:open', identity),
@@ -432,6 +450,13 @@ const claudeSessionsBridge = {
       const listener = () => callback();
       ipcRenderer.on('chat-hud:request-open', listener);
       return () => ipcRenderer.removeListener('chat-hud:request-open', listener);
+    },
+    // The Jarvis HUD was closed from its own button: show the ChatGPT
+    // conversation its typed turns and calls shared ({ source, id, title }).
+    onOpenConversation: (callback) => {
+      const listener = (_event, target) => callback(target);
+      ipcRenderer.on('chat-hud:open-conversation', listener);
+      return () => ipcRenderer.removeListener('chat-hud:open-conversation', listener);
     },
   },
   chatPopup: {

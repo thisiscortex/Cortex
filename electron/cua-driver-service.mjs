@@ -30,6 +30,7 @@ const {
 } = require('./cua-driver-protocol.js');
 
 const CURSOR_ACTIONS = new Set(['click', 'type', 'key', 'scroll', 'drag']);
+const DESKTOP_TOOLS = new Set(['click', 'scroll', 'type_text', 'press_key', 'bring_to_front']);
 export const CORTEX_AGENT_CURSOR_PROFILE = Object.freeze({
   themeId: 'cua.default',
   reducedMotion: 'auto',
@@ -428,6 +429,32 @@ export function createCuaDriverService({ createTransport, log = () => {}, now = 
     return { action, mode, driverTool: mapped.toolName, result };
   }
 
+  // Jarvis Live acts on the main screen itself, not on a chosen window. No
+  // capture is ever taken in this session, so x and y stay true screen pixels.
+  async function handleDesktop({ key, tool, args = {} }) {
+    if (!mutationEnabled) throw driverError('Computer input is disabled.', 'mutation_disabled');
+    if (!DESKTOP_TOOLS.has(tool)) throw driverError('Unsupported desktop tool.', 'action_not_allowed');
+    assertBoundedJsonSize(args, MAX_CALL_REQUEST_BYTES, 'call_request');
+    log({ event: 'cua_desktop', tool });
+    const front = tool === 'bring_to_front';
+    const result = await registry.call(String(key), (client) => client.transport.callTool(
+      tool,
+      front ? { pid: args.pid, window_id: args.window_id } : { ...args, scope: 'desktop', session: client.cursorSession },
+    ));
+    if (front) {
+      if (!targetFocusWasVerified(result, args.pid, args.window_id)) throw driverError('The window could not be brought to the front.', 'target_focus_failed');
+      return {};
+    }
+    if (!result?.isError) return {};
+    // The driver will not move the pointer onto an app that is not in front.
+    // Report which window so the caller can raise it, check it and retry.
+    const text = (result.content || []).map((block) => block?.text || '').join(' ');
+    const target = result.structuredContent?.code === 'background_unavailable'
+      && /pid:? ?(\d+),? window(?:_id:)? ?(\d+)/.exec(text);
+    if (!target) throw driverError('CuaDriver rejected the requested action.', 'driver_action_rejected');
+    return { behind: { pid: Number(target[1]), window_id: Number(target[2]) } };
+  }
+
   async function handleMessage(message) {
     if (!message || typeof message !== 'object') {
       return { ok: false, code: 'invalid_message', message: 'The cua-driver service received an invalid message.' };
@@ -437,6 +464,9 @@ export function createCuaDriverService({ createTransport, log = () => {}, now = 
       if (type === 'call') {
         const result = await handleCall(message);
         return { requestId, ok: true, result };
+      }
+      if (type === 'desktop') {
+        return { requestId, ok: true, result: await handleDesktop(message) };
       }
       if (type === 'release') {
         const released = await registry.release(String(message.key || ''));

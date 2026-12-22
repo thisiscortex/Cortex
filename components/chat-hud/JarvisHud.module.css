@@ -1,0 +1,173 @@
+/* The HUD floats over arbitrary content, so it is dark in every theme. */
+.shell {
+  box-sizing: border-box;
+  /* Not 100vh or fixed: body carries the font scale as CSS zoom and already
+     fits the window, so fill its box (same reason as the chat HUD shell). */
+  width: 100%;
+  height: 100%;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px;
+  color: #f4f7fa;
+  font-size: calc(13px * var(--font-scale, 1));
+}
+
+.header,
+.reply,
+.composer,
+.gate {
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(16, 20, 26, 0.88);
+  backdrop-filter: blur(28px) saturate(1.6);
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 0 0 auto;
+  padding: 2px 4px 2px 14px;
+  border-radius: 999px;
+  /* The title bar is the window's drag handle; the close button opts out. */
+  -webkit-app-region: drag;
+}
+
+.dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: rgba(244, 247, 250, 0.35);
+}
+
+.dotLive {
+  background: #3ee6b0;
+  box-shadow: 0 0 0 0 rgba(62, 230, 176, 0.6);
+  animation: pulse 1.8s ease-out infinite;
+}
+
+@keyframes pulse {
+  to { box-shadow: 0 0 0 7px rgba(62, 230, 176, 0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dotLive { animation: none; }
+}
+
+.brand { flex: 1; font-weight: 600; letter-spacing: 0.04em; }
+
+.close {
+  -webkit-app-region: no-drag;
+  display: inline-flex;
+  padding: 6px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: inherit;
+  opacity: 0.65;
+  cursor: pointer;
+}
+
+.close:hover:not(:disabled) { opacity: 1; background: rgba(255, 255, 255, 0.1); }
+.close:disabled { cursor: default; }
+
+.gate {
+  padding: 12px 14px;
+  border-radius: 18px;
+  border-color: rgba(255, 210, 122, 0.5);
+}
+
+.gate p { margin: 6px 0 10px; opacity: 0.85; line-height: 1.4; }
+
+.gate button {
+  padding: 5px 12px;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(62, 230, 176, 0.22);
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+/* The latest exchange: what was said, then the answer. */
+.reply {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 14px;
+  border-radius: 18px;
+  user-select: text;
+}
+
+.reply p { margin: 0; }
+
+.empty { margin: auto !important; opacity: 0.5; }
+
+.said {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  opacity: 0.6;
+  font-size: calc(12px * var(--font-scale, 1));
+}
+
+.said span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.answer {
+  line-height: 1.45;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.thinking { opacity: 0.5; }
+
+.error { color: #ffd27a; font-size: calc(12px * var(--font-scale, 1)); }
+
+.composer {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 0 0 auto;
+  padding: 4px 4px 4px 16px;
+  border-radius: 999px;
+}
+
+.composer:focus-within { border-color: rgba(62, 230, 176, 0.55); }
+
+.composer input {
+  flex: 1;
+  min-width: 0;
+  padding: 6px 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+}
+
+.composer input::placeholder { color: rgba(244, 247, 250, 0.5); }
+.composer input:disabled { opacity: 0.6; }
+
+.composer button {
+  display: inline-flex;
+  align-items: center;
+  padding: 7px 11px;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(62, 230, 176, 0.28);
+  color: inherit;
+  cursor: pointer;
+}
+
+.composer button:disabled { opacity: 0.35; cursor: default; }

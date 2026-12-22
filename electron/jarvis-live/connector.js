@@ -1,0 +1,83 @@
+'use strict';
+
+// The account connector that lets the voice backend reach the tunnel.
+// The app id is stored before linking, so an interrupted create can be undone.
+const { API_BASE } = require('./api');
+
+const CONNECTOR_NAME = 'cortex-jarvis-live';
+const GONE = new Set([200, 204, 404]);
+
+function createConnector({ api, store }) {
+  async function remove() {
+    const { connector } = store.read();
+    if (!connector) return;
+    const paths = [
+      connector.link && `aip/connectors/links/${encodeURIComponent(connector.link)}`,
+      connector.app && `aip/connectors/${encodeURIComponent(connector.app)}`,
+    ].filter(Boolean);
+    for (const suffix of paths) {
+      const { status } = await api.request('DELETE', `${API_BASE}${suffix}`);
+      // Keep the ids when the server did not confirm, so removal can be retried.
+      if (!GONE.has(status)) throw new Error(`Removing the connector failed (HTTP ${status})`);
+    }
+    store.update({ connector: undefined });
+  }
+
+  /** The user's choice to have ChatGPT use the tools without asking first. */
+  async function allowAll(connector) {
+    await api.need('Allowing all tools', 'PATCH', `${API_BASE}aip/connectors/links/${encodeURIComponent(connector.link)}`, {
+      body: { apps_privacy_control: 'full_access' },
+    });
+    const next = { ...connector, autoApproved: true };
+    store.update({ connector: next });
+    return next;
+  }
+
+  /**
+   * Creating a connector makes ChatGPT call the MCP server straight away (424
+   * otherwise), so `whileServing` must poll the tunnel around the work.
+   */
+  async function ensure(tunnelId, { whileServing = (work) => work(), tools = '', autoApprove = false } = {}) {
+    const { connector } = store.read();
+    if (connector?.app && connector.link && connector.tunnelId === tunnelId && connector.tools === tools
+      // Withdrawing the choice takes a new link, which starts at the default.
+      && (autoApprove || !connector.autoApproved)) {
+      const { status } = await api.request('GET', `${API_BASE}aip/connectors/${encodeURIComponent(connector.app)}`);
+      if (status === 200) return autoApprove && !connector.autoApproved ? allowAll(connector) : connector;
+      if (status !== 404) throw new Error(`Checking the connector failed (HTTP ${status})`);
+    }
+    await remove();
+    const created = await whileServing(() => create(tunnelId, tools));
+    return autoApprove ? allowAll(created) : created;
+  }
+
+  async function create(tunnelId, tools) {
+    const created = await api.need('Creating the connector', 'POST', `${API_BASE}aip/connectors/mcp`, {
+      body: {
+        name: CONNECTOR_NAME,
+        description: 'See the shared screen video and control this computer\'s mouse and keyboard.',
+        tunnel_id: tunnelId,
+        auth_request: { supported_auth: [{ type: 'NONE' }] },
+      },
+    });
+    const app = created.data.connector.id;
+    store.update({ connector: { app, tunnelId, tools } });
+    const info = await api.need('Reading the connector', 'GET', `${API_BASE}aip/connectors/${encodeURIComponent(app)}`);
+    const linked = await api.need('Linking the connector', 'POST', `${API_BASE}aip/connectors/links/noauth`, {
+      body: { connector_id: app, name: CONNECTOR_NAME, action_names: (info.data.actions || []).map((action) => action.name) },
+    });
+    const next = { app, tunnelId, tools, link: linked.data.id || linked.data.link.id };
+    store.update({ connector: next });
+    return next;
+  }
+
+  /** Undo a create that never finished. */
+  async function recover() {
+    const { connector } = store.read();
+    if (connector && !connector.link) await remove();
+  }
+
+  return { ensure, remove, recover };
+}
+
+module.exports = { createConnector, CONNECTOR_NAME };

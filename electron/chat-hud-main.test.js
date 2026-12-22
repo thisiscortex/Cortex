@@ -619,3 +619,41 @@ test('getWebContents exposes the live HUD renderer for the media permission poli
     cleanup(ctx);
   }
 });
+
+test('toggleJarvis opens the Jarvis HUD over the workspace, then closes it', async () => {
+  const ctx = makeController();
+  try {
+    ctx.electron.mainWindow.visible = true;
+    const status = await ctx.controller.toggleJarvis();
+    assert.equal(status.open, true);
+    assert.deepEqual(status.target, { jarvis: true });
+    assert.ok(ctx.electron.instances[0].loadedUrl.includes('mode=jarvis'));
+    assert.equal(ctx.electron.mainWindow.visible, true); // used over any app: the workspace stays put
+    await ctx.controller.toggleJarvis();
+    assert.equal(ctx.controller.status().open, false);
+    assert.equal((await ctx.controller.toggleJarvis()).open, true);
+  } finally {
+    cleanup(ctx);
+  }
+});
+
+test('closing the Jarvis HUD can open its conversation in the workspace, and nothing else', async () => {
+  const ctx = makeController();
+  try {
+    ctx.electron.mainWindow.visible = true;
+    await ctx.controller.toggleJarvis();
+    const hud = ctx.electron.instances[0];
+    const close = ctx.electron.handlers.get('chat-hud:close');
+    const id = '6b29e0b6-7698-83ec-ab6f-61bfabdc470f';
+    await close({ sender: hud.webContents, senderFrame: undefined }, { openConversation: { id, title: 'Shared chat' } });
+    assert.deepEqual(ctx.electron.mainWindow.webContents.sentMessages.filter(([channel]) => channel === 'chat-hud:open-conversation'), [['chat-hud:open-conversation', { source: 'chatgpt', id, title: 'Shared chat' }]]);
+    // A malformed id is dropped, and the workspace may not ask for this on the HUD's behalf.
+    await ctx.controller.toggleJarvis();
+    await close({ sender: ctx.electron.instances[1].webContents, senderFrame: undefined }, { openConversation: { id: '../../etc', title: 'x' } });
+    await ctx.controller.toggleJarvis();
+    await close({ sender: { id: 1 }, senderFrame: undefined }, { openConversation: { id, title: 'x' } });
+    assert.equal(ctx.electron.mainWindow.webContents.sentMessages.filter(([channel]) => channel === 'chat-hud:open-conversation').length, 1);
+  } finally {
+    cleanup(ctx);
+  }
+});

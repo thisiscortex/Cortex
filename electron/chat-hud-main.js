@@ -12,6 +12,7 @@ const { resolveClickArbitration, resolveCaptureExclusion } = require('./chat-hud
 const { revealCuaDriverPermission } = require('./cua-driver-permissions');
 
 const DEFAULT_BOUNDS = { width: 620, height: 320 };
+const JARVIS_BOUNDS = { width: 480, height: 240 };
 const MIN_BOUNDS = { minWidth: 380, minHeight: 160 };
 const GEOMETRY_DEBOUNCE_MS = 250;
 const READY_TIMEOUT_MS = 8000;
@@ -50,6 +51,15 @@ function intersectsDisplay(geometry, displayBounds) {
  * to the same session routes and the new live-turn broker the main window
  * uses (plans/cortex-chat-hud/03-target-architecture.md §4).
  */
+const CONVERSATION_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** The only conversation the HUD may ask the workspace to open: a ChatGPT conversation id. */
+function validConversation(value) {
+  if (!value || typeof value.id !== 'string' || !CONVERSATION_ID.test(value.id)) return null;
+  const title = typeof value.title === 'string' ? value.title.slice(0, 200) : '';
+  return { source: 'chatgpt', id: value.id, title };
+}
+
 function createChatHudController({
   BrowserWindow,
   ipcMain,
@@ -86,7 +96,12 @@ function createChatHudController({
   let geometryTimer = null;
   let pendingGeometry = null;
 
-  const geometryPath = userDataDir ? path.join(userDataDir, 'chat-hud-state.json') : null;
+  // The Jarvis HUD is a smaller window than the chat HUD, so each remembers its own place.
+  const geometryFiles = userDataDir
+    ? { chat: path.join(userDataDir, 'chat-hud-state.json'), jarvis: path.join(userDataDir, 'jarvis-hud-state.json') }
+    : null;
+  let geometryPath = geometryFiles?.chat ?? null;
+  let currentKindIsJarvis = false;
 
   function status() {
     return {
@@ -220,8 +235,9 @@ function createChatHudController({
       display = screen.getDisplayNearestPoint?.(point) || screen.getPrimaryDisplay?.();
     }
     const bounds = display?.workArea || { x: 0, y: 0, width: 1280, height: 800 };
-    const width = DEFAULT_BOUNDS.width;
-    const height = DEFAULT_BOUNDS.height;
+    const size = currentKindIsJarvis ? JARVIS_BOUNDS : DEFAULT_BOUNDS;
+    const width = size.width;
+    const height = size.height;
     return {
       x: Math.round(bounds.x + (bounds.width - width) / 2),
       y: Math.round(bounds.y + bounds.height - height - 24),
@@ -370,14 +386,18 @@ function createChatHudController({
 
     const url = buildChatHudUrl(getAppUrl(), identity); // throws on invalid identity
 
+    const jarvis = identity?.jarvis === true;
     if (hudWindow && !hudWindow.isDestroyed()) {
       const sameProvider = isSameProvider(currentTarget, identity);
+      const alreadyJarvis = jarvis && currentTarget?.jarvis === true;
       currentTarget = identity;
       pendingAttentionKind = null;
       if (hudWindow.isMinimized()) hudWindow.restore();
       hudWindow.show();
       hudWindow.focus();
-      if (sameProvider) {
+      if (alreadyJarvis) {
+        // Nothing to navigate: the Jarvis HUD has no target.
+      } else if (sameProvider) {
         hudWindow.webContents.send('chat-hud:goto', identity);
       } else {
         clearReadyTimer();
@@ -387,6 +407,8 @@ function createChatHudController({
       return status();
     }
 
+    currentKindIsJarvis = jarvis;
+    if (geometryFiles) geometryPath = jarvis ? geometryFiles.jarvis : geometryFiles.chat;
     const bounds = resolveInitialBounds();
     const win = new BrowserWindow({
       ...bounds,
@@ -439,7 +461,8 @@ function createChatHudController({
     wireWindowEvents(win);
     publishBoundsChanged(win.getBounds(), false); // created hidden (show: false above); markReady()/show() publishes visible=true.
 
-    await hideMainWindowForHud();
+    // Jarvis is used over whatever app is in front, so it leaves the workspace alone.
+    if (!jarvis) await hideMainWindowForHud();
 
     clearReadyTimer();
     readyTimer = setTimeout(() => {
@@ -563,10 +586,21 @@ function createChatHudController({
     return open(identity);
   });
 
-  ipcMain.handle('chat-hud:close', async (event) => {
+  ipcMain.handle('chat-hud:close', async (event, options) => {
     assertTopFrame(event);
     assertMainOrHudSender(event);
-    return closeHud();
+    const fromHud = !!hudWindow && !hudWindow.isDestroyed() && event.sender.id === hudWindow.webContents.id;
+    const wasJarvis = currentTarget?.jarvis === true;
+    const result = await closeHud();
+    const conversation = fromHud && wasJarvis ? validConversation(options?.openConversation) : null;
+    const win = getMainWindow?.();
+    if (conversation && win && !win.isDestroyed()) {
+      if (win.isMinimized?.()) win.restore?.();
+      win.show();
+      win.focus?.();
+      win.webContents.send('chat-hud:open-conversation', conversation);
+    }
+    return result;
   });
 
   ipcMain.handle('chat-hud:retarget', async (event, identity) => {
@@ -652,6 +686,11 @@ function createChatHudController({
     // called directly by electron/computer-control-main.js — same process,
     // no IPC round trip, and no new authority reaches the HUD's own preload.
     prepareCapture,
+    /** The Jarvis HUD's shortcut: opens from anywhere, closes if already open. */
+    async toggleJarvis() {
+      if (hudWindow && !hudWindow.isDestroyed() && currentTarget?.jarvis === true) return closeHud();
+      return open({ jarvis: true });
+    },
     restoreCapture,
     beginClickArbitration,
     endClickArbitration,

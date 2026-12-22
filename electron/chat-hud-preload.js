@@ -51,6 +51,24 @@ contextBridge.exposeInMainWorld('claudeSessions', {
     status: () => ipcRenderer.invoke('skydive:status'),
     launch: () => ipcRenderer.invoke('skydive:launch'),
   },
+  // Answers only when the main process runs with CORTEX_JARVIS_LIVE=1.
+  jarvisLive: {
+    status: () => ipcRenderer.invoke('jarvis-live:status'),
+    enable: (autoApprove) => ipcRenderer.invoke('jarvis-live:enable', { autoApprove }),
+    disable: () => ipcRenderer.invoke('jarvis-live:disable'),
+    start: () => ipcRenderer.invoke('jarvis-live:start'),
+    frame: (width, height) => ipcRenderer.invoke('jarvis-live:frame', { width, height }),
+    signal: (offer, locale) => ipcRenderer.invoke('jarvis-live:signal', { offer, locale }),
+    datachannel: (data) => ipcRenderer.invoke('jarvis-live:datachannel', { data }),
+    stop: () => ipcRenderer.invoke('jarvis-live:stop'),
+    send: (text) => ipcRenderer.invoke('jarvis-live:send', { text }),
+    conversation: () => ipcRenderer.invoke('jarvis-live:conversation'),
+    onEvent: (callback) => {
+      const listener = (_event, payload) => callback(payload);
+      ipcRenderer.on('jarvis-live:event', listener);
+      return () => ipcRenderer.removeListener('jarvis-live:event', listener);
+    },
+  },
   // macOS grant popup, shown when Jarvis voice starts without them.
   permissionFlow: {
     ensure: () => ipcRenderer.invoke('permission-flow:ensure'),
@@ -79,7 +97,8 @@ contextBridge.exposeInMainWorld('chatHud', {
   setAttention: (pendingKind) => ipcRenderer.invoke('chat-hud:attention', pendingKind),
   setIgnoreMouse: (ignore) => ipcRenderer.invoke('chat-hud:set-ignore-mouse', ignore),
   moveBy: (delta) => ipcRenderer.invoke('chat-hud:move-by', delta),
-  close: () => ipcRenderer.invoke('chat-hud:close'),
+  // `options.openConversation` ({ id, title }, Jarvis HUD only) asks the main window to show that ChatGPT conversation.
+  close: (options) => ipcRenderer.invoke('chat-hud:close', options),
   // Lets the HUD's own provider/session switcher request a different target,
   // unlike `chat-hud:open` which only the main window may call.
   retarget: (identity) => ipcRenderer.invoke('chat-hud:retarget', identity),

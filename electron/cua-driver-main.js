@@ -234,6 +234,13 @@ function createCuaDriverController({
     );
   }
 
+  /** Main-process only (Jarvis Live): one input on the main screen. No bridge route reaches this. */
+  async function desktop(tool, args) {
+    return send({ type: 'desktop', key: 'jarvis-live', tool, args }, DEFAULT_CALL_TIMEOUT_MS + IPC_ROUND_TRIP_HEADROOM_MS);
+  }
+
+  const installed = () => resolveInstall()?.installed === true;
+
   /** Releases exactly the caller's own verified session; never another identity's. */
   async function release(identity) {
     if (!child) return { released: false };
@@ -276,7 +283,7 @@ function createCuaDriverController({
     if (daemon) await daemon.stop();
   }
 
-  return { call, release, status, dispose, _sessionKeyFor: sessionKeyFor };
+  return { call, desktop, installed, release, status, dispose, _sessionKeyFor: sessionKeyFor };
 }
 
 function defaultForkUtilityProcess(modulePath, args, options) {

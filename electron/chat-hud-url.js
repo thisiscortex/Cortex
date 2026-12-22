@@ -19,6 +19,13 @@ function isBoundedNonEmptyString(value) {
  * (plans/cortex-chat-hud/03-target-architecture.md §4 "URL").
  */
 function buildChatHudUrl(appUrl, identity) {
+  // The Jarvis HUD is its own surface: no provider, session or chat view.
+  if (identity?.jarvis === true) {
+    const jarvis = new URL(appUrl);
+    jarvis.searchParams.set('cortexWindow', 'chat-hud');
+    jarvis.searchParams.set('mode', 'jarvis');
+    return jarvis.toString();
+  }
   if (!identity || !isEngineKind(identity.provider)) {
     throw new Error('chat-hud-url: provider must be a canonical EngineKind value');
   }
@@ -51,6 +58,7 @@ function parseChatHudUrl(rawUrl) {
     return null;
   }
   if (url.searchParams.get('cortexWindow') !== 'chat-hud') return null;
+  if (url.searchParams.get('mode') === 'jarvis') return { jarvis: true };
   const provider = url.searchParams.get('provider');
   if (!isEngineKind(provider)) return null;
   if (url.searchParams.get('draft') === '1') return { provider, draft: true };
@@ -76,7 +84,7 @@ function isSameOriginAsApp(appUrl, targetUrl) {
 
 /** Two identities are the "same provider" retarget only when provider matches; slug/session may differ. */
 function isSameProvider(a, b) {
-  return !!a && !!b && a.provider === b.provider;
+  return !!a && !!b && !a.jarvis && !b.jarvis && a.provider === b.provider;
 }
 
 module.exports = {
