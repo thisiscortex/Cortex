@@ -3,8 +3,10 @@
 // The MCP server the tunnel speaks to: tool list and JSON-RPC answers.
 const { CONNECTOR_NAME } = require('./connector');
 
-const SERVER_INFO = { name: CONNECTOR_NAME, version: '0.1' };
+const SERVER_INFO = { name: CONNECTOR_NAME, version: '0.2' };
 const int = { type: 'integer' };
+const string = { type: 'string' };
+const bool = { type: 'boolean' };
 const tool = (name, description, properties, required) => ({
   name,
   description,
@@ -12,12 +14,15 @@ const tool = (name, description, properties, required) => ({
   annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false },
 });
 
+// The descriptions are all the voice model is told about using the computer.
 const TOOLS = [
-  tool('click', 'Click at a point of the shared screen video. x and y are pixels of the video, which is 1280 pixels wide, origin top left.', { x: int, y: int }, ['x', 'y']),
-  tool('type_text', 'Type text into the focused field. Click the field first.', { text: { type: 'string' } }, ['text']),
-  tool('press_key', 'Press one key.', { key: { type: 'string', enum: ['return', 'tab', 'space', 'delete', 'escape', 'left', 'right', 'up', 'down'] } }, ['key']),
-  tool('stop_control', 'Stop operating the computer for the rest of this call. Use when the user says stop.', {}, []),
+  tool('open_app', 'Open or switch to an application by name, for example "Safari" or "Calculator". Always use this instead of looking for an icon, the Dock or Spotlight.', { name: string }, ['name']),
+  tool('press_key', 'Press a key or a keyboard shortcut such as "return", "escape", "cmd+t", "cmd+l", "cmd+w", "cmd+c", "cmd+v", "cmd+space" or "cmd+tab". Prefer a shortcut over clicking menus or buttons.', { key: string }, ['key']),
+  tool('type_text', 'Type text into the focused field; click the field first if it is not focused. Set submit to true to press return afterwards.', { text: string, submit: bool }, ['text']),
+  tool('click', 'Click a point of the shared screen video. x and y are pixels of the video, origin top left. With several screens the one video shows all of them, arranged as they really sit; black areas are not screens. double opens files and items; button "right" opens the context menu.', { x: int, y: int, double: bool, button: { type: 'string', enum: ['left', 'right'] } }, ['x', 'y']),
+  tool('drag', 'Press at x,y, move, and release at to_x,to_y: move windows (also to another screen), files, sliders, selections. Pixels of the video.', { x: int, y: int, to_x: int, to_y: int }, ['x', 'y', 'to_x', 'to_y']),
   tool('scroll', 'Scroll at a point of the video. dy is in wheel steps: positive scrolls down, negative up; 3 to 5 is usual, at most 20.', { x: int, y: int, dy: int }, ['x', 'y', 'dy']),
+  tool('stop_control', 'Stop operating the computer for the rest of this call. Use when the user says stop.', {}, []),
 ];
 
 /** Arguments exactly as the tool declares them, or null. */
@@ -28,7 +33,7 @@ function validArguments(name, args) {
   for (const [key, value] of Object.entries(args)) {
     const rule = schema.properties[key];
     if (!rule) return null;
-    if (rule.type === 'integer' ? !Number.isInteger(value) : typeof value !== 'string') return null;
+    if (rule.type === 'integer' ? !Number.isInteger(value) : typeof value !== rule.type) return null;
     if (rule.enum && !rule.enum.includes(value)) return null;
   }
   return args;

@@ -77,6 +77,7 @@ function registerJarvisLiveIpc({ ipcMain, createService, isTrustedSender, videoS
     }
   });
   handle('frame', owned((payload) => service.frame(payload)));
+  handle('source', owned((payload) => service.selectSource(payload.index)));
   handle('signal', owned((payload) => service.signal(payload)));
   handle('datachannel', owned((payload) => service.event(payload.data)));
   handle('stop', owned(() => end()));
@@ -84,7 +85,7 @@ function registerJarvisLiveIpc({ ipcMain, createService, isTrustedSender, videoS
   handle('conversation', () => service.conversation());
 
   void service.recover().catch((error) => console.error('[jarvis-live] cleanup failed:', error.message));
-  return { dispose: end, stop, ownsFrame: (frame) => Boolean(owner && frame && owner.mainFrame
+  return { dispose: end, stop, source: () => service.source?.() ?? 0, ownsFrame: (frame) => Boolean(owner && frame && owner.mainFrame
     && frame.processId === owner.mainFrame.processId && frame.routingId === owner.mainFrame.routingId) };
 }
 

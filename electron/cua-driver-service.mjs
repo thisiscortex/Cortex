@@ -30,7 +30,7 @@ const {
 } = require('./cua-driver-protocol.js');
 
 const CURSOR_ACTIONS = new Set(['click', 'type', 'key', 'scroll', 'drag']);
-const DESKTOP_TOOLS = new Set(['click', 'scroll', 'type_text', 'press_key', 'bring_to_front']);
+const DESKTOP_TOOLS = new Set(['click', 'drag', 'scroll', 'type_text', 'press_key', 'hotkey', 'bring_to_front', 'list_windows']);
 export const CORTEX_AGENT_CURSOR_PROFILE = Object.freeze({
   themeId: 'cua.default',
   reducedMotion: 'auto',
@@ -436,6 +436,15 @@ export function createCuaDriverService({ createTransport, log = () => {}, now = 
     if (!DESKTOP_TOOLS.has(tool)) throw driverError('Unsupported desktop tool.', 'action_not_allowed');
     assertBoundedJsonSize(args, MAX_CALL_REQUEST_BYTES, 'call_request');
     log({ event: 'cua_desktop', tool });
+    if (tool === 'list_windows') {
+      const listed = await registry.call(String(key), (client) => client.transport.callTool(tool, { on_screen_only: true }));
+      // App names and places only: window titles stay in this process.
+      return { windows: (listed?.structuredContent?.windows || [])
+        .filter((window) => window.app_name && window.bounds?.width > 1 && window.bounds?.height > 1 && (window.layer ?? 0) === 0)
+        // Front first.
+        .sort((a, b) => (b.z_index ?? 0) - (a.z_index ?? 0))
+        .map((window) => ({ app: window.app_name, bounds: window.bounds, pid: window.pid, window_id: window.window_id })) };
+    }
     const front = tool === 'bring_to_front';
     const result = await registry.call(String(key), (client) => client.transport.callTool(
       tool,

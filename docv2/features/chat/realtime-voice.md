@@ -49,7 +49,7 @@ an OS permission error.
 
 ## Jarvis Live (experimental, off)
 
-A voice call that also sees the primary screen and calls computer tools itself:
+A voice call that also sees the screen and calls computer tools itself:
 `electron/jarvis-live/` (main), `lib/voice/jarvis-live/client.ts` (media) and
 `components/chat-hud/JarvisHud.tsx` (the HUD itself) with
 `JarvisLivePanel.tsx` (set up, start, stop, turn off). It registers only when
@@ -107,10 +107,23 @@ call.
 - A tool command runs only if this call's datachannel announced the same tool
   and arguments, once. The connector is account-wide, so this is the boundary.
 
-- Actions go through computer control's `executeAction`; tool coordinates are
-  video pixels mapped onto the primary display. A display change ends the call.
-- Input goes through the installed CuaDriver at desktop scope, in screen pixels,
-  so the driver must be installed. It refuses to move the pointer onto an app
+- Tools (`mcp.js`, whose descriptions are all the model is told): `open_app`,
+  `press_key` (with shortcuts, `keys.js`; lock and log-out chords refused),
+  `type_text` (`submit` presses return), `click` (double, right), `drag`,
+  `scroll`, `stop_control`. `open_app` is macOS only: it matches
+  the spoken name against installed apps (`apps.js`), runs `open`, waits for the
+  app to be in front and names its display.
+- With several displays the one video is a canvas of all of them, placed as they
+  sit (`screens.js`; 2048 wide at most, so a 1920 main display stays at 1280).
+  Tool coordinates are pixels of that picture. There is no screen switching: the
+  voice model receives new frames only with the user's next words, so it could
+  not look at another display in the middle of a task. Adding or removing a
+  display ends the call. A click or drag on a display other than the focused one
+  first raises the window under the point, since macOS would otherwise spend the
+  click on focusing it.
+- Input goes through the installed CuaDriver at desktop scope, in pixels of the
+  main display's scale from its top-left corner (other displays lie outside it,
+  possibly negative), so the driver must be installed. It refuses to move the pointer onto an app
   that is not in front; that window is raised, the guards run again and the
   input is retried once. No bridge route exposes this path.
 - The driver's socket is under the data directory. macOS caps socket paths near

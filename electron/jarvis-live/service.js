@@ -129,7 +129,7 @@ function createJarvisLive({ storeFile, api = createApi(), execute, emit = () => 
         onError: (message) => emit({ kind: 'error', message }),
       });
       const poller = startPolling({ api, tunnel, callTool, onControl: (ok) => emit({ kind: ok ? 'control-restored' : 'control-lost' }) });
-      call = { reader, poller, abort: new AbortController(), chain: Promise.resolve(), frame: null };
+      call = { reader, poller, abort: new AbortController(), chain: Promise.resolve(), frame: null, source: 0 };
       log('call-started', {});
     }),
 
@@ -142,6 +142,10 @@ function createJarvisLive({ storeFile, api = createApi(), execute, emit = () => 
     frame: ({ width, height } = {}) => {
       if (call && Number.isInteger(width) && Number.isInteger(height) && width > 0 && height > 0) call.frame = { width, height };
     },
+
+    /** The display the window is about to capture, one of those the video is made of. */
+    selectSource: (index) => { if (call && Number.isInteger(index) && index >= 0) call.source = index; },
+    source: () => call?.source ?? 0,
 
     event: (raw) => {
       if (call && typeof raw === 'string' && raw.length < 1_000_000) call.reader(raw);

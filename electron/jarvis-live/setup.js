@@ -5,12 +5,13 @@ const path = require('path');
 const { createJarvisLive } = require('./service');
 const { registerJarvisLiveIpc } = require('./ipc');
 const { createHands } = require('./hands');
+const { orderedDisplays, videoLayout } = require('./screens');
 
 const STOP_SHORTCUT = 'CommandOrControl+Alt+.';
-const VIDEO_WIDTH = 1280;
 
 function setupJarvisLive({ app, ipcMain, screen, globalShortcut, desktopCapturer, session, BrowserWindow, driver, arbitration, isTrustedSender }) {
   const primary = () => screen.getPrimaryDisplay();
+  const displays = () => orderedDisplays(screen);
   // Moves a Chat HUD that covers the point out of the way for this one input.
   async function perform(tool, args, point) {
     const overlay = point && arbitration();
@@ -24,8 +25,8 @@ function setupJarvisLive({ app, ipcMain, screen, globalShortcut, desktopCapturer
   }
   const hands = createHands({
     perform,
-    getDisplayBounds: () => primary().bounds,
-    // CuaDriver takes physical pixels of the main screen.
+    getDisplays: displays,
+    // CuaDriver takes pixels in the main screen's scale, from its top-left corner; other screens lie outside it.
     toScreenPoint: (point) => {
       if (process.platform === 'win32') return screen.dipToScreenPoint(point);
       const { bounds, scaleFactor } = primary();
@@ -40,10 +41,7 @@ function setupJarvisLive({ app, ipcMain, screen, globalShortcut, desktopCapturer
     ready: () => {
       if (!driver()?.installed()) throw new Error('Install the Computer Control driver first.');
     },
-    videoSize: () => {
-      const { width, height } = primary().bounds;
-      return { width: VIDEO_WIDTH, height: Math.round((VIDEO_WIDTH * height) / width) };
-    },
+    videoSize: () => videoLayout(displays()),
     stopShortcut: {
       register: (onPress) => globalShortcut.register(STOP_SHORTCUT, onPress),
       unregister: () => globalShortcut.unregister(STOP_SHORTCUT),
@@ -56,21 +54,23 @@ function setupJarvisLive({ app, ipcMain, screen, globalShortcut, desktopCapturer
     }),
   });
 
-  // The renderer cannot pick a source: it gets the main screen, during its own call, or nothing.
+  // The renderer cannot pick a source: it gets the screen it named for its call, or nothing.
   session.defaultSession.setDisplayMediaRequestHandler((request, callback) => {
     const deny = () => { try { callback({}); } catch { /* Electron throws when video is denied. */ } };
     if (!controller.ownsFrame(request.frame)) return deny();
     desktopCapturer.getSources({ types: ['screen'], thumbnailSize: { width: 0, height: 0 } }).then((sources) => {
-      const source = sources.find((item) => item.display_id === String(primary().id)) || sources[0];
+      const wanted = displays()[controller.source()] || primary();
+      const source = sources.find((item) => item.display_id === String(wanted.id)) || (wanted.id === primary().id ? sources[0] : null);
       if (source && controller.ownsFrame(request.frame)) callback({ video: source });
       else deny();
     }, deny);
   });
 
-  // Coordinates are only valid for the display the call started with.
+  // Screen numbers and coordinates are only valid for the layout the call started with.
   const changed = () => { void controller.stop('display-changed'); };
   screen.on('display-metrics-changed', changed);
   screen.on('display-removed', changed);
+  screen.on('display-added', changed);
 
   // Cortex's media policy allows audio only; screen capture is granted to the calling window alone.
   const allowsPermissionRequest = (webContents, permission, details) => (
@@ -80,4 +80,4 @@ function setupJarvisLive({ app, ipcMain, screen, globalShortcut, desktopCapturer
   return { dispose: () => controller.dispose(), stop: controller.stop, allowsPermissionRequest };
 }
 
-module.exports = { setupJarvisLive, STOP_SHORTCUT, VIDEO_WIDTH };
+module.exports = { setupJarvisLive, STOP_SHORTCUT };

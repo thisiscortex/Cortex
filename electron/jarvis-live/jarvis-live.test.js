@@ -16,6 +16,9 @@ const { answerRpc, validArguments } = require('./mcp');
 const { createJarvisLive } = require('./service');
 const { registerJarvisLiveIpc } = require('./ipc');
 const { createHands } = require('./hands');
+const { matchApp, listApps } = require('./apps');
+const { parseKey } = require('./keys');
+const { orderedDisplays, videoLayout } = require('./screens');
 
 const temporaryFile = () => path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'jarvis-live-')), 'state.json');
 
@@ -109,7 +112,8 @@ test('MCP answers discover and refuses bad arguments', async () => {
   assert.equal(failed.result.isError, true);
   assert.equal(validArguments('click', { x: 1.5, y: 1 }), null);
   assert.equal(validArguments('click', { x: 1, y: 1, extra: 1 }), null);
-  assert.equal(validArguments('press_key', { key: 'f13' }), null);
+  assert.equal(validArguments('press_key', { key: 5 }), null);
+  assert.equal(validArguments('type_text', { text: 'a', submit: 'yes' }), null);
   assert.equal(validArguments('open_url', {}), null);
 });
 
@@ -211,13 +215,13 @@ function testHands(overrides = {}) {
   const performed = [];
   const hands = createHands({
     perform: async (name, args) => { performed.push([name, args]); },
-    getDisplayBounds: () => ({ x: 0, y: 0, width: 2560, height: 1600 }),
+    getDisplays: () => [{ id: 1, bounds: { x: 0, y: 0, width: 2560, height: 1600 } }],
     getCursor: () => ({ x: 500, y: 500 }),
     getFocusedOwnBounds: () => null,
     getFrontmost: async () => 'com.apple.TextEdit',
     ...overrides,
   });
-  const run = (name, args, signal = new AbortController().signal) => hands(name, args, { signal, frame: { width: 1280, height: 800 } });
+  const run = (name, args, signal = new AbortController().signal, extra = {}) => hands(name, args, { signal, frame: { width: 1280, height: 800 }, ...extra });
   return { performed, run };
 }
 
@@ -227,7 +231,7 @@ test('video pixels map to screen points, and keys and scroll are translated', as
   await run('scroll', { x: 0, y: 0, dy: -5 });
   await run('press_key', { key: 'delete' });
   assert.deepEqual(performed, [['click', { x: 200, y: 400 }], ['scroll', { x: 0, y: 0, direction: 'up', amount: 5 }], ['press_key', { key: 'delete' }]]);
-  await assert.rejects(run('click', { x: 1280, y: 0 }), /outside/);
+  await assert.rejects(run('click', { x: 1280, y: 0 }), /not on any screen/);
 });
 
 test('input is refused on Cortex, on password windows and from the stop corner', async () => {
@@ -260,6 +264,7 @@ test('the driver service sends desktop input and names the window that covers a 
   const sent = [];
   const callTool = async (name, args) => {
     sent.push([name, args.scope]);
+    if (name === 'list_windows') return { structuredContent: { windows: [{ app_name: 'Notes', title: 'secret', pid: 5, window_id: 6, bounds: { x: 1, y: 2, width: 30, height: 40 }, layer: 0 }, { app_name: 'Dock', bounds: { x: 0, y: 0, width: 30, height: 40 }, layer: 20 }] } };
     return name === 'click'
       ? { isError: true, content: [{ type: 'text', text: 'over Chrome (pid 14, window 37), which is not in front' }], structuredContent: { code: 'background_unavailable' } }
       : {};
@@ -268,9 +273,100 @@ test('the driver service sends desktop input and names the window that covers a 
   const ask = (service, tool, args) => service.handleMessage({ type: 'desktop', requestId: 1, key: 'jarvis-live', tool, args });
   assert.deepEqual((await ask(make(true), 'click', { x: 1, y: 2 })).result, { behind: { pid: 14, window_id: 37 } });
   assert.equal((await ask(make(true), 'type_text', { text: 'a' })).ok, true);
-  assert.deepEqual(sent, [['click', 'desktop'], ['type_text', 'desktop']]);
+  assert.deepEqual(sent.slice(0, 2), [['click', 'desktop'], ['type_text', 'desktop']]);
+  assert.deepEqual((await ask(make(true), 'list_windows', {})).result, { windows: [{ app: 'Notes', bounds: { x: 1, y: 2, width: 30, height: 40 }, pid: 5, window_id: 6 }] });
   assert.equal((await ask(make(true), 'kill_app', {})).code, 'action_not_allowed');
   assert.equal((await ask(make(false), 'click', {})).code, 'mutation_disabled');
+});
+
+const TWO_SCREENS = [{ id: 1, bounds: { x: 0, y: 0, width: 1920, height: 1080 } }, { id: 2, bounds: { x: -1152, y: -719, width: 1152, height: 2048 } }];
+
+test('drag, double and right click, shortcuts and submit reach the driver', async () => {
+  const { performed, run } = testHands();
+  await run('drag', { x: 10, y: 20, to_x: 100, to_y: 20 });
+  await run('click', { x: 1, y: 1, double: true });
+  await run('click', { x: 1, y: 1, button: 'right' });
+  await run('press_key', { key: 'Command+Shift+T' });
+  await run('type_text', { text: 'hi', submit: true });
+  assert.deepEqual(performed, [
+    ['drag', { from_x: 20, from_y: 40, to_x: 200, to_y: 40, duration_ms: 400, steps: 20 }],
+    ['click', { x: 2, y: 2, count: 2 }], ['click', { x: 2, y: 2, button: 'right' }],
+    ['hotkey', { keys: ['cmd', 'shift', 't'] }],
+    ['type_text', { text: 'hi', literal: true }], ['press_key', { key: 'return' }],
+  ]);
+  await assert.rejects(run('press_key', { key: 'cmd+ctrl+q' }), /locks the screen/);
+  await assert.rejects(run('press_key', { key: 'cmd+volume' }), /Unknown key/);
+  assert.equal(performed.length, 6);
+});
+
+test('a mouse resting on a screen left of or above the main one is not the stop corner', async () => {
+  const { run, performed } = testHands({ getDisplays: () => TWO_SCREENS, getCursor: () => ({ x: -600, y: -300 }) });
+  await run('press_key', { key: 'return' });
+  assert.equal(performed.length, 1);
+});
+
+test('one video shows every display where it sits, and its pixels reach the right one', async () => {
+  // The portrait screen left of the main one and above it, as on a desk.
+  const layout = videoLayout(TWO_SCREENS);
+  assert.deepEqual(layout, { width: 2048, height: 1365, screens: [{ x: 768, y: 479, width: 1280, height: 720 }, { x: 0, y: 0, width: 768, height: 1365 }] });
+  assert.equal(videoLayout([TWO_SCREENS[0]]).width, 1280);
+  const { performed, run } = testHands({ getDisplays: () => TWO_SCREENS });
+  const video = { frame: { width: 2048, height: 1365 } };
+  await run('drag', { x: 1408, y: 839, to_x: 384, to_y: 683 }, undefined, video);
+  const drag = performed.find(([tool]) => tool === 'drag')[1];
+  assert.deepEqual([drag.from_x, drag.from_y, drag.to_x, drag.to_y], [960, 540, -576, 306]);
+  await assert.rejects(run('click', { x: 1000, y: 100 }, undefined, video), /not on any screen/);
+  assert.deepEqual(orderedDisplays({ getPrimaryDisplay: () => TWO_SCREENS[0], getAllDisplays: () => [TWO_SCREENS[1], TWO_SCREENS[0]] }).map((d) => d.id), [1, 2]);
+});
+
+test('a window is focused before a click only when the focus is on another screen', async () => {
+  const windows = [
+    { app: 'Notes', pid: 1, window_id: 11, bounds: { x: 0, y: 0, width: 800, height: 800 } },
+    { app: 'Slack', pid: 2, window_id: 22, bounds: { x: -1100, y: 0, width: 800, height: 800 } },
+    { app: 'Mail', pid: 3, window_id: 33, bounds: { x: 900, y: 0, width: 800, height: 800 } },
+  ];
+  const calls = [];
+  const { run } = testHands({ getDisplays: () => TWO_SCREENS, perform: async (tool, args) => { calls.push(tool === 'bring_to_front' ? args.window_id : tool); return tool === 'list_windows' ? { windows } : {}; } });
+  await run('click', { x: 100, y: 800 }, undefined, { frame: { width: 2048, height: 1365 } });
+  assert.deepEqual(calls, ['list_windows', 22, 'click']);
+  calls.length = 0;
+  await run('click', { x: 1100, y: 600 }, undefined, { frame: { width: 2048, height: 1365 } }); // the main screen, where the focus is on the focused screen: left as it is
+  assert.deepEqual(calls, ['list_windows', 'click']);
+});
+
+test('apps are matched the way people name them', () => {
+  const apps = ['Google Chrome', 'Calculator', 'Visual Studio Code', 'Terminal', 'System Settings', 'Code Composer'].map((name) => ({ name }));
+  const found = (query) => matchApp(query, apps)?.name;
+  assert.equal(found('chrome'), 'Google Chrome');
+  assert.equal(found('calculator app'), 'Calculator');
+  assert.equal(found('vs code'), 'Visual Studio Code');
+  assert.equal(found('term'), 'Terminal');
+  assert.equal(found('photoshop'), undefined);
+  assert.equal(found('../../evil'), undefined);
+  const listed = listApps({ folders: ['/A'], extra: [], readdir: (dir) => (dir === '/A'
+    ? [{ name: 'One.app', isDirectory: () => true }, { name: 'Utilities', isDirectory: () => true }]
+    : [{ name: 'Two.app', isDirectory: () => true }, { name: 'deeper', isDirectory: () => true }]) });
+  assert.deepEqual(listed.map((app) => app.name), ['One', 'Two']);
+});
+
+test('open_app launches by name, waits for it, says which screen it is on and refuses protected apps', async () => {
+  let front = 'com.apple.TextEdit';
+  const launched = [];
+  const apps = {
+    listApps: () => [{ name: 'Calculator', path: '/c' }, { name: 'System Settings', path: '/s' }],
+    matchApp,
+    bundleIdOf: async (path) => (path === '/s' ? 'com.apple.systempreferences' : 'com.apple.calculator'),
+    launchApp: async (path) => { launched.push(path); front = 'com.apple.calculator'; },
+  };
+  const { run } = testHands({ apps, platform: 'darwin', getDisplays: () => TWO_SCREENS, getFrontmost: async () => front,
+    // Cortex's own window being focused does not stop another app from opening.
+    getFocusedOwnBounds: () => ({ x: 0, y: 0, width: 400, height: 400 }),
+    perform: async () => ({ windows: [{ app: 'Calculator', bounds: { x: -900, y: 0, width: 300, height: 400 } }] }) });
+  const answer = await run('open_app', { name: 'calculator' });
+  assert.match(answer, /open and in front, on screen 2 \(left of the main screen, portrait\)/);
+  assert.deepEqual(launched, ['/c']);
+  await assert.rejects(run('open_app', { name: 'system settings' }), /Refused/);
+  assert.equal(launched.length, 1);
 });
 
 test('stopping interrupts a long text', async () => {
