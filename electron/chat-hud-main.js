@@ -12,7 +12,7 @@ const { resolveClickArbitration, resolveCaptureExclusion } = require('./chat-hud
 const { revealCuaDriverPermission } = require('./cua-driver-permissions');
 
 const DEFAULT_BOUNDS = { width: 620, height: 320 };
-const JARVIS_BOUNDS = { width: 480, height: 240 };
+const JARVIS_BOUNDS = { width: 460, height: 216 };
 const MIN_BOUNDS = { minWidth: 380, minHeight: 160 };
 const GEOMETRY_DEBOUNCE_MS = 250;
 const READY_TIMEOUT_MS = 8000;
@@ -461,8 +461,9 @@ function createChatHudController({
     wireWindowEvents(win);
     publishBoundsChanged(win.getBounds(), false); // created hidden (show: false above); markReady()/show() publishes visible=true.
 
-    // Jarvis is used over whatever app is in front, so it leaves the workspace alone.
-    if (!jarvis) await hideMainWindowForHud();
+    // Like the chat HUD, Jarvis steps the workspace aside so it sees the screen behind it;
+    // closing restores it (or focuses it to show the conversation).
+    await hideMainWindowForHud();
 
     clearReadyTimer();
     readyTimer = setTimeout(() => {

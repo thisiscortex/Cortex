@@ -30,11 +30,13 @@
   align-items: center;
   gap: 8px;
   flex: 0 0 auto;
-  padding: 2px 4px 2px 14px;
+  padding: 3px 4px 3px 14px;
   border-radius: 999px;
   /* The title bar is the window's drag handle; the close button opts out. */
   -webkit-app-region: drag;
 }
+
+.headerLive { border-color: rgba(62, 230, 176, 0.6); }
 
 .dot {
   width: 7px;
@@ -57,7 +59,7 @@
   .dotLive { animation: none; }
 }
 
-.brand { flex: 1; font-weight: 600; letter-spacing: 0.04em; }
+.brand { flex: 1 1 auto; min-width: 0; font-weight: 600; letter-spacing: 0.04em; }
 
 .close {
   -webkit-app-region: no-drag;
@@ -94,22 +96,24 @@
 
 /* The latest exchange: what was said, then the answer. */
 .reply {
-  flex: 1 1 auto;
+  /* Sized to the text; only a long answer fills the window, and then its start is cut. */
+  flex: 0 1 auto;
   min-height: 0;
-  overflow-y: auto;
+  overflow: hidden;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 4px;
   padding: 10px 14px;
   border-radius: 18px;
   user-select: text;
+  /* Newest text sits at the bottom and the oldest is cut off, with no scrollbar. */
+  justify-content: flex-end;
 }
 
 .reply p { margin: 0; }
 
-.empty { margin: auto !important; opacity: 0.5; }
-
 .said {
+  flex: 0 0 auto;
   display: flex;
   align-items: center;
   gap: 6px;
@@ -171,3 +175,37 @@
 }
 
 .composer button:disabled { opacity: 0.35; cursor: default; }
+
+/* In a call: the orb and the answer being spoken, nothing to scroll or press. */
+.stage {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 16px 4px 6px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 22px;
+  background: radial-gradient(circle at 15% 50%, rgba(91, 140, 255, 0.2), transparent 55%), rgba(16, 20, 26, 0.88);
+  backdrop-filter: blur(28px) saturate(1.6);
+  overflow: hidden;
+}
+
+.orb { flex: 0 0 auto; display: grid; place-items: center; width: 120px; height: 120px; }
+
+.caption {
+  flex: 1 1 auto;
+  min-width: 0;
+  /* Centred beside the orb; past four lines it keeps its end in view and loses its start. */
+  max-height: calc(4 * 1.4em);
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  overflow: hidden;
+  line-height: 1.4;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.caption:empty { visibility: hidden; }

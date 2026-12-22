@@ -620,7 +620,7 @@ test('getWebContents exposes the live HUD renderer for the media permission poli
   }
 });
 
-test('toggleJarvis opens the Jarvis HUD over the workspace, then closes it', async () => {
+test('toggleJarvis opens the Jarvis HUD with the workspace aside, then closes it', async () => {
   const ctx = makeController();
   try {
     ctx.electron.mainWindow.visible = true;
@@ -628,9 +628,10 @@ test('toggleJarvis opens the Jarvis HUD over the workspace, then closes it', asy
     assert.equal(status.open, true);
     assert.deepEqual(status.target, { jarvis: true });
     assert.ok(ctx.electron.instances[0].loadedUrl.includes('mode=jarvis'));
-    assert.equal(ctx.electron.mainWindow.visible, true); // used over any app: the workspace stays put
+    assert.equal(ctx.electron.mainWindow.visible, false); // the workspace steps aside, as for the chat HUD
     await ctx.controller.toggleJarvis();
     assert.equal(ctx.controller.status().open, false);
+    assert.equal(ctx.electron.mainWindow.visible, true);
     assert.equal((await ctx.controller.toggleJarvis()).open, true);
   } finally {
     cleanup(ctx);

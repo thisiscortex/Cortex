@@ -2,7 +2,8 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useLocale } from 'next-intl';
-import { startJarvisLive, type JarvisLiveAccount, type JarvisLiveBridge, type JarvisLiveEvent } from '@/lib/voice/jarvis-live/client';
+import type { VoiceConversationState } from '@/lib/voice/types';
+import { startJarvisLive, type JarvisLiveCall, type JarvisLiveAccount, type JarvisLiveBridge, type JarvisLiveEvent } from '@/lib/voice/jarvis-live/client';
 
 export type JarvisLivePhase = 'hidden' | 'off' | 'settingUp' | 'ready' | 'connecting' | 'live';
 export type JarvisLiveNotice = { kind: 'approval' | 'controlLost' | 'controlStopped'; tool?: string } | { kind: 'error'; message: string };
@@ -28,7 +29,10 @@ export function useJarvisLive() {
   const [notice, setNotice] = useState<JarvisLiveNotice | null>(null);
   const [autoApprove, setAutoApprove] = useState(false);
   const [account, setAccount] = useState<JarvisLiveAccount | null>(null);
-  const call = useRef<{ stop(): Promise<void> } | null>(null);
+  const call = useRef<JarvisLiveCall | null>(null);
+  const [voice, setVoice] = useState<VoiceConversationState>('idle');
+  /** What the orb follows: the loudness of whoever is talking, 0..1. */
+  const level = useRef(0);
   const toolTimer = useRef<number | undefined>(undefined);
 
   /** Reads the account and setup state from the main process. */
@@ -51,6 +55,34 @@ export function useJarvisLive() {
       call.current = null;
     };
   }, []);
+
+  // While a call is up: who is talking, from the real audio on both sides.
+  useEffect(() => {
+    if (phase === 'connecting') { setVoice('arming'); return undefined; }
+    if (phase !== 'live') { setVoice('idle'); level.current = 0; return undefined; }
+    let frame = 0;
+    let lastSpeaker = 0;
+    let lastMic = 0;
+    let shown: VoiceConversationState = 'armed';
+    const tick = (now: number) => {
+      const levels = call.current?.levels;
+      const out = levels?.speaker() ?? 0;
+      const mic = levels?.mic() ?? 0;
+      if (out > 0.04) lastSpeaker = now;
+      if (mic > 0.08) lastMic = now;
+      const speaking = now - lastSpeaker < 450;
+      const hearing = now - lastMic < 600;
+      // Voice that has just ended with no answer yet is the model thinking.
+      const next: VoiceConversationState = speaking ? 'speaking' : hearing ? 'capturing'
+        : now - lastMic < 4000 && lastMic > lastSpeaker ? 'thinking' : 'armed';
+      const target = speaking ? out : hearing ? mic : 0;
+      level.current += (target - level.current) * 0.35;
+      if (next !== shown) { shown = next; setVoice(next); }
+      frame = window.requestAnimationFrame(tick);
+    };
+    frame = window.requestAnimationFrame(tick);
+    return () => window.cancelAnimationFrame(frame);
+  }, [phase]);
 
   const onEvent = useCallback((event: JarvisLiveEvent) => {
     if (event.kind === 'tool') {
@@ -116,5 +148,5 @@ export function useJarvisLive() {
     await current?.stop();
   }, []);
 
-  return { phase, tool, notice, autoApprove, setAutoApprove, account, refreshStatus, enable, disable, start, stop };
+  return { phase, voice, level, tool, notice, autoApprove, setAutoApprove, account, refreshStatus, enable, disable, start, stop };
 }

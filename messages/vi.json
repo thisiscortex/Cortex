@@ -3754,9 +3754,7 @@
     "liveAccountMissing": "Jarvis Live dùng tài khoản ChatGPT của bạn. Chạy `codex` trong terminal và đăng nhập bằng ChatGPT, rồi kiểm tra lại.",
     "liveAccountApiKey": "Codex đang đăng nhập bằng API key, không có tài khoản ChatGPT. Hãy đăng nhập bằng ChatGPT trong `codex`, rồi kiểm tra lại.",
     "liveRecheck": "Kiểm tra lại",
-    "liveEmpty": "Hãy nói hoặc gõ với Jarvis. Đóng cửa sổ này sẽ mở cuộc trò chuyện trong chat.",
     "liveTypePlaceholder": "Nhập tin nhắn",
-    "liveTypeInCall": "Kết thúc cuộc gọi để gõ",
     "liveSend": "Gửi",
     "liveVoiceLine": "Nói",
     "closeJarvis": "Đóng và mở cuộc trò chuyện"

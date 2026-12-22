@@ -65,8 +65,8 @@ to OpenAI, and calls stay in the user's ChatGPT history.
 shortcut (`startJarvisLive` in `electron/main.js`) that opens or closes it over
 any app, via `toggleJarvis()` in `electron/chat-hud-main.js`. It loads
 `?cortexWindow=chat-hud&mode=jarvis` (`app/page.tsx` renders `JarvisHud`), has no
-provider/session identity, never hides the workspace, and does not mount
-`ChatView`. It needs a ChatGPT account: `status().account` is `signedIn` or a
+provider/session identity, steps the workspace aside while open (closing brings it
+back), and does not mount `ChatView`. It needs a ChatGPT account: `status().account` is `signedIn` or a
 `notSignedIn` / `apiKey` reason (Codex `auth.json` `auth_mode` must be
 `chatgpt`), and the HUD shows a gate card until that is true.
 
@@ -85,8 +85,13 @@ message list. Its close button (stops a running call first) sends
 with a UUID id, then focuses the workspace and sends `chat-hud:open-conversation`.
 `useOpenHudConversation` in `SessionsApp` opens it as a ChatGPT web conversation
 (`/api/codex/conversation/{id}`), where spoken and typed lines interleave in full.
-Closing with the shortcut opens nothing. The Jarvis HUD is 480x240 by default and
+Closing with the shortcut opens nothing. The Jarvis HUD is 460x216 by default and
 remembers its own position (`jarvis-hud-state.json`).
+
+A call has no text input: the HUD shows `JarvisVoiceOrb` (as in the chat view)
+with the answer captioned beside it. `startJarvisLive` returns `levels.mic()` /
+`levels.speaker()`, and `useJarvisLive` derives the orb state and mouth movement
+from them.
 
 IPC, replying `{ ok, value | error }` to trusted renderers only:
 `jarvis-live:status|enable|disable|start|frame|signal|datachannel|stop|send|conversation`,

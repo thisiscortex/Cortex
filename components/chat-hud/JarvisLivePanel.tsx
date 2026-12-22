@@ -1,7 +1,7 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import { MonitorUp, Square } from 'lucide-react';
+import { Square } from 'lucide-react';
 import type { JarvisLive } from './useJarvisLive';
 import styles from './JarvisLivePanel.module.css';
 
@@ -21,26 +21,22 @@ export default function JarvisLivePanel({ live }: { live: JarvisLive }) {
         : null;
 
   return (
-    <div className={`${styles.panel}${phase === 'live' ? ` ${styles.live}` : ''}`} role="status" aria-live="polite">
-      <div className={styles.row}>
-        <MonitorUp size={14} aria-hidden="true" />
-        <span className={styles.title}>{t('jarvisLive')}</span>
-        {status && <span className={styles.status}>{status}</span>}
-        <span className={styles.actions}>
-          {phase === 'off' && <button type="button" className={styles.primary} onClick={enable}>{t('liveTurnOn')}</button>}
-          {phase === 'ready' && (
-            <>
-              <button type="button" className={styles.quiet} onClick={disable}>{t('liveTurnOff')}</button>
-              <button type="button" className={styles.primary} onClick={start}>{t('liveStart')}</button>
-            </>
-          )}
-          {(phase === 'live' || busy) && (
-            <button type="button" className={styles.stop} onClick={stop} disabled={busy}>
-              <Square size={11} aria-hidden="true" />{t('liveStop')}
-            </button>
-          )}
-        </span>
-      </div>
+    <div className={styles.inline} role="status" aria-live="polite">
+      {status && <span className={styles.status} title={phase === 'live' ? t('liveStopHint', { shortcut: STOP_SHORTCUT }) : undefined}>{status}</span>}
+      <span className={styles.actions}>
+        {phase === 'off' && <button type="button" className={styles.primary} onClick={enable}>{t('liveTurnOn')}</button>}
+        {phase === 'ready' && (
+          <>
+            <button type="button" className={styles.quiet} onClick={disable}>{t('liveTurnOff')}</button>
+            <button type="button" className={styles.primary} onClick={start}>{t('liveStart')}</button>
+          </>
+        )}
+        {(phase === 'live' || busy) && (
+          <button type="button" className={styles.stop} onClick={stop} disabled={busy} title={t('liveStopHint', { shortcut: STOP_SHORTCUT })}>
+            <Square size={11} aria-hidden="true" />{t('liveStop')}
+          </button>
+        )}
+      </span>
       {phase === 'off' && (
         <label className={styles.option}>
           <input type="checkbox" checked={autoApprove} onChange={(event) => setAutoApprove(event.target.checked)} />
@@ -48,7 +44,6 @@ export default function JarvisLivePanel({ live }: { live: JarvisLive }) {
         </label>
       )}
       {phase === 'off' && autoApprove && <p className={styles.notice}>{t('liveAutoApproveHint')}</p>}
-      {phase === 'live' && <p className={styles.hint}>{t('liveStopHint', { shortcut: STOP_SHORTCUT })}</p>}
       {notice && (
         <p className={styles.notice}>
           {notice.kind === 'error' ? notice.message

@@ -3665,9 +3665,7 @@
     "liveAccountMissing": "Jarvis Live uses your ChatGPT account. Run `codex` in a terminal and sign in with ChatGPT, then check again.",
     "liveAccountApiKey": "Codex is signed in with an API key, which has no ChatGPT account. Sign in with ChatGPT in `codex`, then check again.",
     "liveRecheck": "Check again",
-    "liveEmpty": "Talk or type to Jarvis. The conversation opens in chat when you close this.",
     "liveTypePlaceholder": "Type a message",
-    "liveTypeInCall": "End the call to type",
     "liveSend": "Send",
     "liveVoiceLine": "Spoken",
     "closeJarvis": "Close and open the conversation"

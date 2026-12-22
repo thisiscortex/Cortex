@@ -3659,9 +3659,7 @@
     "liveAccountMissing": "Jarvis Live utilise votre compte ChatGPT. Lancez `codex` dans un terminal et connectez-vous avec ChatGPT, puis vérifiez à nouveau.",
     "liveAccountApiKey": "Codex est connecté avec une clé API, qui n'a pas de compte ChatGPT. Connectez-vous avec ChatGPT dans `codex`, puis vérifiez à nouveau.",
     "liveRecheck": "Vérifier à nouveau",
-    "liveEmpty": "Parlez ou écrivez à Jarvis. La conversation s'ouvre dans le chat à la fermeture.",
     "liveTypePlaceholder": "Écrire un message",
-    "liveTypeInCall": "Terminez l'appel pour écrire",
     "liveSend": "Envoyer",
     "liveVoiceLine": "Voix",
     "closeJarvis": "Fermer et ouvrir la conversation"

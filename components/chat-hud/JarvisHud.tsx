@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { Mic, SendHorizontal, X } from 'lucide-react';
 import { getChatHudWindowBridge } from '@/lib/chat-hud';
+import { JarvisVoiceOrb } from '@/components/chat/primitives/JarvisVoiceOrb';
 import JarvisLivePanel from './JarvisLivePanel';
 import { useJarvisChat } from './useJarvisChat';
 import { useJarvisLive } from './useJarvisLive';
@@ -15,6 +16,8 @@ import styles from './JarvisHud.module.css';
  * any app; it has no session, provider or chat view behind it. It shows only
  * the latest exchange: closing it opens the whole conversation in the chat view.
  */
+const ORB_SIZE = 120;
+
 export default function JarvisHud() {
   const t = useTranslations('chatHud');
   const live = useJarvisLive();
@@ -60,11 +63,14 @@ export default function JarvisHud() {
   const accountProblem = live.account && !live.account.signedIn ? live.account.reason : null;
   const { user, assistant } = chat.exchange;
 
+  const showReply = !!(user || assistant || chat.sending || chat.error);
+
   return (
     <div className={styles.shell} data-jarvis-hud="true">
-      <div className={styles.header}>
+      <div className={`${styles.header}${live.phase === 'live' ? ` ${styles.headerLive}` : ''}`}>
         <span className={`${styles.dot}${live.phase === 'live' ? ` ${styles.dotLive}` : ''}`} aria-hidden="true" />
         <span className={styles.brand}>Jarvis</span>
+        {!accountProblem && <JarvisLivePanel live={live} />}
         <button type="button" className={styles.close} onClick={() => void close()} disabled={closing} aria-label={t('closeJarvis')} title={t('closeJarvis')}>
           <X size={14} aria-hidden="true" />
         </button>
@@ -78,33 +84,44 @@ export default function JarvisHud() {
         </div>
       ) : (
         <>
-          <JarvisLivePanel live={live} />
-          <div className={styles.reply} aria-live="polite">
-            {!user && !assistant && <p className={styles.empty}>{t('liveEmpty')}</p>}
-            {user && (
-              <p className={styles.said}>
-                {user.voice && <Mic size={11} aria-label={t('liveVoiceLine')} />}
-                <span>{user.text}</span>
-              </p>
-            )}
-            {assistant && <p className={styles.answer}>{assistant.text}</p>}
-            {chat.sending && !assistant && <p className={styles.thinking}>…</p>}
-            {chat.error && <p className={styles.error}>{chat.error}</p>}
-          </div>
-          <form className={styles.composer} onSubmit={(event) => { event.preventDefault(); void submit(); }}>
-            <input
-              ref={input}
-              value={draft}
-              onChange={(event) => setDraft(event.target.value)}
-              placeholder={inCall ? t('liveTypeInCall') : t('liveTypePlaceholder')}
-              disabled={!canType}
-              aria-label={t('liveTypePlaceholder')}
-              autoFocus
-            />
-            <button type="submit" disabled={!canType || !draft.trim()} aria-label={t('liveSend')}>
-              <SendHorizontal size={15} aria-hidden="true" />
-            </button>
-          </form>
+          {inCall ? (
+            // The orb is the call: it follows the real voice on both sides, and the answer is captioned beside it.
+            <div className={styles.stage}>
+              <div className={styles.orb}>
+                <JarvisVoiceOrb state={live.tool ? 'thinking' : live.voice} size={ORB_SIZE} level={live.level} />
+              </div>
+              <p className={styles.caption} aria-live="polite">{assistant?.text}</p>
+            </div>
+          ) : showReply && (
+            <div className={styles.reply} aria-live="polite">
+              {user && (
+                <p className={styles.said}>
+                  {user.voice && <Mic size={11} aria-label={t('liveVoiceLine')} />}
+                  <span>{user.text}</span>
+                </p>
+              )}
+              {assistant && <p className={styles.answer}>{assistant.text}</p>}
+              {chat.sending && !assistant && <p className={styles.thinking}>…</p>}
+              {chat.error && <p className={styles.error}>{chat.error}</p>}
+            </div>
+          )}
+          {/* Voice or typing, never both: the field is only there between calls. */}
+          {!inCall && (
+            <form className={styles.composer} onSubmit={(event) => { event.preventDefault(); void submit(); }}>
+              <input
+                ref={input}
+                value={draft}
+                onChange={(event) => setDraft(event.target.value)}
+                placeholder={t('liveTypePlaceholder')}
+                disabled={!canType}
+                aria-label={t('liveTypePlaceholder')}
+                autoFocus
+              />
+              <button type="submit" disabled={!canType || !draft.trim()} aria-label={t('liveSend')}>
+                <SendHorizontal size={15} aria-hidden="true" />
+              </button>
+            </form>
+          )}
         </>
       )}
     </div>
