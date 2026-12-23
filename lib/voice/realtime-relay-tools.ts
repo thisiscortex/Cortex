@@ -65,6 +65,19 @@ export function realtimeRelayCallKey(turnId: unknown, callId: unknown, spokenTur
   return turn || call!;
 }
 
+export const RELAY_ALREADY_REPORTED = 'already_reported';
+
+/** A second delegation of an utterance that is already being answered runs
+ * nothing. Handing it the same summary made the speech model say it twice. */
+export function repeatedRelayReply(call: { turnId: string; callId: string }): Record<string, unknown> {
+  return {
+    status: RELAY_ALREADY_REPORTED,
+    turnId: call.turnId,
+    callId: call.callId,
+    note: 'Duplicate delegation: nothing was run again and the result was already delivered to you. Do not say it again; stay silent.',
+  };
+}
+
 // Keep only process/runtime discovery variables needed to launch the Codex
 // app-server. In particular, do not inherit Cortex/provider/API credentials or
 // arbitrary app secrets into the speech-only relay process. The user's Codex

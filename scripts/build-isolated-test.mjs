@@ -9,7 +9,7 @@ export const SNAPSHOT_PREFIX = 'isolated-source-';
 export const ARTIFACT_PREFIX = 'cortex-isolated-test-';
 export const SNAPSHOT_EXCLUDES = Object.freeze([
   '.git/', '.codegraph/', '.gitnexus/', '.cortex/', 'llmInvoke/', '/voice-history/', 'node_modules', 'node_modules/', '.next/', '.next-dev/', '.cortex-run/',
-  'dist-electron/', 'output/', 'google-downloads/', 'logs/', '*.log',
+  'dist-electron/', '/native/skyreverse/target/', 'output/', 'google-downloads/', 'logs/', '*.log',
 ]);
 
 export function isolatedTestProfile(profile) {

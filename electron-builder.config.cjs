@@ -47,6 +47,18 @@ function deskdiveResources(osName) {
   return present ? [{ from: `build-resources/deskdive/${osName}-\${arch}`, to: 'deskdive' }] : [];
 }
 
+// Bundled Skyreverse (scripts/prepare-skyreverse.mjs stages mac-arm64 from the
+// sibling Rust checkout). Same opt-in rule as DeskDive: unstaged builds are
+// unaffected; a staged-but-missing arch fails loudly instead of shipping
+// a backend whose binary is absent.
+function skyreverseResources(osName) {
+  if (osName !== 'mac') return [];
+  const staged = path.join(__dirname, 'build-resources', 'skyreverse');
+  let present = false;
+  try { present = fs.readdirSync(staged).some((name) => name.startsWith(`${osName}-`)); } catch { /* not staged */ }
+  return present ? [{ from: `build-resources/skyreverse/${osName}-\${arch}`, to: 'skyreverse' }] : [];
+}
+
 module.exports = {
   ...base,
   ...(process.env.CORTEX_TARGET_NODE_MODULES ? { npmRebuild: false } : {}),
@@ -91,7 +103,7 @@ module.exports = {
     ...(base.mac || {}),
     icon: profile.mac.icon,
     extendInfo,
-    extraResources: [...(base.mac?.extraResources || []), ...deskdiveResources('mac')],
+    extraResources: [...(base.mac?.extraResources || []), ...deskdiveResources('mac'), ...skyreverseResources('mac')],
     // electron-osx-sign treats any binary-looking resource as code and would
     // timestamp hundreds of locale packs, images, fonts and model weights one
     // by one. The enclosing app signature still seals these immutable bytes.

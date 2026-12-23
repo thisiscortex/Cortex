@@ -22,6 +22,8 @@ const FORBIDDEN_STANDALONE_ROOT_ENTRIES = Object.freeze([
   'chat-locks',
   'inbound-calls',
   'local-concierge',
+  // Rust sources and their target/ tree; the app ships only the signed binary.
+  'native',
   'session-forks',
   'session-metadata',
   'session-merges',

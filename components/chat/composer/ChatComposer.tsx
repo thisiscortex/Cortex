@@ -525,6 +525,10 @@ export function ChatInput({
   liveVoiceNarrationRef.current = liveVoiceNarration;
   const voiceCwdRef = useRef(voiceCwd);
   voiceCwdRef.current = voiceCwd;
+  // "Enable computer control" can be tapped while the call is still starting
+  // (mic prompt, draft not minted), so the start must read the latest value.
+  const voiceComputerControlRef = useRef(voiceComputerControl);
+  voiceComputerControlRef.current = voiceComputerControl;
   // A draft edits the app-wide default, which applies to the next call rather
   // than retargeting one already in progress. Existing sessions remain live-
   // editable because their PATCH updates the speech model before this prop is
@@ -542,6 +546,8 @@ export function ChatInput({
   onStopRef.current = onStop;
   const liveVoicePartialRef = useRef('');
   liveVoicePartialRef.current = liveVoicePartial;
+  // The voice stage already captions this text; the status line repeats it only without the stage.
+  const statusLinePartial = voiceMorph === 'text' ? liveVoicePartial : '';
   const voiceApprovalRef = useRef(voiceApproval);
   voiceApprovalRef.current = voiceApproval;
   const onRealtimeVoiceTurnCompletedRef = useRef(onRealtimeVoiceTurnCompleted);
@@ -1829,6 +1835,7 @@ export function ChatInput({
         kind: 'call_started',
         relayMode: !usesNativeRealtimeExecutor(voiceProvider ?? 'codex'),
       });
+      const sentComputerControl = diveVoiceComputerControl(voiceComputerControlRef.current, diveComputerRef.current);
       realtime = await CodexRealtimeClient.create({
         sessionId,
         cwd: cwdForVoice,
@@ -1840,7 +1847,7 @@ export function ChatInput({
         voiceMode: voiceMode ?? 'auto',
         voiceFilter: voiceFilterRef.current,
         voicePersona: liveVoiceCallPersonaRef.current ?? normalizeRealtimePersona(voicePersona),
-        computerControl: diveVoiceComputerControl(voiceComputerControl, diveComputerRef.current),
+        computerControl: sentComputerControl,
         dive: isDiveVoiceTurn(diveComputerRef.current),
         obsidian: voiceObsidian,
         capforge: voiceCapforge,
@@ -1855,6 +1862,11 @@ export function ChatInput({
           clearConnectionTimers();
           if (currentRun()) setLiveVoicePartial('');
           setRealtimeState('armed');
+          // Enabled while the start was in flight: the server may have saved
+          // the older value over it, so save it again now the call exists.
+          if (currentRun() && !sentComputerControl && voiceComputerControlRef.current) {
+            void onEnableComputerControlForVoice?.();
+          }
         },
         onVoiceFilterState: (state) => {
           if (currentRun()) setLiveVoiceFilterState(state);
@@ -1996,7 +2008,7 @@ export function ChatInput({
             if (
               (type === 'input_audio_buffer.speech_started' || type === 'delegation.created'
                 || (type === 'turn.done' && turn.role === 'user'))
-              && diveVoiceComputerControl(voiceComputerControl, diveComputerRef.current)
+              && diveVoiceComputerControl(voiceComputerControlRef.current, diveComputerRef.current)
             ) {
               void resumePausedDeskDive({ provider: voiceProvider ?? 'codex', sessionId });
             }
@@ -3369,7 +3381,7 @@ export function ChatInput({
             </>,
           }}
         />
-        {(liveVoiceInstalling || localVoiceRepairStarting || localVoiceRepairError || liveVoicePartial || liveVoiceFallbackNotice || liveVoiceError || (
+        {(liveVoiceInstalling || localVoiceRepairStarting || localVoiceRepairError || statusLinePartial || liveVoiceFallbackNotice || liveVoiceError || (
           shouldShowLocalJarvisVoiceStatus
         ) || shouldShowComputerVoiceNudge({
           voiceActive: liveVoiceState !== 'idle' && liveVoiceState !== 'error',
@@ -3421,7 +3433,7 @@ export function ChatInput({
                   </div>
                 </div>
               ) : (
-                <span>{localVoiceRepairError || liveVoiceError?.message || liveVoiceFallbackNotice || liveVoicePartial || liveVoiceCapability?.reason}</span>
+                <span>{localVoiceRepairError || liveVoiceError?.message || liveVoiceFallbackNotice || statusLinePartial || liveVoiceCapability?.reason}</span>
               )}
               {shouldShowComputerVoiceNudge({
                 voiceActive: liveVoiceState !== 'idle' && liveVoiceState !== 'error',

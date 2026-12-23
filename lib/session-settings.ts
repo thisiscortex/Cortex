@@ -183,6 +183,21 @@ export function getSessionSettings(sessionId: string): SessionSettings {
   return publicSessionSettings(raw);
 }
 
+/**
+ * The stored backend value before default-filling, or undefined when the
+ * row never chose one. Priority logic uses this to tell an explicit CUA
+ * choice (which always sticks) from the untouched default (which the
+ * Skyreverse priority lane may upgrade).
+ */
+export function findRawSessionBackend(provider: EngineKind, sessionId: string): ComputerBackend | undefined {
+  if (!sessionId) return undefined;
+  const all = loadAllSessionSettings();
+  const scoped = Object.keys(all).filter((key) => scopedKeyForSessionId(key, sessionId) && key.split(':')[1] === provider);
+  const row = scoped.length === 1 ? all[scoped[0]] : scoped.length > 1 ? undefined : all[sessionId];
+  const backend = row && typeof row === 'object' ? (row as unknown as Record<string, unknown>).computerBackend : undefined;
+  return isComputerBackend(backend) ? backend : undefined;
+}
+
 export function setSessionSettings(sessionId: string, patch: Partial<SessionSettings>): SessionSettings {
   if (!sessionId) throw new Error('sessionId is required');
   const all = { ...loadAllSessionSettings() };
@@ -210,11 +225,11 @@ export function setSessionSettings(sessionId: string, patch: Partial<SessionSett
     ...(patch.perspectiveTimeline !== undefined ? { perspectiveTimeline: normalizePerspectiveTimeline(patch.perspectiveTimeline) } : {}),
     updatedAt: new Date().toISOString(),
   };
-  all[sessionId] = {
+  all[sessionId] = withoutUnexplicitBackend({
     ...next,
     [VOICE_FILTER_SETTINGS_VERSION_KEY]: VOICE_FILTER_SETTINGS_VERSION,
     [SESSION_SETTINGS_VERSION_KEY]: SESSION_SETTINGS_VERSION,
-  };
+  }, all[sessionId], patch);
   const modeWasExplicit = explicitPermissionModeIds.has(sessionId)
     || (patch.permissionMode !== undefined && isPermissionMode(patch.permissionMode));
   if (modeWasExplicit) explicitPermissionModeIds.add(sessionId);
@@ -261,6 +276,30 @@ function scopedKeyForSessionId(key: string, sessionId: string): boolean {
   } catch {
     return false;
   }
+}
+
+/**
+ * The backend a stored row explicitly chose, or undefined when the row never
+ * picked one. Reads the raw persisted row, never the default-filled public
+ * view: persisting that filled default is what used to pin every touched row
+ * to CUA and defeat the Skyreverse priority lane.
+ */
+function storedExplicitBackend(value: unknown): ComputerBackend | undefined {
+  const backend = value && typeof value === 'object' ? (value as Record<string, unknown>).computerBackend : undefined;
+  return isComputerBackend(backend) ? backend : undefined;
+}
+
+/**
+ * Drop a default-filled backend from the row about to be persisted unless the
+ * patch or the already-stored row explicitly chose one. Public reads still
+ * see CUA for untouched rows; findRawSessionBackend keeps returning undefined
+ * so the priority lane can upgrade them at spawn time.
+ */
+function withoutUnexplicitBackend(persisted: PersistedSessionSettings, storedRaw: unknown, patch: Partial<SessionSettings>): PersistedSessionSettings {
+  if (!isComputerBackend(patch.computerBackend) && storedExplicitBackend(storedRaw) === undefined) {
+    delete (persisted as { computerBackend?: ComputerBackend }).computerBackend;
+  }
+  return persisted;
 }
 
 function applySessionSettingsPatch(current: SessionSettings, patch: Partial<SessionSettings>): SessionSettings {
@@ -330,12 +369,12 @@ export function setScopedSessionSettings(input: SessionSettingsIdentity, patch: 
   const all = { ...loadAllSessionSettings() };
   const explicitPermissionModeIds = currentExplicitPermissionModeIds();
   const next = applySessionSettingsPatch(publicSessionSettings(all[key]), patch);
-  all[key] = {
+  all[key] = withoutUnexplicitBackend({
     ...next,
     ...(brainOperationId || all[key]?._brainOperationId ? { _brainOperationId: brainOperationId || all[key]._brainOperationId } : {}),
     [VOICE_FILTER_SETTINGS_VERSION_KEY]: VOICE_FILTER_SETTINGS_VERSION,
     [SESSION_SETTINGS_VERSION_KEY]: SESSION_SETTINGS_VERSION,
-  };
+  }, all[key], patch);
   const modeWasExplicit = explicitPermissionModeIds.has(key)
     || (patch.permissionMode !== undefined && isPermissionMode(patch.permissionMode));
   if (modeWasExplicit) explicitPermissionModeIds.add(key);
@@ -380,11 +419,11 @@ export function adoptScopedSessionSettings(
   const source = all[sourceKey];
   let next = applySessionSettingsPatch(publicSessionSettings(all[targetKey]), defaults);
   if (source) next = applySessionSettingsPatch(next, source);
-  all[targetKey] = {
+  all[targetKey] = withoutUnexplicitBackend({
     ...next,
     [VOICE_FILTER_SETTINGS_VERSION_KEY]: VOICE_FILTER_SETTINGS_VERSION,
     [SESSION_SETTINGS_VERSION_KEY]: SESSION_SETTINGS_VERSION,
-  };
+  }, all[targetKey], { ...defaults, ...source });
   delete all[sourceKey];
 
   const targetModeWasExplicit = explicitPermissionModeIds.has(targetKey)
@@ -599,10 +638,19 @@ function needsVoiceFilterMigration(all: Record<string, unknown>): boolean {
 function pruneSessionSettings(all: Record<string, unknown>, explicitPermissionModeIds: Set<string>): SessionSettingsMap {
   const entries = Object.entries(all)
     .filter(([sessionId]) => typeof sessionId === 'string' && sessionId.length > 0)
-    .map(([sessionId, value]) => [sessionId, normalizePersistedSessionSettings(value)] as const)
+    .map(([sessionId, value]) => {
+      const normalized = normalizePersistedSessionSettings(value);
+      // The normalizer fills the read default; a row that never chose a
+      // backend must not carry it to disk, or every prune would re-pin the
+      // row to CUA and defeat the Skyreverse priority lane.
+      if (storedExplicitBackend(value) === undefined) {
+        delete (normalized as { computerBackend?: ComputerBackend }).computerBackend;
+      }
+      return [sessionId, normalized] as const;
+    })
     .filter(([sessionId, value]) => (
       value.computerControl
-      || value.computerBackend !== DEFAULT_COMPUTER_BACKEND
+      || ((value as { computerBackend?: ComputerBackend }).computerBackend ?? DEFAULT_COMPUTER_BACKEND) !== DEFAULT_COMPUTER_BACKEND
       || value.permissionMode !== 'default'
       || explicitPermissionModeIds.has(sessionId)
       || value.ponytailMode !== DEFAULT_PONYTAIL_MODE

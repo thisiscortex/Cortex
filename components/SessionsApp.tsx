@@ -2932,7 +2932,9 @@ export default function SessionsApp({ initialSettings }: { initialSettings: AppS
     const draft = draftSendEnabled && isAgentCliSource(chat.source);
     const draftId = draft && owner?.startsWith('draft:') ? voiceDraftIdRef.current : null;
     const url = draftId
-      ? `/api/session/draft/${encodeURIComponent(draftId)}?provider=${chat.source}`
+      // The key names the engine; `chat.source` is only the sidebar tab ('local'
+      // for every CLI), which would save the opt-in under the Local LLM engine.
+      ? `/api/session/draft/${encodeURIComponent(draftId)}?provider=${cliProviderForKey(owner)}`
       : navUrl && localSessionIdsFromSendUrl(navUrl) ? navUrl : null;
     if (!url) {
       setSavingComputerControl(false);

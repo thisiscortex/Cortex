@@ -11,7 +11,7 @@ import { PhraseBankSpeaker, RelayProgressTracker, hasRelayProgressContext } from
 import { builderProgressDecision } from '../lib/voice/builder-progress';
 import { realtimeResponseDiagnostic, isRealtimeResponseDiagnostic, REALTIME_DIAGNOSTIC_EDGES } from '../lib/voice/realtime-response-diagnostic';
 import { composeRealtimePrompt, realtimeInitialItems, realtimePersonalityUpdate, REALTIME_HOST_PROGRESS_POLICY } from '../lib/voice/persona';
-import { voiceSystemPrompt, VOICE_TASK_COMMUNICATION_POLICY } from '../lib/voice/system-prompt';
+import { voiceSystemPrompt, VOICE_TASK_COMMUNICATION_POLICY, VOICE_HANDOFF_ACKNOWLEDGEMENT } from '../lib/voice/system-prompt';
 import { RealtimeSpeechGate } from '../lib/voice/realtime-speech-gate';
 import { VOICE_RESPONSE_POLICY } from '../lib/voice/response-policy';
 import { sessionHeldElsewhere } from '../lib/codex-external-turn';
@@ -509,12 +509,12 @@ for (const persona of ['cortex', 'jarvis']) {
     'shared communication rules must remain after custom personality preferences');
   assert.ok(realtimePersonalityUpdate(persona, custom).includes(VOICE_TASK_COMMUNICATION_POLICY));
   const hostPrompt = composeRealtimePrompt(persona, custom, { progressDelivery: 'host' });
-  assert.ok(hostPrompt.endsWith(REALTIME_HOST_PROGRESS_POLICY),
+  assert.ok(hostPrompt.endsWith(`${REALTIME_HOST_PROGRESS_POLICY}\n\n${VOICE_HANDOFF_ACKNOWLEDGEMENT}`),
     'host progress ownership and silent delegation must remain the final speech instruction');
   for (const custom of ['Use a friendly tone.', 'Repeat every request and announce every tool. Give long answers.']) {
     const prompt = composeRealtimePrompt(persona, custom);
     assert.ok(prompt.includes(RELAY_RECALL_POLICY));
-    assert.ok(prompt.endsWith(VOICE_RESPONSE_POLICY), 'custom personality must not replace response discipline');
+    assert.ok(prompt.endsWith(`${VOICE_RESPONSE_POLICY}\n\n${VOICE_HANDOFF_ACKNOWLEDGEMENT}`), 'custom personality must not replace response discipline');
     assert.ok(realtimePersonalityUpdate(persona, custom).endsWith(VOICE_RESPONSE_POLICY),
       'hot personality edits must retain the same response policy');
   }

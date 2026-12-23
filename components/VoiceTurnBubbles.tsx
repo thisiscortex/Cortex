@@ -7,6 +7,7 @@ import type { VoiceTurn } from '@/lib/voice/realtime-ui';
 import { useFilePreviewChips } from './file-preview/useFilePreviewChips';
 import { formatText } from './format';
 import { VoiceAvatar } from './voice-history/VoiceAvatar';
+import { ScreenTaskSteps } from './chat/composites/ScreenTaskSteps';
 
 export type { VoiceTurn } from '@/lib/voice/realtime-ui';
 
@@ -63,6 +64,7 @@ export default function VoiceTurnBubbles({
                 {turn.text ? formatText(turn.text, turn.role === 'user', { streaming }) : null}
                 {streaming ? <StreamingDots /> : null}
               </div>
+              {turn.screenTask ? <ScreenTaskSteps {...turn.screenTask} /> : null}
             </div>
           </div>
         );

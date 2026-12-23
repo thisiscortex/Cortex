@@ -3628,6 +3628,7 @@
     "computerBackend": "Backend",
     "backendCua": "Cortex driver",
     "backendDeskDive": "DeskDive",
+    "backendSkydiveReverse": "Skyreverse",
     "inputMonitoring": "Input Monitoring",
     "deskDiveUnavailable": "DeskDive is not available in this build.",
     "deskDivePaused": "Paused: you took the mouse. Resume to let Jarvis continue.",

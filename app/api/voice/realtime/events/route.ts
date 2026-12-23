@@ -127,6 +127,8 @@ function toClientEvent(event: RealtimeEvent, relayMode: boolean): Record<string,
       return withSeq({ type: 'executor_delta', text: params.text || '' });
     case 'cortex/realtime/executor-session-started':
       return withSeq({ ...params, type: 'executor_session_started' });
+    case 'cortex/realtime/screen-task':
+      return withSeq({ ...params, type: 'screen_task' });
     case 'cortex/realtime/browser-opened':
       return withSeq({ ...params, type: 'browser_opened' });
     case 'cortex/realtime/personality-changed':

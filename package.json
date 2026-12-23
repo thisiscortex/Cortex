@@ -458,6 +458,7 @@
     "verify:cua-driver-service": "node --check electron/cua-driver-protocol.js && node --check electron/cua-driver-service.mjs && node --check electron/cua-driver-main.js && node --check electron/cua-driver-policy.js && node --check electron/cua-session-key.js && node --check electron/cua-driver-resolve.js && node --check electron/computer-control-main.js && node --test electron/cua-driver-protocol.test.js electron/cua-driver-policy.test.js && node scripts/verify-cua-driver-service.mjs",
     "verify:cua-driver-tools": "node scripts/verify-cua-driver-tools.mjs",
     "prepare:deskdive": "node scripts/prepare-deskdive.mjs",
+    "prepare:skyreverse": "node scripts/prepare-skyreverse.mjs --target mac-arm64",
     "verify:deskdive": "node --test electron/deskdive-resolve.test.js electron/deskdive-host.test.js electron/deskdive-bridge.test.js electron/deskdive-ipc.test.js electron/deskdive-doctor.test.js electron/computer-control-main.test.js scripts/computer-mcp/deskdive-tools.test.mjs scripts/computer-mcp/deskdive-server.e2e.test.mjs && bun test lib/computer-backend.test.ts lib/voice/realtime-executor-computer.test.ts components/computer-backend && node scripts/verify-deskdive.mjs",
     "verify:cua-driver-embedded-live": "node scripts/verify-cua-driver-embedded-live.mjs",
     "verify:cua-driver-windows-e2e": "node scripts/verify-cua-driver-windows-e2e.mjs",

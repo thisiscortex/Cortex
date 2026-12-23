@@ -152,6 +152,7 @@
         <div class="status" id="status">Ready</div>
         <div class="transcript" id="transcript"></div>
         <button class="mic-btn" id="micBtn">🎙️ Start speaking</button>
+        <button class="mic-btn" id="screenBtn" disabled title="Checking screen-action availability…">🖥️ Do it on screen</button>
         <button class="reset-btn" id="resetBtn" title="Clear context and start over">🔄 New conversation</button>
       </div>
     </div>
@@ -164,6 +165,65 @@
       const transcriptEl = $("transcript");
       const micBtn = $("micBtn");
       const resetBtn = $("resetBtn");
+      const screenBtn = $("screenBtn");
+
+      // Last thing the user said — the screen actor reuses it as its task.
+      let lastUserText = "";
+      // True while a skyreverse session is driving the mouse/keyboard.
+      let screenRunning = false;
+
+      // Ask the server whether the screen-action gate is open; the button
+      // stays disabled with the reason until the operator enables it.
+      async function refreshScreenStatus() {
+        try {
+          const res = await fetch("/api/status");
+          const data = await res.json();
+          const gate = (data && data.screenAction) || {};
+          screenBtn.disabled = !gate.enabled || screenRunning;
+          screenBtn.title = gate.enabled
+            ? "Run the last request on screen via skyreverse"
+            : "Screen action unavailable: " + (gate.reason || "unknown");
+        } catch (_) {
+          screenBtn.disabled = true;
+          screenBtn.title = "Screen action unavailable: status check failed";
+        }
+      }
+      refreshScreenStatus();
+
+      // Drive the screen with the last spoken request.
+      screenBtn.addEventListener("click", async () => {
+        if (screenBtn.disabled || screenRunning) return;
+        const task = lastUserText.trim();
+        if (!task) {
+          setState("", "Speak a request first, then tap the screen button.");
+          return;
+        }
+        screenRunning = true;
+        screenBtn.disabled = true;
+        screenBtn.textContent = "⏳ Working on screen… (tap × to stop)";
+        setState("thinking", "Driving your screen — tap × to stop me.");
+        window.speechSynthesis.cancel();
+        try {
+          const res = await fetch("/api/act", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ prompt: task, wait: 90 }),
+          });
+          const data = await res.json();
+          if (!res.ok) throw new Error(data.error || ("HTTP " + res.status));
+          const tail = String(data.log || "").split("\n").slice(-6).join("\n");
+          transcriptEl.innerHTML += '<div style="margin-top:8px">🖥️ ' + (data.ok ? "Done on screen." : "Screen run failed.") + "</div>";
+          if (tail) transcriptEl.innerHTML += '<div style="margin-top:4px;opacity:.75">' + tail + "</div>";
+          speak(data.ok ? "Done. I finished the screen task." : "The screen task failed. I stopped safely.");
+        } catch (err) {
+          setState("", "Screen action error: " + err.message);
+          speak("Sorry, the screen action did not start.");
+        } finally {
+          screenRunning = false;
+          screenBtn.textContent = "🖥️ Do it on screen";
+          refreshScreenStatus();
+        }
+      });
 
       // Start a new conversation — clears Jarvis's remembered context.
       resetBtn.addEventListener("click", async () => {
@@ -404,6 +464,7 @@
             return;
           }
           transcriptEl.innerHTML = '<span class="you">' + text + "</span>";
+          lastUserText = text;
           askAgent(text);
         } catch (err) {
           setState("", "STT error: " + err.message);
@@ -453,6 +514,13 @@
         recording = false;
         stopMicMeter();
         window.speechSynthesis.cancel();
+        // Closing the popup also stops any screen driving in progress.
+        if (screenRunning) {
+          screenRunning = false;
+          try { fetch("/api/act", { method: "DELETE" }); } catch (_) {}
+          screenBtn.textContent = "🖥️ Do it on screen";
+          refreshScreenStatus();
+        }
         setState("", "Ready");
         micBtn.disabled = false;
         micBtn.textContent = "🎙️ Start speaking";

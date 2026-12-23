@@ -1,14 +1,24 @@
 // @ts-expect-error Bun provides this module in the test runner.
-import { describe, expect, test } from 'bun:test';
+import { afterAll, describe, expect, test } from 'bun:test';
 
-import { DESKDIVE_TOOL_NAMES, computerBackendsFor, effectiveComputerBackend, normalizeComputerBackend } from './computer-backend';
-import { CHAT_HUD_DESKDIVE_SURFACE_BLOCK, CHAT_HUD_SURFACE_BLOCK, surfaceContextBlockFor } from './surface-context';
+import { DESKDIVE_TOOL_NAMES, computerBackendsFor, effectiveComputerBackend, normalizeComputerBackend, resolveBackendWithPriority } from './computer-backend';
+import { CHAT_HUD_DESKDIVE_SURFACE_BLOCK, CHAT_HUD_SKYREVERSE_SURFACE_BLOCK, CHAT_HUD_SURFACE_BLOCK, COMPUTER_FIRST_SKYREVERSE_BLOCK, surfaceContextBlockFor } from './surface-context';
 import { computerInstructionForTurn } from './voice/realtime-executor-context';
 import { isHostTrustedMcpElicitation } from './engines/codex-app-server';
 import { computerControlSpawnSpec } from './computer-control';
 
 
 describe('computer backend selection', () => {
+  // backendFor resolves entitlement from the real machine (auth file, sticky
+  // cache), so pin it off: these tests assert explicit-choice routing, not
+  // the priority lane. Priority cases set the pin per test.
+  const previousSkyPin = process.env.SKYREVERSE_ENTITLED;
+  process.env.SKYREVERSE_ENTITLED = '0';
+  afterAll(() => {
+    if (previousSkyPin === undefined) delete process.env.SKYREVERSE_ENTITLED;
+    else process.env.SKYREVERSE_ENTITLED = previousSkyPin;
+  });
+
   test('unknown values normalize to cua and deskdive needs an image provider', () => {
     expect(normalizeComputerBackend('deskdive')).toBe('deskdive');
     for (const bad of [undefined, null, '', 'DESKDIVE', 5, {}]) expect(normalizeComputerBackend(bad)).toBe('cua');
@@ -24,9 +34,50 @@ describe('computer backend selection', () => {
     for (const provider of ['claude', 'codex', 'grok', undefined]) expect(effectiveComputerBackend(provider, 'nutjs')).toBe('nutjs');
     expect(effectiveComputerBackend('codex', 'openai')).toBe('openai');
     for (const provider of ['claude', 'grok', 'kimi', undefined]) expect(effectiveComputerBackend(provider, 'openai')).toBe('cua');
-    expect(computerBackendsFor('codex')).toEqual(['cua', 'deskdive', 'nutjs', 'openai']);
+    expect(computerBackendsFor('codex')).toEqual(['cua', 'deskdive', 'nutjs', 'openai', 'skydive-reverse']);
     expect(computerBackendsFor('claude')).toEqual(['cua', 'deskdive', 'nutjs']);
     expect(computerBackendsFor('grok')).toEqual(['cua', 'nutjs']);
+  });
+
+  test('skydive-reverse is codex-only and normalizes like the other backends', () => {
+    expect(normalizeComputerBackend('skydive-reverse')).toBe('skydive-reverse');
+    expect(effectiveComputerBackend('codex', 'skydive-reverse')).toBe('skydive-reverse');
+    for (const provider of ['claude', 'grok', 'kimi', undefined]) {
+      expect(effectiveComputerBackend(provider, 'skydive-reverse')).toBe('cua');
+    }
+  });
+
+  test('priority lane: entitled codex defaults upgrade, explicit choices never rewrite', () => {
+    // Untouched default rows (stored undefined) upgrade only for entitled codex.
+    expect(resolveBackendWithPriority('codex', undefined, true)).toBe('skydive-reverse');
+    expect(resolveBackendWithPriority('codex', undefined, false)).toBe('cua');
+    expect(resolveBackendWithPriority('claude', undefined, true)).toBe('cua');
+    expect(resolveBackendWithPriority(undefined, undefined, true)).toBe('cua');
+    // Explicit stored choices always win, including an explicit CUA.
+    expect(resolveBackendWithPriority('codex', 'cua', true)).toBe('cua');
+    expect(resolveBackendWithPriority('codex', 'deskdive', true)).toBe('deskdive');
+    expect(resolveBackendWithPriority('codex', 'skydive-reverse', true)).toBe('skydive-reverse');
+    expect(resolveBackendWithPriority('codex', 'skydive-reverse', false)).toBe('skydive-reverse');
+    expect(resolveBackendWithPriority('grok', 'skydive-reverse', true)).toBe('cua');
+  });
+
+  test('priority lane reaches the delegating server for default rows on entitled codex', () => {
+    const freshId = `priority-probe-${Date.now()}-${Math.floor(Math.random() * 1e9)}`;
+    const id = { provider: 'codex', slug: 'demo', sessionId: freshId, providerHomeKey: 'h' } as never;
+    const previous = process.env.SKYREVERSE_ENTITLED;
+    try {
+      process.env.SKYREVERSE_ENTITLED = '1';
+      const spec = computerControlSpawnSpec(freshId, id, {});
+      expect(spec?.serverPath.endsWith('skydive-reverse-server.mjs')).toBe(true);
+      process.env.SKYREVERSE_ENTITLED = '0';
+      const fallback = computerControlSpawnSpec(freshId, id, {});
+      expect(fallback?.serverPath.endsWith('/server.mjs')).toBe(true);
+    } finally {
+      if (previous === undefined) delete process.env.SKYREVERSE_ENTITLED;
+      else process.env.SKYREVERSE_ENTITLED = previous;
+    }
+    // The file pin is back off for the remaining tests.
+    expect(process.env.SKYREVERSE_ENTITLED ?? '0').toBe('0');
   });
 });
 
@@ -90,6 +141,46 @@ describe('spawn-time backend lookup', () => {
   });
 });
 
+  test('touching a row without a backend never pins it: the priority lane stays open, explicit cua sticks', async () => {
+    const { mkdtempSync, rmSync } = await import('node:fs');
+    const { tmpdir } = await import('node:os');
+    const { join } = await import('node:path');
+    const { spawnSync } = await import('node:child_process');
+    const home = mkdtempSync(join(tmpdir(), 'cb-'));
+    const code = `
+      import fs from 'node:fs';
+      import { setScopedSessionSettings, findRawSessionBackend } from ${JSON.stringify(join(__dirname, 'session-settings'))};
+      import { resolveBackendWithPriority } from ${JSON.stringify(join(__dirname, 'computer-backend'))};
+      import { isSkyreverseEntitled } from ${JSON.stringify(join(__dirname, 'skydive-reverse-entitlement'))};
+      import { SESSION_SETTINGS_FILE } from ${JSON.stringify(join(__dirname, 'paths'))};
+      const id = { provider: 'codex', providerHomeKey: 'home-sky', sessionId: 'sky-1' };
+      const rawBackend = () => {
+        const raw = JSON.parse(fs.readFileSync(SESSION_SETTINGS_FILE, 'utf8'));
+        const key = Object.keys(raw).find((k) => k.startsWith('fork-scope-v1:codex:'));
+        return key && typeof raw[key] === 'object' && raw[key] !== null && 'computerBackend' in raw[key] ? raw[key].computerBackend : 'absent';
+      };
+      const lane = () => resolveBackendWithPriority('codex', findRawSessionBackend('codex', 'sky-1'), isSkyreverseEntitled());
+      const out = [];
+      setScopedSessionSettings(id, { computerControl: true });
+      out.push(rawBackend(), findRawSessionBackend('codex', 'sky-1') ?? 'none', lane());
+      setScopedSessionSettings(id, { computerBackend: 'cua' });
+      setScopedSessionSettings(id, { obsidian: true });
+      out.push(rawBackend(), findRawSessionBackend('codex', 'sky-1') ?? 'none', lane());
+      console.log(JSON.stringify(out));`;
+    try {
+      const run = spawnSync(process.execPath, ['-e', code], { env: { ...process.env, HOME: home, CORTEX_PROJECT_DIR: home, CORTEX_SHARED_STATE_DIR: home, SKYREVERSE_ENTITLED: '1' }, cwd: home, encoding: 'utf8' });
+      expect(run.status).toBe(0);
+      // A touched-but-never-chosen row stores no backend, reads as none, and
+      // resolves through the priority lane; an explicit cua survives later
+      // touches and keeps winning over the lane.
+      expect(JSON.parse(run.stdout.trim().split('\n').pop() || '[]')).toEqual(
+        ['absent', 'none', 'skydive-reverse', 'cua', 'cua', 'cua'],
+      );
+    } finally {
+      rmSync(home, { recursive: true, force: true });
+    }
+  });
+
 describe('spawn spec for non-HUD turns', () => {
   const base = { provider: 'codex', slug: 'demo', sessionId: 's-1', providerHomeKey: 'h' };
   const identity = base as never;
@@ -112,6 +203,17 @@ describe('spawn spec for non-HUD turns', () => {
     expect(computerControlSpawnSpec('s-1', identity, { ...hud, computerBackend: 'openai' })).toBeNull();
     // A provider that cannot use it keeps the CUA surface rather than losing computer control.
     expect(computerControlSpawnSpec('s-1', { ...base, provider: 'claude' } as never, { ...hud, computerBackend: 'openai' })?.serverPath.endsWith('cua-server.mjs')).toBe(true);
+  });
+
+  test('skydive-reverse attaches its delegating server only for codex', () => {
+    const spec = computerControlSpawnSpec('s-1', identity, { computerBackend: 'skydive-reverse' });
+    expect(spec?.serverPath.endsWith('skydive-reverse-server.mjs')).toBe(true);
+    expect(spec?.env.CC_SKYREVERSE_ENABLED).toBe('1');
+    expect(spec?.env.CC_DESKDIVE_ENABLED).toBe('0');
+    // A provider that cannot use it keeps the CUA surface rather than losing computer control.
+    const claude = computerControlSpawnSpec('s-1', { ...base, provider: 'claude' } as never, { computerBackend: 'skydive-reverse' });
+    expect(claude?.serverPath.endsWith('/server.mjs')).toBe(true);
+    expect(claude?.env.CC_SKYREVERSE_ENABLED).toBe('0');
   });
 });
 
@@ -141,6 +243,23 @@ describe('computer tools first', () => {
     expect(surfaceContextBlockFor('main', 'nutjs')).not.toBe('');
     expect(surfaceContextBlockFor('main', 'openai')).not.toBe('');
     expect(surfaceContextBlockFor('chat-hud', 'nutjs')).toContain('computer-control tools');
+  });
+
+  test('skydive-reverse delegates by text and never routes voice or audio', () => {
+    expect(surfaceContextBlockFor('chat-hud', 'skydive-reverse')).toBe(CHAT_HUD_SKYREVERSE_SURFACE_BLOCK);
+    expect(surfaceContextBlockFor('cortex', 'skydive-reverse')).toBe(COMPUTER_FIRST_SKYREVERSE_BLOCK);
+    for (const block of [CHAT_HUD_SKYREVERSE_SURFACE_BLOCK, COMPUTER_FIRST_SKYREVERSE_BLOCK]) {
+      expect(block).toContain('run_screen_task');
+      expect(block).toContain('Never pass voice or audio');
+    }
+    const turn = computerInstructionForTurn({ surface: 'chat-hud', computerControl: true, computerBackend: 'skydive-reverse' });
+    expect(turn).toContain('run_screen_task');
+    expect(turn).toContain('Never pass voice, audio, or a microphone stream');
+    expect(turn).not.toContain('computer_use');
+    expect(turn).not.toContain('desktop_act');
+    for (const verb of ['mở', 'chụp màn hình', 'nhấn', 'bấm', 'gõ', 'đóng', 'tìm']) expect(turn).toContain(verb);
+    expect(computerInstructionForTurn({ surface: 'chat-hud', computerControl: false, computerBackend: 'skydive-reverse' })).toBe('');
+    expect(computerInstructionForTurn({ surface: 'chat-hud', computerControl: true, computerBackend: 'skydive-reverse', dive: true })).toContain('run_screen_task');
   });
 });
 

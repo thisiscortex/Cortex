@@ -3717,6 +3717,7 @@
     "computerBackend": "Chế độ điều khiển",
     "backendCua": "Cortex driver",
     "backendDeskDive": "DeskDive",
+    "backendSkydiveReverse": "Skyreverse",
     "inputMonitoring": "Giám sát đầu vào",
     "deskDiveUnavailable": "DeskDive không có trong bản này.",
     "deskDivePaused": "Đã tạm dừng vì bạn cầm chuột. Bấm Tiếp tục để Jarvis làm tiếp.",

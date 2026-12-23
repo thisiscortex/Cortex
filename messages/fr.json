@@ -3621,6 +3621,7 @@
     "computerBackend": "Moteur",
     "backendCua": "Pilote Cortex",
     "backendDeskDive": "DeskDive",
+    "backendSkydiveReverse": "Skyreverse",
     "inputMonitoring": "Surveillance de l'entrée",
     "deskDiveUnavailable": "DeskDive n'est pas disponible dans cette version.",
     "deskDivePaused": "En pause : vous avez pris la souris. Reprenez pour que Jarvis continue.",

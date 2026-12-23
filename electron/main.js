@@ -433,6 +433,8 @@ const INTERNAL_BROWSER_DIR = process.env.CORTEX_INTERNAL_BROWSER_DIR || (() => {
 })();
 
 let serverProcess = null;
+let serverStopping = false;
+const takeServerRespawn = require('./server-respawn').createRespawnBudget();
 let mainWindow = null;
 let aboutWindow = null;
 let internalBrowser = null;
@@ -832,8 +834,16 @@ function startServer() {
   });
 
   googleCloudCredentialHost.attachUtilityProcess(serverProcess);
-  serverProcess.on('exit', () => {
+  serverProcess.on('exit', (code) => {
     serverProcess = null;
+    if (serverStopping) return;
+    if (!takeServerRespawn()) {
+      console.error(`[server] exited (code ${code}) too often; not restarting.`);
+      return;
+    }
+    // Same port and env, so open windows recover on their next request.
+    console.error(`[server] exited unexpectedly (code ${code}); restarting.`);
+    setTimeout(() => { if (!serverStopping && !serverProcess) startServer(); }, 500);
   });
   observability.observeServer(serverProcess);
 }
@@ -3654,5 +3664,6 @@ app.on('quit', () => {
   taskNotificationPermissionController?.dispose();
   taskNotificationPreferencesController?.dispose();
   chatLockController?.dispose();
+  serverStopping = true;
   if (serverProcess) serverProcess.kill();
 });
