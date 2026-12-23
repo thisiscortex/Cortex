@@ -2,6 +2,44 @@
   "schema": 1,
   "releases": [
     {
+      "tag": "1.1.9",
+      "date": "2026-12-23",
+      "items": [
+        {
+          "kind": "new",
+          "text": {
+            "en": "Jarvis Live can start screen tasks directly and shows each step in chat.",
+            "vi": "Jarvis Live có thể bắt đầu ngay tác vụ trên màn hình và hiện từng bước trong khung chat.",
+            "fr": "Jarvis Live peut lancer directement une tâche à l’écran et affiche chaque étape dans le chat."
+          }
+        },
+        {
+          "kind": "new",
+          "text": {
+            "en": "Chat voice can open Jarvis Live, and the call’s transcript and actions come back to that chat.",
+            "vi": "Giọng nói trong chat có thể mở Jarvis Live; nội dung cuộc gọi và các thao tác được đưa lại vào đúng cuộc chat đó.",
+            "fr": "La voix du chat peut ouvrir Jarvis Live ; la transcription et les actions de l’appel reviennent dans ce chat."
+          }
+        },
+        {
+          "kind": "improved",
+          "text": {
+            "en": "Ask Jarvis to hide or show its window or bring Cortex forward. Computer control is now remembered for every session.",
+            "vi": "Bạn có thể bảo Jarvis ẩn, hiện cửa sổ của nó hoặc đưa Cortex ra trước. Tuỳ chọn điều khiển máy tính nay được nhớ cho mọi phiên.",
+            "fr": "Demandez à Jarvis de masquer ou d’afficher sa fenêtre, ou de mettre Cortex au premier plan. Le contrôle de l’ordinateur est mémorisé pour toutes les sessions."
+          }
+        },
+        {
+          "kind": "fixed",
+          "text": {
+            "en": "The installer now retries and resumes stalled downloads.",
+            "vi": "Trình cài đặt nay tự thử lại và tải tiếp khi tải xuống bị đứng.",
+            "fr": "Le programme d’installation réessaie et reprend désormais les téléchargements bloqués."
+          }
+        }
+      ]
+    },
+    {
       "tag": "1.1.8",
       "date": "2026-12-22",
       "items": [
