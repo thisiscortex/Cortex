@@ -3,6 +3,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { createOwnWindows } = require('./own-windows');
+const { movesScreens } = require('./screens');
 const { createJarvisHudWindow, DOT } = require('../jarvis-hud-window');
 
 test('window tools drive the HUD and Cortex, and say so when the HUD is gone', async () => {
@@ -10,13 +11,15 @@ test('window tools drive the HUD and Cortex, and say so when the HUD is gone', a
   let open = true;
   const run = createOwnWindows({
     hud: () => ({ setJarvisCollapsed: (value) => (seen.push(['collapsed', value]), open), raiseJarvis: () => (seen.push(['raise']), open) }),
-    showCortex: async () => { seen.push(['cortex']); },
+    showCortex: async () => { seen.push(['cortex']); return { setFullScreen: (on) => seen.push(['full', on]) }; },
   });
   await run('hide_hud');
   await run('show_hud');
   await run('bring_hud_to_front');
   await run('show_cortex');
-  assert.deepEqual(seen, [['collapsed', true], ['collapsed', false], ['raise'], ['raise'], ['cortex']]);
+  await run('cortex_full_screen');
+  await run('cortex_exit_full_screen');
+  assert.deepEqual(seen, [['collapsed', true], ['collapsed', false], ['raise'], ['raise'], ['cortex'], ['cortex'], ['full', true], ['cortex'], ['full', false]]);
   open = false;
   await assert.rejects(run('hide_hud'), /not open/);
 });
@@ -64,4 +67,10 @@ test('folding and opening glide, and folding again on the way keeps the old plac
   state.hud.setCollapsed(false);
   await settle();
   assert.deepEqual(state.bounds, { x: 100, y: 200, width: 420, height: 300 });
+});
+
+test('a call ends when the screens move, not when only the work area does', () => {
+  assert.equal(movesScreens(['workArea']), false);
+  assert.equal(movesScreens([]), false);
+  for (const metric of ['bounds', 'scaleFactor', 'rotation']) assert.equal(movesScreens(['workArea', metric]), true);
 });

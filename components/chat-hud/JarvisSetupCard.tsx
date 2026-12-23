@@ -37,7 +37,7 @@ export default function JarvisSetupCard({ live }: { live: JarvisLive }) {
   const percent = driver.operation?.percent ?? 0;
 
   return (
-    <div className={styles.setup} role="group" aria-label={t('liveSetupTitle')}>
+    <div className={styles.setup} role="group" aria-label={t('liveSetupTitle')} data-jarvis-drag>
       <strong>{t('liveSetupTitle')}</strong>
       {working ? (
         <>

@@ -61,6 +61,28 @@ function validConversation(value) {
   return { source: 'chatgpt', id: value.id, title };
 }
 
+/** The chat that started Jarvis by voice, which gets the transcript when Jarvis closes. */
+function validReturnTo(value) {
+  if (value?.provider !== 'codex' || typeof value.sessionId !== 'string' || !CONVERSATION_ID.test(value.sessionId)) return null;
+  if (typeof value.slug !== 'string' || !value.slug || value.slug.length > 512) return null;
+  const title = typeof value.title === 'string' ? value.title.slice(0, 200) : '';
+  return { provider: 'codex', slug: value.slug, sessionId: value.sessionId, title };
+}
+
+function transcriptMessages(value) {
+  return (Array.isArray(value?.messages) ? value.messages : [])
+    .filter((item) => ['user', 'assistant'].includes(item?.role) && typeof item.text === 'string' && item.text)
+    .slice(-200)
+    .map((item) => ({ role: item.role, text: item.text.slice(0, 20_000) }));
+}
+
+function transcriptActions(value) {
+  return (Array.isArray(value?.actions) ? value.actions : [])
+    .filter((line) => typeof line === 'string' && line)
+    .slice(-200)
+    .map((line) => line.slice(0, 300));
+}
+
 function createChatHudController({
   BrowserWindow,
   ipcMain,
@@ -599,15 +621,37 @@ function createChatHudController({
     return open(identity);
   });
 
+  // Set while a Jarvis HUD that a chat opened by voice is up.
+  let jarvisReturn = null;
+
+  ipcMain.handle('chat-hud:open-jarvis-live', async (event, returnTo) => {
+    assertTopFrame(event);
+    assertMainWindowSender(event);
+    jarvisReturn = validReturnTo(returnTo);
+    const running = !!hudWindow && !hudWindow.isDestroyed() && currentTarget?.jarvis === true;
+    const result = await open({ jarvis: true });
+    // A new HUD starts its own call; one already on screen has to be asked.
+    if (running) {
+      jarvisWindow.setCollapsed(false);
+      hudWindow.webContents.send('chat-hud:jarvis-start');
+    }
+    return result;
+  });
+
   /** Brings the workspace forward on the conversation Jarvis was having. */
   function showConversation(value) {
+    const returnTo = jarvisReturn;
+    jarvisReturn = null;
     const conversation = validConversation(value);
     const win = getMainWindow?.();
     if (!conversation || !win || win.isDestroyed()) return;
     if (win.isMinimized?.()) win.restore?.();
     win.show();
     win.focus?.();
-    win.webContents.send('chat-hud:open-conversation', conversation);
+    if (!returnTo) { win.webContents.send('chat-hud:open-conversation', conversation); return; }
+    const messages = transcriptMessages(value);
+    const actions = transcriptActions(value);
+    if (messages.length || actions.length) win.webContents.send('chat-hud:jarvis-transcript', { returnTo, conversation, messages, actions });
   }
 
   ipcMain.handle('chat-hud:close', async (event, options) => {
@@ -718,6 +762,8 @@ function createChatHudController({
         showConversation(await getJarvisConversation().catch(() => null));
         return result;
       }
+      // Opened by the shortcut, so no chat is waiting for the transcript.
+      jarvisReturn = null;
       return open({ jarvis: true });
     },
     restoreCapture,
@@ -725,7 +771,7 @@ function createChatHudController({
     endClickArbitration,
     dispose(options) {
       const isQuit = !!options?.isQuit;
-      for (const channel of ['chat-hud:status', 'chat-hud:open', 'chat-hud:close', 'chat-hud:retarget', 'chat-hud:ready', 'chat-hud:attention', 'chat-hud:set-ignore-mouse', 'chat-hud:move-by', 'chat-hud:set-collapsed', 'chat-hud:reveal-setup']) {
+      for (const channel of ['chat-hud:status', 'chat-hud:open', 'chat-hud:close', 'chat-hud:retarget', 'chat-hud:ready', 'chat-hud:attention', 'chat-hud:set-ignore-mouse', 'chat-hud:move-by', 'chat-hud:set-collapsed', 'chat-hud:reveal-setup', 'chat-hud:open-jarvis-live']) {
         ipcMain.removeHandler(channel);
       }
       clearReadyTimer();

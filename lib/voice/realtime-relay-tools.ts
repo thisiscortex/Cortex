@@ -8,6 +8,7 @@ export const REALTIME_RELAY_SESSION_RECALL_TOOL = 'read_session';
 export const REALTIME_RELAY_CONTROL_TOOL = 'control_task';
 export const REALTIME_RELAY_END_CALL_TOOL = 'end_call';
 export const REALTIME_RELAY_VOICE_AUDIO_TOOL = 'voice_audio';
+export const REALTIME_RELAY_JARVIS_LIVE_TOOL = 'open_jarvis_live';
 export const REALTIME_RELAY_CALL_LIMIT = 256;
 export const RELAY_CALL_RETENTION_MS = 10 * 60_000;
 const REALTIME_RELAY_ID_MAX_CHARS = 256;
@@ -228,6 +229,20 @@ export const RELAY_TOOLS = [{
       },
       required: ['action'],
     },
+  }, {
+    type: 'function',
+    name: REALTIME_RELAY_JARVIS_LIVE_TOOL,
+    description:
+      'Switch from this voice conversation to Jarvis Live, the separate voice '
+      + 'panel that sees the screen. Use only when the user asks in any language '
+      + 'to turn on, open or start Jarvis Live. This voice conversation ends; the '
+      + 'Jarvis Live transcript comes back to this chat when it is closed. Never '
+      + 'delegate this to execute_task.',
+    inputSchema: {
+      type: 'object',
+      additionalProperties: false,
+      properties: {},
+    },
   }],
 }];
 
@@ -302,8 +317,9 @@ object, say its current phase and elapsed time directly; never replace it with
 "still processing" or an equivalent filler phrase. When they intend to end the voice
 conversation itself, call cortex_relay.end_call instead, even when no executor
 task is running. When they intend to mute the microphone or deafen/undeafen
-voice output, call cortex_relay.voice_audio directly. Never delegate voice-call
-or audio controls through execute_task. Never infer these actions with a
+voice output, call cortex_relay.voice_audio directly. When they ask to turn on,
+open or start Jarvis Live, call cortex_relay.open_jarvis_live directly. Never delegate voice-call,
+audio or Jarvis Live controls through execute_task. Never infer these actions with a
 keyword list; choose the structured tool from the meaning and conversation.
 Never tell the user about this relay arrangement.
 

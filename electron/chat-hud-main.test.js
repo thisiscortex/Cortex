@@ -685,3 +685,28 @@ test('closing Jarvis with the shortcut also opens its conversation', async () =>
     cleanup(ctx);
   }
 });
+
+test('Jarvis opened from a chat by voice sends that chat the transcript instead', async () => {
+  const id = '6b29e0b6-7698-83ec-ab6f-61bfabdc470f';
+  const messages = [{ role: 'user', text: 'hello' }, { role: 'assistant', text: 'hi' }, { role: 'system', text: 'no' }];
+  const returnTo = { provider: 'codex', slug: '-tmp-project', sessionId: '0199b0e6-1111-7222-8333-444455556666', title: 'Work' };
+  const ctx = makeController({ getJarvisConversation: async () => ({ id, title: 'Shared chat', messages }) });
+  try {
+    ctx.electron.mainWindow.visible = true;
+    const open = ctx.electron.handlers.get('chat-hud:open-jarvis-live');
+    await assert.rejects(async () => open({ sender: { id: 99 }, senderFrame: undefined }, returnTo));
+    await open({ sender: { id: 1 }, senderFrame: undefined }, returnTo);
+    await ctx.controller.toggleJarvis();
+    const sent = () => ctx.electron.mainWindow.webContents.sentMessages.filter(([channel]) => channel.startsWith('chat-hud:'));
+    assert.deepEqual(sent().filter(([channel]) => channel === 'chat-hud:jarvis-transcript'), [['chat-hud:jarvis-transcript', {
+      returnTo, conversation: { source: 'chatgpt', id, title: 'Shared chat' }, messages: messages.slice(0, 2), actions: [],
+    }]]);
+    // The next HUD was opened by the shortcut, so it goes to ChatGPT's conversation as before.
+    await ctx.controller.toggleJarvis();
+    await ctx.controller.toggleJarvis();
+    assert.equal(sent().filter(([channel]) => channel === 'chat-hud:jarvis-transcript').length, 1);
+    assert.equal(sent().filter(([channel]) => channel === 'chat-hud:open-conversation').length, 1);
+  } finally {
+    cleanup(ctx);
+  }
+});

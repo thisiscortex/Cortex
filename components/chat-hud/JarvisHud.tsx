@@ -12,6 +12,7 @@ import JarvisSetupCard from './JarvisSetupCard';
 import { useJarvisChat } from './useJarvisChat';
 import { useJarvisCollapsed } from './useJarvisCollapsed';
 import { useJarvisLive } from './useJarvisLive';
+import { useJarvisVoiceCommands } from './useJarvisVoiceCommands';
 import { useJarvisWindowDrag } from './useJarvisWindowDrag';
 import styles from './JarvisHud.module.css';
 
@@ -69,6 +70,7 @@ export default function JarvisHud() {
     const conversation = await chat.conversation();
     await getChatHudWindowBridge()?.close(conversation ? { openConversation: conversation } : undefined);
   };
+  useJarvisVoiceCommands(live, close);
 
   const accountProblem = live.account && !live.account.signedIn ? live.account.reason : null;
   const { user, assistant } = chat.exchange;
@@ -105,7 +107,7 @@ export default function JarvisHud() {
   return (
     <div className={styles.shell} data-jarvis-hud="true">
       {accountProblem ? (
-        <div className={styles.gate} role="alert">
+        <div className={styles.gate} role="alert" data-jarvis-drag>
           <strong>{t('liveAccountTitle')}</strong>
           <p>{t(accountProblem === 'apiKey' ? 'liveAccountApiKey' : 'liveAccountMissing')}</p>
           <button type="button" onClick={() => void refreshStatus()}>{t('liveRecheck')}</button>

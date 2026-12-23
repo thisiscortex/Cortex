@@ -2440,6 +2440,7 @@ async function bringCortexToFront() {
   win.show();
   win.moveTop();
   win.focus();
+  return win;
 }
 
 function startJarvisLive() {

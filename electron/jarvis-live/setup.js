@@ -6,7 +6,7 @@ const { createJarvisLive } = require('./service');
 const { registerJarvisLiveIpc } = require('./ipc');
 const { createHands } = require('./hands');
 const { createOwnWindows } = require('./own-windows');
-const { orderedDisplays, videoLayout } = require('./screens');
+const { orderedDisplays, videoLayout, movesScreens } = require('./screens');
 
 const STOP_SHORTCUT = 'CommandOrControl+Alt+.';
 
@@ -43,6 +43,9 @@ function setupJarvisLive({ app, ipcMain, screen, globalShortcut, desktopCapturer
       if (!driver()?.installed()) throw new Error('Install the Computer Control driver first.');
     },
     videoSize: () => videoLayout(displays()),
+    announceCall: () => BrowserWindow.getAllWindows().forEach((window) => {
+      if (!window.isDestroyed()) window.webContents.send('jarvis-live:event', { kind: 'call-starting' });
+    }),
     // macOS grants belong to this build of the app; without them a call cannot see or act.
     permissions: () => (process.platform === 'darwin'
       ? { accessibility: systemPreferences.isTrustedAccessibilityClient(false) === true, screen: systemPreferences.getMediaAccessStatus('screen') === 'granted' }
@@ -74,7 +77,7 @@ function setupJarvisLive({ app, ipcMain, screen, globalShortcut, desktopCapturer
 
   // Screen numbers and coordinates are only valid for the layout the call started with.
   const changed = () => { void controller.stop('display-changed'); };
-  screen.on('display-metrics-changed', changed);
+  screen.on('display-metrics-changed', (_event, _display, metrics) => { if (movesScreens(metrics)) changed(); });
   screen.on('display-removed', changed);
   screen.on('display-added', changed);
 

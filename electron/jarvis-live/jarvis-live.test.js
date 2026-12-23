@@ -13,6 +13,8 @@ const { createConnector } = require('./connector');
 const { createCallGate } = require('./call-gate');
 const { createEventReader } = require('./events');
 const { answerRpc, toolsForPlatform, validArguments } = require('./mcp');
+const { messagesSince } = require('./conversation');
+const { createActionLog } = require('./actions');
 const { createJarvisLive } = require('./service');
 const { registerJarvisLiveIpc } = require('./ipc');
 const { createHands } = require('./hands');
@@ -223,11 +225,13 @@ test('IPC rejects untrusted and non-owner senders, and ends the call with its wi
   const keys = [];
   const sent = [];
   const service = { recover: async () => {}, startCall: async () => calls.push('start'), stopCall: async () => calls.push('stop'), event: () => calls.push('event') };
+  let announced = 0;
   registerJarvisLiveIpc({ ipcMain: { handle: (name, fn) => { handlers[name] = fn; } }, createService: () => service, isTrustedSender: (e) => e.trusted,
-    videoSize: () => ({ width: 1280, height: 800 }), stopShortcut: { register: (fn) => { keys.push(fn); return keys.length < 3; }, unregister: () => calls.push('unregister') } });
+    announceCall: () => { announced += calls.includes('start') ? 0 : 1; }, videoSize: () => ({ width: 1280, height: 800 }), stopShortcut: { register: (fn) => { keys.push(fn); return keys.length < 3; }, unregister: () => calls.push('unregister') } });
   const window = Object.assign(new EventEmitter(), { isDestroyed: () => false, send: (_c, e) => sent.push(e.kind), mainFrame: {} });
   assert.equal((await handlers['jarvis-live:start']({ sender: window, trusted: false })).ok, false);
   assert.equal((await handlers['jarvis-live:start']({ sender: window, trusted: true })).ok, true);
+  assert.equal(announced, 1); // chat voices are told before the call takes the microphone
   assert.equal((await handlers['jarvis-live:datachannel']({ sender: new EventEmitter(), trusted: true }, {})).ok, false);
   window.emit('did-start-navigation', { isMainFrame: true, isSameDocument: false });
   assert.deepEqual(calls, ['start', 'unregister', 'stop']);
@@ -471,6 +475,21 @@ test('stopping interrupts a long text', async () => {
   assert.equal(typed.join('').length, 16);
 });
 
+test('wait holds the next action until the time is up, also vision only', async () => {
+  const server = fakeServer();
+  const events = [];
+  const live = createJarvisLive({ storeFile: temporaryFile(), api: server.api, execute: async () => { throw new Error('no input'); }, emit: (e) => events.push(e.kind) });
+  await live.enable();
+  await live.startCall();
+  const started = Date.now();
+  live.event(toolCall('w', 'link_1', 'wait', { seconds: 0 })); // clamped up to one second
+  server.commands.push(command(1, 'wait', { seconds: 0 }));
+  await until(() => server.responses.length === 1);
+  assert.ok(Date.now() - started >= 950);
+  assert.equal(server.responses[0].resp_json.result.content[0].text, 'Waited 1 seconds.');
+  await live.stopCall();
+});
+
 test('stop_control leaves the call up but runs nothing more', async () => {
   const server = fakeServer();
   const executed = [];
@@ -576,12 +595,58 @@ test('typed text continues the shared conversation, and is refused during a call
   await live.sendText('third');
   await until(() => server.responses.some((response) => response.request_id === 'r90'));
   assert.equal(server.responses.find((response) => response.request_id === 'r90').resp_json.result.isError, true);
-  assert.deepEqual(await live.conversation(), { id: 'c1', title: 'Shared chat' }); // what closing the HUD opens in the chat view
+  // What closing the HUD opens in the chat view; hidden messages are left out.
+  assert.deepEqual(await live.conversation(), { id: 'c1', title: 'Shared chat', messages: [{ role: 'user', text: 'spoken' }, { role: 'assistant', text: 'reply 1' }], actions: [] });
   await assert.rejects(live.sendText('  '), /Type a message/);
   await live.startCall();
   await assert.rejects(live.sendText('during'), /End the call/);
   await live.stopCall();
   await live.disable();
+});
+
+test('the transcript is what was said since the HUD opened', () => {
+  const said = (role, text, parent) => ({ parent, message: { author: { role }, content: { parts: [text] } } });
+  const data = { current_node: 'a2', mapping: { u1: said('user', 'earlier', null), a1: said('assistant', 'old', 'u1'), u2: said('user', 'new', 'a1'), a2: said('assistant', 'answer', 'u2') } };
+  assert.deepEqual(messagesSince(data, 'a1'), [{ role: 'user', text: 'new' }, { role: 'assistant', text: 'answer' }]);
+  assert.equal(messagesSince(data, null).length, 4);
+});
+
+test('the action log says what was done and never copies typed text', () => {
+  const log = createActionLog(() => new Date(2026, 0, 1, 14, 2, 11));
+  log.add('open_app', { name: 'Google Chrome' });
+  log.add('type_text', { text: 'secret words', submit: true });
+  log.add('click', { x: 4, y: 5, double: true }, new Error('no permission'));
+  assert.deepEqual(log.list(), [
+    '14:02:11 open_app "Google Chrome" - ok',
+    '14:02:11 type_text 12 characters, then return - ok',
+    '14:02:11 double click at 4,5 - failed: no permission',
+  ]);
+  log.clear();
+  assert.deepEqual(log.list(), []);
+});
+
+test('close_hud asks the window to close, even vision only', async () => {
+  const server = fakeServer();
+  const events = [];
+  const live = createJarvisLive({ storeFile: temporaryFile(), api: server.api, closeDelayMs: 5, execute: async () => { throw new Error('no input'); }, emit: (event) => events.push(event.kind) });
+  await live.enable({ autoApprove: false });
+  await live.startCall();
+  live.event(toolCall('c', 'link_1', 'close_hud', {}));
+  server.commands.push(command(1, 'close_hud', {}));
+  await until(() => events.includes('close-requested'));
+  assert.equal(server.responses[0].resp_json.result.isError, false);
+  await live.stopCall();
+});
+
+test('ChatGPT hanging up closes the HUD', async () => {
+  const server = fakeServer();
+  const events = [];
+  const live = createJarvisLive({ storeFile: temporaryFile(), api: server.api, closeDelayMs: 5, emit: (event) => events.push(event.kind) });
+  await live.enable({ autoApprove: false });
+  await live.startCall();
+  live.event(JSON.stringify({ type: 'data_message', data: JSON.stringify({ payload: { type: 'tool_update', update_type: 'hangup' } }) }));
+  await until(() => events.includes('close-requested'));
+  await live.stopCall();
 });
 
 test('closing a HUD that started no session opens no conversation', async () => {

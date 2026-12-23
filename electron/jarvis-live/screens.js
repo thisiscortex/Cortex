@@ -35,6 +35,12 @@ function videoLayout(displays) {
   };
 }
 
+/**
+ * Whether a `display-metrics-changed` moves what a call sees or clicks. A window going full screen,
+ * or the Dock hiding, only changes the work area.
+ */
+const movesScreens = (metrics = []) => metrics.some((metric) => metric === 'bounds' || metric === 'scaleFactor' || metric === 'rotation');
+
 /** "left of the main screen, portrait": how the user would point at it. */
 function describeDisplay(display, main) {
   const { x, y, width, height } = display.bounds;
@@ -44,4 +50,4 @@ function describeDisplay(display, main) {
   return `${side} the main screen${height > width ? ', portrait' : ''}`;
 }
 
-module.exports = { orderedDisplays, videoLayout, describeDisplay };
+module.exports = { orderedDisplays, videoLayout, describeDisplay, movesScreens };

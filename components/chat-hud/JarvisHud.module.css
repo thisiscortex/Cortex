@@ -103,14 +103,18 @@
 
 /* Nothing to press in these, so they drag the window (useJarvisWindowDrag). */
 .stage,
-.notice {
+.notice,
+.setup,
+.gate {
   cursor: grab;
   touch-action: none;
   user-select: none;
 }
 
 .stage:active,
-.notice:active { cursor: grabbing; }
+.notice:active,
+.setup:active,
+.gate:active { cursor: grabbing; }
 
 /* The folded HUD: the bar's red icon, filling its own small window. */
 .dot {

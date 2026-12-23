@@ -127,6 +127,8 @@ import { composerDraftKey, useAppStore } from '@/lib/stores/app-store';
 import { ComposerAttachments } from './ComposerAttachments';
 import ComposerSubmitActions from './ComposerSubmitActions';
 import { JarvisVoiceStage } from '../composites/JarvisVoiceStage';
+import { openJarvisLiveFromVoice } from '@/lib/voice/jarvis-live/handoff';
+import { useJarvisVoiceResume, useYieldToJarvisLive } from './useJarvisVoiceResume';
 import { VoiceSetupDialog } from '@/components/voice-setup/VoiceSetupDialog';
 import { useLocalVoiceInstall } from '@/components/voice-setup/useLocalVoiceInstall';
 import { useVoiceModelGateTrigger } from '@/components/voice-model-gate/useVoiceModelGateTrigger';
@@ -1909,6 +1911,16 @@ export function ChatInput({
             }
             return;
           }
+          if (event.type === 'open_jarvis_live') {
+            const returnTo = voiceExecutor === 'codex' && voiceSlug?.trim() && voiceSessionId?.trim()
+              ? { provider: 'codex' as const, slug: voiceSlug.trim(), sessionId: voiceSessionId.trim(), title: '' }
+              : null;
+            // This microphone is released before Jarvis Live takes its own.
+            void openJarvisLiveFromVoice(returnTo, stopJarvisVoice).then((failure) => {
+              if (failure) setLiveVoiceError({ message: failure });
+            });
+            return;
+          }
           if (event.type === 'browser_opened') {
             onRealtimeBrowserOpenedRef.current?.();
             return;
@@ -2565,6 +2577,14 @@ export function ChatInput({
   };
 
   const liveCallActive = liveVoiceState !== 'idle' && liveVoiceState !== 'error';
+
+  useYieldToJarvisLive(liveCallActive, stopJarvisVoice);
+  useJarvisVoiceResume({
+    sessionId: voiceSessionId?.trim(),
+    ready: liveVoiceEnabled && liveVoiceSupported && !busy && !liveCallActive,
+    startVoice: () => startLiveVoice(),
+    client: () => codexRealtimeRef.current,
+  });
 
   // Escape returns to the text box without ending the voice session. Scoped to
   // when the stage is showing so it cannot swallow Escape from other surfaces.

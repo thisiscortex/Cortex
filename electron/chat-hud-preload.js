@@ -101,6 +101,11 @@ contextBridge.exposeInMainWorld('chatHud', {
   moveBy: (delta) => ipcRenderer.invoke('chat-hud:move-by', delta),
   // Jarvis HUD only: fold into the red dot and back.
   setCollapsed: (collapsed) => ipcRenderer.invoke('chat-hud:set-collapsed', collapsed),
+  onJarvisStart: (listener) => {
+    const handler = () => listener();
+    ipcRenderer.on('chat-hud:jarvis-start', handler);
+    return () => ipcRenderer.removeListener('chat-hud:jarvis-start', handler);
+  },
   onCollapsed: (listener) => {
     const handler = (_event, collapsed) => listener(collapsed);
     ipcRenderer.on('chat-hud:collapsed', handler);

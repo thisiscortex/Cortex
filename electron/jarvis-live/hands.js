@@ -61,7 +61,7 @@ function createHands({
     }
     // Cortex holds the consent and approval buttons, so it never drives itself.
     const own = ownWindow && getFocusedOwnBounds();
-    if (own && (!point || inside(point, own))) throw new Error('Refused: Cortex does not operate its own window.');
+    if (own && (!point || inside(point, own))) throw new Error('Refused: Cortex does not operate its own window. To make it full screen use cortex_full_screen, to leave full screen cortex_exit_full_screen.');
     // Unknown frontmost app means no input.
     if (platform === 'win32') {
       const front = (await perform('list_windows', {}).catch(() => null))?.windows?.[0];
