@@ -136,7 +136,11 @@ export async function POST(request: Request) {
       title: 'Change this session\'s tool settings?',
       command: 'cortex.session_settings_set',
       reason: 'The agent asked to change tools or behaviour for this session. Declining leaves everything as it is.',
-      body: changes.map((line) => `• ${line}`).join('\n'),
+      body: [
+        ...changes.map((line) => `• ${line}`),
+        ...(patch.computerControl !== undefined && patch.computerControl !== current.computerControl
+          ? ['Computer control applies to every Cortex session, not only this one.'] : []),
+      ].join('\n'),
       signature: `session-settings:${sessionId}:${changes.join('|')}`,
       source: 'provider-mcp',
     }, { signal: request.signal });

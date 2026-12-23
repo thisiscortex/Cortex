@@ -685,6 +685,7 @@ const claudeSessionsBridge = {
       return () => ipcRenderer.removeListener('view:toggle', listener);
     },
     setState: (state) => ipcRenderer.send('view:state', state),
+    setDiveAvailable: (available) => ipcRenderer.send('view:dive-available', available),
   },
   terminal: {
     list: (owner) => ipcRenderer.invoke('terminal-list', owner ? { owner } : undefined),

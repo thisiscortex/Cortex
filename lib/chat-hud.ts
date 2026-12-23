@@ -74,6 +74,8 @@ export interface ChatHudWindowBridge {
   setTarget: (identity: ChatHudTarget) => Promise<unknown>;
   setIgnoreMouse: (ignore: boolean) => Promise<unknown>;
   moveBy: (delta: { x: number; y: number }) => Promise<unknown>;
+  setCollapsed: (collapsed: boolean) => Promise<unknown>;
+  onCollapsed: (listener: (collapsed: boolean) => void) => () => void;
   /** `openConversation` (Jarvis HUD only) asks the workspace to show that ChatGPT conversation. */
   close: (options?: { openConversation?: { id: string; title: string } | null }) => Promise<unknown>;
   // Lets the HUD window itself request a different session — the provider

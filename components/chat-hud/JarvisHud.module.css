@@ -101,6 +101,52 @@
   .progress .busy { width: 100%; animation: none; opacity: 0.5; }
 }
 
+/* Nothing to press in these, so they drag the window (useJarvisWindowDrag). */
+.stage,
+.notice {
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+
+.stage:active,
+.notice:active { cursor: grabbing; }
+
+/* The folded HUD: the bar's red icon, filling its own small window. */
+.dot {
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 36px;
+  height: 36px;
+  margin: auto;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: #ff453a;
+  color: #fff;
+  cursor: pointer;
+  touch-action: none;
+}
+
+/* Folding: the dot pops in while the window carries it to the corner. */
+.dot { animation: pop 0.26s ease-out; }
+.dot:hover { filter: brightness(1.1); }
+.shell > * { animation: rise 0.18s ease-out; }
+
+@keyframes pop {
+  from { transform: scale(0.4); opacity: 0; }
+}
+
+@keyframes rise {
+  from { transform: translateY(6px); opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dot,
+  .shell > * { animation: none; }
+}
+
 /* The latest exchange: what was said, then the answer. */
 .reply {
   /* Sized to the text; only a long answer fills the window, and then its start is cut. */
@@ -184,8 +230,6 @@
   border-radius: 22px;
   background: radial-gradient(circle at 15% 50%, rgba(91, 140, 255, 0.2), transparent 55%), rgba(16, 20, 26, 0.96);
   overflow: hidden;
-  /* Nothing to press here, so it drags the window too. */
-  -webkit-app-region: drag;
 }
 
 .orb { flex: 0 0 auto; display: grid; place-items: center; width: 120px; height: 120px; }

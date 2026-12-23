@@ -6,10 +6,13 @@ import { Mic, SendHorizontal } from 'lucide-react';
 import { getChatHudWindowBridge } from '@/lib/chat-hud';
 import { JarvisVoiceOrb } from '@/components/chat/primitives/JarvisVoiceOrb';
 import JarvisBar from './JarvisBar';
+import JarvisDot from './JarvisDot';
 import JarvisPermissionCard from './JarvisPermissionCard';
 import JarvisSetupCard from './JarvisSetupCard';
 import { useJarvisChat } from './useJarvisChat';
+import { useJarvisCollapsed } from './useJarvisCollapsed';
 import { useJarvisLive } from './useJarvisLive';
+import { useJarvisWindowDrag } from './useJarvisWindowDrag';
 import styles from './JarvisHud.module.css';
 
 /**
@@ -24,10 +27,12 @@ export default function JarvisHud() {
   const t = useTranslations('chatHud');
   const live = useJarvisLive();
   const chat = useJarvisChat();
+  useJarvisWindowDrag();
   const [draft, setDraft] = useState('');
   const [closing, setClosing] = useState(false);
   const input = useRef<HTMLInputElement>(null);
   const inCall = live.phase === 'live' || live.phase === 'connecting';
+  const { collapsed, expand } = useJarvisCollapsed(inCall);
   const signedIn = live.account?.signedIn !== false;
   const canType = signedIn && live.phase !== 'hidden' && !inCall && !chat.sending;
   const { refreshStatus, stop } = live;
@@ -95,6 +100,8 @@ export default function JarvisHud() {
     </form>
   );
 
+  if (collapsed) return <JarvisDot onOpen={expand} />;
+
   return (
     <div className={styles.shell} data-jarvis-hud="true">
       {accountProblem ? (
@@ -107,7 +114,7 @@ export default function JarvisHud() {
         : live.phase === 'permission' ? <JarvisPermissionCard live={live} />
           : inCall ? (
             // The orb is the call: it follows the real voice on both sides, and the answer is captioned beside it.
-            <div className={styles.stage}>
+            <div className={styles.stage} data-jarvis-drag>
               <div className={styles.orb}>
                 <JarvisVoiceOrb state={live.tool ? 'thinking' : live.voice} size={ORB_SIZE} level={live.level} />
               </div>
@@ -135,7 +142,7 @@ export default function JarvisHud() {
               {chat.error && <p className={styles.error}>{chat.error}</p>}
             </div>
           )}
-      {notice && <p className={styles.notice} role="alert">{notice}</p>}
+      {notice && <p className={styles.notice} role="alert" data-jarvis-drag>{notice}</p>}
       <JarvisBar live={live} composer={composer} onClose={() => void close()} closing={closing} />
     </div>
   );

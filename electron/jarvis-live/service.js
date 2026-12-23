@@ -15,7 +15,11 @@ const { createConversation } = require('./conversation');
 // A connector keeps the tool list it was created with.
 const TOOLS_VERSION = crypto.createHash('sha256').update(JSON.stringify(TOOLS)).digest('hex').slice(0, 12);
 
-function createJarvisLive({ storeFile, api = createApi(), execute, emit = () => {}, log = () => {}, gate = createCallGate() }) {
+// Tools that only move Cortex's own windows: no input is sent, so they also work vision-only.
+const OWN_WINDOW_TOOLS = new Set(['hide_hud', 'show_hud', 'bring_hud_to_front', 'show_cortex']);
+const CORTEX_NAME = /^\s*c\.?o\.?r\.?t\.?e\.?x\.?(\s+(ai|app))?\s*$/i;
+
+function createJarvisLive({ storeFile, api = createApi(), execute, ownWindows = async () => { throw new Error('Not available.'); }, emit = () => {}, log = () => {}, gate = createCallGate() }) {
   const store = createStore(storeFile);
   const connector = createConnector({ api, store });
   const conversation = createConversation({ api, store, emit: (event) => emit(event), log });
@@ -47,6 +51,9 @@ function createJarvisLive({ storeFile, api = createApi(), execute, emit = () => 
     }
     log('tool', { name, args: name === 'type_text' ? { characters: valid.text.length } : valid });
     if (name === 'stop_control') { halt(current); return 'Computer control is stopped for this call.'; }
+    if (OWN_WINDOW_TOOLS.has(name)) return ownWindows(name);
+    // open_app never launches Cortex; asking for it by name means show it.
+    if (name === 'open_app' && CORTEX_NAME.test(valid.name)) return ownWindows('show_cortex');
     // Vision only. ChatGPT runs tools without asking even when the link is at its
     // default, so the refusal has to happen here.
     if (!current.control) {

@@ -1,4 +1,5 @@
 'use client';
+import { useComputerControlPreference } from '@/components/useComputerControlPreference';
 import { useOpenHudConversation } from '@/components/chat-hud/useOpenHudConversation';
 import { browserContextDedupeKey } from '@/lib/browser-context-dedupe';
 import { useMcpSessionDraft } from './session-workspace/hooks/useMcpSessionDraft';
@@ -840,6 +841,7 @@ declare global {
       view?: {
         onToggle?: (callback: (key: ViewToggleKey) => void) => () => void;
         setState?: (state: Record<ViewToggleKey, boolean>) => void;
+        setDiveAvailable?: (available: boolean) => void;
       };
     };
   }
@@ -2039,6 +2041,8 @@ export default function SessionsApp({ initialSettings }: { initialSettings: AppS
     window.addEventListener('focus', onFocus);
     return () => { dead = true; window.removeEventListener('focus', onFocus); };
   }, [refreshDivePreflight]);
+  // The View menu's Dive item is greyed out on a plan without it.
+  useEffect(() => { window.claudeSessions?.view?.setDiveAvailable?.(divePreflight.block !== 'plan'); }, [divePreflight.block]);
   // Click-to-grant: re-probe, then open the first still-missing pane so the
   // user can switch Cortex on. Driver provisioning is different: the same
   // click waits for the shared installer and then continues into Dive.
@@ -2943,32 +2947,31 @@ export default function SessionsApp({ initialSettings }: { initialSettings: AppS
 
   const voiceDraftIdRef = useRef<string | null>(null);
   const computerRequestRef = useRef(0);
+  const computerPreferenceRef = useComputerControlPreference(setComputerControlEnabled);
   const setComputerControlSetting = useCallback(async (next: boolean): Promise<boolean> => {
     const owner = activeKeyRef.current;
     const navUrl = sessionNavRef.current?.sendUrl;
     const request = ++computerRequestRef.current;
     const draft = draftSendEnabled && isAgentCliSource(chat.source);
     const draftId = draft && owner?.startsWith('draft:') ? voiceDraftIdRef.current : null;
-    const url = draftId
+    // Computer control is app-wide, so it saves even before a session exists.
+    const sessionUrl = draftId
       ? `/api/session/draft/${encodeURIComponent(draftId)}?provider=${chat.source}`
       : navUrl && localSessionIdsFromSendUrl(navUrl) ? navUrl : null;
-    if (!url) {
-      setSavingComputerControl(false);
-      if (draft) setComputerControlEnabled(next);
-      return draft;
-    }
 
     const current = () => request === computerRequestRef.current && owner === activeKeyRef.current;
     setSavingComputerControl(true);
     try {
-      const res = await apiClient.fetch(url, {
+      const res = await apiClient.fetch(sessionUrl || '/api/settings', {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ settings: { computerControl: next } }),
+        body: JSON.stringify(sessionUrl ? { settings: { computerControl: next } } : { computerControl: next }),
       });
       const data = await res.json().catch(() => ({}));
+      const saved = sessionUrl ? data.settings?.computerControl : data.computerControl;
+      if (res.ok && saved === next) computerPreferenceRef.current = next;
       if (!current()) return false;
-      if (!res.ok || data.settings?.computerControl !== next) {
+      if (!res.ok || saved !== next) {
         throw new Error(data.error || 'Could not update computer control');
       }
       setComputerControlEnabled(next);
@@ -3521,7 +3524,7 @@ export default function SessionsApp({ initialSettings }: { initialSettings: AppS
     setChatReviewSummary(null);
     setDraftSendEnabled(false);
     setPonytailMode(DEFAULT_PONYTAIL_MODE);
-    setComputerControlEnabled(false);
+    setComputerControlEnabled(computerPreferenceRef.current);
     adoptComputerBackend(DEFAULT_COMPUTER_BACKEND);
     setObsidianEnabled(false);
     setCapforgeEnabled(false);
@@ -4245,7 +4248,7 @@ export default function SessionsApp({ initialSettings }: { initialSettings: AppS
       replaceSessionNav(base.sendUrl ? { sendUrl: base.sendUrl, fetchUrl: base.url } : null);
       setContextControl(null);
       setPonytailMode(DEFAULT_PONYTAIL_MODE);
-      setComputerControlEnabled(false);
+      setComputerControlEnabled(computerPreferenceRef.current);
       adoptComputerBackend(DEFAULT_COMPUTER_BACKEND);
       setObsidianEnabled(false);
       setCapforgeEnabled(false);
@@ -4526,7 +4529,7 @@ export default function SessionsApp({ initialSettings }: { initialSettings: AppS
       setPendingApproval(null);
       setVoiceApproval(null);
       setPonytailMode(DEFAULT_PONYTAIL_MODE);
-      setComputerControlEnabled(false);
+      setComputerControlEnabled(computerPreferenceRef.current);
       adoptComputerBackend(DEFAULT_COMPUTER_BACKEND);
       setObsidianEnabled(false);
       setCapforgeEnabled(false);

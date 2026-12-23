@@ -5,11 +5,12 @@ const path = require('path');
 const { createJarvisLive } = require('./service');
 const { registerJarvisLiveIpc } = require('./ipc');
 const { createHands } = require('./hands');
+const { createOwnWindows } = require('./own-windows');
 const { orderedDisplays, videoLayout } = require('./screens');
 
 const STOP_SHORTCUT = 'CommandOrControl+Alt+.';
 
-function setupJarvisLive({ app, ipcMain, screen, globalShortcut, desktopCapturer, session, BrowserWindow, systemPreferences, driver, arbitration, isTrustedSender }) {
+function setupJarvisLive({ app, ipcMain, screen, globalShortcut, desktopCapturer, session, BrowserWindow, systemPreferences, driver, arbitration, isTrustedSender, hud, showCortex }) {
   const primary = () => screen.getPrimaryDisplay();
   const displays = () => orderedDisplays(screen);
   // Moves a Chat HUD that covers the point out of the way for this one input.
@@ -53,6 +54,7 @@ function setupJarvisLive({ app, ipcMain, screen, globalShortcut, desktopCapturer
     createService: (emit) => createJarvisLive({
       storeFile: path.join(app.getPath('userData'), 'jarvis-live.json'),
       execute: hands,
+      ownWindows: createOwnWindows({ hud, showCortex }),
       emit,
       log: (event, data) => console.log('[jarvis-live]', event, JSON.stringify(data)),
     }),

@@ -3631,6 +3631,7 @@
     "livePermHint": "Already on in System Settings? Remove Cortex from the list, add it again, then reopen Cortex.",
     "livePermGrant": "Grant access",
     "liveSpeakNow": "Go ahead, I’m listening. Say anything.",
+    "liveShowHud": "Show Jarvis HUD",
     "liveStop": "Stop",
     "liveSettingUp": "Setting up…",
     "liveConnecting": "Connecting…",

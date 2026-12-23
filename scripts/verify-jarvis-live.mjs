@@ -15,7 +15,8 @@ for (const file of files) {
   if (checked.status !== 0) process.exit(checked.status ?? 1);
 }
 
-const tested = spawnSync(process.execPath, ['--test', path.join(directory, 'jarvis-live.test.js')], {
+const tests = files.filter((file) => file.endsWith('.test.js'));
+const tested = spawnSync(process.execPath, ['--test', ...tests], {
   cwd: root,
   stdio: 'inherit',
 });

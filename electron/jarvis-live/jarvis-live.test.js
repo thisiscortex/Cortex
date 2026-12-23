@@ -612,3 +612,19 @@ test('vision only runs no tool, even when ChatGPT sends one without asking', asy
   assert.deepEqual([executed, events], [[], ['approval-needed']]);
   await live.stopCall();
 });
+
+test('vision only still moves Cortex\'s own windows, and open_app "Cortex" shows it', async () => {
+  const server = fakeServer();
+  const moved = [];
+  const live = createJarvisLive({ storeFile: temporaryFile(), api: server.api, execute: async () => { throw new Error('no input'); }, ownWindows: async (name) => { moved.push(name); return 'ok'; } });
+  await live.enable({ autoApprove: false });
+  await live.startCall();
+  for (const [id, name, args] of [[1, 'hide_hud', {}], [2, 'open_app', { name: 'Cortex' }]]) {
+    live.event(toolCall(`w${id}`, 'link_1', name, args));
+    server.commands.push(command(id, name, args));
+    await until(() => server.responses.length === id);
+    assert.equal(server.responses[id - 1].resp_json.result.isError, false);
+  }
+  assert.deepEqual(moved, ['hide_hud', 'show_cortex']);
+  await live.stopCall();
+});

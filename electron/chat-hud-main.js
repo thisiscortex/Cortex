@@ -7,6 +7,7 @@ const {
   isSameOriginAsApp,
   isSameProvider,
 } = require('./chat-hud-url');
+const { createJarvisHudWindow } = require('./jarvis-hud-window');
 const { LINUX_CURSOR_POLL_INTERVAL_MS, createCursorChangeTracker } = require('./chat-hud-cursor');
 const { resolveClickArbitration, resolveCaptureExclusion } = require('./chat-hud-bounds');
 const { revealCuaDriverPermission } = require('./cua-driver-permissions');
@@ -96,6 +97,11 @@ function createChatHudController({
   let readyTimer = null;
   let geometryTimer = null;
   let pendingGeometry = null;
+  const jarvisWindow = createJarvisHudWindow({
+    screen,
+    minBounds: MIN_BOUNDS,
+    getWindow: () => (hudWindow && !hudWindow.isDestroyed() && currentTarget?.jarvis === true ? hudWindow : null),
+  });
 
   // The Jarvis HUD is a smaller window than the chat HUD, so each remembers its own place.
   const geometryFiles = userDataDir
@@ -213,6 +219,7 @@ function createChatHudController({
   }
 
   function scheduleGeometryWrite(geometry) {
+    if (jarvisWindow.isCollapsed()) return; // The dot is not a place to reopen at.
     pendingGeometry = geometry;
     if (geometryTimer) clearTimeout(geometryTimer);
     geometryTimer = setTimeout(() => {
@@ -328,6 +335,7 @@ function createChatHudController({
   function destroyHudWindow() {
     clearReadyTimer();
     stopLinuxCursorFeed();
+    jarvisWindow.reset();
     if (hudWindow && !hudWindow.isDestroyed()) hudWindow.destroy();
     hudWindow = null;
     currentTarget = null;
@@ -651,6 +659,12 @@ function createChatHudController({
     return status();
   });
 
+  ipcMain.handle('chat-hud:set-collapsed', async (event, collapsed) => {
+    assertTopFrame(event);
+    assertHudSender(event);
+    return jarvisWindow.setCollapsed(collapsed === true);
+  });
+
   ipcMain.handle('chat-hud:reveal-setup', async (event, target) => {
     assertTopFrame(event);
     assertHudSender(event);
@@ -690,6 +704,8 @@ function createChatHudController({
     },
     open,
     close: closeHud,
+    setJarvisCollapsed: (collapsed) => jarvisWindow.setCollapsed(collapsed),
+    raiseJarvis: () => jarvisWindow.raise(),
     isMainWindowHiddenForHud: () => hidMainWindowForHud,
     // Screen-capture and input arbitration (03-target-architecture.md §9),
     // called directly by electron/computer-control-main.js — same process,
@@ -709,7 +725,7 @@ function createChatHudController({
     endClickArbitration,
     dispose(options) {
       const isQuit = !!options?.isQuit;
-      for (const channel of ['chat-hud:status', 'chat-hud:open', 'chat-hud:close', 'chat-hud:retarget', 'chat-hud:ready', 'chat-hud:attention', 'chat-hud:set-ignore-mouse', 'chat-hud:move-by', 'chat-hud:reveal-setup']) {
+      for (const channel of ['chat-hud:status', 'chat-hud:open', 'chat-hud:close', 'chat-hud:retarget', 'chat-hud:ready', 'chat-hud:attention', 'chat-hud:set-ignore-mouse', 'chat-hud:move-by', 'chat-hud:set-collapsed', 'chat-hud:reveal-setup']) {
         ipcMain.removeHandler(channel);
       }
       clearReadyTimer();

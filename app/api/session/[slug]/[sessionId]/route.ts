@@ -1,4 +1,5 @@
 import { recordDebugFailure } from '@/lib/session-debug/store';
+import { setComputerControlPreference } from '@/lib/computer-control-preference';
 import { deleteProviderSession } from '@/lib/session-delete';
 import { isPointerContextMode } from '@/lib/pointer-context/settings';
 import { conditionalJsonResponse } from '@/lib/http/conditional-json';
@@ -526,6 +527,7 @@ export async function PATCH(
         }
       }
     }
+    if (typeof patch.computerControl === 'boolean') setComputerControlPreference(patch.computerControl);
     const settings = setScopedSessionSettings(identity, {
       permissionMode: patch.permissionMode,
       ponytailMode: patch.ponytailMode,
@@ -591,6 +593,7 @@ export async function PATCH(
         // the previous speech persona in case the first RPC timed out after
         // reaching the provider.
         setScopedSessionSettings(identity, previousSettings);
+        if ('computerControl' in patch) setComputerControlPreference(previousSettings.computerControl);
         if (patch.permissionMode !== undefined) {
           updateRealtimePermissionMode(sessionId, previousSettings.permissionMode);
         }

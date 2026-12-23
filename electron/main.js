@@ -1838,7 +1838,10 @@ function buildAppMenu() {
           },
         },
         {
+          id: 'view-dive',
           label: appLocale.t('viewDive'),
+          // Disabled until the workspace reports an eligible ChatGPT plan.
+          enabled: diveAvailable,
           // The chat composer in the main window starts the call.
           click: () => {
             mainWindow?.show();
@@ -1912,6 +1915,15 @@ function buildAppMenu() {
 // The renderer pushes its current panel visibility whenever it changes (and once
 // on load), so the menu checkmarks stay in sync with both the menu itself and the
 // in-app header buttons that toggle the same state.
+// Whether the signed-in ChatGPT plan includes Dive; only the workspace knows.
+let diveAvailable = false;
+ipcMain.on('view:dive-available', (event, available) => {
+  if (event.sender !== mainWindow?.webContents) return;
+  diveAvailable = available === true;
+  const item = Menu.getApplicationMenu()?.getMenuItemById('view-dive');
+  if (item) item.enabled = diveAvailable;
+});
+
 ipcMain.on('view:state', (_event, state) => {
   const menu = Menu.getApplicationMenu();
   if (!menu || !state || typeof state !== 'object') return;
@@ -2416,6 +2428,20 @@ ipcMain.handle('permission-flow:ensure', async (event) => {
 // plans/jarvis-live-computer-control.md.
 let jarvisLive = null;
 const JARVIS_HUD_SHORTCUT = 'CommandOrControl+Shift+H';
+/** Jarvis was asked for Cortex while another app is in front, so focus has to be taken. */
+async function bringCortexToFront() {
+  const win = (await restoreCortexWorkspace())?.window || mainWindow;
+  if (!win || win.isDestroyed()) throw new Error('The Cortex window could not be opened.');
+  if (win.isMinimized()) win.restore();
+  if (process.platform === 'darwin') {
+    app.show();
+    app.focus({ steal: true });
+  }
+  win.show();
+  win.moveTop();
+  win.focus();
+}
+
 function startJarvisLive() {
   if (!JARVIS_LIVE_ENABLED) return;
   jarvisLive = setupJarvisLive({
@@ -2423,6 +2449,8 @@ function startJarvisLive() {
     driver: () => cuaDriverController,
     arbitration: () => desktopOverlayArbitration,
     isTrustedSender: (event) => isTrustedRenderer(event?.senderFrame?.url || '', APP_URL),
+    hud: () => chatHudController,
+    showCortex: bringCortexToFront,
   });
   // The HUD is Jarvis: one shortcut opens or closes it over any app.
   const registered = globalShortcut.register(JARVIS_HUD_SHORTCUT, () => {

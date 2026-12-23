@@ -6,6 +6,7 @@ import { startLegacyTravelFlightsMigration } from '@/lib/appstore/legacy-travel-
 import { ensureDopaminePluginSafety } from '@/lib/dopamine/plugin-safety';
 import { ACTIVE_PRODUCT_PROFILE } from '@/lib/product/profile';
 import { NextResponse } from 'next/server';
+import { clearToggleOffStopFiles } from '@/lib/computer-control-preference';
 import { reportServerError } from '@/lib/observability/server';
 import { isPermissionMode } from '@/lib/permission-mode';
 import { getSelectableAgentModelCatalog } from '@/lib/agent-models';
@@ -211,6 +212,13 @@ export async function PATCH(req: Request) {
       return NextResponse.json({ error: `Meta has not been turned on for this ${ACTIVE_PRODUCT_PROFILE.marketingName} app yet.` }, { status: 409 });
     }
     next.defaultProvider = body.defaultProvider;
+  }
+
+  if ('computerControl' in body) {
+    if (typeof body.computerControl !== 'boolean') {
+      return NextResponse.json({ error: 'computerControl must be a boolean' }, { status: 400 });
+    }
+    next.computerControl = body.computerControl;
   }
 
   if ('permissionMode' in body) {
@@ -447,6 +455,7 @@ export async function PATCH(req: Request) {
 
   try {
     const settings = saveSettings(next);
+    if (body.computerControl === true) clearToggleOffStopFiles();
     if ('cortexVoicePrompt' in body) {
       // Persistence is authoritative. A failed live refresh leaves the saved
       // prompt ready for the next call instead of rolling user data back.
