@@ -148,6 +148,27 @@ retry() {
   done
 }
 
+# Retry a download until it succeeds, with capped backoff (5s, 10s, … max
+# 60s). Callers must pass curl --continue-at - so every attempt resumes
+# where the last one stalled instead of starting over. Permanent errors
+# (e.g. a 404 asset) are checked by the caller BEFORE this loop, so it can
+# never spin forever on them. CORTEX_DOWNLOAD_ATTEMPTS caps the tries when
+# set (a scripted install that must fail fast); empty/0 (default) retries
+# forever — Ctrl+C aborts.
+retry_download() {
+  local max_attempts="${CORTEX_DOWNLOAD_ATTEMPTS:-0}"
+  local n=1 wait_s
+  while true; do
+    "$@" && return 0
+    if [ "$max_attempts" -gt 0 ] && [ "$n" -ge "$max_attempts" ]; then return 1; fi
+    wait_s=$((n * 5))
+    if [ "$wait_s" -gt 60 ]; then wait_s=60; fi
+    warn "download attempt $n failed — retrying in ${wait_s}s (resumes; Ctrl+C to abort)…"
+    sleep "$wait_s"
+    n=$((n + 1))
+  done
+}
+
 app_executable_pattern() {
   printf '%s/Contents/MacOS/%s' "$APP_PATH" "$APP_NAME"
 }
@@ -1131,9 +1152,12 @@ dl() {
       || die "missing local artifact: $CORTEX_LOCAL_DIR/$name"
   else
     url="https://github.com/${PUBLIC_REPO}/releases/download/${TAG}/${name}"
-    if ! retry 3 curl -qfL --progress-bar --connect-timeout 15 --speed-limit 1024 --speed-time 30 --continue-at - "$url" -o "$dest"; then
-      [ "$(curl -qsIL --connect-timeout 10 --max-time 20 -o /dev/null -w '%{http_code}' "$url")" != 404 ] || missing_release_asset "$name"
-      die "download failed: $name (no response or the connection stalled after 3 attempts)"
+    # Permanent failure first: a missing asset must die immediately instead
+    # of retrying forever. Transient stalls fall into retry_download, which
+    # resumes (--continue-at -) until the file is complete.
+    [ "$(curl -qsIL --connect-timeout 10 --max-time 20 -o /dev/null -w '%{http_code}' "$url")" != 404 ] || missing_release_asset "$name"
+    if ! retry_download curl -qfL --progress-bar --connect-timeout 15 --speed-limit 1024 --speed-time 90 --continue-at - "$url" -o "$dest"; then
+      die "download failed: $name (CORTEX_DOWNLOAD_ATTEMPTS exhausted)"
     fi
   fi
 }
@@ -1176,7 +1200,7 @@ dl_pocket_model() {
   # storage redirect. It does not require a token and avoids app-release asset
   # discovery or the regular release page's cache propagation delay.
   url="https://api.github.com/repos/${POCKET_MODEL_REPOSITORY}/releases/assets/${POCKET_MODEL_RELEASE_ASSET_ID}"
-  retry 3 curl -qfL --progress-bar --connect-timeout 15 --speed-limit 1024 --speed-time 30 --continue-at - \
+  retry_download curl -qfL --progress-bar --connect-timeout 15 --speed-limit 1024 --speed-time 90 --continue-at - \
     -H "Accept: application/octet-stream" \
     "$url" -o "$dest" \
     || die "could not download the verified Pocket model release (${POCKET_MODEL_REPOSITORY}@${POCKET_MODEL_RELEASE_TAG})"
