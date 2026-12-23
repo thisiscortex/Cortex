@@ -23,7 +23,7 @@ import {
   isPonytailMode,
   ponytailSupportedForProvider,
 } from '@/lib/ponytail';
-import { adoptScopedSessionSettings, getScopedSessionSettings, getSessionSettings, setScopedSessionSettings } from '@/lib/session-settings';
+import { adoptScopedSessionSettings, findRawSessionBackend, getScopedSessionSettings, getSessionSettings, setScopedSessionSettings } from '@/lib/session-settings';
 import { sessionCatalogHomeIdentity } from '@/lib/session-catalog/service';
 import { tryAcquireSessionTurn } from '@/lib/session-turn-gate';
 import { loadSettings } from '@/lib/settings';
@@ -554,8 +554,11 @@ export async function POST(req: Request) {
     // Existing sessions are authorized exclusively by their server-owned
     // settings. A fresh draft has no row yet, so carry the same explicit tool
     // toggles that its first typed `/api/session/new` turn would receive.
+    // The Computer toggle can also be flipped while this start is still in
+    // flight: that PATCH lands on the draft row, which the start must not erase.
     const computerControl = !businessCallMedia && !!provider && (freshDraft
       ? body.computerControl === true
+        || getScopedSessionSettings({ provider, providerHomeKey: sessionCatalogHomeIdentity(provider), sessionId }).computerControl
       : getScopedSessionSettings({ provider, providerHomeKey: sessionCatalogHomeIdentity(provider), sessionId }).computerControl);
     if (!businessCallMedia && !computerControl && (body.computerControl === true || body.dive === true)) {
       throw Object.assign(new Error('Computer Use is off for this session. Enable Computer and retry.'), {
@@ -600,7 +603,18 @@ export async function POST(req: Request) {
         if (freshDraft) {
           adoptScopedSessionSettings({ provider, providerHomeKey, sessionId }, targetIdentity, adoptedSettings);
         } else {
-          setScopedSessionSettings(targetIdentity, currentSettings);
+          // Carry the draft's live settings over without materializing
+          // defaults: getScopedSessionSettings fills an untouched backend
+          // with CUA, and persisting that would pin every voice session to
+          // CUA and defeat the Skyreverse priority lane. An explicit backend
+          // choice copies over untouched.
+          const { computerBackend: _defaultedBackend, ...liveSettings } = currentSettings;
+          setScopedSessionSettings(
+            targetIdentity,
+            findRawSessionBackend(provider, sessionId) === undefined
+              ? liveSettings
+              : currentSettings,
+          );
         }
       } finally {
         rebindApprovalTurnSession(turnId, canonicalSessionId, {

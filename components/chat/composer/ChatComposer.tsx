@@ -127,6 +127,9 @@ import { composerDraftKey, useAppStore } from '@/lib/stores/app-store';
 import { ComposerAttachments } from './ComposerAttachments';
 import ComposerSubmitActions from './ComposerSubmitActions';
 import { JarvisVoiceStage } from '../composites/JarvisVoiceStage';
+import { openJarvisLiveFromVoice } from '@/lib/voice/jarvis-live/handoff';
+import { answerDive } from '@/lib/voice/dive-menu';
+import { useJarvisVoiceResume, useYieldToJarvisLive } from './useJarvisVoiceResume';
 import { VoiceSetupDialog } from '@/components/voice-setup/VoiceSetupDialog';
 import { useLocalVoiceInstall } from '@/components/voice-setup/useLocalVoiceInstall';
 import { useVoiceModelGateTrigger } from '@/components/voice-model-gate/useVoiceModelGateTrigger';
@@ -536,6 +539,10 @@ export function ChatInput({
   liveVoiceNarrationRef.current = liveVoiceNarration;
   const voiceCwdRef = useRef(voiceCwd);
   voiceCwdRef.current = voiceCwd;
+  // "Enable computer control" can be tapped while the call is still starting
+  // (mic prompt, draft not minted), so the start must read the latest value.
+  const voiceComputerControlRef = useRef(voiceComputerControl);
+  voiceComputerControlRef.current = voiceComputerControl;
   // A draft edits the app-wide default, which applies to the next call rather
   // than retargeting one already in progress. Existing sessions remain live-
   // editable because their PATCH updates the speech model before this prop is
@@ -553,6 +560,8 @@ export function ChatInput({
   onStopRef.current = onStop;
   const liveVoicePartialRef = useRef('');
   liveVoicePartialRef.current = liveVoicePartial;
+  // The voice stage already captions this text; the status line repeats it only without the stage.
+  const statusLinePartial = voiceMorph === 'text' ? liveVoicePartial : '';
   const voiceApprovalRef = useRef(voiceApproval);
   voiceApprovalRef.current = voiceApproval;
   const onRealtimeVoiceTurnCompletedRef = useRef(onRealtimeVoiceTurnCompleted);
@@ -1840,6 +1849,7 @@ export function ChatInput({
         kind: 'call_started',
         relayMode: !usesNativeRealtimeExecutor(voiceProvider ?? 'codex'),
       });
+      const sentComputerControl = diveVoiceComputerControl(voiceComputerControlRef.current, diveComputerRef.current);
       realtime = await CodexRealtimeClient.create({
         sessionId,
         cwd: cwdForVoice,
@@ -1851,7 +1861,7 @@ export function ChatInput({
         voiceMode: voiceMode ?? 'auto',
         voiceFilter: voiceFilterRef.current,
         voicePersona: liveVoiceCallPersonaRef.current ?? normalizeRealtimePersona(voicePersona),
-        computerControl: diveVoiceComputerControl(voiceComputerControl, diveComputerRef.current),
+        computerControl: sentComputerControl,
         dive: isDiveVoiceTurn(diveComputerRef.current),
         obsidian: voiceObsidian,
         capforge: voiceCapforge,
@@ -1866,6 +1876,11 @@ export function ChatInput({
           clearConnectionTimers();
           if (currentRun()) setLiveVoicePartial('');
           setRealtimeState('armed');
+          // Enabled while the start was in flight: the server may have saved
+          // the older value over it, so save it again now the call exists.
+          if (currentRun() && !sentComputerControl && voiceComputerControlRef.current) {
+            void onEnableComputerControlForVoice?.();
+          }
         },
         onVoiceFilterState: (state) => {
           if (currentRun()) setLiveVoiceFilterState(state);
@@ -1915,6 +1930,16 @@ export function ChatInput({
               realtime?.setOutputMuted(muted);
               voicePlayback.setOutputMuted(muted);
             }
+            return;
+          }
+          if (event.type === 'open_jarvis_live') {
+            const returnTo = voiceExecutor === 'codex' && voiceSlug?.trim() && voiceSessionId?.trim()
+              ? { provider: 'codex' as const, slug: voiceSlug.trim(), sessionId: voiceSessionId.trim(), title: '' }
+              : null;
+            // This microphone is released before Jarvis Live takes its own.
+            void openJarvisLiveFromVoice(returnTo, stopJarvisVoice).then((failure) => {
+              if (failure) setLiveVoiceError({ message: failure });
+            });
             return;
           }
           if (event.type === 'browser_opened') {
@@ -2007,7 +2032,7 @@ export function ChatInput({
             if (
               (type === 'input_audio_buffer.speech_started' || type === 'delegation.created'
                 || (type === 'turn.done' && turn.role === 'user'))
-              && diveVoiceComputerControl(voiceComputerControl, diveComputerRef.current)
+              && diveVoiceComputerControl(voiceComputerControlRef.current, diveComputerRef.current)
             ) {
               void resumePausedDeskDive({ provider: voiceProvider ?? 'codex', sessionId });
             }
@@ -2577,18 +2602,19 @@ export function ChatInput({
   };
 
   // Dive is an item of the app's View menu; the workspace composer answers it.
-  const diveFromMenu = useRef<() => void>(() => {});
+  const diveFromMenu = useRef<() => boolean>(() => false);
   diveFromMenu.current = () => {
-    if (!liveVoiceEnabled || !liveVoiceSupported) return;
+    if (!liveVoiceEnabled || !liveVoiceSupported) return false;
     if (liveVoiceInstalling || localVoiceRepairStarting
-      || ((liveVoiceState === 'idle' || liveVoiceState === 'error') && (busy || voiceBusy))) return;
-    if (diveBlockedReason === 'plan') { window.alert(t('diveRequiresPro')); return; }
+      || ((liveVoiceState === 'idle' || liveVoiceState === 'error') && (busy || voiceBusy))) return true;
+    if (diveBlockedReason === 'plan') { window.alert(t('diveRequiresPro')); return true; }
     startDiveVoice();
+    return true;
   };
   useEffect(() => {
     if (surface !== 'workspace') return undefined;
-    return window.claudeSessions?.view?.onToggle?.((key) => { if ((key as string) === 'dive') diveFromMenu.current(); });
-  }, [surface]);
+    return answerDive(() => diveFromMenu.current());
+  }, [surface, conversationKey, liveVoiceEnabled, liveVoiceSupported]);
 
   const changePermissionMode = async (next: PermissionMode, resetPermissions = false) => {
     const result = await onPermissionModeChange?.(next, { resetPermissions });
@@ -2609,6 +2635,14 @@ export function ChatInput({
   };
 
   const liveCallActive = liveVoiceState !== 'idle' && liveVoiceState !== 'error';
+
+  useYieldToJarvisLive(liveCallActive, stopJarvisVoice);
+  useJarvisVoiceResume({
+    sessionId: voiceSessionId?.trim(),
+    ready: liveVoiceEnabled && liveVoiceSupported && !busy && !liveCallActive,
+    startVoice: () => startLiveVoice(),
+    client: () => codexRealtimeRef.current,
+  });
 
   // Escape returns to the text box without ending the voice session. Scoped to
   // when the stage is showing so it cannot swallow Escape from other surfaces.
@@ -3435,7 +3469,7 @@ export function ChatInput({
             </>,
           }}
         />
-        {(liveVoiceInstalling || localVoiceRepairStarting || localVoiceRepairError || liveVoicePartial || liveVoiceFallbackNotice || liveVoiceError || (
+        {(liveVoiceInstalling || localVoiceRepairStarting || localVoiceRepairError || statusLinePartial || liveVoiceFallbackNotice || liveVoiceError || (
           shouldShowLocalJarvisVoiceStatus
         )) && (
             <div className={`composer-live-voice-status ${(liveVoiceError && !liveVoiceInstalling && !localVoiceRepairStarting) || localVoiceRepairError ? 'error' : ''}`} role={(liveVoiceError && !liveVoiceInstalling && !localVoiceRepairStarting) || localVoiceRepairError ? 'alert' : 'status'}>
@@ -3483,7 +3517,7 @@ export function ChatInput({
                   </div>
                 </div>
               ) : (
-                <span>{localVoiceRepairError || liveVoiceError?.message || liveVoiceFallbackNotice || liveVoicePartial || liveVoiceCapability?.reason}</span>
+                <span>{localVoiceRepairError || liveVoiceError?.message || liveVoiceFallbackNotice || statusLinePartial || liveVoiceCapability?.reason}</span>
               )}
               {canRepairLocalJarvisVoice && !liveVoiceInstalling && !localVoiceRepairStarting && (
                 <button

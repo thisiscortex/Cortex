@@ -93,6 +93,8 @@ function toClientEvent(event: RealtimeEvent, relayMode: boolean): Record<string,
       return withSeq({ ...params, type: 'approval' });
     case 'cortex/realtime/audio-control':
       return withSeq({ ...params, type: 'audio_control' });
+    case 'cortex/realtime/open-jarvis-live':
+      return withSeq({ type: 'open_jarvis_live' });
     case 'cortex/realtime/host-speech':
       return withSeq({ ...params, type: 'host_speech' });
     case 'cortex/realtime/voice-history-warning':
@@ -135,6 +137,8 @@ function toClientEvent(event: RealtimeEvent, relayMode: boolean): Record<string,
       return withSeq({ type: 'executor_delta', text: params.text || '' });
     case 'cortex/realtime/executor-session-started':
       return withSeq({ ...params, type: 'executor_session_started' });
+    case 'cortex/realtime/screen-task':
+      return withSeq({ ...params, type: 'screen_task' });
     case 'cortex/realtime/browser-opened':
       return withSeq({ ...params, type: 'browser_opened' });
     case 'cortex/realtime/personality-changed':

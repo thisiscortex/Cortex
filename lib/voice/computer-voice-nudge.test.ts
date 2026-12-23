@@ -49,3 +49,20 @@ describe('dive voice computer control', () => {
     expect(diveVoiceComputerControl(false, false)).toBe(false);
   });
 });
+
+// The Enable button can be tapped while the call is still starting; a value
+// captured at mic-tap time would send computerControl=false under a UI "ON".
+describe('computer opt-in during voice start', () => {
+  test('the realtime start reads the latest value through a ref', async () => {
+    const { readFileSync } = await import('node:fs');
+    const source: string = readFileSync('components/chat/composer/ChatComposer.tsx', 'utf8');
+    expect(source).toContain('const sentComputerControl = diveVoiceComputerControl(voiceComputerControlRef.current,');
+    expect(source).toContain('!sentComputerControl && voiceComputerControlRef.current');
+  });
+
+  test('a draft opt-in is saved under the session engine, not the sidebar tab', async () => {
+    const { readFileSync } = await import('node:fs');
+    const source: string = readFileSync('components/SessionsApp.tsx', 'utf8');
+    expect(source).toContain('?provider=${cliProviderForKey(owner)}');
+  });
+});

@@ -1,6 +1,6 @@
 import type { VoiceFilterPreset } from './types';
 import { RELAY_RECALL_POLICY, RELAY_EXECUTION_BOUNDARY, RELAY_COMPLETION_NOTICE_POLICY } from './realtime-relay-tools';
-import { VOICE_TASK_COMMUNICATION_POLICY } from './system-prompt';
+import { VOICE_TASK_COMMUNICATION_POLICY, VOICE_HANDOFF_ACKNOWLEDGEMENT } from './system-prompt';
 import { VOICE_RESPONSE_POLICY } from './response-policy';
 
 export const CORTEX_REALTIME_PERSONALITY_PROMPT = [
@@ -107,6 +107,7 @@ export function composeRealtimePrompt(
     REALTIME_FINAL_CONSTRAINTS,
     VOICE_RESPONSE_POLICY,
     options.progressDelivery === 'host' ? REALTIME_HOST_PROGRESS_POLICY : '',
+    VOICE_HANDOFF_ACKNOWLEDGEMENT,
   ].filter(Boolean).join('\n\n');
 }
 

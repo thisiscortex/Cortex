@@ -38,6 +38,7 @@ import {
   runAppServerCompaction,
   runAppServerGoalOperation,
   runAppServerThreadNameOperation,
+  runAppServerThreadInject,
   runAppServerThreadRevert,
   runAppServerTurn,
   type AppServerThreadTurn,
@@ -504,6 +505,31 @@ export async function renameCodexSession(slug: string, sessionId: string, name: 
   fillBlankCodexThreadName(path.dirname(codexStore.sessionsDir), sessionId, name);
   invalidateCodexThreadNames();
   invalidateCodexSessionCaches(codexStore);
+}
+
+/** Add a conversation held elsewhere (Jarvis Live) to a Codex thread, without running a turn. */
+export async function appendCodexThreadMessages(
+  sessionId: string,
+  note: string,
+  messages: readonly { role: 'user' | 'assistant'; text: string }[],
+): Promise<void> {
+  const rollout = findRollout(sessionId, codexStore);
+  if (!rollout) throw Object.assign(new Error('Codex session not found.'), { status: 404 });
+  if (rolloutHasFreshActiveTurn(rollout, 'codex')) throw Object.assign(new Error('The chat is still working.'), { status: 409 });
+  const message = (role: string, text: string) => ({
+    type: 'message', role, content: [{ type: role === 'assistant' ? 'output_text' : 'input_text', text }],
+  });
+  try {
+    await runAppServerThreadInject({
+      binPath: findCodexBin(),
+      cwd: rollout.cwd || os.homedir(),
+      threadId: sessionId,
+      // A developer message is not shown in the chat; it tells the model where the rest came from.
+      items: [message('developer', note), ...messages.map((item) => message(item.role, item.text))],
+    });
+  } finally {
+    invalidateCodexSessionCaches(codexStore);
+  }
 }
 
 /** Revert a Codex thread before the turn `selectTurn` picks (see runAppServerThreadRevert). */

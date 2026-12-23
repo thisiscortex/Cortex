@@ -1,8 +1,19 @@
 import { refreshRealtimeComputerControl } from './realtime-computer-control';
-import { effectiveComputerBackend } from '@/lib/computer-backend';
-import { getScopedSessionSettings } from '@/lib/session-settings';
-import { releaseDeskDiveSession, stopDeskDiveSession } from '@/lib/computer-control';
+import { resolveBackendWithPriority } from '@/lib/computer-backend';
+import { findRawSessionBackend } from '@/lib/session-settings';
+import { isSkyreverseEntitled } from '@/lib/skydive-reverse-entitlement';
+import { computerControlStopFileForSession, clearComputerControlStopFile, releaseDeskDiveSession, stopDeskDiveSession, writeComputerControlStopFile } from '@/lib/computer-control';
+import {
+  DIRECT_DIVE_INSTRUCTIONS,
+  DIRECT_DIVE_TOOL,
+  DIRECT_DIVE_TOOL_SPEC,
+  directDiveEnabled,
+  directDiveRefusal,
+  runDirectDive,
+  directDivePrompt,
+} from './direct-dive';
 import { isChatLockSessionProtected } from '@/lib/chat-lock/filter';
+import { watchDiveTasks } from './dive-task-monitor';
 import { isDiveComputerExec, shouldCaptionDiveTool, shouldEnsureDivePublisher } from './computer-voice-nudge';
 import { announceTool } from '../../scripts/computer-mcp/computer-caption.mjs';
 import { ensurePublisher } from '../../scripts/computer-mcp/screen-stream-cache.mjs';
@@ -58,7 +69,7 @@ import { runControlledTurn } from '@/lib/controlled-turn-runner';
 import { isStopInterruptError } from '@/lib/interrupt-registry';
 import { sessionHeldElsewhere } from '@/lib/codex-external-turn';
 import { obsidianSkillsSpec } from '@/lib/obsidian-skills';
-import { findCodexBin } from '@/lib/paths';
+import { COMPUTER_CONTROL_LOG_DIR, findCodexBin } from '@/lib/paths';
 import { cwdToSlug, findSlugForSession, resolveSessionPath } from '@/lib/sessions';
 import {
   quarantineSessionTurn,
@@ -90,6 +101,7 @@ import {
   REALTIME_RELAY_NAMESPACE,
   REALTIME_RELAY_CONTROL_TOOL,
   REALTIME_RELAY_END_CALL_TOOL,
+  REALTIME_RELAY_JARVIS_LIVE_TOOL,
   REALTIME_RELAY_SESSION_RECALL_TOOL,
   REALTIME_RELAY_TOOL,
   REALTIME_RELAY_VOICE_AUDIO_TOOL,
@@ -99,7 +111,7 @@ import {
   RELAY_TOOLS,
   realtimeRelayCallKey,
   realtimeRelayProcessEnv,
-  requiresFreshProviderDraftHandoff,
+  requiresFreshProviderDraftHandoff, RELAY_ALREADY_REPORTED, repeatedRelayReply,
 } from './realtime-relay-tools';
 import { PhraseBankSpeaker, RelayProgressTracker, hasRelayProgressContext, type RelayProgressDecision } from './relay-progress';
 import { fixedRecoverySpeech, fixedApprovalSpeech, relayLocale, safeSpeechText, type SafeSpeechFragment } from './relay-phrases';
@@ -455,6 +467,7 @@ interface RelayCallEntry {
   settledAt: number | null;
   completionContextAppended?: boolean;
   userTurnSeq?: number;
+  callId?: string;
 }
 
 interface RelayJob {
@@ -622,6 +635,7 @@ export interface RealtimeSession {
   browserBaseUrl: string;
   browserWorkspaceOwner?: string;
   computerControl: boolean;
+  stopDirectDive?: () => void;
   /** True when this call started from the Dive button: Skydive-style voice
    * computer-use, distinct from a manual computer toggle. Drives Dive
    * branding and on-screen narration. */
@@ -1943,6 +1957,75 @@ async function relaySteerContext(session: RealtimeSession, message: string): Pro
   return context.prompt;
 }
 
+/** Why this request cannot skip the executor turn, or '' when it can. */
+function directDiveBlocked(session: RealtimeSession): string {
+  return directDiveRefusal({
+    computerControl: refreshRealtimeComputerControl(session),
+    approvalsSkipped: permissionModeSkipsApprovals(session.permissionMode),
+    // Skyreverse only where the executor would also use it: macOS, entitled or
+    // explicitly chosen, never over another backend the user picked.
+    otherBackend: process.platform !== 'darwin' || !session.continuityIdentity
+      || resolveBackendWithPriority(session.provider, findRawSessionBackend(session.provider, session.continuityIdentity.sessionId), isSkyreverseEntitled()) !== 'skydive-reverse',
+    unsavedChat: isFreshRealtimeVoiceDraft(session.provider, session.cortexSessionId) && !session.executorSessionStarted,
+  });
+}
+
+async function runRelayDirectDive(session: RealtimeSession, call: RelayToolCall): Promise<Record<string, unknown>> {
+  const args = call.arguments as { request?: unknown } | null;
+  const modelRequest = typeof args?.request === 'string' ? args.request.trim().slice(0, 2000) : '';
+  const allowed = () => refreshRealtimeComputerControl(session) && permissionModeSkipsApprovals(session.permissionMode);
+  // Same authority as execute_task: what the user was heard to say. The speech
+  // model's own copy can be a fragment of the sentence.
+  const handoff = await session.relayTranscriptHandoff.resolve(
+    call.userTurnSeq || session.userTurnSeq,
+    modelRequest,
+    { signal: session.abortController.signal, callId: call.callId },
+  );
+  const request = handoff.request.trim().slice(0, 2000);
+  if (!request) return relayResultPayload(session, call, 'unavailable', 'screen_task needs a request.');
+  if (session.closed || session.stopping) return relayResultPayload(session, call, 'cancelled', 'The task was stopped.');
+  if (session.stopDirectDive) return relayResultPayload(session, call, 'failed', 'A screen task is already running.');
+  const key = `voice-direct:${session.id}`;
+  const stop = () => writeComputerControlStopFile(key, 'voice stop');
+  clearComputerControlStopFile(key);
+  session.stopDirectDive = stop;
+  session.abortController.signal.addEventListener('abort', stop, { once: true });
+  // Turning Computer off or raising approvals mid-task must halt the mouse.
+  const watch = setInterval(() => { if (!allowed()) stop(); }, 1_000);
+  const startedAt = performance.now();
+  const task = { request, call: directDivePrompt(request), since: Date.now() };
+  record(session, 'cortex/realtime/screen-task', task);
+  if (session.continuityIdentity) {
+    try {
+      appendVoiceHistory(session.provider, session.slug, session.sessionId, {
+        id: `${session.startAttemptId}:${session.seq}:screen-task`, role: 'assistant', text: request,
+        timestamp: task.since, screenTask: { call: task.call, since: task.since },
+      }, session.continuityIdentity.providerHomeKey);
+    } catch { appendInstallLog('voice-realtime', 'voice', 'screen-task history write failed'); }
+  }
+  try {
+    const result = await runDirectDive({
+      request,
+      env: {
+        CC_SESSION_ID: key,
+        // Follow-ups in this chat continue the same open Dive session.
+        CC_SKYREVERSE_OWNER: session.sessionId,
+        CC_LOG_DIR: COMPUTER_CONTROL_LOG_DIR,
+        CC_STOP_FILE: computerControlStopFileForSession(key),
+      },
+    });
+    appendInstallLog('voice-realtime', 'voice', `direct-dive status=${result.status} ms=${Math.round(performance.now() - startedAt)}`);
+    return relayResultPayload(session, call, result.status, result.summary);
+  } catch (error) {
+    appendInstallLog('voice-realtime', 'voice', `direct-dive error=${error instanceof Error ? error.name : 'unknown'}`);
+    return relayResultPayload(session, call, 'failed', 'The direct screen task could not start.');
+  } finally {
+    clearInterval(watch);
+    session.stopDirectDive = undefined;
+    session.abortController.signal.removeEventListener('abort', stop);
+  }
+}
+
 async function haltDeskDive(session: RealtimeSession, mode: 'stop' | 'release'): Promise<void> {
   if (!session.computerControl) return;
   const identity = {
@@ -1966,6 +2049,7 @@ async function handleRelayControlAction(
     // Physical control must halt before anything else: DeskDive acts with the
     // real mouse and keyboard. A no-op when this session owns no DeskDive.
     await haltDeskDive(session, action === 'stop_call' ? 'release' : 'stop');
+    session.stopDirectDive?.();
   }
   if (action === 'stop_call') {
     const requestedAt = Date.now();
@@ -2329,6 +2413,7 @@ async function runRelayJob(session: RealtimeSession, job: RelayJob): Promise<Rec
     }
   };
 
+  let stopDiveMonitor: (() => void) | null = null;
   let outcome: 'completed' | 'failed' | 'cancelled' = 'failed';
   let crmCapability: ReturnType<typeof mintCrmMcpTurnCapability> | null = null;
   try {
@@ -2349,6 +2434,18 @@ async function runRelayJob(session: RealtimeSession, job: RelayJob): Promise<Rec
     if (shouldEnsureDivePublisher(dive)) {
       try { ensurePublisher(); } catch { /* warm cache is optional */ }
     }
+    if (computerControl) {
+      stopDiveMonitor = watchDiveTasks({
+        logDir: COMPUTER_CONTROL_LOG_DIR,
+        // Voice executors carry the call's approval id (`codex-realtime:...`).
+        sessionIds: [session.approvalTurnId, mintExecutorSession ? 'unscoped' : session.sessionId || 'unscoped'],
+        onUpdate: ({ phase, text }) => {
+          appendInstallLog('voice-realtime', 'voice', `dive-task phase=${phase} turn=${voiceTurnId}`);
+          record(session, 'cortex/realtime/executor-event', { event: { type: 'thinking', text } });
+          deliver({ kind: 'milestone', activity: text, context: text, at: Date.now() });
+        },
+      });
+    }
     const context = await realtimeExecutorContext({
       request,
       relayInterpretation,
@@ -2363,8 +2460,11 @@ async function runRelayJob(session: RealtimeSession, job: RelayJob): Promise<Rec
       surface: session.surface,
       computerControl,
       dive,
+      // Priority lane, not the default-filled public view: a session that never
+      // picked a backend on an entitled Codex account runs Skyreverse here
+      // instead of being pinned to CUA by the read default.
       computerBackend: computerControl && session.continuityIdentity
-        ? effectiveComputerBackend(session.provider, getScopedSessionSettings(session.continuityIdentity).computerBackend)
+        ? resolveBackendWithPriority(session.provider, findRawSessionBackend(session.provider, session.continuityIdentity.sessionId), isSkyreverseEntitled())
         : undefined,
       voiceModel: session.executorModel,
       voiceReasoning: session.executorReasoning,
@@ -2544,6 +2644,7 @@ async function runRelayJob(session: RealtimeSession, job: RelayJob): Promise<Rec
   } finally {
     if (crmCapability) revokeCrmMcpTurnCapability(crmCapability.token);
     clearInterval(ticker);
+    stopDiveMonitor?.();
     speaker?.clearPending();
     await deliveryChain.catch(() => {});
     session.progressGeneration += 1;
@@ -2674,12 +2775,24 @@ function createRelayJob(
 }
 
 async function admitRelayCall(session: RealtimeSession, call: RelayToolCall): Promise<Record<string, unknown>> {
+  if (call.tool === DIRECT_DIVE_TOOL && directDiveEnabled()) {
+    if (!directDiveBlocked(session)) return runRelayDirectDive(session, call);
+    // Hand it to the executor here. Answering "unavailable" and waiting for the
+    // model to call execute_task loses the request: one spoken turn gets one relay.
+    appendInstallLog('voice-realtime', 'voice', `direct-dive fallback=execute_task callId=${call.callId}`);
+    call = { ...call, tool: REALTIME_RELAY_TOOL };
+  }
   if (call.tool === REALTIME_RELAY_END_CALL_TOOL) {
     validateRelayEndCall(call);
     return handleRelayControlAction(session, 'stop_call');
   }
   if (call.tool === REALTIME_RELAY_VOICE_AUDIO_TOOL) {
     return handleRelayVoiceAudioAction(session, relayVoiceAudioArguments(call));
+  }
+  if (call.tool === REALTIME_RELAY_JARVIS_LIVE_TOOL) {
+    // The window holds the microphone and the desktop bridge: it ends this call and opens Jarvis Live.
+    record(session, 'cortex/realtime/open-jarvis-live', {});
+    return { status: 'opening' };
   }
   if (call.tool === REALTIME_RELAY_CONTROL_TOOL) {
     const control = relayControlArguments(call);
@@ -2771,7 +2884,7 @@ function handleRelayToolCall(session: RealtimeSession, call: RelayToolCall): Pro
   else if (call.tool === REALTIME_RELAY_END_CALL_TOOL) validateRelayEndCall(call);
   else if (call.tool === REALTIME_RELAY_VOICE_AUDIO_TOOL) relayVoiceAudioArguments(call);
   else if (call.tool === REALTIME_RELAY_SESSION_RECALL_TOOL) realtimeRelaySessionRecallQuestion(call);
-  else realtimeRelayRequest(call);
+  else if (call.tool !== REALTIME_RELAY_JARVIS_LIVE_TOOL && (call.tool !== DIRECT_DIVE_TOOL || !directDiveEnabled())) realtimeRelayRequest(call);
   call.userTurnSeq ??= realtimeSpokenTurnSequence(
     session.userTurnSeq, session.lastTranscriptAt.user, session.lastUserTurnEndedAt,
   );
@@ -2786,7 +2899,8 @@ function handleRelayToolCall(session: RealtimeSession, call: RelayToolCall): Pro
   ].join(' '));
   if (
     isFreshRealtimeVoiceDraft(session.provider, session.cortexSessionId)
-    && (call.tool === REALTIME_RELAY_END_CALL_TOOL || call.tool === REALTIME_RELAY_VOICE_AUDIO_TOOL)
+    && (call.tool === REALTIME_RELAY_END_CALL_TOOL || call.tool === REALTIME_RELAY_VOICE_AUDIO_TOOL
+      || call.tool === REALTIME_RELAY_JARVIS_LIVE_TOOL)
   ) {
     session.freshDraftLocalActionTurnSeq = call.userTurnSeq;
   }
@@ -2801,7 +2915,12 @@ function handleRelayToolCall(session: RealtimeSession, call: RelayToolCall): Pro
   ].join(' '));
   const relayTurnKey = realtimeRelayCallKey(call.turnId, call.callId, call.userTurnSeq);
   const existing = session.relayCalls.get(relayTurnKey);
-  if (existing) return existing.promise;
+  // The same call retried gets its result; a new call for the same utterance does not.
+  if (existing) {
+    return existing.callId === call.callId
+      ? existing.promise
+      : existing.promise.then(() => repeatedRelayReply(call));
+  }
   pruneRelayCalls(session);
   if (session.relayCalls.size >= REALTIME_RELAY_CALL_LIMIT) {
     const oldestSettled = [...session.relayCalls.entries()]
@@ -2811,7 +2930,7 @@ function handleRelayToolCall(session: RealtimeSession, call: RelayToolCall): Pro
     else return Promise.resolve(relayResultPayload(session, call, 'failed', 'Too many delegated tasks are still unsettled.'));
   }
   const pending = admitRelayCall(session, call);
-  const entry: RelayCallEntry = { promise: pending, settledAt: null, userTurnSeq: call.userTurnSeq };
+  const entry: RelayCallEntry = { promise: pending, settledAt: null, userTurnSeq: call.userTurnSeq, callId: call.callId };
   session.relayCalls.set(relayTurnKey, entry);
   void pending.then(() => { entry.settledAt = Date.now(); }, () => { entry.settledAt = Date.now(); });
   return pending;
@@ -2969,6 +3088,8 @@ function handleRelayToolResultSent(
   }
   if (call.tool !== REALTIME_RELAY_TOOL || session.closed || session.stopping) return;
   const result = output && typeof output === 'object' ? output as Record<string, unknown> : {};
+  // Nothing new to narrate, and the first delivery's speech tracking must stand.
+  if (result.status === RELAY_ALREADY_REPORTED) return;
   const latest = session.latestRelayResult;
   const summary = typeof result.summary === 'string'
     ? boundedText(result.summary, RELAY_RESULT_MAX_CHARS)
@@ -3615,8 +3736,9 @@ export async function startRealtimeSession(input: {
         ...(!businessCall && input.relayModel ? { model: input.relayModel } : {}),
         developerInstructions: businessCall
           ? isolatedCallRealtimeSpeechPrompt(businessCall)
-          : RELAY_INSTRUCTIONS,
-        dynamicTools: businessCall ? [...businessPolicy!.dynamicTools] : RELAY_TOOLS,
+          : directDiveEnabled() ? `${RELAY_INSTRUCTIONS}\n${DIRECT_DIVE_INSTRUCTIONS}` : RELAY_INSTRUCTIONS,
+        dynamicTools: businessCall ? [...businessPolicy!.dynamicTools]
+          : directDiveEnabled() ? [{ ...RELAY_TOOLS[0], tools: [...RELAY_TOOLS[0].tools, DIRECT_DIVE_TOOL_SPEC] }] : RELAY_TOOLS,
       }), APP_SERVER_RPC_TIMEOUT_MS, 'Timed out while creating the realtime relay thread.');
       realtimeThreadId = typeof started?.thread?.id === 'string'
         ? started.thread.id

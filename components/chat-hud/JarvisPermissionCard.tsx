@@ -13,7 +13,7 @@ export default function JarvisPermissionCard({ live }: { live: JarvisLive }) {
     { granted: live.permissions.screen, label: t('livePermScreen') },
   ];
   return (
-    <div className={styles.setup} role="group" aria-label={t('livePermTitle')}>
+    <div className={styles.setup} role="group" aria-label={t('livePermTitle')} data-jarvis-drag>
       <strong>{t('livePermTitle')}</strong>
       <ul className={styles.grants}>
         {rows.map((row) => (

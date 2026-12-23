@@ -13,8 +13,9 @@ import {
   CUA_DRIVER_BUNDLED_SOURCE_DIR,
   findNodeBin,
 } from './paths';
-import { effectiveComputerBackend, normalizeComputerBackend, type ComputerBackend } from './computer-backend';
-import { findSessionSettings } from './session-settings';
+import { effectiveComputerBackend, resolveBackendWithPriority, type ComputerBackend } from './computer-backend';
+import { findRawSessionBackend } from './session-settings';
+import { isSkyreverseEntitled } from './skydive-reverse-entitlement';
 import { mintCuaSessionKey, type CuaSessionIdentity } from './cua/mcp-authorization';
 import { isCuaDriverInstalled } from './cua-driver/doctor';
 import { validateCuaDriverRuntimeDescriptor } from './cua-driver/runtime-manifest';
@@ -35,7 +36,7 @@ export interface ComputerControlSessionMcpSpec {
 
 const COMPUTER_CONTROL_HANDOFF_TTL_MS = 60_000;
 
-function createComputerControlHandoff(env: Record<string, string>, worker: 'server' | 'cua-server' | 'deskdive-server'): string {
+function createComputerControlHandoff(env: Record<string, string>, worker: 'server' | 'cua-server' | 'deskdive-server' | 'skydive-reverse-server'): string {
   const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'computer-control-mcp-handoff-'));
   fs.chmodSync(directory, 0o700);
   const file = path.join(directory, 'capability.json');
@@ -121,11 +122,21 @@ function cuaEnabled(): boolean {
   } catch { return false; }
 }
 
-/** Explicit option wins; otherwise the session's persisted choice; otherwise CUA. */
+/**
+ * Explicit option wins; otherwise the session's persisted choice; a row that
+ * never picked a backend on an entitled Codex account resolves to the
+ * priority backend instead of CUA.
+ */
 function backendFor(identity: CuaSessionIdentity | undefined, explicit?: ComputerBackend): ComputerBackend {
   if (explicit) return explicit;
   if (!identity) return 'cua';
-  try { return normalizeComputerBackend(findSessionSettings(identity.provider, identity.sessionId).computerBackend); } catch { return 'cua'; }
+  try {
+    return resolveBackendWithPriority(
+      identity.provider,
+      findRawSessionBackend(identity.provider, identity.sessionId),
+      isSkyreverseEntitled(),
+    );
+  } catch { return 'cua'; }
 }
 
 export function computerControlSpawnSpec(
@@ -147,12 +158,15 @@ export function computerControlSpawnSpec(
   // An explicit non-CUA choice is honoured on every Computer turn, not only HUD
   // ones; otherwise a chat-window turn would silently fall to another backend.
   const deskDive = !!identity && backend === 'deskdive';
+  const skydiveReverse = !!identity && backend === 'skydive-reverse';
   const cuaOnly = !!identity && enableCuaMutation && backend === 'cua';
   const resolvedServerPath = deskDive
     ? path.join(SCRIPTS_DIR, 'computer-mcp', 'deskdive-server.mjs')
-    : cuaOnly
-      ? path.join(SCRIPTS_DIR, 'computer-mcp', 'cua-server.mjs')
-      : serverPath;
+    : skydiveReverse
+      ? path.join(SCRIPTS_DIR, 'computer-mcp', 'skydive-reverse-server.mjs')
+      : cuaOnly
+        ? path.join(SCRIPTS_DIR, 'computer-mcp', 'cua-server.mjs')
+        : serverPath;
   if (!fs.existsSync(resolvedServerPath)) return null;
 
   let nodeBin: string;
@@ -188,6 +202,12 @@ export function computerControlSpawnSpec(
       CORTEX_CUA_DRIVER_RECEIPT_KEY_FILE: CUA_DRIVER_INSTALL_RECEIPT_KEY_FILE,
       CORTEX_CUA_DRIVER_DESCRIPTOR_FILE: path.join(CUA_DRIVER_BUNDLED_SOURCE_DIR, 'runtime-descriptor.json'),
       CC_DESKDIVE_ENABLED: deskDive ? '1' : '0',
+    CC_SKYREVERSE_ENABLED: skydiveReverse ? '1' : '0',
+    // Optional override for the skyreverse binary location; the tool module
+    // falls back to the native/skyreverse build when unset.
+    ...(skydiveReverse && process.env.SKYREVERSE_BIN
+      ? { SKYREVERSE_BIN: process.env.SKYREVERSE_BIN }
+      : {}),
       // Keystrokes are refused while one of these is the OS-front app.
       CC_DESKDIVE_PROTECTED_APPS: 'Cortex,Electron',
       CC_IMAGE_POLICY: identity?.provider === 'claude' || identity?.provider === 'codex' ? 'images' : 'ax-only',
@@ -226,7 +246,7 @@ export function computerControlSessionMcpSpec(
   const launcherPath = path.join(SCRIPTS_DIR, 'computer-mcp', 'launcher.mjs');
   if (!direct || !fs.existsSync(launcherPath)) return null;
   const worker = path.basename(direct.serverPath, '.mjs');
-  if (worker !== 'server' && worker !== 'cua-server' && worker !== 'deskdive-server') return null;
+  if (worker !== 'server' && worker !== 'cua-server' && worker !== 'deskdive-server' && worker !== 'skydive-reverse-server') return null;
   const handoffPath = createComputerControlHandoff(direct.env, worker);
   return {
     nodeBin: direct.nodeBin,
@@ -334,6 +354,10 @@ export function codexComputerControlArgs(spec: ComputerControlSpawnSpec): string
     '-c', `mcp_servers.computer_control.command=${tomlString(spec.nodeBin)}`,
     '-c', `mcp_servers.computer_control.args=[${tomlString(spec.serverPath)}]`,
     '-c', `mcp_servers.computer_control.env={${env}}`,
+    // run_screen_task blocks up to wait_secs (max 600) plus the watchdog
+    // margin; the default MCP tool timeout (~30s) would cut every screen
+    // task off and surface an empty log.
+    '-c', 'mcp_servers.computer_control.tool_timeout_sec=660',
   ];
 }
 

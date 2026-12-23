@@ -1,27 +1,42 @@
 'use client';
 
 import { useEffect, useRef } from 'react';
-import { getChatHudMainBridge } from '@/lib/chat-hud';
+import { getChatHudMainBridge, type ChatHudTranscript } from '@/lib/chat-hud';
+import type { EntityReference } from '@/lib/knowledge-graph/types';
+import { requestVoiceResume, voiceResumePrompt } from '@/lib/voice/jarvis-live/voice-resume';
 
-type OpenChat = (key: string, options: {
-  title: string;
-  meta: string;
-  source: 'chatgpt';
-  url: string;
-  sendUrl: string;
-}) => unknown;
+type OpenSession = (ref: EntityReference) => void;
+
+async function addTranscript({ returnTo, messages, actions }: ChatHudTranscript): Promise<boolean> {
+  // The chat's last turn may still be finishing as its voice call ends.
+  for (let attempt = 0; attempt < 5; attempt += 1) {
+    const response = await fetch('/api/voice/jarvis-transcript', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ slug: returnTo.slug, sessionId: returnTo.sessionId, messages, actions }),
+    }).catch(() => null);
+    if (response?.ok) return true;
+    if (response?.status !== 409) break;
+    await new Promise((resolve) => window.setTimeout(resolve, 3000));
+  }
+  console.error('[jarvis-live] The transcript could not be added to the chat.');
+  return false;
+}
 
 /**
- * Closing the Jarvis HUD hands its ChatGPT conversation to the workspace: the
- * same open the sidebar and the ChatGPT popup do for a web conversation, which
- * reads and continues it with the account's own token.
+ * Jarvis turned on from a chat by voice: once its HUD closes, what was said goes
+ * into that chat and the chat's voice call comes back.
  */
-export function useOpenHudConversation(openChat: OpenChat) {
-  const open = useRef(openChat);
-  open.current = openChat;
-  useEffect(() => getChatHudMainBridge()?.onOpenConversation?.((target) => {
-    if (target?.source !== 'chatgpt' || !target.id) return;
-    const url = `/api/codex/conversation/${encodeURIComponent(target.id)}`;
-    open.current(`chatgpt:${target.id}`, { title: target.title || 'ChatGPT', meta: target.id, source: 'chatgpt', url, sendUrl: url });
+export function useOpenHudConversation(openSession: OpenSession) {
+  const showSession = useRef(openSession);
+  showSession.current = openSession;
+
+  useEffect(() => getChatHudMainBridge()?.onJarvisTranscript?.((transcript) => {
+    void addTranscript(transcript).then((added) => {
+      if (!added) return;
+      const { returnTo, messages, actions } = transcript;
+      requestVoiceResume({ sessionId: returnTo.sessionId, prompt: voiceResumePrompt(messages, actions) });
+      showSession.current({ docId: `conversation:codex:${returnTo.slug}/${returnTo.sessionId}`, kind: 'conversation', title: returnTo.title || 'Codex', snippet: '' });
+    });
   }), []);
 }

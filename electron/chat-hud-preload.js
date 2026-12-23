@@ -99,6 +99,18 @@ contextBridge.exposeInMainWorld('chatHud', {
   setAttention: (pendingKind) => ipcRenderer.invoke('chat-hud:attention', pendingKind),
   setIgnoreMouse: (ignore) => ipcRenderer.invoke('chat-hud:set-ignore-mouse', ignore),
   moveBy: (delta) => ipcRenderer.invoke('chat-hud:move-by', delta),
+  // Jarvis HUD only: fold into the red dot and back.
+  setCollapsed: (collapsed) => ipcRenderer.invoke('chat-hud:set-collapsed', collapsed),
+  onJarvisStart: (listener) => {
+    const handler = () => listener();
+    ipcRenderer.on('chat-hud:jarvis-start', handler);
+    return () => ipcRenderer.removeListener('chat-hud:jarvis-start', handler);
+  },
+  onCollapsed: (listener) => {
+    const handler = (_event, collapsed) => listener(collapsed);
+    ipcRenderer.on('chat-hud:collapsed', handler);
+    return () => ipcRenderer.removeListener('chat-hud:collapsed', handler);
+  },
   // `options.openConversation` ({ id, title }, Jarvis HUD only) asks the main window to show that ChatGPT conversation.
   close: (options) => ipcRenderer.invoke('chat-hud:close', options),
   // Lets the HUD's own provider/session switcher request a different target,

@@ -49,6 +49,8 @@ export type ConversationGraphExtractor = 'local' | 'llm';
 export type VoiceExecutorModelPreference = 'balanced' | 'session';
 
 export interface Settings {
+  /** Computer control opt-in. One app-wide choice that every session follows. */
+  computerControl: boolean;
   autoReplyEnabled: boolean;
   autoReplyProviders: Record<EngineKind, boolean>;
   /** The persona/system prompt the WhatsApp auto-reply bot answers with. */
@@ -168,6 +170,7 @@ function clampInt(value: unknown, fallback: number, min: number, max: number): n
 export const FONT_SCALE_OPTIONS = [1, 1.08, 1.3] as const;
 
 const DEFAULT_SETTINGS: Settings = {
+  computerControl: false,
   autoReplyEnabled: false,
   autoReplyProviders: { claude: false, codex: false, meta: false, local: false, antigravity: false, grok: false, kimi: false },
   whatsappSystemPrompt: DEFAULT_WHATSAPP_SYSTEM_PROMPT,
@@ -350,6 +353,7 @@ function normalizeStoredSettings(raw: any): Settings {
     autoReplyProviders: providerBoolRecord(raw.autoReplyProviders, legacyAutoReply),
   });
   return {
+    computerControl: raw.computerControl === true,
     autoReplyEnabled: ENGINE_KINDS.some((provider) => autoReplyProviders[provider]),
     autoReplyProviders,
     whatsappSystemPrompt: normalizeWhatsappSystemPrompt(raw.whatsappSystemPrompt),
@@ -408,6 +412,7 @@ export function saveSettings(settings: Settings): Settings {
   const resumeSubscriberProviders = providerBoolRecord(settings.resumeSubscriberProviders, false);
   const agentModelByProvider = normalizeAgentModelByProvider(settings.agentModelByProvider);
   const next: Settings = {
+    computerControl: settings.computerControl === true,
     autoReplyProviders,
     autoReplyEnabled: ENGINE_KINDS.some((provider) => autoReplyProviders[provider]),
     whatsappSystemPrompt: normalizeWhatsappSystemPrompt(settings.whatsappSystemPrompt),

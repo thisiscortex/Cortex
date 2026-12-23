@@ -23,7 +23,7 @@ export function projectSavedVoiceHistory(messages: ChatMessage[] | null, rows: r
       if (source.transcriptItemId) Object.defineProperty(marked, 'transcriptItemId', { value: source.transcriptItemId, enumerable: false, configurable: true });
       result[existing] = marked;
     } else {
-      turns.push({ callId: -1, seq: row.sequence ?? i+1, order: -1_000_000 + (row.sequence ?? i+1), role: row.role, text: row.text, status: 'final', archiveTimestamp: row.timestamp });
+      turns.push({ callId: -1, seq: row.sequence ?? i+1, order: -1_000_000 + (row.sequence ?? i+1), role: row.role, text: row.text, status: 'final', archiveTimestamp: row.timestamp, screenTask: row.screenTask });
     }
   }
   return { messages: result, turns };

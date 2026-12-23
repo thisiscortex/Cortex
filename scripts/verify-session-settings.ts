@@ -130,6 +130,8 @@ try {
     'a fresh-draft Auto selection must remain Auto after canonical-id migration');
   assert.equal(realtimeVoiceNameForSettings(' cove '), 'cove',
     'an explicit fresh-draft voice must survive canonical-id migration');
+  const { setComputerControlPreference } = await import('../lib/computer-control-preference');
+  setComputerControlPreference(true);
   const optedOut = setSessionSettings('session-a', {
     permissionMode: 'approve-all',
     ponytailMode: 'full',
@@ -233,7 +235,8 @@ try {
   fs.renameSync(replacement, settingsFile);
 
   const refreshed = getSessionSettings('session-a');
-  assert.equal(refreshed.computerControl, false);
+  assert.equal(refreshed.computerControl, true, 'a stored row cannot override the app-wide Computer control choice');
+  assert.equal(getSessionSettings('never-seen').computerControl, true, 'a new session starts with the app-wide choice');
   assert.equal(refreshed.obsidian, true);
   assert.equal(refreshed.rea, true);
   assert.equal(refreshed.voiceMode, 'stt-tts');

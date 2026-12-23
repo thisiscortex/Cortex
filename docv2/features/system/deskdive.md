@@ -158,15 +158,16 @@ which writes it to the turn's settings row before the provider spawns. The picke
 only chooses: DeskDive readiness, pause/resume and permission rows are still
 HUD-only.
 
-## Three computer backends
+## Computer backends
 
-`computerBackend` is a per-session choice among three, defaulting to `cua`. `effectiveComputerBackend(provider, requested)` reduces it to what the provider can use, and `computerBackendsFor(provider)` feeds the chat picker and the HUD selector. A stored `nutjs` value from an older build reads as `cua`; Nut.js is no longer selectable (`server.mjs` still uses it internally).
+`computerBackend` is a per-session choice, defaulting to `cua`. `effectiveComputerBackend(provider, requested)` reduces it to what the provider can use, and `computerBackendsFor(provider)` feeds the chat picker and the HUD selector. A stored `nutjs` value from an older build reads as `cua`; Nut.js is no longer selectable (`server.mjs` still uses it internally).
 
 | Value | What drives the machine | Providers | Spawn |
 |---|---|---|---|
 | `cua` | Cortex's CUA driver | all | `cua-server.mjs` on HUD turns, else legacy `server.mjs` |
 | `deskdive` | bundled DeskDive CLI | claude, codex | `deskdive-server.mjs` on every Computer turn |
 | `openai` | Codex's own Computer Use plugin | codex | none: `computerControlSpawnSpec` returns `null` |
+| `skydive-reverse` | bundled Skyreverse client (`native/skyreverse`) | codex | `skydive-reverse-server.mjs` |
 
 Rules:
 - A non-`cua` choice is honoured on every Computer turn, not only HUD ones. Falling back silently put a chat-window DeskDive session on Nut.js and crashed the app in `libnut`.

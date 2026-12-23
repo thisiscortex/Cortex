@@ -1,7 +1,7 @@
 'use strict';
 
 // IPC contract (`jarvis-live:*`). One renderer owns a call; losing it ends it.
-function registerJarvisLiveIpc({ ipcMain, createService, isTrustedSender, videoSize, stopShortcut, ready = () => {}, permissions = () => ({ accessibility: true, screen: true }) }) {
+function registerJarvisLiveIpc({ ipcMain, createService, isTrustedSender, videoSize, stopShortcut, ready = () => {}, announceCall = () => {}, permissions = () => ({ accessibility: true, screen: true }) }) {
   let owner = null;
   let release = null;
   // Typed messages need a listener too, but no call: the window that last asked.
@@ -69,7 +69,11 @@ function registerJarvisLiveIpc({ ipcMain, createService, isTrustedSender, videoS
     try {
       // Without a working Stop there is no call.
       if (!stopShortcut.register(() => { void stop('shortcut'); })) throw new Error('The stop shortcut is taken by another app.');
+      // Only one voice listens: chat calls end before this one takes the microphone, and
+      // again once it is up, for one that was starting meanwhile.
+      announceCall();
       await service.startCall();
+      announceCall();
       return videoSize();
     } catch (error) {
       disown();

@@ -28,6 +28,14 @@ function toolsForPlatform(platform = process.platform) {
   tool('click', 'Click a point of the shared screen video. x and y are pixels of the video, origin top left. With several screens the one video shows all of them, arranged as they really sit; black areas are not screens. double opens files and items; button "right" opens the context menu.', { x: int, y: int, double: bool, button: { type: 'string', enum: ['left', 'right'] } }, ['x', 'y']),
   tool('drag', 'Press at x,y, move, and release at to_x,to_y: move windows (also to another screen), files, sliders, selections. Pixels of the video.', { x: int, y: int, to_x: int, to_y: int }, ['x', 'y', 'to_x', 'to_y']),
   tool('scroll', 'Scroll at a point of the video. dy is in wheel steps: positive scrolls down, negative up; 3 to 5 is usual, at most 20.', { x: int, y: int, dy: int }, ['x', 'y', 'dy']),
+  tool('wait', 'Wait before the next step, 1 to 30 seconds. You cannot count time yourself, so use this whenever a step needs time: a page loading, or "pause after 5 seconds". To time playback, first check on the screen that the content itself is playing, not an advertisement.', { seconds: int }, ['seconds']),
+  tool('hide_hud', 'Fold the Jarvis HUD, your own panel, into a small red dot so it is out of the way. Use when the user says to hide or collapse the HUD. The call goes on.', {}, []),
+  tool('show_hud', 'Open the Jarvis HUD again from its red dot. Use when the user says to show the HUD.', {}, []),
+  tool('bring_hud_to_front', 'Raise the Jarvis HUD above other windows. Use when the user cannot see it or says it is behind another window.', {}, []),
+  tool('close_hud', 'Close Jarvis Live entirely: ends this call and closes the HUD, and the transcript goes back to the Cortex chat. Use when the user says to close, quit, exit or end Jarvis. To only tuck the panel away use hide_hud.', {}, []),
+  tool('show_cortex', 'Bring the Cortex app window to the front. The only way to do it: use whenever the user asks to open, show or focus Cortex.', {}, []),
+  tool('cortex_full_screen', 'Make the Cortex app window full screen. The only way to do it: you cannot press keys or click in the Cortex window, so never try that and never ask the user to do it.', {}, []),
+  tool('cortex_exit_full_screen', 'Take the Cortex app window out of full screen.', {}, []),
   tool('stop_control', 'Stop operating the computer for the rest of this call. Use when the user says stop.', {}, []),
   ];
 }

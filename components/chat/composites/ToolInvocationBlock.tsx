@@ -5,6 +5,7 @@ import { describeToolUse, formatToolDescription, isRecognizedToolDescription, ty
 import { useToolDescriptionTranslate } from '../work/useToolDescriptionTranslate';
 import { ChevronRight } from 'lucide-react';
 import workStyles from '../work/work.module.css';
+import { ScreenTaskSteps } from './ScreenTaskSteps';
 
 export function isImageGenerationTool(name: string): boolean {
   const normalized = name.toLowerCase().replace(/[\s-]+/g, '_');
@@ -261,6 +262,10 @@ export function ToolUseView({ tool, live = false, showUi = true, compact = false
   const [open, setOpen] = useState(false);
   const summary = useMemo(() => summarizeToolUse(tool, translateTool, t), [tool, translateTool, t]);
   const generatingImage = live && isImageGenerationTool(tool.name);
+  // Codex calls MCP tools from an `exec` script, so look in the call text too.
+  const screenCall = /run_screen_task$/.test(tool.name)
+    ? firstString(normalizeToolInput(tool.input), ['prompt', 'task'])
+    : summary.body.includes('run_screen_task') ? summary.body : '';
   return (
     <div className={`tool-use tool-kind-${summary.kind}${generatingImage ? ' generating-image' : ''}${open ? ' open' : ''}${compact ? ` ${workStyles.compactTool}` : ''}`}>
       <button
@@ -288,6 +293,7 @@ export function ToolUseView({ tool, live = false, showUi = true, compact = false
         </span>
         <ChevronRight className="tool-chevron" size={15} strokeWidth={2.2} aria-hidden="true" />
       </button>
+      {screenCall ? <ScreenTaskSteps call={screenCall} live={live} /> : null}
       {generatingImage && (!compact || open) ? <ImageGenerationSkeleton /> : null}
       {tool.ui && showUi && (!compact || open) ? <McpUiFrame ui={tool.ui} /> : null}
       {open ? (

@@ -3633,6 +3633,8 @@
     "livePermHint": "Déjà activé dans les Réglages Système ? Retirez Cortex de la liste, ajoutez-le à nouveau, puis rouvrez Cortex.",
     "livePermGrant": "Autoriser",
     "liveSpeakNow": "Allez-y, je vous écoute.",
+    "liveShowHud": "Afficher le HUD Jarvis",
+    "liveHideHud": "Masquer le HUD Jarvis",
     "liveStop": "Arrêter",
     "liveSettingUp": "Configuration…",
     "liveConnecting": "Connexion…",
@@ -3667,6 +3669,7 @@
     "computerBackend": "Moteur",
     "backendCua": "Pilote Cortex",
     "backendDeskDive": "DeskDive",
+    "backendSkydiveReverse": "Skyreverse",
     "inputMonitoring": "Surveillance de l'entrée",
     "deskDiveUnavailable": "DeskDive n'est pas disponible dans cette version.",
     "deskDivePaused": "En pause : vous avez pris la souris. Reprenez pour que Jarvis continue.",
@@ -3683,7 +3686,7 @@
     "liveTypePlaceholder": "Écrire un message",
     "liveSend": "Envoyer",
     "liveVoiceLine": "Voix",
-    "closeJarvis": "Fermer et ouvrir la conversation"
+    "closeJarvis": "Fermer Jarvis"
   },
   "webArtifacts": {
     "previewTitle": "Aperçu du site web",

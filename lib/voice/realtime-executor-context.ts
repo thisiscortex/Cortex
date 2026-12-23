@@ -93,6 +93,16 @@ const CHAT_HUD_REALTIME_DESKDIVE_INSTRUCTIONS = [
   'If a desktop call fails with session_not_active the user stopped or took over the computer: stop acting, say so in one sentence, and wait. Never try to resume it. If a result says reviewing or awaiting_user_confirm, DeskDive held a destructive action and Cortex cannot confirm it: say in one sentence that it was held and not done and the user can cancel it from the HUD or do it themselves, then wait. Only report another computer-control failure after a tool call returns that error.',
 ].join('\n');
 
+// Skyreverse is a delegation backend, not a tool-per-action one: the single
+// run_screen_task tool takes the whole job as text and never touches voice or
+// audio. The instruction must stop the model from reaching for screen tools
+// that do not exist on this turn.
+const CHAT_HUD_REALTIME_SKYREVERSE_INSTRUCTIONS = [
+  'This is a Chat HUD desktop-control turn with a delegated screen driver. The ONLY screen capability on this turn is `mcp__computer_control__run_screen_task`: pass the user\'s whole screen job as plain text in `prompt` (what to open, click, type, or check). Never pass voice, audio, or a microphone stream; the tool takes text and returns text.',
+  'Call it at most once per user request and wait for its JSON summary {ok, exit_code, log}: read `log` to verify the effect before saying it worked, and report it in one short sentence in the user\'s language. Spoken Vietnamese requests count the same as English ones: "mở", "chụp màn hình", "nhấn", "bấm", "gõ", "đóng", "tìm" are computer commands, not chat.',
+  'Do not substitute shell commands, AppleScript, `open -a`, headless-browser tools, or a web fetch for anything the user asked to see or do on screen. Do not probe capabilities, list tools, or read capability docs first: call `run_screen_task` directly. If the tool result says the user stopped or took over, stop acting, say so in one sentence, and wait; never retry on your own. Only report a computer-control failure after that tool call returns an error.',
+].join('\n');
+
 // OpenAI Computer Use carries a different tool set than CUA, so the
 // instruction names no tool: it points at whatever computer tools this turn has.
 const CHAT_HUD_REALTIME_GENERIC_COMPUTER_INSTRUCTIONS = [
@@ -112,6 +122,7 @@ export function computerInstructionForTurn(input: { surface?: string; computerCo
   // DeskDive and OpenAI Computer Use have their own tool sets, so the
   // computer_use-centred Dive/HUD wording must not be sent for them.
   if (input.computerBackend === 'deskdive') return CHAT_HUD_REALTIME_DESKDIVE_INSTRUCTIONS;
+  if (input.computerBackend === 'skydive-reverse') return CHAT_HUD_REALTIME_SKYREVERSE_INSTRUCTIONS;
   if (input.computerBackend === 'openai') return CHAT_HUD_REALTIME_GENERIC_COMPUTER_INSTRUCTIONS;
   return input.dive === true ? DIVE_REALTIME_COMPUTER_INSTRUCTIONS : CHAT_HUD_REALTIME_COMPUTER_INSTRUCTIONS;
 }

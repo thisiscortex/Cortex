@@ -3728,6 +3728,8 @@
     "livePermHint": "Đã bật trong Cài đặt hệ thống rồi? Xoá Cortex khỏi danh sách, thêm lại, rồi mở lại Cortex.",
     "livePermGrant": "Cấp quyền",
     "liveSpeakNow": "Bạn nói đi, tôi đang nghe.",
+    "liveShowHud": "Hiện HUD Jarvis",
+    "liveHideHud": "Ẩn HUD Jarvis",
     "liveStop": "Dừng",
     "liveSettingUp": "Đang thiết lập…",
     "liveConnecting": "Đang kết nối…",
@@ -3762,6 +3764,7 @@
     "computerBackend": "Chế độ điều khiển",
     "backendCua": "Cortex driver",
     "backendDeskDive": "DeskDive",
+    "backendSkydiveReverse": "Skyreverse",
     "inputMonitoring": "Giám sát đầu vào",
     "deskDiveUnavailable": "DeskDive không có trong bản này.",
     "deskDivePaused": "Đã tạm dừng vì bạn cầm chuột. Bấm Tiếp tục để Jarvis làm tiếp.",
@@ -3778,7 +3781,7 @@
     "liveTypePlaceholder": "Nhập tin nhắn",
     "liveSend": "Gửi",
     "liveVoiceLine": "Nói",
-    "closeJarvis": "Đóng và mở cuộc trò chuyện"
+    "closeJarvis": "Đóng Jarvis"
   },
   "webArtifacts": {
     "previewTitle": "Xem trước website",

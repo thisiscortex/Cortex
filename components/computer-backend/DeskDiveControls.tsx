@@ -26,10 +26,11 @@ function label(state: Grant): string {
  * inside the HUD's Computer panel; renders nothing when the window has no
  * choice for the provider; DeskDive's own controls need its bridge.
  */
-const BACKEND_LABEL_KEYS: Record<ComputerBackend, 'backendCua' | 'backendDeskDive' | 'backendOpenai'> = {
+const BACKEND_LABEL_KEYS: Record<ComputerBackend, 'backendCua' | 'backendDeskDive' | 'backendOpenai' | 'backendSkydiveReverse'> = {
   cua: 'backendCua',
   deskdive: 'backendDeskDive',
   openai: 'backendOpenai',
+  'skydive-reverse': 'backendSkydiveReverse',
 };
 
 export default function DeskDiveControls({ provider, backend, onBackendChange, computerEnabled, deskDive, onRevealSetup }: DeskDiveControlsProps) {

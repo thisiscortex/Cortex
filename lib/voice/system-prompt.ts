@@ -12,6 +12,16 @@ export const VOICE_TASK_COMMUNICATION_POLICY = [
 ].join('\n');
 
 /**
+ * A speech model told to stay mute at a handoff streamed garbled noise instead.
+ * Give it real words to say; this is the only allowed speech before a result.
+ */
+export const VOICE_HANDOFF_ACKNOWLEDGEMENT = [
+  'Handoff acknowledgement, overriding any earlier rule about silence or filler before delegation:',
+  'when you delegate an actionable request, say exactly one very short, clearly articulated sentence in the user\'s language (for example "Dạ, em làm ngay." or "On it."), once.',
+  'Never hum, mumble or make non-speech sounds. After that sentence stay silent until the result arrives; do not describe progress or claim success.',
+].join(' ');
+
+/**
  * Stable capability guidance for a turn that originated through voice. This is
  * deliberately separate from browser/runtime memory: it contains no page data
  * or user-controlled context and is safe to pass through an engine's native

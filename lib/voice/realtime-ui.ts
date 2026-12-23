@@ -17,6 +17,8 @@ export interface VoiceTurn {
   status: 'streaming' | 'final';
   /** Application-owned completed speech uses wall-clock insertion, never provider ordinals. */
   archiveTimestamp?: number;
+  /** A direct `screen_task`: the card under this row follows its transcript. */
+  screenTask?: { call: string; since: number };
 }
 
 const MAX_REALTIME_UI_EVENT_SEQS = 2_048;
@@ -924,6 +926,13 @@ export function realtimeVoiceUiReducer(
   }
 
   const event = input.event;
+  if (event.type === 'screen_task' && typeof event.request === 'string' && typeof event.call === 'string') {
+    const at = state.eventOrder + 1;
+    return { ...state, eventOrder: at, turns: [...state.turns, {
+      callId: state.callId, seq: at, order: at, role: 'assistant', text: event.request, status: 'final',
+      screenTask: { call: event.call, since: Number(event.since) || 0 },
+    }] };
+  }
   if (event.type === 'voice_history_warning') return { ...state, historyWarning: 'Voice history could not be saved. The current audio can continue.' };
   const seq = realtimeEventSeq(event);
   if (seq === null || state.seenSeqs.includes(seq)) return state;

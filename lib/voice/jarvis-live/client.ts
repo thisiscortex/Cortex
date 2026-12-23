@@ -4,7 +4,7 @@
 type Reply<T> = { ok: true; value: T } | { ok: false; error: string };
 
 export type JarvisLiveEvent = {
-  kind: 'tool' | 'approval-needed' | 'error' | 'control-lost' | 'control-restored' | 'control-stopped' | 'stopped' | 'message';
+  kind: 'tool' | 'approval-needed' | 'error' | 'control-lost' | 'control-restored' | 'control-stopped' | 'stopped' | 'message' | 'close-requested' | 'call-starting';
   name?: string;
   message?: string;
   reason?: string;
@@ -108,7 +108,12 @@ export async function startJarvisLive({ bridge, locale = 'en-US', onEvent, micro
       throw new Error('Voice call was stopped.');
     }
     streams.push(screen);
-    screen.getVideoTracks()[0].addEventListener('ended', () => void stop());
+    // The system can end a capture on its own; the window must hear of it, or it goes on showing a live call.
+    screen.getVideoTracks()[0].addEventListener('ended', () => {
+      if (closed) return;
+      void stop();
+      onEvent?.({ kind: 'stopped', reason: 'screen-ended' });
+    });
     return screen;
   };
   const player = async (stream: MediaStream) => {

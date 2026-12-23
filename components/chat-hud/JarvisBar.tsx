@@ -3,6 +3,7 @@
 import type { ReactNode } from 'react';
 import { useTranslations } from 'next-intl';
 import { Mic, MonitorDot, MousePointerClick, Power, Square, X } from 'lucide-react';
+import { getChatHudWindowBridge } from '@/lib/chat-hud';
 import type { JarvisLive } from './useJarvisLive';
 import styles from './JarvisBar.module.css';
 
@@ -30,7 +31,7 @@ export default function JarvisBar({ live, composer, onClose, closing }: {
     <div className={`${styles.bar}${phase === 'live' ? ` ${styles.live}` : ''}`} role="status" aria-live="polite">
       {/* While a call is up the screen is being sent: say so in red. */}
       {phase === 'live'
-        ? <span className={styles.onAir} title={t('liveScreenShared')} role="img" aria-label={t('liveScreenShared')}><MonitorDot size={14} aria-hidden="true" /></span>
+        ? <button type="button" className={styles.onAir} onClick={() => void getChatHudWindowBridge()?.setCollapsed?.(true)} title={`${t('liveScreenShared')} · ${t('liveHideHud')}`} aria-label={t('liveHideHud')}><MonitorDot size={14} aria-hidden="true" /></button>
         : <span className={phase === 'connecting' || phase === 'turningOff' ? styles.spinner : styles.dot} aria-hidden="true" />}
       {composer ?? (
         <span className={styles.title}>

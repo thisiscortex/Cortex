@@ -1,4 +1,5 @@
 import { recordDebugFailure } from '@/lib/session-debug/store';
+import { setComputerControlPreference } from '@/lib/computer-control-preference';
 import { deleteProviderSession } from '@/lib/session-delete';
 import { isPointerContextMode } from '@/lib/pointer-context/settings';
 import { conditionalJsonResponse } from '@/lib/http/conditional-json';
@@ -102,6 +103,7 @@ import { resolveResponseStyleForTurn } from '@/lib/response-style/resolve';
 import { parseResponseStyleCommand, responseStyleOverrideForCommand } from '@/lib/response-style/commands';
 import { assertCanonicalResponseStyleSession } from '@/lib/response-style/session';
 import { effectiveComputerBackend, isComputerBackend } from '@/lib/computer-backend';
+import { isSkyreverseEntitled } from '@/lib/skydive-reverse-entitlement';
 import { controllableTurnIdForSession, hasActiveTurnForSession } from '@/lib/turn-control-registry';
 import { parseGoalCommand } from '@/lib/goals';
 import {
@@ -112,6 +114,7 @@ import {
 } from '@/lib/computer-control';
 import {
   deleteSessionSettingsForIdentity,
+  findRawSessionBackend,
   getScopedSessionSettings,
   scopedSessionSettingsKey,
   materializeScopedSessionPermissionMode,
@@ -349,12 +352,23 @@ function settingsIdentity(provider: EngineKind, sessionId: string) {
   return { provider, providerHomeKey: sessionCatalogHomeIdentity(provider), sessionId } as const;
 }
 
+/**
+ * What the UI shows for a session's Computer backend. A row that never picked
+ * one on an entitled Codex account displays the priority backend it actually
+ * runs; the stored row stays untouched so a lapsed entitlement falls back on
+ * its own. Never persisted.
+ */
+function withPriorityBackendDisplay<T extends { computerBackend: string }>(provider: EngineKind, sessionId: string, settings: T): T {
+  if (findRawSessionBackend(provider, sessionId) !== undefined || provider !== 'codex' || !isSkyreverseEntitled()) return settings;
+  return { ...settings, computerBackend: 'skydive-reverse' };
+}
+
 function effectiveSessionSettings(provider: EngineKind, sessionId: string, cwd: string | null) {
   const persistedSettings = materializeScopedSessionPermissionMode(settingsIdentity(provider, sessionId), loadSettings().permissionMode);
-  return {
+  return withPriorityBackendDisplay(provider, sessionId, {
     ...persistedSettings,
     cortexBuilder: cortexBuilderEnabledForCwd(cwd, persistedSettings.cortexBuilder),
-  };
+  });
 }
 
 function requestEtagMatches(header: string | null, etag: string): boolean {
@@ -478,7 +492,7 @@ export async function PATCH(
     return NextResponse.json({ error: 'Ponytail is not supported for Kimi sessions yet' }, { status: 400 });
   }
   if ('computerBackend' in patch && !isComputerBackend(patch.computerBackend)) {
-    return NextResponse.json({ error: 'settings.computerBackend must be cua, deskdive or openai' }, { status: 400 });
+    return NextResponse.json({ error: 'settings.computerBackend must be cua, deskdive, openai or skydive-reverse' }, { status: 400 });
   }
   if ('voiceNarration' in patch && !isVoiceNarrationVerbosity(patch.voiceNarration)) {
     return NextResponse.json({ error: 'settings.voiceNarration must be off, minimal, normal, or detailed' }, { status: 400 });
@@ -507,8 +521,23 @@ export async function PATCH(
   }
   const identity = settingsIdentity(patchProvider, sessionId);
   const previousSettings = getScopedSessionSettings(identity);
+  // Read once before this PATCH writes: the rollback below restores it, and
+  // a default-filled backend must not materialize into a row that never
+  // chose one (that pin is what used to defeat the priority lane).
+  const storedBackendBeforePatch = findRawSessionBackend(patchProvider, sessionId);
   try {
-    const nextBackend = effectiveComputerBackend(patchProvider, patch.computerBackend ?? previousSettings.computerBackend);
+    // Priority lane: a Codex session that never picked a backend gets Skyreverse
+    // instead of CUA when its account is entitled. An explicit choice in this
+    // request always wins; the stored row is left untouched so a lapsed
+    // entitlement falls back to CUA on its own. (Backend resolution for the
+    // turn itself happens in backendFor at spawn time.)
+    const nextBackend =
+      patch.computerBackend === undefined &&
+      patchProvider === 'codex' &&
+      storedBackendBeforePatch === undefined &&
+      isSkyreverseEntitled()
+        ? 'skydive-reverse'
+        : effectiveComputerBackend(patchProvider, patch.computerBackend ?? previousSettings.computerBackend);
     if (typeof patch.computerControl === 'boolean') {
       const key = scopedSessionSettingsKey(identity);
       pendingComputerOptIns.delete(key);
@@ -526,6 +555,7 @@ export async function PATCH(
         }
       }
     }
+    if (typeof patch.computerControl === 'boolean') setComputerControlPreference(patch.computerControl);
     const settings = setScopedSessionSettings(identity, {
       permissionMode: patch.permissionMode,
       ponytailMode: patch.ponytailMode,
@@ -589,8 +619,15 @@ export async function PATCH(
         // speech model rejected the replacement. Restore the complete settings
         // row because PATCH accepts multiple fields, then best-effort reassert
         // the previous speech persona in case the first RPC timed out after
-        // reaching the provider.
-        setScopedSessionSettings(identity, previousSettings);
+        // reaching the provider. A default-filled backend is stripped again so
+        // the rollback cannot pin a row that never chose one.
+        if (storedBackendBeforePatch === undefined) {
+          const { computerBackend: _rollbackBackend, ...rollbackRest } = previousSettings;
+          setScopedSessionSettings(identity, rollbackRest);
+        } else {
+          setScopedSessionSettings(identity, previousSettings);
+        }
+        if ('computerControl' in patch) setComputerControlPreference(previousSettings.computerControl);
         if (patch.permissionMode !== undefined) {
           updateRealtimePermissionMode(sessionId, previousSettings.permissionMode);
         }
@@ -622,10 +659,10 @@ export async function PATCH(
     const provider = new URL(req.url).searchParams.get('provider');
     const cwd = getEngine(provider).getProjectDirectory?.(slug) ?? null;
     return NextResponse.json({
-      settings: {
+      settings: withPriorityBackendDisplay(patchProvider, sessionId, {
         ...settings,
         cortexBuilder: cortexBuilderEnabledForCwd(cwd, settings.cortexBuilder),
-      },
+      }),
       realtimePermission,
     });
   } catch (e: any) {

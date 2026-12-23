@@ -1321,6 +1321,20 @@ export class CodexRealtimeClient {
     }
   }
 
+  /** Puts a request to the voice as if the user had said it, once the call is up. */
+  async askAloud(text: string): Promise<void> {
+    for (let attempt = 0; attempt < 100 && !this.destroyed && !this.hasConnected; attempt++) {
+      await new Promise(resolve => setTimeout(resolve, 100));
+    }
+    if (this.destroyed || !this.hasConnected) return;
+    const response = await fetch('/api/voice/realtime/append', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ sessionId: this.sessionHandle, mode: 'text', role: 'user', text }),
+      signal: this.eventsAbort.signal,
+    });
+    if (!response.ok) throw new Error(messageOf(await response.json().catch(() => ({})), 'Could not reach the realtime voice'));
+  }
+
   async announceRecovery(locale: 'en'): Promise<void> {
     if (this.destroyed || this.outputMuted || this.mediaRoute.input.kind === 'call' || this.turnHealth?.hasUserInput) return;
     // Seal the capture path while the fixed host notice plays, so its echo

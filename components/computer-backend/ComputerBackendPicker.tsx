@@ -10,6 +10,7 @@ const LABELS: Record<ComputerBackend, { short: string; full: string }> = {
   cua: { short: 'CUA', full: 'Cortex driver (CUA)' },
   deskdive: { short: 'DeskDive', full: 'DeskDive' },
   openai: { short: 'OpenAI', full: 'OpenAI Computer Use' },
+  'skydive-reverse': { short: 'Skyreverse', full: 'Skyreverse' },
 };
 
 /** Segmented choice of who drives the computer; hidden when there is only one. */

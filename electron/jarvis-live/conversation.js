@@ -29,6 +29,22 @@ function cleanText(value) {
     .trim();
 }
 
+/** What was said after `since` (a message id) up to the conversation's head, oldest first. */
+function messagesSince(data, since) {
+  const said = [];
+  let id = data?.current_node;
+  for (let hops = 0; id && id !== since && hops < 1000; hops += 1) {
+    const node = data.mapping?.[id];
+    if (!node) break;
+    if (visible(node.message)) {
+      const text = cleanText(textOf(node.message));
+      if (text) said.push({ role: node.message.author.role, text });
+    }
+    id = node.parent;
+  }
+  return said.reverse().slice(-200);
+}
+
 function createConversation({ api, store, emit = () => {}, log = () => {} }) {
   let sending = null;
 
@@ -69,10 +85,12 @@ function createConversation({ api, store, emit = () => {}, log = () => {} }) {
 
     refresh,
 
-    /** Which conversation to open in the chat view afterwards. */
-    async target() {
+    /** Which conversation to open in the chat view afterwards, with what was said after `since`. */
+    async target(since = null) {
       const current = await refresh().catch(() => state());
-      return current ? { id: current.id, title: current.title || '' } : null;
+      if (!current) return null;
+      const data = await fetchConversation(current.id).catch(() => null);
+      return { id: current.id, title: current.title || '', messages: messagesSince(data, since) };
     },
 
     /** Sends typed text and streams the reply as `message` events. */
@@ -190,4 +208,4 @@ function createConversation({ api, store, emit = () => {}, log = () => {} }) {
   };
 }
 
-module.exports = { createConversation, textOf, cleanText, TEXT_MODEL };
+module.exports = { createConversation, messagesSince, textOf, cleanText, TEXT_MODEL };

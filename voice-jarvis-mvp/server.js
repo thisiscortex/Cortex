@@ -19,6 +19,10 @@ const STT_PORT = process.env.STT_PORT || 8788; // self-hosted Whisper service
 const CODEX_AUTH_FILE = path.join(os.homedir(), ".codex", "auth.json");
 const CODEX_TRANSCRIBE_PY = path.join(__dirname, "..", "scripts", "codex_transcribe.py");
 
+// Skyreverse screen actor (Rust computer-use). Jarvis keeps chatting and
+// doing CLI work; screen driving is delegated here behind an explicit gate.
+const skyreverse = require("./skyreverse");
+
 // The Codex ASR endpoint only accepts a 2-letter code or empty (BCP-47 breaks it).
 function toShortLang(lang) {
   if (!lang || lang === "auto") return "";
@@ -257,6 +261,52 @@ const server = http.createServer((req, res) => {
     return;
   }
 
+  // Screen-action gate state: the UI enables its screen button from this.
+  if (req.method === "GET" && req.url === "/api/status") {
+    res.writeHead(200, { "Content-Type": "application/json" });
+    res.end(JSON.stringify({ screenAction: skyreverse.gateStatus() }));
+    return;
+  }
+
+  // Stop a running screen action.
+  if (req.method === "DELETE" && req.url === "/api/act") {
+    res.writeHead(200, { "Content-Type": "application/json" });
+    res.end(JSON.stringify({ stopped: skyreverse.stopScreenAction() }));
+    return;
+  }
+
+  // Run one skyreverse screen session. Jarvis (chat + CLI) stays usable;
+  // the model inside skyreverse drives the mouse and keyboard.
+  if (req.method === "POST" && req.url === "/api/act") {
+    let body = "";
+    req.on("data", (chunk) => {
+      body += chunk;
+      if (body.length > 1e6) req.destroy();
+    });
+    req.on("end", async () => {
+      try {
+        const { prompt, wait, mic } = JSON.parse(body || "{}");
+        if (!prompt || !String(prompt).trim()) {
+          res.writeHead(400, { "Content-Type": "application/json" });
+          return res.end(JSON.stringify({ error: "empty prompt" }));
+        }
+        const result = await skyreverse.runScreenAction(String(prompt).trim(), {
+          wait,
+          mic: mic === true,
+        });
+        res.writeHead(200, { "Content-Type": "application/json" });
+        res.end(JSON.stringify(result));
+      } catch (err) {
+        const status =
+          err.code === "BUSY" ? 409 : err.code === "MISSING" ? 503 : 403;
+        console.error("[/api/act]", err.message);
+        res.writeHead(status, { "Content-Type": "application/json" });
+        res.end(JSON.stringify({ error: err.message }));
+      }
+    });
+    return;
+  }
+
   if (req.method === "POST" && req.url === "/api/ask") {
     let body = "";
     req.on("data", (chunk) => {
@@ -293,11 +343,22 @@ const stt = spawn("python3", [path.join(__dirname, "stt_server.py")], {
 stt.stdout.on("data", (d) => process.stdout.write(`[stt] ${d}`));
 stt.stderr.on("data", (d) => process.stderr.write(`[stt] ${d}`));
 stt.on("error", (e) => console.error("[stt] failed to start:", e.message));
-process.on("exit", () => stt.kill());
-process.on("SIGINT", () => { stt.kill(); process.exit(0); });
+process.on("exit", () => {
+  stt.kill();
+  skyreverse.stopScreenAction(); // never leave a detached driver on the mouse
+});
+process.on("SIGINT", () => {
+  stt.kill();
+  skyreverse.stopScreenAction();
+  process.exit(0);
+});
 
 server.listen(PORT, () => {
   console.log(`Voice Jarvis MVP running → http://localhost:${PORT}`);
+  const gate = skyreverse.gateStatus();
+  console.log(
+    `Screen action (skyreverse): ${gate.enabled ? "ENABLED" : "disabled — " + gate.reason}`
+  );
   console.log(
     codexAvailable()
       ? "STT engine: Codex (ChatGPT) — preferred; Whisper stays ready as fallback."

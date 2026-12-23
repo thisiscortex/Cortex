@@ -48,3 +48,7 @@ encoding a regression fixture. For release/packaging work, follow
 - `scripts/electron-dev.js`
 - `next.config.mjs`
 - `lib/product/`
+
+## Bundled server exit
+
+In packaged builds Electron main restarts the bundled Next server if it exits unexpectedly, on the same port, at most three times per minute (`electron/server-respawn.js`). Quitting does not restart it.
