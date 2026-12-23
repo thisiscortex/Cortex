@@ -128,6 +128,7 @@ import { ComposerAttachments } from './ComposerAttachments';
 import ComposerSubmitActions from './ComposerSubmitActions';
 import { JarvisVoiceStage } from '../composites/JarvisVoiceStage';
 import { openJarvisLiveFromVoice } from '@/lib/voice/jarvis-live/handoff';
+import { answerDive } from '@/lib/voice/dive-menu';
 import { useJarvisVoiceResume, useYieldToJarvisLive } from './useJarvisVoiceResume';
 import { VoiceSetupDialog } from '@/components/voice-setup/VoiceSetupDialog';
 import { useLocalVoiceInstall } from '@/components/voice-setup/useLocalVoiceInstall';
@@ -2545,18 +2546,19 @@ export function ChatInput({
   };
 
   // Dive is an item of the app's View menu; the workspace composer answers it.
-  const diveFromMenu = useRef<() => void>(() => {});
+  const diveFromMenu = useRef<() => boolean>(() => false);
   diveFromMenu.current = () => {
-    if (!liveVoiceEnabled || !liveVoiceSupported) return;
+    if (!liveVoiceEnabled || !liveVoiceSupported) return false;
     if (liveVoiceInstalling || localVoiceRepairStarting
-      || ((liveVoiceState === 'idle' || liveVoiceState === 'error') && (busy || voiceBusy))) return;
-    if (diveBlockedReason === 'plan') { window.alert(t('diveRequiresPro')); return; }
+      || ((liveVoiceState === 'idle' || liveVoiceState === 'error') && (busy || voiceBusy))) return true;
+    if (diveBlockedReason === 'plan') { window.alert(t('diveRequiresPro')); return true; }
     startDiveVoice();
+    return true;
   };
   useEffect(() => {
     if (surface !== 'workspace') return undefined;
-    return window.claudeSessions?.view?.onToggle?.((key) => { if ((key as string) === 'dive') diveFromMenu.current(); });
-  }, [surface]);
+    return answerDive(() => diveFromMenu.current());
+  }, [surface, conversationKey, liveVoiceEnabled, liveVoiceSupported]);
 
   const changePermissionMode = async (next: PermissionMode, resetPermissions = false) => {
     const result = await onPermissionModeChange?.(next, { resetPermissions });

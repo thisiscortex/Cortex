@@ -3632,6 +3632,7 @@
     "livePermGrant": "Grant access",
     "liveSpeakNow": "Go ahead, I’m listening. Say anything.",
     "liveShowHud": "Show Jarvis HUD",
+    "liveHideHud": "Hide Jarvis HUD",
     "liveStop": "Stop",
     "liveSettingUp": "Setting up…",
     "liveConnecting": "Connecting…",
@@ -3682,7 +3683,7 @@
     "liveTypePlaceholder": "Type a message",
     "liveSend": "Send",
     "liveVoiceLine": "Spoken",
-    "closeJarvis": "Close and open the conversation"
+    "closeJarvis": "Close Jarvis"
   },
   "webArtifacts": {
     "previewTitle": "Website preview",

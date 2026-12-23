@@ -1,6 +1,7 @@
 'use client';
 import { useComputerControlPreference } from '@/components/useComputerControlPreference';
 import { useOpenHudConversation } from '@/components/chat-hud/useOpenHudConversation';
+import { requestDive } from '@/lib/voice/dive-menu';
 import { browserContextDedupeKey } from '@/lib/browser-context-dedupe';
 import { useMcpSessionDraft } from './session-workspace/hooks/useMcpSessionDraft';
 import { useSidebarAgent } from './session-workspace/hooks/useSidebarAgent';
@@ -6516,7 +6517,7 @@ export default function SessionsApp({ initialSettings }: { initialSettings: AppS
   // path — this is not a new fetch mechanism.
   const openChatRef = useRef(openChat);
   openChatRef.current = openChat;
-  useOpenHudConversation(openChat, openConversationFromRef);
+  useOpenHudConversation(openConversationFromRef);
   useEffect(() => window.claudeSessions?.chatHud?.onChanged?.((status) => {
     if (status.open) return;
     const target = status.target as { provider: Provider; slug: string; sessionId: string } | null;
@@ -6993,6 +6994,9 @@ export default function SessionsApp({ initialSettings }: { initialSettings: AppS
         : activeLocalIds ? sidebarFolderForSession(provider, activeLocalIds.slug, activeLocalIds.sessionId) : undefined,
     });
   }, [chat.cwd, getLastActiveCwd, openAgentDraft, provider, draftSendEnabled, activeLocalIds]);
+
+  // View > Dive with no composer to call from opens a session here first.
+  useEffect(() => window.claudeSessions?.view?.onToggle?.((key) => { if ((key as string) === 'dive') requestDive(startSessionHere); }), [startSessionHere]);
 
   // WhatsApp auto-reply refuses a signed-out provider and sends the user here:
   // a new draft for that provider shows its sign-in (or Local setup) card. The

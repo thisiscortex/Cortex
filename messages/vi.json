@@ -3721,6 +3721,7 @@
     "livePermGrant": "Cấp quyền",
     "liveSpeakNow": "Bạn nói đi, tôi đang nghe.",
     "liveShowHud": "Hiện HUD Jarvis",
+    "liveHideHud": "Ẩn HUD Jarvis",
     "liveStop": "Dừng",
     "liveSettingUp": "Đang thiết lập…",
     "liveConnecting": "Đang kết nối…",
@@ -3771,7 +3772,7 @@
     "liveTypePlaceholder": "Nhập tin nhắn",
     "liveSend": "Gửi",
     "liveVoiceLine": "Nói",
-    "closeJarvis": "Đóng và mở cuộc trò chuyện"
+    "closeJarvis": "Đóng Jarvis"
   },
   "webArtifacts": {
     "previewTitle": "Xem trước website",

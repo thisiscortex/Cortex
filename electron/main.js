@@ -1842,8 +1842,10 @@ function buildAppMenu() {
           label: appLocale.t('viewDive'),
           // Disabled until the workspace reports an eligible ChatGPT plan.
           enabled: diveAvailable,
-          // The chat composer in the main window starts the call.
-          click: () => {
+          // An installed Skydive opens from any screen; otherwise the chat composer starts the call.
+          click: async () => {
+            const skydive = await skydiveController?.status().catch(() => null);
+            if (skydive?.installed && (await skydiveController.launch()).ok) return;
             mainWindow?.show();
             mainWindow?.webContents.send('view:toggle', 'dive');
           },

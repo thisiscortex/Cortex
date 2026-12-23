@@ -99,8 +99,6 @@ export interface ChatHudMainBridge {
   open: (identity: ChatHudTarget) => Promise<ChatHudMainBridgeStatus>;
   close: () => Promise<ChatHudMainBridgeStatus>;
   onChanged: (listener: (status: ChatHudMainBridgeStatus) => void) => () => void;
-  /** The Jarvis HUD was closed from its own button: show the ChatGPT conversation it shared. */
-  onOpenConversation?: (listener: (target: ChatHudOpenConversation) => void) => () => void;
   openJarvisLive?: (returnTo: ChatHudReturnTo | null) => Promise<ChatHudMainBridgeStatus>;
   onJarvisTranscript?: (listener: (transcript: ChatHudTranscript) => void) => () => void;
 }

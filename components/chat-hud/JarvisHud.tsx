@@ -20,7 +20,7 @@ import styles from './JarvisHud.module.css';
  * The Jarvis HUD window: voice with screen and typed messages in one ChatGPT
  * conversation. It is a feature of its own, opened by a global shortcut from
  * any app; it has no session, provider or chat view behind it. It shows only
- * the latest exchange: closing it opens the whole conversation in the chat view.
+ * the latest exchange.
  */
 const ORB_SIZE = 120;
 

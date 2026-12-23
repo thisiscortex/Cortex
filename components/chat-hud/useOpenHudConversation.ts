@@ -5,14 +5,6 @@ import { getChatHudMainBridge, type ChatHudTranscript } from '@/lib/chat-hud';
 import type { EntityReference } from '@/lib/knowledge-graph/types';
 import { requestVoiceResume, voiceResumePrompt } from '@/lib/voice/jarvis-live/voice-resume';
 
-type OpenChat = (key: string, options: {
-  title: string;
-  meta: string;
-  source: 'chatgpt';
-  url: string;
-  sendUrl: string;
-}) => unknown;
-
 type OpenSession = (ref: EntityReference) => void;
 
 async function addTranscript({ returnTo, messages, actions }: ChatHudTranscript): Promise<boolean> {
@@ -32,34 +24,19 @@ async function addTranscript({ returnTo, messages, actions }: ChatHudTranscript)
 }
 
 /**
- * Closing the Jarvis HUD hands its ChatGPT conversation to the workspace: the
- * same open the sidebar and the ChatGPT popup do for a web conversation, which
- * reads and continues it with the account's own token.
+ * Jarvis turned on from a chat by voice: once its HUD closes, what was said goes
+ * into that chat and the chat's voice call comes back.
  */
-export function useOpenHudConversation(openChat: OpenChat, openSession: OpenSession) {
-  const open = useRef(openChat);
-  open.current = openChat;
+export function useOpenHudConversation(openSession: OpenSession) {
   const showSession = useRef(openSession);
   showSession.current = openSession;
 
-  // Jarvis was turned on from a chat by voice: its transcript goes into that chat.
   useEffect(() => getChatHudMainBridge()?.onJarvisTranscript?.((transcript) => {
     void addTranscript(transcript).then((added) => {
-      const { returnTo, conversation, messages, actions } = transcript;
-      if (added) {
-        requestVoiceResume({ sessionId: returnTo.sessionId, prompt: voiceResumePrompt(messages, actions) });
-        showSession.current({ docId: `conversation:codex:${returnTo.slug}/${returnTo.sessionId}`, kind: 'conversation', title: returnTo.title || 'Codex', snippet: '' });
-        return;
-      }
-      // The transcript is not lost: show it where it was spoken.
-      const url = `/api/codex/conversation/${encodeURIComponent(conversation.id)}`;
-      open.current(`chatgpt:${conversation.id}`, { title: conversation.title || 'ChatGPT', meta: conversation.id, source: 'chatgpt', url, sendUrl: url });
+      if (!added) return;
+      const { returnTo, messages, actions } = transcript;
+      requestVoiceResume({ sessionId: returnTo.sessionId, prompt: voiceResumePrompt(messages, actions) });
+      showSession.current({ docId: `conversation:codex:${returnTo.slug}/${returnTo.sessionId}`, kind: 'conversation', title: returnTo.title || 'Codex', snippet: '' });
     });
-  }), []);
-
-  useEffect(() => getChatHudMainBridge()?.onOpenConversation?.((target) => {
-    if (target?.source !== 'chatgpt' || !target.id) return;
-    const url = `/api/codex/conversation/${encodeURIComponent(target.id)}`;
-    open.current(`chatgpt:${target.id}`, { title: target.title || 'ChatGPT', meta: target.id, source: 'chatgpt', url, sendUrl: url });
   }), []);
 }

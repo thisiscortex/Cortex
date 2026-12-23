@@ -54,7 +54,7 @@ function intersectsDisplay(geometry, displayBounds) {
  */
 const CONVERSATION_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-/** The only conversation the HUD may ask the workspace to open: a ChatGPT conversation id. */
+/** The HUD's own conversation: a ChatGPT conversation id. */
 function validConversation(value) {
   if (!value || typeof value.id !== 'string' || !CONVERSATION_ID.test(value.id)) return null;
   const title = typeof value.title === 'string' ? value.title.slice(0, 200) : '';
@@ -638,17 +638,16 @@ function createChatHudController({
     return result;
   });
 
-  /** Brings the workspace forward on the conversation Jarvis was having. */
-  function showConversation(value) {
+  /** Hands what was said back to the chat whose voice opened Jarvis. A HUD opened any other way just closes. */
+  function returnTranscript(value) {
     const returnTo = jarvisReturn;
     jarvisReturn = null;
     const conversation = validConversation(value);
     const win = getMainWindow?.();
-    if (!conversation || !win || win.isDestroyed()) return;
+    if (!returnTo || !conversation || !win || win.isDestroyed()) return;
     if (win.isMinimized?.()) win.restore?.();
     win.show();
     win.focus?.();
-    if (!returnTo) { win.webContents.send('chat-hud:open-conversation', conversation); return; }
     const messages = transcriptMessages(value);
     const actions = transcriptActions(value);
     if (messages.length || actions.length) win.webContents.send('chat-hud:jarvis-transcript', { returnTo, conversation, messages, actions });
@@ -660,7 +659,7 @@ function createChatHudController({
     const fromHud = !!hudWindow && !hudWindow.isDestroyed() && event.sender.id === hudWindow.webContents.id;
     const wasJarvis = currentTarget?.jarvis === true;
     const result = await closeHud();
-    if (fromHud && wasJarvis) showConversation(options?.openConversation);
+    if (fromHud && wasJarvis) returnTranscript(options?.openConversation);
     return result;
   });
 
@@ -759,7 +758,7 @@ function createChatHudController({
     async toggleJarvis() {
       if (hudWindow && !hudWindow.isDestroyed() && currentTarget?.jarvis === true) {
         const result = await closeHud();
-        showConversation(await getJarvisConversation().catch(() => null));
+        returnTranscript(await getJarvisConversation().catch(() => null));
         return result;
       }
       // Opened by the shortcut, so no chat is waiting for the transcript.

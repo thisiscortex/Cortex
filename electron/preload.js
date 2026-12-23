@@ -453,13 +453,6 @@ const claudeSessionsBridge = {
       ipcRenderer.on('chat-hud:request-open', listener);
       return () => ipcRenderer.removeListener('chat-hud:request-open', listener);
     },
-    // The Jarvis HUD was closed from its own button: show the ChatGPT
-    // conversation its typed turns and calls shared ({ source, id, title }).
-    onOpenConversation: (callback) => {
-      const listener = (_event, target) => callback(target);
-      ipcRenderer.on('chat-hud:open-conversation', listener);
-      return () => ipcRenderer.removeListener('chat-hud:open-conversation', listener);
-    },
     // Voice "turn on Jarvis Live": `returnTo` is the chat that gets the transcript.
     openJarvisLive: (returnTo) => ipcRenderer.invoke('chat-hud:open-jarvis-live', returnTo),
     onJarvisTranscript: (callback) => {
