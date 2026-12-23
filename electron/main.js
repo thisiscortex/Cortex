@@ -1,3 +1,4 @@
+const electronStartupStartedAt = Date.now();
 const {
   app,
   BrowserWindow,
@@ -85,6 +86,10 @@ const { registerDeskDiveIpc } = require('./deskdive-ipc');
 const { createDeskDiveDoctor } = require('./deskdive-doctor');
 const { resolveDeskDive } = require('./deskdive-resolve');
 const { revealCuaDriverPermission } = require('./cua-driver-permissions');
+const { createPermissionFlow } = require('./permission-flow-main');
+const { setupJarvisLive } = require('./jarvis-live/setup');
+// On by default; CORTEX_JARVIS_LIVE=0 turns it off.
+const JARVIS_LIVE_ENABLED = process.env.CORTEX_JARVIS_LIVE !== '0';
 const { createCuaDriverController } = require('./cua-driver-main');
 const { resolveCuaDriverInstall } = require('./cua-driver-resolve');
 const { createNativeAutomationController } = require('./native-automation-main');
@@ -147,6 +152,8 @@ const {
 } = require('./dev-shutdown');
 const { createMainWindowRecovery } = require('./main-window-recovery');
 const { buildMainWindowOptions } = require('./main-window-options');
+const { createStartupWindow } = require('./startup-window');
+const { waitForServer } = require('./server-readiness');
 const { claimSingleInstance, installSecondInstanceFocusHandler } = require('./single-instance');
 const { resolveWindowOpenTarget } = require('./external-link-routing');
 const {
@@ -436,6 +443,16 @@ let serverProcess = null;
 let serverStopping = false;
 const takeServerRespawn = require('./server-respawn').createRespawnBudget();
 let mainWindow = null;
+let startupWindow = null;
+
+function logStartupMilestone(name) {
+  console.log(`[startup] ${name} +${Date.now() - electronStartupStartedAt}ms`);
+}
+
+function closeStartupWindow() {
+  startupWindow?.close?.();
+  startupWindow = null;
+}
 let aboutWindow = null;
 let internalBrowser = null;
 let sessionWorkbenchFocusedOwner = null;
@@ -848,23 +865,6 @@ function startServer() {
   observability.observeServer(serverProcess);
 }
 
-function waitForServer(url, timeoutMs = 30000) {
-  const deadline = Date.now() + timeoutMs;
-  return new Promise((resolve, reject) => {
-    const attempt = () => {
-      const req = http.get(url, (res) => {
-        res.destroy();
-        resolve();
-      });
-      req.on('error', () => {
-        if (Date.now() > deadline) return reject(new Error('Server did not start in time'));
-        setTimeout(attempt, 400);
-      });
-    };
-    attempt();
-  });
-}
-
 function canListenOnPort(port) {
   return new Promise((resolve) => {
     const server = net.createServer()
@@ -947,14 +947,27 @@ async function startInstalledAppShell() {
 }
 
 async function createWindow() {
+  const hideForWindowsReleaseSmoke = process.platform === 'win32'
+    && app.isPackaged
+    && !!process.env.CORTEX_WINDOWS_RELEASE_SMOKE_FILE;
   const win = new BrowserWindow(buildMainWindowOptions({
     preloadPath: path.join(__dirname, 'preload.js'),
     productId: ACTIVE_PRODUCT_PROFILE.id,
-    hideForWindowsReleaseSmoke: process.platform === 'win32'
-      && app.isPackaged
-      && !!process.env.CORTEX_WINDOWS_RELEASE_SMOKE_FILE,
   }));
   mainWindow = win;
+
+  let workspaceRevealed = false;
+  const revealWorkspace = () => {
+    if (workspaceRevealed || win.isDestroyed()) return;
+    workspaceRevealed = true;
+    if (!hideForWindowsReleaseSmoke) {
+      win.show();
+      win.focus();
+    }
+    closeStartupWindow();
+    logStartupMilestone('workspace-visible');
+  };
+  win.once('ready-to-show', revealWorkspace);
 
   win.on('close', (event) => {
     if (process.platform === 'win32' && localConciergeWindowsInboundRuntime?.state?.().enabled && !electronExplicitQuit) {
@@ -1015,7 +1028,11 @@ async function createWindow() {
 
   try {
     await win.loadURL(APP_URL);
+    // `ready-to-show` normally fires first. Keep a deterministic fallback for
+    // GPU/driver combinations that complete navigation without emitting it.
+    revealWorkspace();
   } catch (error) {
+    closeStartupWindow();
     if (mainWindow === win) mainWindow = null;
     if (!win.isDestroyed()) win.destroy();
     throw error;
@@ -1032,7 +1049,8 @@ async function restoreCortexWorkspace() {
   // Chat HUD deliberately hides the workspace and its attached views. Closing
   // it first uses its own restore sequence rather than exposing a hidden view
   // above a newly shown workspace.
-  if (chatHudController?.status?.().open) {
+  // The Jarvis HUD hides nothing, so it stays while the workspace comes forward.
+  if (chatHudController?.status?.().open && !chatHudController.status().target?.jarvis) {
     try {
       await chatHudController.close();
     } catch (error) {
@@ -1820,10 +1838,26 @@ function buildAppMenu() {
           checked: false,
           visible: process.env.CORTEX_CHAT_HUD === '1',
           accelerator: 'CmdOrCtrl+Shift+H',
+          // With Jarvis Live the global shortcut (startJarvisLive) owns the keys; the menu only shows them.
+          registerAccelerator: !JARVIS_LIVE_ENABLED,
           click: async () => {
+            if (JARVIS_LIVE_ENABLED) { await chatHudController?.toggleJarvis(); return; }
             const status = chatHudController?.status();
             if (status?.open) await chatHudController?.close();
             else mainWindow?.webContents.send('chat-hud:request-open');
+          },
+        },
+        {
+          id: 'view-dive',
+          label: appLocale.t('viewDive'),
+          // Disabled until the workspace reports an eligible ChatGPT plan.
+          enabled: diveAvailable,
+          // An installed Skydive opens from any screen; otherwise the chat composer starts the call.
+          click: async () => {
+            const skydive = await skydiveController?.status().catch(() => null);
+            if (skydive?.installed && (await skydiveController.launch()).ok) return;
+            mainWindow?.show();
+            mainWindow?.webContents.send('view:toggle', 'dive');
           },
         },
         {
@@ -1893,6 +1927,15 @@ function buildAppMenu() {
 // The renderer pushes its current panel visibility whenever it changes (and once
 // on load), so the menu checkmarks stay in sync with both the menu itself and the
 // in-app header buttons that toggle the same state.
+// Whether the signed-in ChatGPT plan includes Dive; only the workspace knows.
+let diveAvailable = false;
+ipcMain.on('view:dive-available', (event, available) => {
+  if (event.sender !== mainWindow?.webContents) return;
+  diveAvailable = available === true;
+  const item = Menu.getApplicationMenu()?.getMenuItemById('view-dive');
+  if (item) item.enabled = diveAvailable;
+});
+
 ipcMain.on('view:state', (_event, state) => {
   const menu = Menu.getApplicationMenu();
   if (!menu || !state || typeof state !== 'object') return;
@@ -2366,6 +2409,78 @@ ipcMain.handle('local-concierge-windows-phone-automation:probe', async () => {
   }
 });
 
+// The drag-into-System-Settings popup, built on first use (needs `ready`).
+let permissionFlow = null;
+async function showPermissionFlow(target) {
+  if (process.platform !== 'darwin') return false;
+  try {
+    permissionFlow ??= createPermissionFlow({
+      app, BrowserWindow, ipcMain, screen, shell, systemPreferences, nativeImage, appLocale,
+    });
+    return await permissionFlow.show(target);
+  } catch (error) {
+    console.error('[permission-flow] unavailable', error);
+    return false;
+  }
+}
+
+// Same contract as revealCuaDriverPermission, which stays as the fallback.
+async function revealComputerPermission(target, openExternal) {
+  return (await showPermissionFlow(target)) || revealCuaDriverPermission(target, openExternal);
+}
+
+// Starting Jarvis voice surfaces the popup while a grant is still missing;
+// with everything granted (or off macOS) nothing opens.
+ipcMain.handle('permission-flow:ensure', async (event) => {
+  if (!isTrustedRenderer(event?.senderFrame?.url || '', APP_URL)) return false;
+  return showPermissionFlow();
+});
+
+// Experimental voice-with-screen computer control. Off unless opted in; see
+// plans/jarvis-live-computer-control.md.
+let jarvisLive = null;
+const JARVIS_HUD_SHORTCUT = 'CommandOrControl+Shift+H';
+/** Jarvis was asked for Cortex while another app is in front, so focus has to be taken. */
+async function bringCortexToFront() {
+  const win = (await restoreCortexWorkspace())?.window || mainWindow;
+  if (!win || win.isDestroyed()) throw new Error('The Cortex window could not be opened.');
+  if (win.isMinimized()) win.restore();
+  if (process.platform === 'darwin') {
+    app.show();
+    app.focus({ steal: true });
+  }
+  win.show();
+  win.moveTop();
+  win.focus();
+  return win;
+}
+
+function startJarvisLive() {
+  if (!JARVIS_LIVE_ENABLED) return;
+  jarvisLive = setupJarvisLive({
+    app, ipcMain, screen, globalShortcut, desktopCapturer, session, BrowserWindow, systemPreferences,
+    driver: () => cuaDriverController,
+    arbitration: () => desktopOverlayArbitration,
+    isTrustedSender: (event) => isTrustedRenderer(event?.senderFrame?.url || '', APP_URL),
+    hud: () => chatHudController,
+    showCortex: bringCortexToFront,
+  });
+  // The HUD is Jarvis: one shortcut opens or closes it over any app.
+  const registered = globalShortcut.register(JARVIS_HUD_SHORTCUT, () => {
+    chatHudController?.toggleJarvis().catch((error) => console.error('[jarvis-live] HUD toggle failed:', error.message));
+  });
+  if (!registered) console.warn(`[jarvis-live] ${JARVIS_HUD_SHORTCUT} is taken by another app; use View > Chat HUD.`);
+}
+
+/** Adds screen capture for a live Jarvis call to another permission policy. */
+function withJarvisLiveCapture(policy) {
+  return {
+    allowsPermissionCheck: (...args) => policy.allowsPermissionCheck(...args) === true,
+    allowsPermissionRequest: (...args) => policy.allowsPermissionRequest(...args) === true
+      || jarvisLive?.allowsPermissionRequest(...args) === true,
+  };
+}
+
 const ACTION_MACRO_PERMISSION_DIALOGS = {
   accessibility: {
     title: 'Step 1: Grant Accessibility',
@@ -2392,6 +2507,7 @@ ipcMain.handle('show-action-macro-permission', async (_event, payload = {}) => {
   const kind = typeof payload?.kind === 'string' ? payload.kind : '';
   const prompt = ACTION_MACRO_PERMISSION_DIALOGS[kind];
   if (!prompt) return 'unsupported';
+  if (kind === 'accessibility' && await showPermissionFlow('accessibility')) return 'opened';
   const { response } = await dialog.showMessageBox(mainWindow ?? undefined, {
     type: 'info',
     buttons: [prompt.button, 'Later'],
@@ -2500,6 +2616,7 @@ async function ensureScreenRecordingAccess({ interactive } = {}) {
 
   if (interactive && !screenAccessPromptedThisRun) {
     screenAccessPromptedThisRun = true;
+    if (await showPermissionFlow('screen-recording')) return status;
     const { response } = await dialog.showMessageBox(mainWindow ?? undefined, {
       type: 'info',
       buttons: ['Open System Settings', 'Later'],
@@ -2526,6 +2643,16 @@ app.whenReady().then(async () => {
       app.quit();
     }
     return;
+  }
+  logStartupMilestone('electron-ready');
+  const hideStartupForWindowsReleaseSmoke = process.platform === 'win32'
+    && app.isPackaged
+    && !!process.env.CORTEX_WINDOWS_RELEASE_SMOKE_FILE;
+  if (!hideStartupForWindowsReleaseSmoke) {
+    startupWindow = createStartupWindow({
+      BrowserWindow,
+      productName: ACTIVE_PRODUCT_PROFILE.marketingName,
+    });
   }
   await observability.start();
   const { startHealthObserver } = require('./observability/health');
@@ -2592,7 +2719,7 @@ app.whenReady().then(async () => {
     getAppUrl: () => APP_URL,
     getMainWebContents: () => mainWindow?.webContents ?? null,
     getAllowedWebContents: () => [localConciergeWindowsInboundMediaWindow?.webContents?.(), chatHudController?.getWebContents?.()].filter(Boolean),
-    additionalPermissionPolicy: (taskNotificationPermissionController = createTaskNotificationPermissionController({
+    additionalPermissionPolicy: withJarvisLiveCapture((taskNotificationPermissionController = createTaskNotificationPermissionController({
       app,
       appUserModelId: ACTIVE_INSTANCE_IDENTITY.appUserModelId,
       ipcMain,
@@ -2600,8 +2727,9 @@ app.whenReady().then(async () => {
       Notification,
       getAppUrl: () => APP_URL,
       getMainWebContents: () => mainWindow?.webContents ?? null,
-    })).policy,
+    })).policy),
   });
+  startJarvisLive();
   taskNotificationPreferencesController = createTaskNotificationPreferencesController({
     app,
     dialog,
@@ -2915,9 +3043,11 @@ app.whenReady().then(async () => {
     shell,
     getMainWindow: () => mainWindow,
     getAppUrl: () => APP_URL,
+    requestPermission: revealComputerPermission,
     attachedViewCoordinator,
     userDataDir: app.getPath('userData'),
     isFlagEnabled: () => process.env.CORTEX_CHAT_HUD === '1',
+    getJarvisConversation: async () => jarvisLive?.conversation() ?? null,
     onChanged: (status) => {
       const menu = Menu.getApplicationMenu();
       const item = menu?.getMenuItemById('chat-hud-toggle');
@@ -3043,6 +3173,9 @@ app.whenReady().then(async () => {
   // bundle's own Info.plist; unpackaged dev runs under Electron.app's id,
   // which is correct -- that is the app macOS will prompt for.
   function resolveHostBundleId() {
+    // The Windows SDK still validates this identifier even without macOS TCC.
+    // Marketing/development names contain spaces and fail Configuration.
+    if (process.platform === 'win32') return ACTIVE_PRODUCT_PROFILE.appId;
     if (process.platform !== 'darwin') return app.getName();
     try {
       // .../Cortex.app/Contents/MacOS/Cortex -> .../Cortex.app/Contents/Info.plist
@@ -3139,7 +3272,7 @@ app.whenReady().then(async () => {
     // the agent-facing tool must still land the user on the right pane.
     revealCuaPermission: async (target) => {
       const openExternal = (url) => shell.openExternal(url);
-      if (await revealCuaDriverPermission(target, openExternal)) return true;
+      if (await revealComputerPermission(target, openExternal)) return true;
       const pane = target === 'screen-recording' ? 'Privacy_ScreenCapture' : 'Privacy_Accessibility';
       try {
         await openExternal(`x-apple.systempreferences:com.apple.preference.security?${pane}`);
@@ -3477,10 +3610,14 @@ app.whenReady().then(async () => {
     },
   });
   startServer();
+  logStartupMilestone('server-started');
   try {
     await waitForServer(APP_URL);
+    logStartupMilestone('server-ready');
   } catch (err) {
     console.error(err);
+    startupWindow?.showFailure?.();
+    return;
   }
   if (isDev) {
     // Development Next has no utilityProcess parentPort; hand it the Google
@@ -3590,6 +3727,7 @@ app.on('before-quit', (event) => {
   if (electronQuitReady) return;
   const shutdowns = [];
   if (computerControlBridge) shutdowns.push(computerControlBridge.stop());
+  if (jarvisLive) shutdowns.push(jarvisLive.dispose());
   if (iosSimulatorController) shutdowns.push(iosSimulatorController.dispose());
   if (androidEmulatorController) shutdowns.push(androidEmulatorController.dispose());
   // Mini app development processes are detached, so quitting waits for them to end.
@@ -3628,6 +3766,7 @@ app.on('quit', () => {
   void localConciergeWindowsInboundCallAudioRoute?.dispose?.();
   void localConciergeWindowsVoiceMeeterEngine?.dispose?.();
   void localConciergeWindowsPhoneAutomation?.dispose?.();
+  if (JARVIS_LIVE_ENABLED) globalShortcut.unregister(JARVIS_HUD_SHORTCUT);
   chatHudController?.dispose({ isQuit: true });
   void iosSimulatorController?.dispose();
   void androidEmulatorController?.dispose();

@@ -87,6 +87,8 @@ function toClientEvent(event: RealtimeEvent, relayMode: boolean): Record<string,
       return withSeq({ ...params, type: 'approval' });
     case 'cortex/realtime/audio-control':
       return withSeq({ ...params, type: 'audio_control' });
+    case 'cortex/realtime/open-jarvis-live':
+      return withSeq({ type: 'open_jarvis_live' });
     case 'cortex/realtime/host-speech':
       return withSeq({ ...params, type: 'host_speech' });
     case 'cortex/realtime/voice-history-warning':

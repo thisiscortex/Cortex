@@ -22,8 +22,8 @@ describe('dive plan gate', () => {
 });
 
 describe('resolveDiveBlock', () => {
-  const open = { planEligible: true, accessibility: 'granted', screenRecording: 'granted', driverInstalled: true } as const;
-  test('open when plan, grants, and driver are good', () => {
+  const open = { planEligible: true, platform: 'darwin', accessibility: 'granted', screenRecording: 'granted', driverInstalled: true } as const;
+  test('opens on macOS when plan, grants, and driver are good', () => {
     expect(resolveDiveBlock(open)).toBe(null);
   });
   test('plan gate first', () => {
@@ -41,6 +41,15 @@ describe('resolveDiveBlock', () => {
   });
   test('grants win over driver when both missing', () => {
     expect(resolveDiveBlock({ ...open, accessibility: 'denied', driverInstalled: false })).toBe('permissions');
+  });
+  test('Windows does not require macOS grants', () => {
+    expect(resolveDiveBlock({ ...open, platform: 'win32', accessibility: 'unknown', screenRecording: 'unknown' })).toBe(null);
+  });
+  test('Windows still requires the driver', () => {
+    expect(resolveDiveBlock({ ...open, platform: 'win32', accessibility: 'unknown', screenRecording: 'unknown', driverInstalled: false })).toBe('driver');
+  });
+  test('unknown platforms fail closed', () => {
+    expect(resolveDiveBlock({ ...open, platform: 'unknown' })).toBe('permissions');
   });
 });
 

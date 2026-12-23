@@ -22,7 +22,9 @@ import { materializeZstdTranscriptScratch, removeZstdTranscriptScratch } from '.
 const PROTOCOL_VERSION = 6;
 const PARSER_ARTIFACT_PATH = fileURLToPath(new URL('./generated/codex-parser.mjs', import.meta.url));
 const PARSER_ARTIFACT_SHA256 = crypto.createHash('sha256').update(fs.readFileSync(PARSER_ARTIFACT_PATH)).digest('hex');
-const MAX_PARSED_CACHE_BYTES = 128 * 1024 * 1024;
+// Keep enough normalized state for screenshot/tool-heavy long-running sessions.
+// Raw source bytes are streamed and page responses remain independently bounded.
+const MAX_PARSED_CACHE_BYTES = 512 * 1024 * 1024;
 const MAX_DECODED_ZSTD_BYTES = 70 * 1024 * 1024;
 const parsedCache = new Map();
 let parsedCacheBytes = 0;

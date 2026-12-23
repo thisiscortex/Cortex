@@ -20,6 +20,12 @@ an exact inline fallback if the method is rejected.
 Meta API. Fresh threads can receive host dynamic tools; resumed threads use MCP
 equivalents where app-server cannot register new dynamic tools on resume.
 
+Interactive history is parsed in a descriptor-bound worker. Plain JSONL source
+files may be up to 1 GiB so screenshot/tool-heavy threads remain openable; the
+16 MiB record limit, 512 MiB normalized-state cache and 2 MiB page response
+remain independent. A history-read failure locks Send through the unknown
+lifecycle gate but is not presented as an externally owned turn.
+
 ## Boundaries
 
 - Rollout files and app-server remain the resume authority.

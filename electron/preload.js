@@ -314,9 +314,9 @@ const claudeSessionsBridge = {
     // native label.
     checkLocalConciergeWindowsPhoneAutomation: () => ipcRenderer.invoke('local-concierge-windows-phone-automation:probe'),
   } : {}),
-  ...(process.platform === 'darwin' ? {
-    // Real Skydive host controls; the main process owns the bundle path,
-    // spawn environment and settings socket.
+  ...(process.platform === 'darwin' || process.platform === 'win32' ? {
+    // Real Skydive host controls. Main owns the macOS bundle/settings socket
+    // or the fixed Windows packaged-app identity; neither is renderer input.
     skydive: {
       status: () => ipcRenderer.invoke('skydive:status'),
       launch: () => ipcRenderer.invoke('skydive:launch'),
@@ -412,6 +412,29 @@ const claudeSessionsBridge = {
     },
   } : {}),
   showActionMacroPermission: (kind) => ipcRenderer.invoke('show-action-macro-permission', { kind }),
+  permissionFlow: {
+    ensure: () => ipcRenderer.invoke('permission-flow:ensure'),
+  },
+  // Unanswered when the main process runs with CORTEX_JARVIS_LIVE=0.
+  jarvisLive: {
+    status: () => ipcRenderer.invoke('jarvis-live:status'),
+    enable: (autoApprove) => ipcRenderer.invoke('jarvis-live:enable', { autoApprove }),
+    disable: () => ipcRenderer.invoke('jarvis-live:disable'),
+    start: () => ipcRenderer.invoke('jarvis-live:start'),
+    frame: (width, height) => ipcRenderer.invoke('jarvis-live:frame', { width, height }),
+    source: (index) => ipcRenderer.invoke('jarvis-live:source', { index }),
+    permissions: () => ipcRenderer.invoke('jarvis-live:permissions'),
+    signal: (offer, locale) => ipcRenderer.invoke('jarvis-live:signal', { offer, locale }),
+    datachannel: (data) => ipcRenderer.invoke('jarvis-live:datachannel', { data }),
+    stop: () => ipcRenderer.invoke('jarvis-live:stop'),
+    send: (text) => ipcRenderer.invoke('jarvis-live:send', { text }),
+    conversation: () => ipcRenderer.invoke('jarvis-live:conversation'),
+    onEvent: (callback) => {
+      const listener = (_event, payload) => callback(payload);
+      ipcRenderer.on('jarvis-live:event', listener);
+      return () => ipcRenderer.removeListener('jarvis-live:event', listener);
+    },
+  },
   chatHud: {
     status: () => ipcRenderer.invoke('chat-hud:status'),
     open: (identity) => ipcRenderer.invoke('chat-hud:open', identity),
@@ -429,6 +452,13 @@ const claudeSessionsBridge = {
       const listener = () => callback();
       ipcRenderer.on('chat-hud:request-open', listener);
       return () => ipcRenderer.removeListener('chat-hud:request-open', listener);
+    },
+    // Voice "turn on Jarvis Live": `returnTo` is the chat that gets the transcript.
+    openJarvisLive: (returnTo) => ipcRenderer.invoke('chat-hud:open-jarvis-live', returnTo),
+    onJarvisTranscript: (callback) => {
+      const listener = (_event, payload) => callback(payload);
+      ipcRenderer.on('chat-hud:jarvis-transcript', listener);
+      return () => ipcRenderer.removeListener('chat-hud:jarvis-transcript', listener);
     },
   },
   chatPopup: {
@@ -655,6 +685,7 @@ const claudeSessionsBridge = {
       return () => ipcRenderer.removeListener('view:toggle', listener);
     },
     setState: (state) => ipcRenderer.send('view:state', state),
+    setDiveAvailable: (available) => ipcRenderer.send('view:dive-available', available),
   },
   terminal: {
     list: (owner) => ipcRenderer.invoke('terminal-list', owner ? { owner } : undefined),

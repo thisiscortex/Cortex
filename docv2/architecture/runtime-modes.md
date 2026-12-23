@@ -21,6 +21,12 @@ identity before child processes, sets state/support roots, owns Chromium
 partitions and loads only packaged assets. Missing copied scripts/native
 artifacts can pass source tests but fail here.
 
+The standalone server keeps Next's `experimental.preloadEntriesOnStart`
+disabled. A desktop process has one local renderer and hundreds of App Router
+API entries; eagerly requiring every entry before the first workspace request
+adds cold-start module and antivirus I/O without benefiting later route
+correctness. Pages and API routes load lazily on first use instead.
+
 ## Product isolation
 
 Cortex and W3I may share code and provider transcripts, but not Electron

@@ -20,6 +20,7 @@ const path = require('node:path');
 const readline = require('node:readline');
 
 const SKYDIVE_BUNDLE_ID = 'com.openai.sky.dive';
+const WINDOWS_SKYDIVE_APP_ID = 'OpenAI.Codex_2p2nqsd0c76g0!Skydive';
 const CONNECT_TIMEOUT_MS = 5000;
 
 function parseOrigin(value) {
@@ -38,6 +39,28 @@ function findBundle({ exists = fs.existsSync, home } = {}) {
     if (exists(path.join(bundle, 'Contents', 'MacOS', 'Skydive'))) return bundle;
   }
   return null;
+}
+
+function findWindowsSkydiveApp({ run = execFile, systemRoot = process.env.SystemRoot || 'C:\\Windows' } = {}) {
+  const powershell = path.join(systemRoot, 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe');
+  const script = `$match = Get-StartApps | Where-Object { $_.AppID -eq '${WINDOWS_SKYDIVE_APP_ID}' } | Select-Object -First 1; if ($null -eq $match) { exit 1 }; [Console]::Out.Write($match.AppID)`;
+  return new Promise((resolve) => {
+    run(powershell, ['-NoProfile', '-NonInteractive', '-Command', script], {
+      timeout: 5000,
+      windowsHide: true,
+      encoding: 'utf8',
+    }, (error, stdout) => {
+      resolve(!error && String(stdout).trim() === WINDOWS_SKYDIVE_APP_ID ? WINDOWS_SKYDIVE_APP_ID : null);
+    });
+  });
+}
+
+function openWindowsSkydive(appId, { openExternal = (url) => require('electron').shell.openExternal(url) } = {}) {
+  if (appId !== WINDOWS_SKYDIVE_APP_ID) return Promise.reject(new Error('Unrecognized Skydive application'));
+  // The Start app / execution alias can open shortcut onboarding. The
+  // registered host route reveals the companion through its signed-in owner,
+  // including when Skydive is already running in the background.
+  return openExternal('codex://skydive');
 }
 
 /** Map Skydive's launcher flags to one state word (same precedence ChatGPT uses). */
@@ -70,6 +93,7 @@ function createSkydiveController({
   platform = process.platform,
   spawn = nodeSpawn,
   findSkydiveBundle = findBundle,
+  findWindowsSkydive = findWindowsSkydiveApp,
   runningPids = listRunningPids,
   tmpRoot = os.tmpdir(),
   notify = () => {},
@@ -77,6 +101,7 @@ function createSkydiveController({
   openBundle = (bundle) => new Promise((resolve) => {
     execFile('/usr/bin/open', ['-a', bundle], { timeout: 4000 }, () => resolve());
   }),
+  openWindowsApp = openWindowsSkydive,
 }) {
   let session = null; // { child, server, dir, socket, state, ready }
   let ipcRegistered = false;
@@ -88,7 +113,7 @@ function createSkydiveController({
 
   function snapshotSync() {
     return {
-      supported: platform === 'darwin',
+      supported: platform === 'darwin' || platform === 'win32',
       owned: session !== null,
       state: session?.state ?? 'closed',
       pid: session?.child?.pid ?? null,
@@ -96,6 +121,10 @@ function createSkydiveController({
   }
 
   async function status() {
+    if (platform === 'win32') {
+      const appId = await findWindowsSkydive();
+      return { ...snapshotSync(), installed: appId !== null, external: appId !== null };
+    }
     if (platform !== 'darwin') return { ...snapshotSync(), installed: false, external: false };
     const bundle = findSkydiveBundle();
     const pids = bundle ? await runningPids(bundle) : [];
@@ -199,9 +228,19 @@ function createSkydiveController({
    * LaunchServices. Self-hosting (`host: true`) is opt-in and unproven.
    */
   async function launch({ background = false, host = false } = {}) {
-    if (platform !== 'darwin') return { ok: false, reason: 'unsupported' };
+    if (platform !== 'darwin' && platform !== 'win32') return { ok: false, reason: 'unsupported' };
     if (launching) return launching;
     launching = (async () => {
+      if (platform === 'win32') {
+        const appId = await findWindowsSkydive();
+        if (!appId) return { ok: false, reason: 'not_installed' };
+        try {
+          await openWindowsApp(appId);
+          return { ok: true, mode: 'windows-app', external: true, pid: null };
+        } catch (error) {
+          return { ok: false, reason: 'launch_failed', message: String(error?.message || error) };
+        }
+      }
       const bundle = findSkydiveBundle();
       if (!bundle) return { ok: false, reason: 'not_installed' };
       if (session) return { ok: true, mode: 'owned', ...snapshotSync() };
@@ -265,4 +304,13 @@ function createSkydiveController({
   };
 }
 
-module.exports = { createSkydiveController, findBundle, launcherState, listRunningPids, SKYDIVE_BUNDLE_ID };
+module.exports = {
+  createSkydiveController,
+  findBundle,
+  findWindowsSkydiveApp,
+  launcherState,
+  listRunningPids,
+  openWindowsSkydive,
+  SKYDIVE_BUNDLE_ID,
+  WINDOWS_SKYDIVE_APP_ID,
+};

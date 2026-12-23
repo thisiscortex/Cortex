@@ -619,3 +619,75 @@ test('getWebContents exposes the live HUD renderer for the media permission poli
     cleanup(ctx);
   }
 });
+
+test('toggleJarvis opens the Jarvis HUD over the workspace as it is, then closes it', async () => {
+  const ctx = makeController();
+  try {
+    ctx.electron.mainWindow.visible = true;
+    const status = await ctx.controller.toggleJarvis();
+    assert.equal(status.open, true);
+    assert.deepEqual(status.target, { jarvis: true });
+    assert.ok(ctx.electron.instances[0].loadedUrl.includes('mode=jarvis'));
+    assert.equal(ctx.electron.mainWindow.visible, true); // nothing is hidden: Jarvis is about what is on screen
+    await ctx.controller.toggleJarvis();
+    assert.equal(ctx.controller.status().open, false);
+    assert.equal(ctx.electron.mainWindow.visible, true);
+    assert.equal((await ctx.controller.toggleJarvis()).open, true);
+  } finally {
+    cleanup(ctx);
+  }
+});
+
+test('closing a Jarvis HUD opened by itself leaves the workspace alone', async () => {
+  const id = '6b29e0b6-7698-83ec-ab6f-61bfabdc470f';
+  const ctx = makeController({ getJarvisConversation: async () => ({ id, title: 'Shared chat', messages: [{ role: 'user', text: 'hello' }] }) });
+  try {
+    ctx.electron.mainWindow.visible = true;
+    await ctx.controller.toggleJarvis();
+    const close = ctx.electron.handlers.get('chat-hud:close');
+    await close({ sender: ctx.electron.instances[0].webContents, senderFrame: undefined }, { openConversation: { id, title: 'Shared chat', messages: [{ role: 'user', text: 'hello' }] } });
+    await ctx.controller.toggleJarvis();
+    await ctx.controller.toggleJarvis();
+    assert.deepEqual(ctx.electron.mainWindow.webContents.sentMessages.filter(([channel]) => channel.startsWith('chat-hud:') && channel !== 'chat-hud:changed'), []);
+  } finally {
+    cleanup(ctx);
+  }
+});
+
+test('the Jarvis HUD opens on the screen being used, not where it was last left', async () => {
+  const ctx = makeController();
+  try {
+    // Saved on a second screen, while the cursor is on the first.
+    ctx.electron.screen.getAllDisplays = () => [{ bounds: { x: 0, y: 0, width: 1920, height: 1080 } }, { bounds: { x: -1152, y: 0, width: 1152, height: 2048 } }];
+    fs.writeFileSync(path.join(ctx.userDataDir, 'jarvis-hud-state.json'), JSON.stringify({ x: -900, y: 500, width: 460, height: 216 }));
+    await ctx.controller.toggleJarvis();
+    const { x } = ctx.electron.instances[0].options;
+    assert.ok(x >= 0 && x < 1920, `opened at x=${x}`);
+  } finally {
+    cleanup(ctx);
+  }
+});
+
+test('Jarvis opened from a chat by voice sends that chat the transcript instead', async () => {
+  const id = '6b29e0b6-7698-83ec-ab6f-61bfabdc470f';
+  const messages = [{ role: 'user', text: 'hello' }, { role: 'assistant', text: 'hi' }, { role: 'system', text: 'no' }];
+  const returnTo = { provider: 'codex', slug: '-tmp-project', sessionId: '0199b0e6-1111-7222-8333-444455556666', title: 'Work' };
+  const ctx = makeController({ getJarvisConversation: async () => ({ id, title: 'Shared chat', messages }) });
+  try {
+    ctx.electron.mainWindow.visible = true;
+    const open = ctx.electron.handlers.get('chat-hud:open-jarvis-live');
+    await assert.rejects(async () => open({ sender: { id: 99 }, senderFrame: undefined }, returnTo));
+    await open({ sender: { id: 1 }, senderFrame: undefined }, returnTo);
+    await ctx.controller.toggleJarvis();
+    const sent = () => ctx.electron.mainWindow.webContents.sentMessages.filter(([channel]) => channel.startsWith('chat-hud:'));
+    assert.deepEqual(sent().filter(([channel]) => channel === 'chat-hud:jarvis-transcript'), [['chat-hud:jarvis-transcript', {
+      returnTo, conversation: { source: 'chatgpt', id, title: 'Shared chat' }, messages: messages.slice(0, 2), actions: [],
+    }]]);
+    // The next HUD was opened by the shortcut: nothing goes to the workspace.
+    await ctx.controller.toggleJarvis();
+    await ctx.controller.toggleJarvis();
+    assert.equal(sent().filter(([channel]) => channel === 'chat-hud:jarvis-transcript').length, 1);
+  } finally {
+    cleanup(ctx);
+  }
+});

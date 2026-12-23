@@ -105,6 +105,11 @@ if ($env:SETUP_SKIP_INSTALL) {
   # install-support-runtime.mjs spawns the manager by name from PATH.
   $env:Path = "$(Split-Path -Parent $setupBun);$env:Path"
   if ((Test-Path -LiteralPath 'support-runtime.json') -and -not ((Test-Path -LiteralPath 'app') -and (Test-Path -LiteralPath 'next.config.mjs'))) {
+    # The graphical installer embeds this setup script, while the support
+    # archive may come from an older release. Keep application installation
+    # independent of Puppeteer's optional Chrome-for-Testing download even in
+    # that mixed-version case; the WhatsApp runtime provisions it on first use.
+    $env:PUPPETEER_SKIP_DOWNLOAD = 'true'
     & $setupBun scripts/install-support-runtime.mjs bun
     if ($LASTEXITCODE -ne 0) { throw 'Support runtime installation failed' }
   } else {
@@ -115,6 +120,7 @@ if ($env:SETUP_SKIP_INSTALL) {
   Ok "npm: $setupNpm"
   $env:Path = "$(Split-Path -Parent $setupNode);$env:Path"
   if ((Test-Path -LiteralPath 'support-runtime.json') -and -not ((Test-Path -LiteralPath 'app') -and (Test-Path -LiteralPath 'next.config.mjs'))) {
+    $env:PUPPETEER_SKIP_DOWNLOAD = 'true'
     & $setupNode scripts/install-support-runtime.mjs npm
     if ($LASTEXITCODE -ne 0) { throw 'Support runtime installation failed' }
   } else {

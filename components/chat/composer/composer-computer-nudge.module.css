@@ -1,0 +1,17 @@
+.root {
+  display: inline-flex; align-items: center; gap: 8px; max-width: 100%; box-sizing: border-box;
+  padding: 3px 3px 3px 11px; border: 1px solid rgba(var(--cortex-line), .12); border-radius: 999px;
+  background: rgba(var(--cortex-line), .05);
+}
+.icon { flex: none; color: var(--cortex-info); }
+.label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; font-weight: 600; color: var(--cortex-text-2); }
+.action {
+  flex: none; min-height: 26px; padding: 2px 12px; cursor: pointer;
+  border: 1px solid color-mix(in srgb, var(--cortex-accent) 45%, transparent); border-radius: 999px;
+  background: color-mix(in srgb, var(--cortex-accent) 14%, transparent);
+  color: var(--cortex-text); font: inherit; font-size: 12px; font-weight: 700;
+}
+.action:hover:not(:disabled) { background: color-mix(in srgb, var(--cortex-accent) 24%, transparent); }
+.action:focus-visible { outline: 2px solid color-mix(in srgb, var(--cortex-accent) 70%, transparent); outline-offset: 2px; }
+.action:disabled { cursor: wait; opacity: .6; }
+@media (pointer: coarse) { .action { min-height: 40px; } }

@@ -2,6 +2,7 @@ import fs from 'fs';
 import path from 'path';
 import { createHash } from 'crypto';
 import { BRAIN_SELECTION_HISTORY_DIR, SESSION_SETTINGS_FILE } from './paths';
+import { loadSettings } from './settings';
 import { DEFAULT_POINTER_CONTEXT_MODE, isPointerContextMode, normalizePointerContextMode, type PointerContextMode } from './pointer-context/settings';
 import {
   DEFAULT_VOICE_FILTER_PRESET,
@@ -169,16 +170,16 @@ function currentExplicitPermissionModeIds(): Set<string> {
  * (the same provider session id under different homes) fail closed to defaults.
  */
 export function findSessionSettings(provider: EngineKind, sessionId: string): SessionSettings {
-  if (!sessionId) return { ...DEFAULT_SESSION_SETTINGS };
+  if (!sessionId) return publicSessionSettings(undefined);
   const all = loadAllSessionSettings();
   const scoped = Object.keys(all).filter((key) => scopedKeyForSessionId(key, sessionId) && key.split(':')[1] === provider);
   if (scoped.length === 1) return publicSessionSettings(all[scoped[0]]);
-  if (scoped.length > 1) return { ...DEFAULT_SESSION_SETTINGS };
-  return all[sessionId] ? publicSessionSettings(all[sessionId]) : { ...DEFAULT_SESSION_SETTINGS };
+  if (scoped.length > 1) return publicSessionSettings(undefined);
+  return publicSessionSettings(all[sessionId]);
 }
 
 export function getSessionSettings(sessionId: string): SessionSettings {
-  if (!sessionId) return { ...DEFAULT_SESSION_SETTINGS };
+  if (!sessionId) return publicSessionSettings(undefined);
   const raw = loadAllSessionSettings()[sessionId];
   return publicSessionSettings(raw);
 }
@@ -338,7 +339,7 @@ export function getScopedSessionSettings(input: SessionSettingsIdentity): Sessio
   const all = loadAllSessionSettings();
   if (all[key]) return publicSessionSettings(all[key]);
   const legacy = all[identity.sessionId];
-  if (!legacy) return { ...DEFAULT_SESSION_SETTINGS };
+  if (!legacy) return publicSessionSettings(undefined);
   if (Object.keys(all).some((candidate) => candidate !== key && scopedKeyForSessionId(candidate, identity.sessionId))) {
     throw new SessionSettingsScopeError('legacy_ambiguous', 'The legacy session settings row is ambiguous across provider identities.');
   }
@@ -621,7 +622,8 @@ function publicSessionSettings(value: unknown): SessionSettings {
     _brainOperationId: _brainOperationId,
     ...settings
   } = normalized;
-  return settings;
+  // Computer control is app-wide: whatever a row once stored, the one preference wins.
+  return { ...settings, computerControl: loadSettings().computerControl === true };
 }
 
 function needsVoiceFilterMigration(all: Record<string, unknown>): boolean {

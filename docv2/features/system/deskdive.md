@@ -125,7 +125,7 @@ tests with a fake server, plus pin/prepare checks). With the real archive:
 - `components/chat-hud/ChatHudComputerUse.tsx` renders `DeskDiveControls`
   (`components/computer-backend/`) at the top of the Computer panel for a durable
   HUD session whose provider is claude or codex, and only when the window's preload
-  carries `claudeSessions.deskdive` (`electron/chat-hud-preload.js`). A draft stays
+  carries `claudeSessions.deskdive` (`electron/chat-hud-preload.js`). A HUD draft stays
   on CUA until it becomes durable. `useComputerBackend` persists the choice with the
   ordinary session settings PATCH, rolled back on failure.
 - Choosing DeskDive stops the icon depending on the CUA driver install state, so it
@@ -148,23 +148,33 @@ tests with a fake server, plus pin/prepare checks). With the real archive:
   exercised, and it is unconfirmed that the HUD target's `sessionId` equals the
   session id a Jarvis executor uses for the DeskDive owner key.
 
-## Four computer backends
+## Chat window picker
 
-`computerBackend` is a per-session choice among four, defaulting to `cua`. `effectiveComputerBackend(provider, requested)` reduces it to what the provider can use, and `computerBackendsFor(provider)` feeds the HUD selector.
+`components/computer-backend/ComputerBackendPicker.tsx` sits under the Computer
+toggle in the chat composer's tools menu (CUA / DeskDive / OpenAI, hidden when the
+provider has only one). A durable session persists it with the settings PATCH; a
+draft keeps it locally and sends `computerBackend` to `POST /api/session/new`,
+which writes it to the turn's settings row before the provider spawns. The picker
+only chooses: DeskDive readiness, pause/resume and permission rows are still
+HUD-only.
+
+## Computer backends
+
+`computerBackend` is a per-session choice, defaulting to `cua`. `effectiveComputerBackend(provider, requested)` reduces it to what the provider can use, and `computerBackendsFor(provider)` feeds the chat picker and the HUD selector. A stored `nutjs` value from an older build reads as `cua`; Nut.js is no longer selectable (`server.mjs` still uses it internally).
 
 | Value | What drives the machine | Providers | Spawn |
 |---|---|---|---|
 | `cua` | Cortex's CUA driver | all | `cua-server.mjs` on HUD turns, else legacy `server.mjs` |
 | `deskdive` | bundled DeskDive CLI | claude, codex | `deskdive-server.mjs` on every Computer turn |
-| `nutjs` | legacy in-process Nut.js | all | `server.mjs`, even on HUD turns |
 | `openai` | Codex's own Computer Use plugin | codex | none: `computerControlSpawnSpec` returns `null` |
+| `skydive-reverse` | bundled Skyreverse client (`native/skyreverse`) | codex | `skydive-reverse-server.mjs` |
 
 Rules:
 - A non-`cua` choice is honoured on every Computer turn, not only HUD ones. Falling back silently put a chat-window DeskDive session on Nut.js and crashed the app in `libnut`.
 - Spawn-time lookup uses `findSessionSettings(provider, sessionId)`, which also sees the provider-scoped rows the HUD writes. An id present under several providers resolves to `cua`.
 - Only `cua` provisions the shared driver (PATCH opt-in and turn start).
 - Whenever Cortex supplies a computer server, the Codex app-server is started with `OPENAI_COMPUTER_PLUGIN_DISABLES` so the OpenAI plugins do not compete for the job, and with `notify=[]` so the OpenAI turn-end hook cannot raise a macOS Automation dialog over the screen being driven. With `openai` no server is supplied and the plugins stay on.
-- `nutjs` and `openai` use generic surface and realtime instructions that name no tool.
+- `openai` uses generic surface and realtime instructions that name no tool.
 
 ## Speed guidance (measured 2026-12-18)
 

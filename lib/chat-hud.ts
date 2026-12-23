@@ -70,11 +70,16 @@ export function parseChatHudTarget(search: string): ChatHudTarget | null {
 }
 
 export interface ChatHudWindowBridge {
-  ready: (identity: ChatHudTarget) => Promise<unknown>;
+  ready: (identity: ChatHudTarget | { jarvis: true }) => Promise<unknown>;
   setTarget: (identity: ChatHudTarget) => Promise<unknown>;
   setIgnoreMouse: (ignore: boolean) => Promise<unknown>;
   moveBy: (delta: { x: number; y: number }) => Promise<unknown>;
-  close: () => Promise<unknown>;
+  setCollapsed: (collapsed: boolean) => Promise<unknown>;
+  /** A chat asked by voice for Jarvis Live while its HUD was already open. */
+  onJarvisStart?: (listener: () => void) => () => void;
+  onCollapsed: (listener: (collapsed: boolean) => void) => () => void;
+  /** `openConversation` (Jarvis HUD only) asks the workspace to show that ChatGPT conversation. */
+  close: (options?: { openConversation?: { id: string; title: string } | null }) => Promise<unknown>;
   // Lets the HUD window itself request a different session — the provider
   // switcher (ChatHudShell) calls this directly, unlike `open`/`goto` which
   // only the main window or Electron main ever drive.
@@ -94,6 +99,30 @@ export interface ChatHudMainBridge {
   open: (identity: ChatHudTarget) => Promise<ChatHudMainBridgeStatus>;
   close: () => Promise<ChatHudMainBridgeStatus>;
   onChanged: (listener: (status: ChatHudMainBridgeStatus) => void) => () => void;
+  openJarvisLive?: (returnTo: ChatHudReturnTo | null) => Promise<ChatHudMainBridgeStatus>;
+  onJarvisTranscript?: (listener: (transcript: ChatHudTranscript) => void) => () => void;
+}
+
+/** The chat whose voice turned Jarvis Live on. */
+export interface ChatHudReturnTo {
+  provider: 'codex';
+  slug: string;
+  sessionId: string;
+  title: string;
+}
+
+export interface ChatHudTranscript {
+  returnTo: ChatHudReturnTo;
+  conversation: ChatHudOpenConversation;
+  messages: Array<{ role: 'user' | 'assistant'; text: string }>;
+  /** What Jarvis Live did on the computer, oldest first. */
+  actions: string[];
+}
+
+export interface ChatHudOpenConversation {
+  source: 'chatgpt';
+  id: string;
+  title: string;
 }
 
 /** The HUD window's own dedicated preload bridge (electron/chat-hud-preload.js). Null outside the HUD window/Electron. */

@@ -4,7 +4,7 @@ import { CUA_DRIVER_BUNDLED_SOURCE_DIR } from '@/lib/paths';
 import { resolveInside } from '@/lib/cua-driver/fs';
 import { validateCuaDriverRuntimeDescriptor } from '@/lib/cua-driver/runtime-manifest';
 import { isCuaDriverInstalled } from '@/lib/cua-driver/doctor';
-import { readCodexAppServerQuota } from '@/lib/usage/codex-app-server-quota';
+import { readLiveUsageQuota } from '@/lib/usage/quota';
 import { readMacPermissions, revealMacPermission } from '@/lib/cua/permission-bridge';
 import { diveProbeIdentity, isDivePermissionTarget } from '@/lib/voice/dive-plan-gate';
 
@@ -34,29 +34,45 @@ function driverInstalled(): boolean {
 
 /**
  * Dive preflight: one call tells the Dive button whether a voice-driven
- * computer turn can run right now — ChatGPT plan plus Cortex's own macOS
- * grants (Accessibility, Screen Recording). Never throws: on any failure
- * the button fails closed with `unknown` fields and the UI explains why.
+ * computer turn can run right now — ChatGPT plan plus Cortex's own platform
+ * prerequisites. macOS additionally requires Accessibility and Screen
+ * Recording; Windows must not call the macOS permission bridge. Probe failures
+ * stay local to their field so one unavailable bridge cannot erase a valid
+ * plan result.
  */
 export async function GET(request: Request) {
   const url = new URL(request.url);
   const { provider, slug, sessionId } = identityOf(url);
   try {
-    const [quota, perms] = await Promise.all([
-      provider === 'codex' ? readCodexAppServerQuota() : Promise.resolve(null),
+    const [planType, perms] = await Promise.all([
       provider === 'codex'
-        ? readMacPermissions(diveProbeIdentity(provider, slug, sessionId))
+        ? readLiveUsageQuota('codex').then((result) => result.quota?.planType ?? null).catch(() => null)
+        : Promise.resolve(null),
+      provider === 'codex' && process.platform === 'darwin'
+        ? readMacPermissions(diveProbeIdentity(provider, slug, sessionId)).catch(() => ({
+          platform: 'darwin' as const,
+          accessibility: 'unknown' as const,
+          screenRecording: 'unknown' as const,
+        }))
         : Promise.resolve({ platform: process.platform, accessibility: 'unknown', screenRecording: 'unknown' } as const),
     ]);
     return NextResponse.json({
       ok: true,
-      planType: quota?.planType ?? null,
+      platform: process.platform === 'darwin' || process.platform === 'win32' ? process.platform : 'unknown',
+      planType,
       accessibility: perms.accessibility,
       screenRecording: perms.screenRecording,
       driverInstalled: driverInstalled(),
     }, { headers });
   } catch {
-    return NextResponse.json({ ok: false, planType: null, accessibility: 'unknown', screenRecording: 'unknown', driverInstalled: false }, { headers });
+    return NextResponse.json({
+      ok: false,
+      platform: process.platform === 'darwin' || process.platform === 'win32' ? process.platform : 'unknown',
+      planType: null,
+      accessibility: 'unknown',
+      screenRecording: 'unknown',
+      driverInstalled: false,
+    }, { headers });
   }
 }
 

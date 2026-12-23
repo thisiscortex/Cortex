@@ -34,10 +34,18 @@ verifiers, typecheck and the manual matrix in the realtime plan.
 ## Computer Use during a call
 
 A fresh draft records its opt-in after driver provisioning. Existing chats use
-the saved provider, home and session setting. A conflicting request to start
-with Computer enabled returns HTTP 409 (`computer_control_off`). The legacy
-Dive button waits for confirmation before starting. The speech connection
-itself has no desktop tools.
+the saved provider, home and session setting. Dive requires Screen Recording
+and Accessibility only on macOS; Windows skips those unavailable grant probes
+but still requires an eligible plan and a verified CUA driver. Its preflight
+uses the shared live Codex quota loader, so a slow app-server read can fall back
+to the authenticated usage endpoint instead of leaving Dive disabled. When the
+driver is missing, the first Dive click shows a busy state, waits for the shared
+installer to reach a verified terminal success, refreshes preflight, and continues
+the same click into voice; failures and timeouts leave the driver hint visible.
+A conflicting
+request to start with Computer enabled returns HTTP 409
+(`computer_control_off`). The legacy Dive start (View > Dive) waits for confirmation before
+starting. The speech connection itself has no desktop tools.
 
 Jarvis checks the settings owner at transcript arrival, executor handoff and
 before dispatch. Ownership moves from the draft to the canonical chat with
@@ -47,11 +55,141 @@ Business calls never inherit this opt-in. For diagnostics compare the saved
 setting, the executor flag and the `turn.tools` MCP inventory before diagnosing
 an OS permission error.
 
-## Dive launches the real Skydive (macOS)
+## Jarvis Live (experimental, on by default)
 
-When OpenAI's Skydive is installed (`~/.codex/skydive/Skydive.app`, placed by
-ChatGPT.app, or the copy inside ChatGPT.app), the composer Dive button no
-longer starts Cortex's own realtime voice call. `electron/skydive-main.js`
+A voice call that also sees the screen and calls computer tools itself:
+`electron/jarvis-live/` (main), `lib/voice/jarvis-live/client.ts` (media) and
+`components/chat-hud/JarvisHud.tsx` (the HUD itself) with
+`JarvisBar.tsx` (the toolbar at the bottom: message field, start, stop, turn off). It registers unless
+the app runs with `CORTEX_JARVIS_LIVE=0`, which leaves the Chat HUD unchanged.
+Until it is set up, the HUD shows one
+question (`JarvisSetupCard.tsx`): "Allow all and start" or "Talk only". Either
+answer installs the Computer Control driver if needed, sets up the account and
+starts the call; once set up, every HUD opening starts the call by itself.
+"Allow all" sets the connector link to `apps_privacy_control: full_access`, so
+ChatGPT asks for no approval; anything the model reads on screen can then steer
+input unreviewed. With "Talk only" the call is vision-only: tool calls do not run, Start
+says so, and the toolbar's "Run without asking" toggle turns control on or off
+before a call. The choice is kept per account and reapplied to
+a new link. Once the call is listening, the HUD asks the user to speak. The call takes no
+typed messages (every `relay_message` shape tried was ignored). While a call is up the HUD shows a red screen-sharing badge. Without the macOS Accessibility and Screen Recording grants the HUD shows
+`JarvisPermissionCard.tsx` and starts the call once both are given. Opening the
+Jarvis HUD hides no window; closing it by any route opens its conversation in
+the chat view, voice turns included. It uses private OpenAI endpoints with the Codex token, sends screen video
+to OpenAI, and calls stay in the user's ChatGPT history.
+
+**The HUD is its own feature** with the flag on: `CmdOrCtrl+Shift+H` is a global
+shortcut (`startJarvisLive` in `electron/main.js`) that opens or closes it over
+any app, via `toggleJarvis()` in `electron/chat-hud-main.js`. It loads
+`?cortexWindow=chat-hud&mode=jarvis` (`app/page.tsx` renders `JarvisHud`), has no
+provider/session identity, hides no window while open, and does not mount
+`ChatView`. It needs a ChatGPT account: `status().account` is `signedIn` or a
+`notSignedIn` / `apiKey` reason (Codex `auth.json` `auth_mode` must be
+`chatgpt`), and the HUD shows a gate card until that is true.
+
+**One conversation for text and voice** (`electron/jarvis-live/conversation.js`),
+like the ChatGPT mobile app. Typed text is an ordinary ChatGPT turn
+(`POST android.chat.openai.com/backend-api/f/conversation`, SSE) in the stored
+conversation. Before that turn the main process obtains the Android Sentinel
+chat-requirements token, sends the stable per-install Android device headers,
+and uses the fast text model rather than `auto` (which can route a one-line HUD
+message to a long reasoning turn). The SSE reader supports full snapshots,
+abbreviated append events and patch batches, and finishes on
+`message_stream_complete` instead of leaving the HUD on an indefinite ellipsis.
+A call continues it: the session config carries `conversation_id`
+and `parent_message_id` (the head read back with `GET conversation/{id}` just
+before; a missing head or a stale one ends the call with `goodbye
+internal_error`). `startup_telemetry` / `conversation_update` events keep the
+stored head current. Typing is refused during a call, and typed replies are
+ChatGPT's: they have no Cortex tools. While a typed turn streams, Cortex polls
+the connector so an attempted computer tool receives an immediate refusal
+instead of leaving the turn pending. The HUD shows only the latest exchange, no
+message list. Its close button (stops a running call first) sends
+`chat-hud:close` with `openConversation: { id, title }` from
+`jarvis-live:conversation`; the main process accepts it only from the Jarvis HUD
+with a UUID id, then focuses the workspace and sends `chat-hud:open-conversation`.
+`useOpenHudConversation` in `SessionsApp` opens it as a ChatGPT web conversation
+(`/api/codex/conversation/{id}`), where spoken and typed lines interleave in full.
+Closing with the shortcut opens nothing. The Jarvis HUD is 460x216 by default and
+remembers its own position (`jarvis-hud-state.json`).
+
+A call has no text input: the HUD shows `JarvisVoiceOrb` (as in the chat view)
+with the answer captioned beside it. `startJarvisLive` returns `levels.mic()` /
+`levels.speaker()`, and `useJarvisLive` derives the orb state and mouth movement
+from them.
+
+IPC, replying `{ ok, value | error }` to trusted renderers only:
+`jarvis-live:status|enable|disable|start|frame|signal|datachannel|stop|send|conversation`,
+plus `jarvis-live:event` (tool, message, error, stopped…) pushed to the window
+that owns the call, or else the window that last asked. Only that window
+may signal, forward the datachannel or stop; closing or navigating it ends the
+call.
+
+- `enable` registers one tunnel per install and one account connector, named
+  with a random suffix because names are unique per account. ChatGPT offers the
+  model every connector of the account, so each enable and call deletes the
+  other `cortex-jarvis-live*` ones (one computer at a time). Tunnels cannot be
+  deleted with the account token (needs a platform admin key); ids are
+  kept in `jarvis-live.json` under userData. `disable` removes the connector.
+- Creating a connector needs the tunnel to be polled, or ChatGPT answers 424.
+- The tunnel is polled during a call, while creating a connector, and while a
+  typed turn streams so out-of-call tool attempts fail closed without hanging.
+- Vision only is enforced in `service.js`: ChatGPT was seen running tools
+  without asking on a link at its default, so a call started with control off
+  refuses every tool but `stop_control` itself.
+- A tool command runs only if this call's datachannel announced the same tool
+  and arguments, once. The connector is account-wide, so this is the boundary.
+
+- Tools (`mcp.js`, whose descriptions are all the model is told): `open_app`,
+  `press_key` (with shortcuts, `keys.js`; lock and log-out chords refused),
+  `type_text` (`submit` presses return), `click` (double, right), `drag`,
+  `scroll`, `stop_control`. `open_app` matches the spoken name against installed
+  apps (`apps.js`). On macOS it uses registered `.app` bundles and `open`; on
+  Windows it reads the Start-app registry with a fixed PowerShell command,
+  launches the selected AppID through `shell:AppsFolder`, waits for a matching
+  CuaDriver window, and brings it to the front. Password, security, settings and
+  Cortex-owned surfaces are refused on both platforms. Tool descriptions and
+  shortcut examples are selected for the host OS; legacy `cmd+` model output is
+  translated to `ctrl+` on Windows.
+- With several displays the one video is a canvas of all of them, placed as they
+  sit (`screens.js`; at most 1440 on an edge and 1.4 million pixels, because
+  the model shrinks larger pictures and then answers in shrunken coordinates).
+  Tool coordinates are pixels of that picture, so the video track is `detail`
+  with `maintain-resolution`: WebRTC would otherwise start a large picture at a
+  quarter of its width and the model's coordinates would be off by that factor. There is no screen switching: the
+  voice model receives new frames only with the user's next words, so it could
+  not look at another display in the middle of a task. Adding or removing a
+  display ends the call. A click or drag on a display other than the focused one
+  first raises the window under the point, since macOS would otherwise spend the
+  click on focusing it.
+- Input goes through the installed CuaDriver at desktop scope, in pixels of the
+  main display's scale from its top-left corner (other displays lie outside it,
+  possibly negative), so the driver must be installed. It refuses to move the pointer onto an app
+  that is not in front; that window is raised, the guards run again and the
+  input is retried once. No bridge route exposes this path.
+- The driver's socket is under the data directory. macOS caps socket paths near
+  104 bytes, so a very deep `CORTEX_DATA_DIR` stops the daemon from starting.
+- Stop: `Cmd/Ctrl+Alt+.` ends the call, the mouse in the top-left corner or the
+  model's `stop_control` ends control only. A call does not start if the
+  shortcut cannot be registered.
+- Input is refused inside a focused Cortex window, and on macOS while a sign-in,
+  permission or System Settings window is in front.
+- Screen capture is granted only to the window that owns the call, main picks
+  the source.
+- ChatGPT may ask to approve a tool call (seen for `type_text`). Cortex cannot
+  answer it; the action does not run.
+
+Verify: `bun run verify:jarvis-live`.
+
+## Dive launches the real Skydive (macOS and Windows)
+
+Dive is an item of the app's View menu, next to Chat HUD; it sends `view:toggle`
+`dive` to the workspace composer, so a chat must be open.
+
+When OpenAI's Skydive is installed (`~/.codex/skydive/Skydive.app` or the copy
+inside ChatGPT.app on macOS; the `OpenAI.Codex` packaged Skydive app on Windows),
+View > Dive no longer starts Cortex's own realtime voice call.
+`electron/skydive-main.js`
 launches it like Jarvis voice: trusted-renderer IPC (`skydive:status|launch|stop`,
 event `skydive:state`) exposed as `claudeSessions.skydive`.
 
@@ -64,7 +202,22 @@ event `skydive:state`) exposed as `claudeSessions.skydive`.
   must be the token; then newline-delimited JSON launcher state
   (`working` / `visible` / `returning` / `closed`); `{stop:true}` stops a task.
 - Voice, screen capture and the computer-use model live in Skydive/OpenAI.
-- Not installed or non-macOS: falls back to the previous Dive flow.
+- Windows checks the registered `OpenAI.Codex_2p2nqsd0c76g0!Skydive` Start
+  app, then opens the host's `codex://skydive` activation route. The host reveals
+  the companion directly, including an existing background instance. Launching
+  the Start app or taskbar executable alone can instead show shortcut setup.
+  Dive does not synthesize a shortcut or route an installed Skydive into Jarvis;
+  OpenAI's own account, onboarding and OS permission checks still apply.
+  This route opens the text composer; it does not start voice. Automatic voice
+  start is not qualified on Windows: the current Skydive runs at High/UIAccess,
+  and the pinned CUA daemon cannot obtain its actionable microphone tree from
+  a normal-integrity host. A signed UIAccess worker being present is not proof
+  that its parent-daemon forwarding path is available. Do not report voice ready
+  from a successful URI launch or an unconfirmed click.
+- The Windows embedded CUA host uses the selected product's app ID, including
+  development runs. The SDK rejects display names containing spaces as an
+  invalid host identifier. The macOS bundle-ID lookup is unchanged.
+- Not installed or unsupported platforms: falls back to the previous Dive flow.
 - Owned-host mode is verified against a protocol stand-in only
   (`electron/skydive-main.test.js`), not against the real app.
 

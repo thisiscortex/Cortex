@@ -1,4 +1,6 @@
 import { relayLocale } from '@/lib/voice/relay-phrases';
+import { ComposerComputerNudge } from './ComposerComputerNudge';
+import { promptForComputerPermissions } from '@/lib/voice/computer-permission-prompt';
 import { diveVoiceComputerControl, isDiveVoiceTurn, shouldShowComputerVoiceNudge } from '@/lib/voice/computer-voice-nudge';
 import type { DiveBlockReason } from '@/lib/voice/dive-plan-gate';
 import { resumePausedDeskDive } from '@/components/computer-backend/resumePausedDeskDive';
@@ -117,7 +119,6 @@ import {
 import { ComposerToolbar } from './ComposerToolbar';
 import { ComposerMenuGroup } from './ComposerMenuGroup';
 import { ComposerVoiceButton } from './ComposerVoiceButton';
-import { ComposerDiveButton } from './ComposerDiveButton';
 import { ComposerVoiceSessionControls } from './ComposerVoiceSessionControls';
 import { ComposerDictationButton } from './ComposerDictationButton';
 import { ComposerProjectControls } from './ComposerProjectControls';
@@ -126,6 +127,9 @@ import { composerDraftKey, useAppStore } from '@/lib/stores/app-store';
 import { ComposerAttachments } from './ComposerAttachments';
 import ComposerSubmitActions from './ComposerSubmitActions';
 import { JarvisVoiceStage } from '../composites/JarvisVoiceStage';
+import { openJarvisLiveFromVoice } from '@/lib/voice/jarvis-live/handoff';
+import { answerDive } from '@/lib/voice/dive-menu';
+import { useJarvisVoiceResume, useYieldToJarvisLive } from './useJarvisVoiceResume';
 import { VoiceSetupDialog } from '@/components/voice-setup/VoiceSetupDialog';
 import { useLocalVoiceInstall } from '@/components/voice-setup/useLocalVoiceInstall';
 import { useVoiceModelGateTrigger } from '@/components/voice-model-gate/useVoiceModelGateTrigger';
@@ -289,6 +293,7 @@ export function ChatInput({
   voiceComputerControl = false,
   onEnableComputerControlForVoice,
   diveBlockedReason = null,
+  diveAccessBusy = false,
   onRequestDiveAccess,
   voiceObsidian = false,
   voiceCapforge = false,
@@ -369,6 +374,7 @@ export function ChatInput({
   voiceComputerSaving?: boolean;
   onEnableComputerControlForVoice?: () => Promise<boolean>;
   diveBlockedReason?: DiveBlockReason | null;
+  diveAccessBusy?: boolean;
   onRequestDiveAccess?: () => Promise<DiveBlockReason | null>;
   voiceObsidian?: boolean;
   voiceCapforge?: boolean;
@@ -1918,6 +1924,16 @@ export function ChatInput({
             }
             return;
           }
+          if (event.type === 'open_jarvis_live') {
+            const returnTo = voiceExecutor === 'codex' && voiceSlug?.trim() && voiceSessionId?.trim()
+              ? { provider: 'codex' as const, slug: voiceSlug.trim(), sessionId: voiceSessionId.trim(), title: '' }
+              : null;
+            // This microphone is released before Jarvis Live takes its own.
+            void openJarvisLiveFromVoice(returnTo, stopJarvisVoice).then((failure) => {
+              if (failure) setLiveVoiceError({ message: failure });
+            });
+            return;
+          }
           if (event.type === 'browser_opened') {
             onRealtimeBrowserOpenedRef.current?.();
             return;
@@ -2498,7 +2514,9 @@ export function ChatInput({
       }
       return;
     }
-    if (!voiceComputerSaving) void startLiveVoice();
+    if (voiceComputerSaving) return;
+    promptForComputerPermissions();
+    void startLiveVoice();
   };
 
   // Dedicated Dive entry: persist computer control for future calls AND force
@@ -2506,7 +2524,7 @@ export function ChatInput({
   // A missing plan blocks silently; a missing macOS grant turns the click
   // into a permission request (opens the exact Settings pane), and a missing
   // driver turns it into an install request. The voice turn only starts on
-  // the next click, once a fresh probe sees everything is granted.
+  // the same click once driver provisioning and the fresh probe complete.
   const startDiveVoice = () => {
     // Real Skydive installed: launch it instead of Cortex's own voice call.
     // Skydive owns its voice, permissions and computer-use session.
@@ -2527,7 +2545,7 @@ export function ChatInput({
   };
 
   const startDiveVoiceLegacy = async () => {
-    if (voiceComputerSaving || diveBlockedReason === 'plan') return;
+    if (voiceComputerSaving || diveAccessBusy || diveBlockedReason === 'plan') return;
     const owner = conversationKeyRef.current;
     const generation = liveVoiceGenerationRef.current;
     const current = () => owner === conversationKeyRef.current && generation === liveVoiceGenerationRef.current;
@@ -2538,6 +2556,21 @@ export function ChatInput({
     diveComputerRef.current = true;
     toggleLiveVoice();
   };
+
+  // Dive is an item of the app's View menu; the workspace composer answers it.
+  const diveFromMenu = useRef<() => boolean>(() => false);
+  diveFromMenu.current = () => {
+    if (!liveVoiceEnabled || !liveVoiceSupported) return false;
+    if (liveVoiceInstalling || localVoiceRepairStarting
+      || ((liveVoiceState === 'idle' || liveVoiceState === 'error') && (busy || voiceBusy))) return true;
+    if (diveBlockedReason === 'plan') { window.alert(t('diveRequiresPro')); return true; }
+    startDiveVoice();
+    return true;
+  };
+  useEffect(() => {
+    if (surface !== 'workspace') return undefined;
+    return answerDive(() => diveFromMenu.current());
+  }, [surface, conversationKey, liveVoiceEnabled, liveVoiceSupported]);
 
   const changePermissionMode = async (next: PermissionMode, resetPermissions = false) => {
     const result = await onPermissionModeChange?.(next, { resetPermissions });
@@ -2558,6 +2591,14 @@ export function ChatInput({
   };
 
   const liveCallActive = liveVoiceState !== 'idle' && liveVoiceState !== 'error';
+
+  useYieldToJarvisLive(liveCallActive, stopJarvisVoice);
+  useJarvisVoiceResume({
+    sessionId: voiceSessionId?.trim(),
+    ready: liveVoiceEnabled && liveVoiceSupported && !busy && !liveCallActive,
+    startVoice: () => startLiveVoice(),
+    client: () => codexRealtimeRef.current,
+  });
 
   // Escape returns to the text box without ending the voice session. Scoped to
   // when the stage is showing so it cannot swallow Escape from other surfaces.
@@ -2949,6 +2990,13 @@ export function ChatInput({
     });
   };
 
+  // Only offered on the full Jarvis stage, never in the text composer.
+  const computerNudge = onEnableComputerControlForVoice && shouldShowComputerVoiceNudge({
+    voiceActive: liveVoiceState !== 'idle' && liveVoiceState !== 'error',
+    computerControlOn: voiceComputerControl,
+    canEnable: true,
+  }) ? <ComposerComputerNudge saving={voiceComputerSaving} onEnable={() => void onEnableComputerControlForVoice()} /> : null;
+
   return (
     <div id="chat-input" data-toast-avoid="">
       {composerNotice}
@@ -3339,6 +3387,7 @@ export function ChatInput({
               hidden={voiceMorph === 'to-text'}
               computerOn={voiceComputerControl}
               dive={isDiveVoiceTurn(diveComputerRef.current)}
+              aside={computerNudge}
             />
           )}
         </div>
@@ -3348,14 +3397,9 @@ export function ChatInput({
           directAttachmentPicker={directAttachmentPicker}
           controls={{
             voice: liveVoiceEnabled && liveVoiceSupported ? (
-              <>
                 <ComposerVoiceButton state={liveVoiceState} brand={liveVoiceBrand} persona={effectiveVoicePersona}
                   disabled={liveVoiceInstalling || localVoiceRepairStarting || ((liveVoiceState === 'idle' || liveVoiceState === 'error') && (busy || voiceBusy))}
                   onClick={toggleLiveVoice} />
-                <ComposerDiveButton computerOn={voiceComputerControl} blockedReason={diveBlockedReason}
-                  disabled={liveVoiceInstalling || localVoiceRepairStarting || ((liveVoiceState === 'idle' || liveVoiceState === 'error') && (busy || voiceBusy))}
-                  onClick={startDiveVoice} />
-              </>
             ) : undefined,
             model: composerActions,
             dictation: !liveVoiceSetupRequested ? <ComposerDictationButton disabled={busy || dictating} onStart={startDictation} /> : undefined,
@@ -3383,11 +3427,7 @@ export function ChatInput({
         />
         {(liveVoiceInstalling || localVoiceRepairStarting || localVoiceRepairError || statusLinePartial || liveVoiceFallbackNotice || liveVoiceError || (
           shouldShowLocalJarvisVoiceStatus
-        ) || shouldShowComputerVoiceNudge({
-          voiceActive: liveVoiceState !== 'idle' && liveVoiceState !== 'error',
-          computerControlOn: voiceComputerControl,
-          canEnable: !voiceComputerSaving && typeof onEnableComputerControlForVoice === 'function',
-        })) && (
+        )) && (
             <div className={`composer-live-voice-status ${(liveVoiceError && !liveVoiceInstalling && !localVoiceRepairStarting) || localVoiceRepairError ? 'error' : ''}`} role={(liveVoiceError && !liveVoiceInstalling && !localVoiceRepairStarting) || localVoiceRepairError ? 'alert' : 'status'}>
               {liveVoiceInstalling && liveVoiceInstallProgress ? (
                 <div className="composer-live-voice-install-progress">
@@ -3434,19 +3474,6 @@ export function ChatInput({
                 </div>
               ) : (
                 <span>{localVoiceRepairError || liveVoiceError?.message || liveVoiceFallbackNotice || statusLinePartial || liveVoiceCapability?.reason}</span>
-              )}
-              {shouldShowComputerVoiceNudge({
-                voiceActive: liveVoiceState !== 'idle' && liveVoiceState !== 'error',
-                computerControlOn: voiceComputerControl,
-                canEnable: typeof onEnableComputerControlForVoice === 'function',
-              }) && (
-                <button
-                  type="button"
-                  className="primary"
-                  onClick={() => void onEnableComputerControlForVoice?.()}
-                >
-                  {t('enableComputerForVoice')}
-                </button>
               )}
               {canRepairLocalJarvisVoice && !liveVoiceInstalling && !localVoiceRepairStarting && (
                 <button

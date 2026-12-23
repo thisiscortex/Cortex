@@ -2,7 +2,10 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { SessionTranscriptWorkerClient } from '../lib/session-transcripts/worker-probe';
+import {
+  SESSION_TRANSCRIPT_SOURCE_MAX_BYTES,
+  SessionTranscriptWorkerClient,
+} from '../lib/session-transcripts/worker-probe';
 
 const root = fs.mkdtempSync(path.join(os.tmpdir(), 'cortex-session-large-source-'));
 const fixture = path.join(root, 'large-source.jsonl');
@@ -13,20 +16,29 @@ try {
   const fd = fs.openSync(fixture, 'w');
   try {
     fs.writeSync(fd, `${JSON.stringify({ type: 'session_meta', payload: { cwd: root, id: sessionId } })}\n`);
-    const padding = 'x'.repeat(64 * 1024);
-    for (let index = 0; index < 1_130; index += 1) {
-      fs.writeSync(fd, `${JSON.stringify({ type: 'event_msg', payload: { type: 'ignored_large_source_fixture', index, padding } })}\n`);
+    // Create a cheap logical source just above the old 256 MiB ceiling. Each
+    // zero-filled ignored record remains below the independent 16 MiB record
+    // cap, so the verifier exercises source streaming rather than allocation.
+    const headerBytes = fs.fstatSync(fd).size;
+    const logicalPaddingBytes = 270 * 1024 * 1024;
+    for (let offset = 1024 * 1024; offset <= logicalPaddingBytes; offset += 1024 * 1024) {
+      fs.writeSync(fd, Buffer.from('\n'), 0, 1, headerBytes + offset - 1);
     }
-    fs.writeSync(fd, `${JSON.stringify({ type: 'response_item', payload: { type: 'message', role: 'user', content: [{ type: 'input_text', text: 'large source remains pageable' }] } })}\n`);
+    const ignored = Buffer.from(`${JSON.stringify({ type: 'event_msg', payload: { type: 'ignored_large_source_fixture' } })}\n`);
+    const message = Buffer.from(`${JSON.stringify({ type: 'response_item', payload: { type: 'message', role: 'user', content: [{ type: 'input_text', text: 'large source remains pageable' }] } })}\n`);
+    const ignoredOffset = headerBytes + logicalPaddingBytes;
+    fs.writeSync(fd, ignored, 0, ignored.length, ignoredOffset);
+    fs.writeSync(fd, message, 0, message.length, ignoredOffset + ignored.length);
   } finally {
     fs.closeSync(fd);
   }
 
-  assert(fs.statSync(fixture).size > 70 * 1024 * 1024, 'fixture must exceed the former 70 MiB source ceiling');
+  assert.equal(SESSION_TRANSCRIPT_SOURCE_MAX_BYTES, 1024 * 1024 * 1024);
+  assert(fs.statSync(fixture).size > 256 * 1024 * 1024, 'fixture must exceed the former 256 MiB source ceiling');
   const result = await client.readPage({
     filePath: fixture,
     allowedRoots: [root],
-    maxBytes: 256 * 1024 * 1024,
+    maxBytes: SESSION_TRANSCRIPT_SOURCE_MAX_BYTES,
     timeoutMs: 30_000,
     page: {
       provider: 'codex',

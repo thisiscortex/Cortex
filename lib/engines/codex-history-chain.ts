@@ -1,5 +1,5 @@
 import { execFileSync, spawnSync } from 'node:child_process';
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import * as zlib from 'node:zlib';
@@ -364,6 +364,10 @@ interface MaterializedState {
   readonly outRevision: string;
 }
 
+interface PersistedMaterializedState extends MaterializedState {
+  readonly version: 1;
+}
+
 declare global {
   // Next route entry points can load separate copies of this module. They must
   // share one record of each effective file, or they rebuild it over each other
@@ -374,14 +378,71 @@ declare global {
 
 const materialized = globalThis.__cortexCodexEffectiveHistory || new Map<string, MaterializedState>();
 globalThis.__cortexCodexEffectiveHistory = materialized;
+const materializeWait = new Int32Array(new SharedArrayBuffer(4));
+
+function materializedStatePath(outPath: string): string {
+  return `${outPath}.state.json`;
+}
+
+function materializedLockPath(outPath: string): string {
+  return `${outPath}.lock`;
+}
+
+function persistedMaterializedState(outPath: string, outStat: fs.Stats | null): MaterializedState | null {
+  if (!outStat) return null;
+  try {
+    const value = JSON.parse(fs.readFileSync(materializedStatePath(outPath), 'utf8')) as Partial<PersistedMaterializedState>;
+    if (value.version !== 1 || typeof value.chainKey !== 'string' || !/^[a-f0-9]{64}$/.test(value.chainKey)
+      || !Number.isSafeInteger(value.headCopied) || (value.headCopied ?? -1) < 0
+      || typeof value.outRevision !== 'string' || value.outRevision !== statRevision(outStat)) return null;
+    return { chainKey: value.chainKey, headCopied: value.headCopied!, outRevision: value.outRevision };
+  } catch {
+    return null;
+  }
+}
+
+function rememberMaterializedState(outPath: string, state: MaterializedState): void {
+  materialized.set(outPath, state);
+  try {
+    fs.writeFileSync(materializedStatePath(outPath), JSON.stringify({ version: 1, ...state } satisfies PersistedMaterializedState), {
+      encoding: 'utf8', mode: 0o600,
+    });
+  } catch {
+    // The in-process cache still prevents repeat work. Another process may
+    // rebuild once, but a sidecar failure must not hide the session history.
+  }
+}
+
+function acquireMaterializeLock(outPath: string): number | null {
+  const lockPath = materializedLockPath(outPath);
+  fs.mkdirSync(path.dirname(outPath), { recursive: true, mode: 0o700 });
+  for (let attempt = 0; attempt < 80; attempt += 1) {
+    try {
+      return fs.openSync(lockPath, 'wx', 0o600);
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== 'EEXIST') return null;
+      try {
+        if (Date.now() - fs.statSync(lockPath).mtimeMs > 60_000) fs.rmSync(lockPath, { force: true });
+      } catch { /* another materializer released it */ }
+      Atomics.wait(materializeWait, 0, 0, 25);
+    }
+  }
+  return null;
+}
+
+function releaseMaterializeLock(outPath: string, fd: number): void {
+  try { fs.closeSync(fd); } catch { /* ignore */ }
+  try { fs.rmSync(materializedLockPath(outPath), { force: true }); } catch { /* ignore */ }
+}
 
 /** Identity of every link, except that a plain head may grow by appends. */
 function chainKey(links: readonly ChainLink[]): string {
-  return links.map((link, index) => {
+  const identity = links.map((link, index) => {
     const growingHead = index === links.length - 1 && !link.filePath.endsWith('.zst');
     const identity = growingHead ? [link.filePath, link.stat.dev, link.stat.ino].join(':') : `${link.filePath}:${link.revision}`;
     return `${identity}@${link.header.base?.endByteOffset ?? ''}`;
   }).join('|');
+  return createHash('sha256').update(identity, 'utf8').digest('hex');
 }
 
 function writeAll(fd: number, chunk: Buffer): void {
@@ -402,57 +463,72 @@ export function materializeRolloutHistory(chain: Extract<RolloutHistoryChain, { 
   const { links } = chain;
   const head = links[links.length - 1];
   const key = chainKey(links);
-  const previous = materialized.get(outPath);
   let outStat: fs.Stats | null = null;
   try { outStat = fs.statSync(outPath); } catch { /* rebuilt below */ }
-
-  const current = !!previous && !!outStat && previous.chainKey === key && previous.outRevision === statRevision(outStat);
+  let previous = materialized.get(outPath) || persistedMaterializedState(outPath, outStat);
+  let current = !!previous && !!outStat && previous.chainKey === key && previous.outRevision === statRevision(outStat);
   // The key pins a compressed head's whole revision, so a match is up to date.
   if (current && head.filePath.endsWith('.zst')) return { ok: true };
-  if (current && head.stat.size >= previous!.headCopied) {
-    if (head.stat.size === previous!.headCopied) return { ok: true };
-    const fd = fs.openSync(outPath, 'a');
-    try {
-      head.readRange(previous!.headCopied, head.stat.size, (chunk) => writeAll(fd, chunk));
-    } finally {
-      fs.closeSync(fd);
-    }
-    fs.utimesSync(outPath, head.stat.atime, head.stat.mtime);
-    materialized.set(outPath, { chainKey: key, headCopied: head.stat.size, outRevision: statRevision(fs.statSync(outPath)) });
-    return { ok: true };
-  }
+  if (current && head.stat.size === previous!.headCopied) return { ok: true };
 
-  const invalid = validateChain(links);
-  if (invalid) return { ok: false, reason: invalid };
-  fs.mkdirSync(path.dirname(outPath), { recursive: true, mode: 0o700 });
-  const tmpPath = `${outPath}.${randomUUID()}.tmp`;
-  let headCopied = 0;
+  const lockFd = acquireMaterializeLock(outPath);
+  if (lockFd === null) return { ok: false, reason: 'materialize_busy' };
   try {
-    const fd = fs.openSync(tmpPath, 'wx', 0o600);
-    try {
-      head.readRange(0, head.header.metaBytes, (chunk) => writeAll(fd, chunk));
-      links.forEach((link, index) => {
-        const next = links[index + 1];
-        const end = next ? next.header.base!.endByteOffset : link.size();
-        link.readRange(link.header.metaBytes, end, (chunk) => writeAll(fd, chunk));
-        if (!next) headCopied = end;
-      });
-    } finally {
-      fs.closeSync(fd);
+    // A different renderer/server process may have completed the same work
+    // while this caller waited. Re-read the persisted authority under lock.
+    try { outStat = fs.statSync(outPath); } catch { outStat = null; }
+    previous = materialized.get(outPath) || persistedMaterializedState(outPath, outStat);
+    current = !!previous && !!outStat && previous.chainKey === key && previous.outRevision === statRevision(outStat);
+    if (current && head.filePath.endsWith('.zst')) return { ok: true };
+    if (current && head.stat.size >= previous!.headCopied) {
+      if (head.stat.size === previous!.headCopied) return { ok: true };
+      const fd = fs.openSync(outPath, 'a');
+      try {
+        head.readRange(previous!.headCopied, head.stat.size, (chunk) => writeAll(fd, chunk));
+      } finally {
+        fs.closeSync(fd);
+      }
+      fs.utimesSync(outPath, head.stat.atime, head.stat.mtime);
+      rememberMaterializedState(outPath, { chainKey: key, headCopied: head.stat.size, outRevision: statRevision(fs.statSync(outPath)) });
+      return { ok: true };
     }
-    fs.renameSync(tmpPath, outPath);
-  } catch {
-    return { ok: false, reason: 'link_unreadable' };
+
+    const invalid = validateChain(links);
+    if (invalid) return { ok: false, reason: invalid };
+    fs.mkdirSync(path.dirname(outPath), { recursive: true, mode: 0o700 });
+    const tmpPath = `${outPath}.${randomUUID()}.tmp`;
+    let headCopied = 0;
+    try {
+      const fd = fs.openSync(tmpPath, 'wx', 0o600);
+      try {
+        head.readRange(0, head.header.metaBytes, (chunk) => writeAll(fd, chunk));
+        links.forEach((link, index) => {
+          const next = links[index + 1];
+          const end = next ? next.header.base!.endByteOffset : link.size();
+          link.readRange(link.header.metaBytes, end, (chunk) => writeAll(fd, chunk));
+          if (!next) headCopied = end;
+        });
+      } finally {
+        fs.closeSync(fd);
+      }
+      fs.renameSync(tmpPath, outPath);
+    } catch {
+      return { ok: false, reason: 'link_unreadable' };
+    } finally {
+      fs.rmSync(tmpPath, { force: true });
+    }
+    // Lifecycle leases read the effective file's mtime; it is the head's.
+    fs.utimesSync(outPath, head.stat.atime, head.stat.mtime);
+    rememberMaterializedState(outPath, { chainKey: key, headCopied, outRevision: statRevision(fs.statSync(outPath)) });
+    return { ok: true };
   } finally {
-    fs.rmSync(tmpPath, { force: true });
+    releaseMaterializeLock(outPath, lockFd);
   }
-  // Lifecycle leases read the effective file's mtime; it is the head's.
-  fs.utimesSync(outPath, head.stat.atime, head.stat.mtime);
-  materialized.set(outPath, { chainKey: key, headCopied, outRevision: statRevision(fs.statSync(outPath)) });
-  return { ok: true };
 }
 
 export function forgetMaterializedRolloutHistory(outPath: string): void {
   materialized.delete(outPath);
   fs.rmSync(outPath, { force: true });
+  fs.rmSync(materializedStatePath(outPath), { force: true });
+  fs.rmSync(materializedLockPath(outPath), { force: true });
 }

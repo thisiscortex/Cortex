@@ -1,4 +1,5 @@
 import { recordDebugFailure } from '@/lib/session-debug/store';
+import { setComputerControlPreference } from '@/lib/computer-control-preference';
 import { deleteProviderSession } from '@/lib/session-delete';
 import { isPointerContextMode } from '@/lib/pointer-context/settings';
 import { conditionalJsonResponse } from '@/lib/http/conditional-json';
@@ -491,7 +492,7 @@ export async function PATCH(
     return NextResponse.json({ error: 'Ponytail is not supported for Kimi sessions yet' }, { status: 400 });
   }
   if ('computerBackend' in patch && !isComputerBackend(patch.computerBackend)) {
-    return NextResponse.json({ error: 'settings.computerBackend must be cua, deskdive, nutjs, openai or skydive-reverse' }, { status: 400 });
+    return NextResponse.json({ error: 'settings.computerBackend must be cua, deskdive, openai or skydive-reverse' }, { status: 400 });
   }
   if ('voiceNarration' in patch && !isVoiceNarrationVerbosity(patch.voiceNarration)) {
     return NextResponse.json({ error: 'settings.voiceNarration must be off, minimal, normal, or detailed' }, { status: 400 });
@@ -511,7 +512,7 @@ export async function PATCH(
 
   // The renderer may still own the draft while the executor already has
   // its real id. Resolve only the matching active voice session.
-  const voice = typeof patch.computerControl === 'boolean' && sessionId.startsWith('draft-voice-')
+  const voice = (typeof patch.computerControl === 'boolean' || 'computerBackend' in patch) && sessionId.startsWith('draft-voice-')
     ? getRealtimeSession(sessionId) : undefined;
   if (voice && voice.cortexSessionId === sessionId && !voice.businessCall
       && voice.provider === patchProvider && voice.continuityIdentity?.providerHomeKey === sessionCatalogHomeIdentity(patchProvider)) {
@@ -554,6 +555,7 @@ export async function PATCH(
         }
       }
     }
+    if (typeof patch.computerControl === 'boolean') setComputerControlPreference(patch.computerControl);
     const settings = setScopedSessionSettings(identity, {
       permissionMode: patch.permissionMode,
       ponytailMode: patch.ponytailMode,
@@ -625,6 +627,7 @@ export async function PATCH(
         } else {
           setScopedSessionSettings(identity, previousSettings);
         }
+        if ('computerControl' in patch) setComputerControlPreference(previousSettings.computerControl);
         if (patch.permissionMode !== undefined) {
           updateRealtimePermissionMode(sessionId, previousSettings.permissionMode);
         }

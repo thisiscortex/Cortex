@@ -1,4 +1,5 @@
 import { ENGINE_KINDS, type PermissionMode, type ReasoningLevel, type ApprovalUiDecision } from '@/lib/engines/types';
+import type { ComputerBackend } from '@/lib/computer-backend';
 import type { PonytailMode } from '@/lib/ponytail';
 import type { ResponseStyleSessionOverride } from '@/lib/response-style/types';
 import type { ChromeDevToolsTarget } from '@/lib/chrome-devtools-target';
@@ -101,6 +102,7 @@ export function postNewSession(
     ponytailMode?: PonytailMode;
     responseStyleOverride?: DraftResponseStyleOverride;
     computerControl?: boolean;
+    computerBackend?: ComputerBackend;
     obsidian?: boolean;
     rea?: boolean;
     capforge?: boolean;
@@ -133,6 +135,7 @@ export function postNewSession(
     if (payload.ponytailMode) form.append('ponytailMode', payload.ponytailMode);
     if (payload.responseStyleOverride) form.append('responseStyleOverride', payload.responseStyleOverride);
     if (payload.computerControl) form.append('computerControl', 'true');
+    if (payload.computerBackend) form.append('computerBackend', payload.computerBackend);
     if (payload.obsidian) form.append('obsidian', 'true');
     if (payload.rea) form.append('rea', 'true');
     if (payload.capforge) form.append('capforge', 'true');
@@ -197,6 +200,7 @@ export async function createSessionStreamed(
     ponytailMode?: PonytailMode;
     responseStyleOverride?: DraftResponseStyleOverride;
     computerControl?: boolean;
+    computerBackend?: ComputerBackend;
     obsidian?: boolean;
     rea?: boolean;
     capforge?: boolean;

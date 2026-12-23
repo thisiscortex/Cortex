@@ -26,10 +26,9 @@ function label(state: Grant): string {
  * inside the HUD's Computer panel; renders nothing when the window has no
  * choice for the provider; DeskDive's own controls need its bridge.
  */
-const BACKEND_LABEL_KEYS: Record<ComputerBackend, 'backendCua' | 'backendDeskDive' | 'backendNutjs' | 'backendOpenai' | 'backendSkydiveReverse'> = {
+const BACKEND_LABEL_KEYS: Record<ComputerBackend, 'backendCua' | 'backendDeskDive' | 'backendOpenai' | 'backendSkydiveReverse'> = {
   cua: 'backendCua',
   deskdive: 'backendDeskDive',
-  nutjs: 'backendNutjs',
   openai: 'backendOpenai',
   'skydive-reverse': 'backendSkydiveReverse',
 };

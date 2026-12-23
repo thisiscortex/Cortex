@@ -113,6 +113,12 @@ const createNextConfig = (phase) => {
     // retaining duplicate strings and purges the shared input filesystem after
     // compilation; output bytes and tracing policy are unchanged.
     experimental: {
+      // A packaged desktop app serves one local renderer and has hundreds of
+      // App Router API entries. Next's production default eagerly requires
+      // every entry on startup, which turns cold Windows launches into tens of
+      // seconds of module evaluation and antivirus I/O. Keep routes lazy; the
+      // requested page/route is still loaded normally on first use.
+      preloadEntriesOnStart: false,
       // Bound the long-lived dev task graph; without this, the full desktop UI
       // can retain more than 14 GiB after its background routes have compiled.
       turbopackMemoryLimit: devPaths ? DEV_TURBOPACK_MEMORY_LIMIT : undefined,

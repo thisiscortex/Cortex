@@ -100,6 +100,7 @@ import {
   REALTIME_RELAY_NAMESPACE,
   REALTIME_RELAY_CONTROL_TOOL,
   REALTIME_RELAY_END_CALL_TOOL,
+  REALTIME_RELAY_JARVIS_LIVE_TOOL,
   REALTIME_RELAY_SESSION_RECALL_TOOL,
   REALTIME_RELAY_TOOL,
   REALTIME_RELAY_VOICE_AUDIO_TOOL,
@@ -2772,6 +2773,11 @@ async function admitRelayCall(session: RealtimeSession, call: RelayToolCall): Pr
   if (call.tool === REALTIME_RELAY_VOICE_AUDIO_TOOL) {
     return handleRelayVoiceAudioAction(session, relayVoiceAudioArguments(call));
   }
+  if (call.tool === REALTIME_RELAY_JARVIS_LIVE_TOOL) {
+    // The window holds the microphone and the desktop bridge: it ends this call and opens Jarvis Live.
+    record(session, 'cortex/realtime/open-jarvis-live', {});
+    return { status: 'opening' };
+  }
   if (call.tool === REALTIME_RELAY_CONTROL_TOOL) {
     const control = relayControlArguments(call);
     const result = await handleRelayControlAction(session, control.action, control.message);
@@ -2862,7 +2868,7 @@ function handleRelayToolCall(session: RealtimeSession, call: RelayToolCall): Pro
   else if (call.tool === REALTIME_RELAY_END_CALL_TOOL) validateRelayEndCall(call);
   else if (call.tool === REALTIME_RELAY_VOICE_AUDIO_TOOL) relayVoiceAudioArguments(call);
   else if (call.tool === REALTIME_RELAY_SESSION_RECALL_TOOL) realtimeRelaySessionRecallQuestion(call);
-  else if (call.tool !== DIRECT_DIVE_TOOL || !directDiveEnabled()) realtimeRelayRequest(call);
+  else if (call.tool !== REALTIME_RELAY_JARVIS_LIVE_TOOL && (call.tool !== DIRECT_DIVE_TOOL || !directDiveEnabled())) realtimeRelayRequest(call);
   call.userTurnSeq ??= realtimeSpokenTurnSequence(
     session.userTurnSeq, session.lastTranscriptAt.user, session.lastUserTurnEndedAt,
   );
@@ -2877,7 +2883,8 @@ function handleRelayToolCall(session: RealtimeSession, call: RelayToolCall): Pro
   ].join(' '));
   if (
     isFreshRealtimeVoiceDraft(session.provider, session.cortexSessionId)
-    && (call.tool === REALTIME_RELAY_END_CALL_TOOL || call.tool === REALTIME_RELAY_VOICE_AUDIO_TOOL)
+    && (call.tool === REALTIME_RELAY_END_CALL_TOOL || call.tool === REALTIME_RELAY_VOICE_AUDIO_TOOL
+      || call.tool === REALTIME_RELAY_JARVIS_LIVE_TOOL)
   ) {
     session.freshDraftLocalActionTurnSeq = call.userTurnSeq;
   }

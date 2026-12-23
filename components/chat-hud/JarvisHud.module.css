@@ -1,0 +1,262 @@
+/* The HUD floats over arbitrary content, so it is dark in every theme. */
+.shell {
+  box-sizing: border-box;
+  /* Not 100vh or fixed: body carries the font scale as CSS zoom and already
+     fits the window, so fill its box (same reason as the chat HUD shell). */
+  width: 100%;
+  height: 100%;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  /* The bar is at the bottom; whatever there is to show grows upward from it. */
+  justify-content: flex-end;
+  gap: 6px;
+  padding: 8px;
+  color: #f4f7fa;
+  font-size: calc(13px * var(--font-scale, 1));
+}
+
+.reply,
+.gate {
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(16, 20, 26, 0.96);
+}
+
+.notice {
+  flex: 0 0 auto;
+  margin: 0;
+  padding: 6px 14px;
+  border-radius: 14px;
+  background: rgba(16, 20, 26, 0.96);
+  color: #ffd27a;
+  font-size: calc(11px * var(--font-scale, 1));
+  line-height: 1.35;
+}
+
+.gate {
+  padding: 12px 14px;
+  border-radius: 18px;
+  border-color: rgba(255, 210, 122, 0.5);
+}
+
+.gate p { margin: 6px 0 10px; opacity: 0.85; line-height: 1.4; }
+
+.gate button {
+  padding: 5px 12px;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(62, 230, 176, 0.22);
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+/* First run: one question, then setup and the call follow on their own. */
+.setup {
+  flex: 0 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 14px;
+  border: 1px solid rgba(91, 140, 255, 0.4);
+  border-radius: 20px;
+  background: radial-gradient(circle at 0 0, rgba(91, 140, 255, 0.22), transparent 60%), rgba(16, 20, 26, 0.96);
+  backdrop-filter: blur(28px) saturate(1.6);
+}
+
+.setup strong { font-size: calc(14px * var(--font-scale, 1)); }
+.setup p { margin: 0; line-height: 1.3; opacity: 0.75; font-size: calc(11.5px * var(--font-scale, 1)); }
+.setup .error { opacity: 1; }
+.setup kbd { padding: 0 6px; border: 1px solid rgba(255, 255, 255, 0.25); border-radius: 5px; font: inherit; white-space: nowrap; }
+.setupActions { display: flex; gap: 8px; margin-top: 2px; }
+
+.setupActions button {
+  padding: 5px 14px;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.setupActions button:first-child { flex: 1; background: #3ee6b0; color: #07130f; font-weight: 600; }
+.setupActions button:hover { filter: brightness(1.1); }
+.grants { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; font-size: calc(12px * var(--font-scale, 1)); }
+.grants li { display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px; border-radius: 999px; background: rgba(255, 176, 32, 0.18); color: #ffd27a; }
+.grants li[data-granted="true"] { background: rgba(62, 230, 176, 0.16); color: #3ee6b0; }
+.progress { height: 4px; overflow: hidden; border-radius: 999px; background: rgba(255, 255, 255, 0.12); }
+.progress span { display: block; height: 100%; background: #3ee6b0; transition: width 0.3s ease; }
+.progress .busy { width: 35%; border-radius: inherit; animation: slide 1.2s ease-in-out infinite; }
+
+@keyframes slide {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(290%); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .progress .busy { width: 100%; animation: none; opacity: 0.5; }
+}
+
+/* Nothing to press in these, so they drag the window (useJarvisWindowDrag). */
+.stage,
+.notice,
+.setup,
+.gate {
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+
+.stage:active,
+.notice:active,
+.setup:active,
+.gate:active { cursor: grabbing; }
+
+/* The folded HUD: the bar's red icon, filling its own small window. */
+.dot {
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 36px;
+  height: 36px;
+  margin: auto;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: #ff453a;
+  color: #fff;
+  cursor: pointer;
+  touch-action: none;
+}
+
+/* Folding: the dot pops in while the window carries it to the corner. */
+.dot { animation: pop 0.26s ease-out; }
+.dot:hover { filter: brightness(1.1); }
+.shell > * { animation: rise 0.18s ease-out; }
+
+@keyframes pop {
+  from { transform: scale(0.4); opacity: 0; }
+}
+
+@keyframes rise {
+  from { transform: translateY(6px); opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dot,
+  .shell > * { animation: none; }
+}
+
+/* The latest exchange: what was said, then the answer. */
+.reply {
+  /* Sized to the text; only a long answer fills the window, and then its start is cut. */
+  flex: 0 1 auto;
+  min-height: 0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 14px;
+  border-radius: 18px;
+  user-select: text;
+  /* Newest text sits at the bottom and the oldest is cut off, with no scrollbar. */
+  justify-content: flex-end;
+}
+
+.reply p { margin: 0; }
+
+.said {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  opacity: 0.6;
+  font-size: calc(12px * var(--font-scale, 1));
+}
+
+.said span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.answer {
+  line-height: 1.45;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.thinking { opacity: 0.5; }
+
+.error { color: #ffd27a; font-size: calc(12px * var(--font-scale, 1)); }
+
+.composer { display: flex; flex: 1 1 auto; align-items: center; gap: 4px; min-width: 0; }
+
+.composer input {
+  flex: 1;
+  min-width: 0;
+  padding: 6px 4px;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+}
+
+.composer input::placeholder { color: rgba(244, 247, 250, 0.5); }
+.composer input:disabled { opacity: 0.6; }
+
+.composer button {
+  display: inline-flex;
+  align-items: center;
+  padding: 6px 10px;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(62, 230, 176, 0.28);
+  color: inherit;
+  cursor: pointer;
+}
+
+/* In a call: the orb and the answer being spoken, nothing to scroll or press. */
+.stage {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 16px 4px 6px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 22px;
+  background: radial-gradient(circle at 15% 50%, rgba(91, 140, 255, 0.2), transparent 55%), rgba(16, 20, 26, 0.96);
+  overflow: hidden;
+}
+
+.orb { flex: 0 0 auto; display: grid; place-items: center; width: 120px; height: 120px; }
+
+.caption {
+  flex: 1 1 auto;
+  min-width: 0;
+  /* Centred beside the orb; past four lines it keeps its end in view and loses its start. */
+  max-height: calc(4 * 1.4em);
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  overflow: hidden;
+  line-height: 1.4;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.caption:empty { visibility: hidden; }
+/* The call has no percentage to report, so its bar only keeps moving. */
+.connecting { display: flex; flex: 1 1 auto; flex-direction: column; gap: 10px; min-width: 0; }
+.connecting p { margin: 0; opacity: 0.75; }
+
+/* Until the first answer: the call is open and waiting for the user. */
+.prompt { opacity: 0.65; }

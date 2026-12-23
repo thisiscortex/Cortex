@@ -140,6 +140,8 @@ try {
   Assert-Check (-not (Test-Path -LiteralPath $installedApp) -and -not (Test-Path -LiteralPath $freshShortcut)) 'Fresh-install rollback left a partial app or shortcut.'
 
   $installerSource = Get-Content -LiteralPath $sourcePath -Raw
+  $setupSource = Get-Content -LiteralPath (Join-Path $root 'setup.ps1') -Raw
+  Assert-Check (($setupSource | Select-String -Pattern '\$env:PUPPETEER_SKIP_DOWNLOAD\s*=\s*''true''' -AllMatches).Matches.Count -eq 2) 'Graphical setup no longer skips Puppeteer browser downloads for both Bun and npm.'
   Assert-Check ($installerSource -match '\$installQualified = \$true') 'Installer no longer records its terminal qualification point.'
   Assert-Check ($installerSource -match 'restoring the previous application state') 'Installer no longer rolls back a failed app replacement.'
   Assert-Check ($installerSource -match 'removed the incomplete application payload') 'Installer no longer cleans a failed fresh app payload.'

@@ -191,6 +191,12 @@ assert.doesNotMatch(
 );
 assert.match(existingSend, /observedRemoteResume\?\.sessionId === localIds\.sessionId/);
 assert.match(existingSend, /\{ code: 'session_turn_in_progress' \}/);
-assert.match(source, /const observingExternalTurn = !responding && \([\s\S]*\|\| observingRemoteResume/);
+const observingExternalTurnSource = source.match(/const observingExternalTurn = !responding && \([\s\S]*?\n  \);/)?.[0] || '';
+assert.match(observingExternalTurnSource, /\|\| observingRemoteResume/);
+assert.doesNotMatch(
+  observingExternalTurnSource,
+  /workerReadError/,
+  'a transcript read failure must not be presented as an externally-owned provider turn',
+);
 
 console.log('Renderer send single-flight verification passed.');

@@ -5,6 +5,10 @@ the active turn. It gets fresh host-authored per-turn surface context and does
 not inherit retained Internal Browser memory. Computer mutation exposure is
 separately gated.
 
+The HUD shows no transcript: `HudLiveCard` shows only the running turn or the
+latest answer, and ChatView's body appears only for approval cards. The HUD is
+opened from View > Chat HUD or `CmdOrCtrl+Shift+H`.
+
 Owners: `lib/live-turn-broker.ts`, session stream modules,
 `app/api/session/live-turn/route.ts`, `electron/chat-hud-*.js`,
 `components/chat-hud/`.

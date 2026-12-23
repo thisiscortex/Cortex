@@ -194,6 +194,7 @@
     ["observability|sentry|instrumentation", "docv2/features/system/observability.md"],
     ["self-debug|error-fix", "docv2/features/system/self-debug.md"],
     ["product-|products/", "docv2/features/system/product-variants.md"],
+    ["^electron/jarvis-live/", "docv2/features/chat/realtime-voice.md"],
     ["^(?:(?:lib|components)/analytics/|electron/analytics-)", "docv2/features/system/product-variants.md"],
     ["theme|font-scale|globals\\.css", "docv2/features/system/theme-and-layout.md"],
     ["release|install|uninstall|updater|after-pack|copy-assets|(?:^|/)(?:setup|dev-win|start|codex-email)", "docv2/features/system/install-update-release.md"],

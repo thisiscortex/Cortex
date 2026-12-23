@@ -159,7 +159,6 @@ export function computerControlSpawnSpec(
   // ones; otherwise a chat-window turn would silently fall to another backend.
   const deskDive = !!identity && backend === 'deskdive';
   const skydiveReverse = !!identity && backend === 'skydive-reverse';
-  // Explicit Nut.js keeps the legacy server even for HUD turns.
   const cuaOnly = !!identity && enableCuaMutation && backend === 'cua';
   const resolvedServerPath = deskDive
     ? path.join(SCRIPTS_DIR, 'computer-mcp', 'deskdive-server.mjs')
@@ -198,7 +197,7 @@ export function computerControlSpawnSpec(
       // HUD entry is the explicit per-session Computer opt-in. Only those
       // turns advertise CuaDriver mutation actions; all other Computer turns
       // retain the read-only CUA surface plus classic-tool fallback.
-      CC_CUA_MUTATION_ENABLED: identity && enableCuaMutation && backend !== 'nutjs' ? '1' : '0',
+      CC_CUA_MUTATION_ENABLED: identity && enableCuaMutation ? '1' : '0',
       CORTEX_CUA_DRIVER_ROOT: CUA_DRIVER_ROOT,
       CORTEX_CUA_DRIVER_RECEIPT_KEY_FILE: CUA_DRIVER_INSTALL_RECEIPT_KEY_FILE,
       CORTEX_CUA_DRIVER_DESCRIPTOR_FILE: path.join(CUA_DRIVER_BUNDLED_SOURCE_DIR, 'runtime-descriptor.json'),

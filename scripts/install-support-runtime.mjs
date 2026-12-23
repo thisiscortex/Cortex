@@ -94,8 +94,16 @@ export function installSupportRuntime(root, manager, run = spawnSync) {
     fs.writeFileSync(path.join(stage, '.cortex-support-stage.json'), JSON.stringify({ schema: 1, pid: process.pid }), { mode: 0o600 });
     for (const name of ['package.json', 'bun.lock']) fs.copyFileSync(path.join(root, name), path.join(stage, name));
     const args = manager === 'bun' ? ['install', '--production', '--frozen-lockfile'] : ['install', '--omit=dev'];
+    // Puppeteer's package install may download a large Chrome-for-Testing build.
+    // That browser is not part of the application's required support runtime:
+    // WhatsApp repairs/provisions its browser lazily when the user starts it,
+    // and the standalone installer separately offers system Chrome. A blocked
+    // browser download must therefore not turn an otherwise valid desktop app
+    // install into a rollback. Keep Puppeteer's JavaScript package installed,
+    // but make the optional browser payload an explicit runtime concern.
+    const installEnv = { ...process.env, PUPPETEER_SKIP_DOWNLOAD: 'true' };
     let result = run(manager, args, { cwd: stage, stdio: 'inherit',
-      env: { ...process.env } });
+      env: installEnv });
     if (manager === 'bun' && !result.error && result.status !== 0) {
       // The bundled bun.lock is written by the release's pinned Bun. A newer Bun
       // can reject it as "changed" under --frozen-lockfile only because its own
@@ -103,7 +111,7 @@ export function installSupportRuntime(root, manager, run = spawnSync) {
       // retry against the same lock inside this throwaway stage. The manifest has
       // no devDependencies, so a plain install is the production tree. validateRuntime below still checks the installed tree.
       console.warn('Bun rejected the frozen lockfile (likely a newer lockfile format); retrying without --frozen-lockfile in the staging directory.');
-      result = run(manager, ['install'], { cwd: stage, stdio: 'inherit', env: { ...process.env } });
+      result = run(manager, ['install'], { cwd: stage, stdio: 'inherit', env: installEnv });
     }
     if (result.error || result.status !== 0) throw new Error(`Support dependencies failed to install (${manager})`);
     regular(path.join(stage, 'node_modules'), true);

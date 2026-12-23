@@ -1,4 +1,7 @@
 'use client';
+import { useComputerControlPreference } from '@/components/useComputerControlPreference';
+import { useOpenHudConversation } from '@/components/chat-hud/useOpenHudConversation';
+import { requestDive } from '@/lib/voice/dive-menu';
 import { browserContextDedupeKey } from '@/lib/browser-context-dedupe';
 import { useMcpSessionDraft } from './session-workspace/hooks/useMcpSessionDraft';
 import { useSidebarAgent } from './session-workspace/hooks/useSidebarAgent';
@@ -198,6 +201,8 @@ import { hasActiveAppStoreSubscription } from './appstore/subscriptionUi';
 import {ConversationImportFloatingStack} from './session-workspace/ConversationImportFloatingStack';
 import {ImportedConversationDraftSummaryCard} from './session-workspace/ImportedConversationDraftSummaryCard';
 import {NewLocalSession} from './session-workspace/NewLocalSession';
+import {ProjectDirectoryChoiceDialog} from './session-workspace/ProjectDirectoryChoiceDialog';
+import {projectDirectoryConflictCandidates} from './session-workspace/projectDirectoryChoice';
 import {ContinueInCliButton} from './session-workspace/ContinueInCliButton';
 import {WorkerTranscriptChatBridge} from './session-workspace/WorkerTranscriptChatBridge';
 import type { SessionTranscriptHistoryLoadProgress } from '@/lib/session-transcripts/history-load';
@@ -438,8 +443,12 @@ import {AppProgramIndicator} from '@/components/app-program/AppProgramIndicator'
 import VoiceModelGateHost from '@/components/voice-model-gate/VoiceModelGateHost';
 import {voiceApprovalPrompt} from '@/lib/voice/approval';
 import {isDivePlanEligible, resolveDiveBlock, type DiveBlockReason} from '@/lib/voice/dive-plan-gate';
+import {installDiveDriverAndWait} from '@/lib/voice/dive-driver-install';
 import {attentionPollDelay} from '@/lib/poll-attention';
 import {resumePausedDeskDive} from '@/components/computer-backend/resumePausedDeskDive';
+import {ComputerBackendPicker} from '@/components/computer-backend/ComputerBackendPicker';
+import {useComputerBackend} from '@/components/computer-backend/useComputerBackend';
+import {DEFAULT_COMPUTER_BACKEND, normalizeComputerBackend} from '@/lib/computer-backend';
 import {
   applySessionStreamEvent,
   createInitialSessionStreamState,
@@ -833,6 +842,7 @@ declare global {
       view?: {
         onToggle?: (callback: (key: ViewToggleKey) => void) => () => void;
         setState?: (state: Record<ViewToggleKey, boolean>) => void;
+        setDiveAvailable?: (available: boolean) => void;
       };
     };
   }
@@ -1340,6 +1350,8 @@ export function appendOrUpdateAssistant(messages: ChatMessage[], text: string): 
 function isVoiceEligibleApproval(approval: PendingApproval): approval is VoiceEligibleApproval {
   return approval.kind !== 'question';
 }
+
+const alertComputerBackendError = (message: string) => window.alert(message);
 
 export default function SessionsApp({ initialSettings }: { initialSettings: AppSettings }) {
   const ui = useTranslations('interfaceLabels');
@@ -1973,16 +1985,24 @@ export default function SessionsApp({ initialSettings }: { initialSettings: AppS
   const draftResponseStyleOverrideRef = useRef(draftResponseStyleOverride);
   draftResponseStyleOverrideRef.current = draftResponseStyleOverride;
   const [computerControlEnabled, setComputerControlEnabled] = useState(false);
+  const {
+    backend: computerBackend,
+    adopt: adoptComputerBackend,
+    change: changeComputerBackend,
+  } = useComputerBackend(null, null, alertComputerBackendError);
   // Dive (Skydive-style voice computer-use) needs an eligible ChatGPT
-  // subscription (pro) AND both macOS grants (Screen Recording,
-  // Accessibility). The plan gate disables the button; a missing grant keeps
-  // it clickable so the click itself can open the exact Settings pane.
+  // subscription (pro), the CUA driver, and — on macOS only — Screen Recording
+  // plus Accessibility. Windows has no equivalent grant probe, so its unknown
+  // permission fields do not block Dive. The plan gate disables the button; a
+  // missing macOS grant keeps it clickable so the click itself can open the
+  // exact Settings pane.
   // Preflight re-runs on every click and whenever the window regains focus,
   // so grants given in Settings (or after a restart) unblock without the
   // session having to change.
   const [divePreflight, setDivePreflight] = useState<{
     block: DiveBlockReason | null; accessibility: string; screenRecording: string;
   }>({ block: 'plan', accessibility: 'unknown', screenRecording: 'unknown' });
+  const [diveAccessBusy, setDiveAccessBusy] = useState(false);
   const refreshDivePreflight = useCallback(async () => {
     if (!isAgentCliSource(chat.source)) {
       const next = { block: 'plan' as DiveBlockReason | null, accessibility: 'unknown', screenRecording: 'unknown' };
@@ -2002,8 +2022,9 @@ export default function SessionsApp({ initialSettings }: { initialSettings: AppS
       const accessibility = data?.accessibility === 'granted' ? 'granted' : data?.accessibility === 'denied' ? 'denied' : 'unknown';
       const screenRecording = data?.screenRecording === 'granted' ? 'granted' : data?.screenRecording === 'denied' ? 'denied' : 'unknown';
       const driverInstalled = data?.driverInstalled === true;
+      const platform = data?.platform === 'darwin' || data?.platform === 'win32' ? data.platform : 'unknown';
       const next = {
-        block: resolveDiveBlock({ planEligible: isDivePlanEligible(data?.planType), accessibility, screenRecording, driverInstalled }),
+        block: resolveDiveBlock({ planEligible: isDivePlanEligible(data?.planType), platform, accessibility, screenRecording, driverInstalled }),
         accessibility, screenRecording,
       };
       setDivePreflight(next);
@@ -2021,22 +2042,24 @@ export default function SessionsApp({ initialSettings }: { initialSettings: AppS
     window.addEventListener('focus', onFocus);
     return () => { dead = true; window.removeEventListener('focus', onFocus); };
   }, [refreshDivePreflight]);
+  // The View menu's Dive item is greyed out on a plan without it.
+  useEffect(() => { window.claudeSessions?.view?.setDiveAvailable?.(divePreflight.block !== 'plan'); }, [divePreflight.block]);
   // Click-to-grant: re-probe, then open the first still-missing pane so the
-  // user can switch Cortex on, or kick off the missing driver install. The
-  // voice turn itself never starts here; the next click re-probes and starts
-  // it once everything is granted.
+  // user can switch Cortex on. Driver provisioning is different: the same
+  // click waits for the shared installer and then continues into Dive.
   const requestDiveAccess = useCallback(async (): Promise<DiveBlockReason | null> => {
     const preflight = await refreshDivePreflight().catch(() => null);
     if (!preflight || (preflight.block !== 'permissions' && preflight.block !== 'driver')) return preflight?.block ?? 'permissions';
     if (preflight.block === 'driver') {
+      setDiveAccessBusy(true);
       try {
-        await fetch('/api/computer-use/driver', {
-          method: 'POST',
-          headers: { 'content-type': 'application/json' },
-          body: JSON.stringify({ action: 'install' }),
-        });
-      } catch { /* install trigger failed; the hint stays put */ }
-      return 'driver';
+        const result = await installDiveDriverAndWait();
+        if (result !== 'ready') return 'driver';
+        const ready = await refreshDivePreflight().catch(() => null);
+        return ready ? ready.block : 'driver';
+      } finally {
+        setDiveAccessBusy(false);
+      }
     }
     const selectedUrl = sessionNav?.sendUrl || sessionNav?.fetchUrl || chat.retryUrl;
     const selected = selectedUrl ? localSessionIdsFromSendUrl(selectedUrl) : null;
@@ -2925,34 +2948,33 @@ export default function SessionsApp({ initialSettings }: { initialSettings: AppS
 
   const voiceDraftIdRef = useRef<string | null>(null);
   const computerRequestRef = useRef(0);
+  const computerPreferenceRef = useComputerControlPreference(setComputerControlEnabled);
   const setComputerControlSetting = useCallback(async (next: boolean): Promise<boolean> => {
     const owner = activeKeyRef.current;
     const navUrl = sessionNavRef.current?.sendUrl;
     const request = ++computerRequestRef.current;
     const draft = draftSendEnabled && isAgentCliSource(chat.source);
     const draftId = draft && owner?.startsWith('draft:') ? voiceDraftIdRef.current : null;
-    const url = draftId
+    // Computer control is app-wide, so it saves even before a session exists.
+    const sessionUrl = draftId
       // The key names the engine; `chat.source` is only the sidebar tab ('local'
       // for every CLI), which would save the opt-in under the Local LLM engine.
       ? `/api/session/draft/${encodeURIComponent(draftId)}?provider=${cliProviderForKey(owner)}`
       : navUrl && localSessionIdsFromSendUrl(navUrl) ? navUrl : null;
-    if (!url) {
-      setSavingComputerControl(false);
-      if (draft) setComputerControlEnabled(next);
-      return draft;
-    }
 
     const current = () => request === computerRequestRef.current && owner === activeKeyRef.current;
     setSavingComputerControl(true);
     try {
-      const res = await apiClient.fetch(url, {
+      const res = await apiClient.fetch(sessionUrl || '/api/settings', {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ settings: { computerControl: next } }),
+        body: JSON.stringify(sessionUrl ? { settings: { computerControl: next } } : { computerControl: next }),
       });
       const data = await res.json().catch(() => ({}));
+      const saved = sessionUrl ? data.settings?.computerControl : data.computerControl;
+      if (res.ok && saved === next) computerPreferenceRef.current = next;
       if (!current()) return false;
-      if (!res.ok || data.settings?.computerControl !== next) {
+      if (!res.ok || saved !== next) {
         throw new Error(data.error || 'Could not update computer control');
       }
       setComputerControlEnabled(next);
@@ -3505,7 +3527,8 @@ export default function SessionsApp({ initialSettings }: { initialSettings: AppS
     setChatReviewSummary(null);
     setDraftSendEnabled(false);
     setPonytailMode(DEFAULT_PONYTAIL_MODE);
-    setComputerControlEnabled(false);
+    setComputerControlEnabled(computerPreferenceRef.current);
+    adoptComputerBackend(DEFAULT_COMPUTER_BACKEND);
     setObsidianEnabled(false);
     setCapforgeEnabled(false);
     setReaEnabled(false);
@@ -4228,7 +4251,8 @@ export default function SessionsApp({ initialSettings }: { initialSettings: AppS
       replaceSessionNav(base.sendUrl ? { sendUrl: base.sendUrl, fetchUrl: base.url } : null);
       setContextControl(null);
       setPonytailMode(DEFAULT_PONYTAIL_MODE);
-      setComputerControlEnabled(false);
+      setComputerControlEnabled(computerPreferenceRef.current);
+      adoptComputerBackend(DEFAULT_COMPUTER_BACKEND);
       setObsidianEnabled(false);
       setCapforgeEnabled(false);
       setReaEnabled(false);
@@ -4341,6 +4365,7 @@ export default function SessionsApp({ initialSettings }: { initialSettings: AppS
         setPermissionMode(normalizePermissionMode(data.settings?.permissionMode));
         setPonytailMode(normalizePonytailMode(data.settings?.ponytailMode));
         setComputerControlEnabled(data.settings?.computerControl === true);
+        adoptComputerBackend(normalizeComputerBackend(data.settings?.computerBackend));
         setObsidianEnabled(data.settings?.obsidian === true);
         setCapforgeEnabled(data.settings?.capforge === true);
         setReaEnabled(data.settings?.rea === true);
@@ -4507,7 +4532,8 @@ export default function SessionsApp({ initialSettings }: { initialSettings: AppS
       setPendingApproval(null);
       setVoiceApproval(null);
       setPonytailMode(DEFAULT_PONYTAIL_MODE);
-      setComputerControlEnabled(false);
+      setComputerControlEnabled(computerPreferenceRef.current);
+      adoptComputerBackend(DEFAULT_COMPUTER_BACKEND);
       setObsidianEnabled(false);
       setCapforgeEnabled(false);
       setReaEnabled(false);
@@ -5128,6 +5154,8 @@ export default function SessionsApp({ initialSettings }: { initialSettings: AppS
   useEffect(() => { agentModelOptionsByProviderRef.current = agentModelOptionsByProvider; }, [agentModelOptionsByProvider]);
   const computerControlEnabledRef = useRef(computerControlEnabled);
   useEffect(() => { computerControlEnabledRef.current = computerControlEnabled; }, [computerControlEnabled]);
+  const computerBackendRef = useRef(computerBackend);
+  useEffect(() => { computerBackendRef.current = computerBackend; }, [computerBackend]);
   const obsidianEnabledRef = useRef(obsidianEnabled);
   useEffect(() => { obsidianEnabledRef.current = obsidianEnabled; }, [obsidianEnabled]);
   const capforgeEnabledRef = useRef(capforgeEnabled);
@@ -5159,6 +5187,7 @@ export default function SessionsApp({ initialSettings }: { initialSettings: AppS
         setPermissionMode(normalizePermissionMode(data.settings?.permissionMode));
         setPonytailMode(normalizePonytailMode(data.settings?.ponytailMode));
         setComputerControlEnabled(data.settings?.computerControl === true);
+        adoptComputerBackend(normalizeComputerBackend(data.settings?.computerBackend));
         setObsidianEnabled(data.settings?.obsidian === true);
         setCapforgeEnabled(data.settings?.capforge === true);
         setReaEnabled(data.settings?.rea === true);
@@ -5258,6 +5287,7 @@ export default function SessionsApp({ initialSettings }: { initialSettings: AppS
     setPermissionMode(normalizePermissionMode(adoptedSessionData.settings?.permissionMode));
     setPonytailMode(normalizePonytailMode(adoptedSessionData.settings?.ponytailMode));
     setComputerControlEnabled(adoptedSessionData.settings?.computerControl === true);
+    adoptComputerBackend(normalizeComputerBackend(adoptedSessionData.settings?.computerBackend));
     setObsidianEnabled(adoptedSessionData.settings?.obsidian === true);
     setCapforgeEnabled(adoptedSessionData.settings?.capforge === true);
     setReaEnabled(adoptedSessionData.settings?.rea === true);
@@ -6012,6 +6042,7 @@ export default function SessionsApp({ initialSettings }: { initialSettings: AppS
             setPermissionMode(normalizePermissionMode(data.settings?.permissionMode));
             setPonytailMode(normalizePonytailMode(data.settings?.ponytailMode));
             setComputerControlEnabled(data.settings?.computerControl === true);
+            adoptComputerBackend(normalizeComputerBackend(data.settings?.computerBackend));
             setObsidianEnabled(data.settings?.obsidian === true);
             setCapforgeEnabled(data.settings?.capforge === true);
             setReaEnabled(data.settings?.rea === true);
@@ -6488,6 +6519,7 @@ export default function SessionsApp({ initialSettings }: { initialSettings: AppS
   // path — this is not a new fetch mechanism.
   const openChatRef = useRef(openChat);
   openChatRef.current = openChat;
+  useOpenHudConversation(openConversationFromRef);
   useEffect(() => window.claudeSessions?.chatHud?.onChanged?.((status) => {
     if (status.open) return;
     const target = status.target as { provider: Provider; slug: string; sessionId: string } | null;
@@ -6690,6 +6722,7 @@ export default function SessionsApp({ initialSettings }: { initialSettings: AppS
             ponytailMode: ponytailModeRef.current,
             responseStyleOverride: draftResponseStyleOverrideRef.current,
             computerControl,
+            computerBackend: computerBackendRef.current,
             obsidian,
             rea,
             capforge,
@@ -6927,20 +6960,33 @@ export default function SessionsApp({ initialSettings }: { initialSettings: AppS
     openChat(pending.key, pending.base);
   }, [openChat, provider]);
 
+  const [projectDirectoryChoice, setProjectDirectoryChoice] = useState<{
+    readonly project: Project;
+    readonly candidates: readonly string[];
+  } | null>(null);
+  const openProjectDraftAt = useCallback((project: Project, cwd: string) => {
+    setProjectDirectoryChoice(null);
+    openAgentDraft(provider, cwd, { title: ui('newSessionInValue', { value: project.label }) });
+  }, [openAgentDraft, provider, ui]);
   const openProjectDraft = useCallback(async (project: Project) => {
     try {
       const folder = (project as SidebarProject).sidebarFolder;
       if (folder) { openAgentDraft(provider, undefined, { initialCwd: folder.cwd, sidebarFolderId: folder.id }); return; }
       const response = await apiClient.fetch(`/api/projects/${encodeURIComponent(project.slug)}?provider=${provider}`);
       const payload = await response.json().catch(() => ({}));
+      const candidates = projectDirectoryConflictCandidates(payload);
+      if (candidates.length) {
+        setProjectDirectoryChoice({ project, candidates });
+        return;
+      }
       if (!response.ok || typeof payload.cwd !== 'string' || !payload.cwd) {
         throw new Error(payload.error || 'Could not resolve this project directory.');
       }
-      openAgentDraft(provider, payload.cwd, { title: ui('newSessionInValue', { value: project.label }) });
+      openProjectDraftAt(project, payload.cwd);
     } catch (error) {
       window.alert(error instanceof Error ? error.message : ui('couldNotStartASessionInThisProject'));
     }
-  }, [ui, openAgentDraft, provider]);
+  }, [ui, openAgentDraft, openProjectDraftAt, provider]);
 
   const startSessionHere = useCallback(() => {
     setTab('local');
@@ -6950,6 +6996,9 @@ export default function SessionsApp({ initialSettings }: { initialSettings: AppS
         : activeLocalIds ? sidebarFolderForSession(provider, activeLocalIds.slug, activeLocalIds.sessionId) : undefined,
     });
   }, [chat.cwd, getLastActiveCwd, openAgentDraft, provider, draftSendEnabled, activeLocalIds]);
+
+  // View > Dive with no composer to call from opens a session here first.
+  useEffect(() => window.claudeSessions?.view?.onToggle?.((key) => { if ((key as string) === 'dive') requestDive(startSessionHere); }), [startSessionHere]);
 
   // WhatsApp auto-reply refuses a signed-out provider and sends the user here:
   // a new draft for that provider shows its sign-in (or Local setup) card. The
@@ -7810,9 +7859,10 @@ export default function SessionsApp({ initialSettings }: { initialSettings: AppS
   const observingRemoteResume = !!remoteResumeObservation
     && remoteResumeObservation.sessionId === activeLocalIds?.sessionId
     && (!remoteResumeObservation.provider || remoteResumeObservation.provider === activeSessionProvider);
+  // A history read failure is not evidence that another process owns the
+  // provider thread. Keep Send fail-closed through the lifecycle gate below,
+  // but show "Following external session" only for observed provider work.
   const observingExternalTurn = !responding && (
-    (!!workerTranscriptUrl && !!workerReadError)
-    ||
     (isAgentCliSource(chat.source) && chat.providerTurnActive === true)
     || observingRemoteResume
   );
@@ -7898,6 +7948,12 @@ export default function SessionsApp({ initialSettings }: { initialSettings: AppS
       {/* Renders nothing until an Open preview click fails; without it the
           failure is invisible and a stale path looks like a dead button. */}
       <FilePreviewErrorBar />
+      {projectDirectoryChoice ? <ProjectDirectoryChoiceDialog
+        projectLabel={projectDirectoryChoice.project.label}
+        candidates={projectDirectoryChoice.candidates}
+        onChoose={(cwd) => openProjectDraftAt(projectDirectoryChoice.project, cwd)}
+        onClose={() => setProjectDirectoryChoice(null)}
+      /> : null}
       {taskNotificationPermissionOnboarding}
       <NotificationToast />
       <NetworkStatusBanner />
@@ -8468,6 +8524,7 @@ export default function SessionsApp({ initialSettings }: { initialSettings: AppS
             voiceComputerControl={isAgentCliSource(chat.source) ? computerControlEnabled : false}
             onEnableComputerControlForVoice={isAgentCliSource(chat.source) ? () => setComputerControlSetting(true) : undefined}
             diveBlockedReason={divePreflight.block}
+            diveAccessBusy={diveAccessBusy}
             onRequestDiveAccess={requestDiveAccess}
             voiceObsidian={isAgentCliSource(chat.source) ? obsidianEnabled : false}
             voiceCapforge={isAgentCliSource(chat.source) ? capforgeEnabled : false}
@@ -8971,6 +9028,18 @@ export default function SessionsApp({ initialSettings }: { initialSettings: AppS
                         saving={savingComputerControl}
                         disabled={savingComputerControl || responding}
                         onChange={setComputerControlSetting}
+                      />
+                      <ComputerBackendPicker
+                        provider={activeSessionProvider}
+                        backend={computerBackend}
+                        disabled={savingComputerControl || responding}
+                        onChange={(next) => {
+                          const draftId = draftSendEnabled && activeKey?.startsWith('draft:') ? voiceDraftIdRef.current : null;
+                          const url = draftId
+                            ? `/api/session/draft/${encodeURIComponent(draftId)}?provider=${chat.source}`
+                            : activeLocalIds ? sessionNav?.sendUrl : null;
+                          changeComputerBackend(next, url && activeSessionProvider ? { provider: activeSessionProvider, url } : null);
+                        }}
                       />
                       {!museSubscriptionControls && pointerContextSupported() && <PointerContextToggle
                         enabled={pointerContextOn}

@@ -1955,6 +1955,34 @@ export async function runAppServerThreadRevert({
   }
 }
 
+/**
+ * Appends messages to an idle thread without running a turn: they are shown in
+ * the chat and the model sees them on the next one. `thread/inject_items`
+ * needs a client that resumed the thread.
+ */
+export async function runAppServerThreadInject({
+  binPath,
+  cwd,
+  threadId,
+  items,
+}: {
+  binPath: string;
+  cwd: string;
+  threadId: string;
+  items: readonly Record<string, unknown>[];
+}): Promise<void> {
+  const operation = await dedicatedClientForThread(binPath, cwd, { provider: 'codex' }, threadId);
+  const { client } = operation;
+  try {
+    if (!operation.held) await initializeClient(client);
+    const resumed = await Promise.race([client.request('thread/resume', { threadId, cwd, excludeTurns: true }), client.whenClosed()]);
+    if (resumed?.thread?.id !== threadId) throw httpError('Codex resumed a different chat', 502);
+    await Promise.race([client.request('thread/inject_items', { threadId, items }), client.whenClosed()]);
+  } finally {
+    operation.release();
+  }
+}
+
 export interface AppServerSideChatThread {
   readonly client: AppServerClient;
   readonly threadId: string;

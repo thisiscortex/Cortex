@@ -28,6 +28,9 @@ function main() {
   const copyAssets = fs.readFileSync(path.join(cortexRoot, 'electron', 'copy-assets.mjs'), 'utf8');
   assert.match(copyAssets, /assertPackagedCuaDriverAssets\(/);
   for (const relative of required) assert.match(copyAssets, new RegExp(relative.replace('.', '\\.')));
+  for (const runtimePackage of ['yauzl', 'buffer-crc32', 'fd-slicer', 'pend']) {
+    assert.match(copyAssets, new RegExp(`['\"]${runtimePackage}['\"]`), `${runtimePackage} must ship beside the standalone archive worker`);
+  }
 
   const tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'cortex-cua-driver-packaging-'));
   try {

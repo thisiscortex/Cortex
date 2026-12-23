@@ -253,31 +253,17 @@ function verifyHudOwnsNativeViewOcclusionContext(): void {
   );
 }
 
-function verifyTranscriptCanBeReopenedDuringVoice(): void {
-  // Every other route into `engaged` is incidental to doing something else,
-  // and a live voice call has none of them: the composer's textarea is swapped
-  // out for the voice stage so `composerFocused` can never become true, and
-  // between turns nothing is responding. Without the explicit pin the band
-  // collapses with no way back, which is exactly the reported defect.
-  const bandState = fs.readFileSync(path.join(__dirname, '..', 'components', 'chat-hud', 'useChatHudBandState.ts'), 'utf8');
-  assert.match(
-    bandState,
-    /if \(pinned \|\| composerFocused/,
-    'an explicit pin must reach `engaged` on its own, without composer focus or a running turn',
-  );
-  const shell = fs.readFileSync(path.join(__dirname, '..', 'components', 'chat-hud', 'ChatHudShell.tsx'), 'utf8');
-  assert.match(
-    shell,
-    /className="chat-hud-transcript"/,
-    'the HUD chrome row must carry the transcript toggle -- it is the only control that reopens the band during live voice',
-  );
-  assert.match(shell, /pinned: transcriptPinned/, 'the toggle must actually drive the band state');
-  const css = fs.readFileSync(path.join(__dirname, '..', 'app', 'globals.css'), 'utf8');
-  assert.match(
-    css,
-    /\[data-chat-hud-shell\] \.chat-hud-transcript \{/,
-    'the toggle needs its own chrome-row styling, not the shell background it would otherwise inherit',
-  );
+function verifyHudShowsNoTranscript(): void {
+  const read = (...parts: string[]) => fs.readFileSync(path.join(__dirname, '..', ...parts), 'utf8');
+  const shell = read('components', 'chat-hud', 'ChatHudShell.tsx');
+  assert.match(shell, /<HudLiveCard/, 'the live card is how the HUD reports the current turn');
+  assert.doesNotMatch(shell, /chat-hud-transcript/, 'the HUD has no transcript toggle');
+  assert.doesNotMatch(shell, /chat-hud-switch-wrap/, 'the HUD keeps the session it was opened from: no provider picker');
+  const typed = read('components', 'chat-hud', 'useHudTypedTurn.ts');
+  assert.match(typed, /sessionModelSelection\(target\.provider\)/, 'typed HUD turns run on the session model, not the CLI default');
+  const css = read('app', 'globals.css');
+  assert.match(css, /#chat-body:not\(:has\(\.approval-message\)\)/, 'the body stays hidden unless a card waits on the user');
+  assert.match(css, /#chat-body \.msg:not\(\.approval-message\)/, 'message rows stay hidden beside an approval card');
 }
 
 function verifyVoiceSessionIsAdoptedFromADraft(): void {
@@ -345,7 +331,7 @@ verifyHudAssistantBrandTracksProvider();
 verifyHudUsesComputerUseOnly();
 verifyHudEnablesComputerControlOnOpen();
 verifyHudOwnsNativeViewOcclusionContext();
-verifyTranscriptCanBeReopenedDuringVoice();
+verifyHudShowsNoTranscript();
 verifyVoiceSessionIsAdoptedFromADraft();
 verifyApprovalRestoresTheRealtimeMicrophone();
 

@@ -1,9 +1,3 @@
-import { callAssistantInstallEvidence } from '../call-assistant/grant';
-import { cortexDevelopWorkspaceIfReady } from '../cortex-develop-source';
-import { dopamineRuntimeInstalled } from '../dopamine-config';
-import { getDopamineInstallRecord } from '../dopamine-installer';
-import { crucixInstalled } from '../crucix-installer';
-
 /**
  * These products predate the manifest engine and keep product-owned install
  * evidence outside appstore/install-state.json. Their settings flag is only a
@@ -28,10 +22,27 @@ export interface LegacyInstallEvidenceReaders {
 const PRODUCT_IDS = new Set<string>(LEGACY_EVIDENCE_PRODUCT_IDS);
 
 const DEFAULT_READERS: LegacyInstallEvidenceReaders = {
-  builder: () => cortexDevelopWorkspaceIfReady() !== null,
-  dopamine: () => getDopamineInstallRecord().installed === true && dopamineRuntimeInstalled(),
-  crucix: () => crucixInstalled(),
-  callAssistant: () => callAssistantInstallEvidence(),
+  // The desktop root imports this projection before first paint. Keep the
+  // installer modules lazy: on Windows their large dependency closures can be
+  // cold-scanned by antivirus even when none of these legacy products is
+  // enabled, turning the first renderer request into a long black screen.
+  builder: () => {
+    const source = require('../cortex-develop-source') as typeof import('../cortex-develop-source');
+    return source.cortexDevelopWorkspaceIfReady() !== null;
+  },
+  dopamine: () => {
+    const config = require('../dopamine-config') as typeof import('../dopamine-config');
+    const installer = require('../dopamine-installer') as typeof import('../dopamine-installer');
+    return installer.getDopamineInstallRecord().installed === true && config.dopamineRuntimeInstalled();
+  },
+  crucix: () => {
+    const installer = require('../crucix-installer') as typeof import('../crucix-installer');
+    return installer.crucixInstalled();
+  },
+  callAssistant: () => {
+    const grant = require('../call-assistant/grant') as typeof import('../call-assistant/grant');
+    return grant.callAssistantInstallEvidence();
+  },
 };
 
 export function isLegacyEvidenceProduct(id: string): id is LegacyEvidenceProductId {

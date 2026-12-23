@@ -2,12 +2,11 @@
  * Which computer-control backend a session's agent drives. CUA stays the default.
  *  - cua:      Cortex's own CUA driver (accessibility tree).
  *  - deskdive: bundled DeskDive CLI (pixels, real mouse and keyboard).
- *  - nutjs:    the legacy in-process Nut.js server.
  *  - openai:   Codex's own Computer Use plugin; Cortex adds no computer server.
  *  - skydive-reverse: external skyreverse binary (own WebRTC agent session);
  *    Cortex attaches one delegating MCP tool and never routes voice/audio.
  */
-export const COMPUTER_BACKENDS = ['cua', 'deskdive', 'nutjs', 'openai', 'skydive-reverse'] as const;
+export const COMPUTER_BACKENDS = ['cua', 'deskdive', 'openai', 'skydive-reverse'] as const;
 export type ComputerBackend = (typeof COMPUTER_BACKENDS)[number];
 export const DEFAULT_COMPUTER_BACKEND: ComputerBackend = 'cua';
 
@@ -30,7 +29,6 @@ const OPENAI_PROVIDERS: Record<string, boolean> = { codex: true };
 
 /** Falls back to CUA whenever the provider cannot use the requested backend. */
 export function effectiveComputerBackend(provider: string | undefined, requested: ComputerBackend): ComputerBackend {
-  if (requested === 'nutjs') return 'nutjs';
   if (requested === 'deskdive') return provider !== undefined && DESKDIVE_PROVIDERS[provider] === true ? 'deskdive' : 'cua';
   if (requested === 'skydive-reverse') return provider !== undefined && SKYDIVE_REVERSE_PROVIDERS[provider] === true ? 'skydive-reverse' : 'cua';
   if (requested === 'openai') return provider !== undefined && OPENAI_PROVIDERS[provider] === true ? 'openai' : 'cua';

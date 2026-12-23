@@ -38,21 +38,26 @@ export function diveProbeIdentity(provider: string, slug: string, sessionId: str
 
 export interface DivePreflight {
   planEligible: boolean;
+  platform: 'darwin' | 'win32' | 'unknown';
   accessibility: 'granted' | 'denied' | 'unknown';
   screenRecording: 'granted' | 'denied' | 'unknown';
   driverInstalled: boolean;
 }
 
 /**
- * Dive runs only with an eligible plan, both macOS grants, AND the CUA
- * driver installed. `unknown` (probe could not run) fails closed. The
+ * Dive runs only with an eligible plan and the CUA driver installed. macOS
+ * additionally requires both native grants; Windows has no equivalent grant
+ * endpoints, so their `unknown` values must not make every click a no-op.
+ * An unknown platform still fails closed. The
  * driver gate matters most: without it the MCP server advertises zero
  * computer tools while the system prompt still tells the model to drive —
  * the exact recipe for a turn that can only flail at the shell.
  */
 export function resolveDiveBlock(preflight: DivePreflight): DiveBlockReason | null {
   if (!preflight.planEligible) return 'plan';
-  if (preflight.accessibility !== 'granted' || preflight.screenRecording !== 'granted') return 'permissions';
+  if (preflight.platform === 'unknown') return 'permissions';
+  if (preflight.platform === 'darwin'
+    && (preflight.accessibility !== 'granted' || preflight.screenRecording !== 'granted')) return 'permissions';
   if (!preflight.driverInstalled) return 'driver';
   return null;
 }

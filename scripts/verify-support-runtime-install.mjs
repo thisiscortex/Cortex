@@ -19,6 +19,8 @@ try {
   const install = (manager, args, options) => {
     assert.ok(['bun', 'npm'].includes(manager));
     assert.deepEqual(args, manager === 'bun' ? ['install', '--production', '--frozen-lockfile'] : ['install', '--omit=dev']);
+    assert.equal(options.env.PUPPETEER_SKIP_DOWNLOAD, 'true',
+      'support installation must not make the desktop installer depend on Puppeteer browser downloads');
     fs.mkdirSync(path.join(options.cwd, 'node_modules/canary'), { recursive: true });
     fs.writeFileSync(path.join(options.cwd, 'node_modules/canary/index.js'), 'module.exports = 1;');
     fs.writeFileSync(path.join(options.cwd, 'node_modules/canary/index.d.ts'), 'types only');
@@ -43,6 +45,20 @@ try {
     installSupportRuntime(root, manager, install);
     assert.ok(!fs.readdirSync(root).some(name => name.startsWith('.support-runtime-')));
   }
+  const bunRetry = fixture('bun-retry');
+  let bunAttempts = 0;
+  installSupportRuntime(bunRetry, 'bun', (manager, args, options) => {
+    assert.equal(manager, 'bun');
+    assert.equal(options.env.PUPPETEER_SKIP_DOWNLOAD, 'true');
+    bunAttempts += 1;
+    if (bunAttempts === 1) return { status: 1 };
+    assert.deepEqual(args, ['install']);
+    fs.mkdirSync(path.join(options.cwd, 'node_modules/canary'), { recursive: true });
+    fs.writeFileSync(path.join(options.cwd, 'node_modules/canary/index.js'), 'module.exports = 1;');
+    return { status: 0 };
+  });
+  assert.equal(bunAttempts, 2);
+  assert.ok(fs.existsSync(path.join(bunRetry, 'node_modules/canary/index.js')));
   for (const failure of ['package-manager', 'missing-import']) {
     const root = fixture(failure);
     assert.throws(() => installSupportRuntime(root, 'bun', (_, __, options) => {
