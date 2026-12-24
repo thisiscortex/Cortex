@@ -278,7 +278,9 @@ function stickyNotEntitled(env = process.env) {
     const override = String(env.SKYREVERSE_ENTITLEMENT_FILE || '').trim();
     const filePath = override || path.join(os.homedir(), '.cortex-ai-sessions', 'skydive-reverse-entitlement.json');
     const record = JSON.parse(fs.readFileSync(filePath, 'utf8'));
-    return record && record.entitled === false;
+    // Same TTLs as lib/skydive-reverse-entitlement.ts.
+    const ttlMs = record?.reason === 'unavailable' ? 10 * 60_000 : 24 * 3600_000;
+    return record?.entitled === false && Date.now() - record.checkedAt <= ttlMs;
   } catch {
     return false;
   }

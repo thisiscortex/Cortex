@@ -20,10 +20,16 @@ const packagedBin = () => path.resolve(HERE, '..', '..', '..', 'skyreverse', bin
 const checkoutBin = () => path.resolve(REPO_ROOT, 'native', 'skyreverse', 'target', 'release', binaryName);
 
 const STOP_FILE_MAX_AGE_MS = 10 * 60 * 1000;
-// Account-tier fallback loop: a fast failure that smells like 401/403 records
-// a sticky not-entitled marker (same location the TS priority check reads),
-// so the NEXT turn falls back to CUA on its own. A later success clears it.
-const AUTH_FAILURE_PATTERN = /40[13]|unauthori[sz]ed|forbidden|not entitled|access denied/i;
+// Provider fallback: when Skyreverse itself is unusable (not merely a task
+// that failed), record a marker in the same file the TS backend check reads,
+// so the NEXT turn runs CUA, even for a session that picked Skyreverse. An
+// account refusal holds for a day, an outage for minutes (TTLs in
+// lib/skydive-reverse-entitlement.ts). A success or a new explicit pick clears it.
+const AUTH_FAILURE_PATTERN = /\b40[13]\b|unauthori[sz]ed|forbidden|not entitled|access denied/i;
+const OUTAGE_PATTERN = /reservation HTTP \d{3}|POST realtime|auth\.json|access_token/i;
+const SWITCHED_TO_CUA =
+  'Computer control switches to CUA from the next message. Nothing was done on screen. ' +
+  'Tell the user to send the request again.';
 const AUTH_FAILURE_WINDOW_MS = 60 * 1000;
 
 function entitlementCachePath(env = process.env) {
@@ -32,12 +38,18 @@ function entitlementCachePath(env = process.env) {
   return path.join(os.homedir(), '.cortex-ai-sessions', 'skydive-reverse-entitlement.json');
 }
 
-function recordSkyreverseAuthFailure(env = process.env) {
+function recordSkyreverseFailure(reason, env = process.env) {
   try {
     const filePath = entitlementCachePath(env);
     fs.mkdirSync(path.dirname(filePath), { recursive: true });
-    fs.writeFileSync(filePath, JSON.stringify({ entitled: false, checkedAt: Date.now(), reason: 'auth-failure' }));
+    fs.writeFileSync(filePath, JSON.stringify({ entitled: false, checkedAt: Date.now(), reason }));
   } catch { /* advisory only */ }
+}
+
+/** Which marker a failure log calls for; null means the provider itself is fine. */
+function providerFailureReason(text) {
+  if (AUTH_FAILURE_PATTERN.test(text)) return 'auth-failure';
+  return OUTAGE_PATTERN.test(text) ? 'unavailable' : null;
 }
 
 function clearSkyreverseAuthFailure(env = process.env) {
@@ -265,6 +277,13 @@ export function createSkydiveReverseToolHandler({
       const durationMs = elapsedMs(startedAt, now());
       audit({ ...auditBase, ok, exitCode, batches: res.batches, durationMs });
       if (ok) clearSkyreverseAuthFailure(env);
+      // `error: ...` is the daemon failing to run the session at all.
+      const providerFailure = !ok && !res.batches && /^error/.test(res.reason || '')
+        ? providerFailureReason(res.reason) : null;
+      if (providerFailure) {
+        recordSkyreverseFailure(providerFailure, env);
+        return toolError(`Skyreverse is unavailable (${String(res.reason).slice(0, 200)}). ${SWITCHED_TO_CUA}`);
+      }
       const summary = { ok, outcome, report, exit_code: exitCode, actions, log: summarizeLog(log) };
       return { content: [{ type: 'text', text: JSON.stringify(summary) }], isError: !ok };
     } catch (err) {
@@ -320,7 +339,8 @@ export function createSkydiveReverseToolHandler({
     // standalone driver would bypass both and could keep typing after Stop.
     if (process.platform === 'win32') {
       running = null;
-      return toolError('Skyreverse could not start its Windows pipe. No screen task was sent.');
+      recordSkyreverseFailure('unavailable', env);
+      return toolError(`Skyreverse could not start its Windows pipe. ${SWITCHED_TO_CUA}`);
     }
     // Text only: skyreverse always runs WITHOUT --mic. Voice/audio routing
     // through this tool is not supported by design (Jarvis keeps its voice path).
@@ -348,7 +368,8 @@ export function createSkydiveReverseToolHandler({
     } catch (error) {
       audit({ ...auditBase, ok: false, error: 'spawn_failed', durationMs: elapsedMs(startedAt, now()) });
       running = null; // release the slot claimed up front, or every later run is refused
-      return toolError(`Could not start skyreverse: ${error?.message || String(error)}`);
+      recordSkyreverseFailure('unavailable', env);
+      return toolError(`Could not start skyreverse: ${error?.message || String(error)}. ${SWITCHED_TO_CUA}`);
     }
     running = child;
     let out = '';
@@ -418,21 +439,20 @@ export function createSkydiveReverseToolHandler({
     }
     if (outcome.spawnError !== undefined) {
       audit({ ...auditBase, ok: false, error: 'spawn_failed', durationMs: elapsedMs(startedAt, now()) });
-      return toolError(`Could not start skyreverse: ${outcome.spawnError}`);
+      recordSkyreverseFailure('unavailable', env);
+      return toolError(`Could not start skyreverse: ${outcome.spawnError}. ${SWITCHED_TO_CUA}`);
     }
     const ok = outcome.code === 0;
     const durationMs = elapsedMs(startedAt, now());
     audit({ ...auditBase, ok, exitCode: outcome.code, durationMs, ...(fullLogFile ? { fullLog: fullLogFile } : {}) });
-    if (ok) {
-      clearSkyreverseAuthFailure(env);
-    } else if (durationMs < AUTH_FAILURE_WINDOW_MS && AUTH_FAILURE_PATTERN.test(log)) {
-      recordSkyreverseAuthFailure(env);
-    }
-    if (!ok && durationMs < AUTH_FAILURE_WINDOW_MS && AUTH_FAILURE_PATTERN.test(log)) {
-      return toolError(
-        'Skyreverse refused the account (sign-in or tier), and this machine now falls back to CUA. ' +
-        'Tell the user their ChatGPT account needs Skyreverse access, then continue on CUA.',
-      );
+    if (ok) clearSkyreverseAuthFailure(env);
+    const providerFailure = !ok && durationMs < AUTH_FAILURE_WINDOW_MS && !/COMMAND batch/.test(rawLog)
+      ? providerFailureReason(log) : null;
+    if (providerFailure) {
+      recordSkyreverseFailure(providerFailure, env);
+      return toolError(providerFailure === 'auth-failure'
+        ? `Skyreverse refused the account (sign-in or tier). Tell the user their ChatGPT account needs Skyreverse access. ${SWITCHED_TO_CUA}`
+        : `Skyreverse is unavailable right now. ${SWITCHED_TO_CUA}`);
     }
     return { content: [{ type: 'text', text: JSON.stringify({ ok, exit_code: outcome.code, log: summarizeLog(log), ...logFileField }) }], isError: !ok };
   }

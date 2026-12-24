@@ -377,7 +377,7 @@ test('auth failure records a sticky fallback; success clears it', async (t) => {
   });
   const res = await handle('run_screen_task', { prompt: 'open calculator', wait_secs: 5 });
   assert.equal(res.isError, true);
-  assert.match(res.content[0].text, /falls back to CUA/);
+  assert.match(res.content[0].text, /switches to CUA/);
   assert.equal(JSON.parse(fs.readFileSync(cacheFile, 'utf8')).entitled, false);
 
   const { handle: handle2 } = handlerWithFake(env, (child) => {
@@ -389,6 +389,49 @@ test('auth failure records a sticky fallback; success clears it', async (t) => {
   const ok = await handle2('run_screen_task', { prompt: 'open calculator', wait_secs: 5 });
   assert.equal(ok.isError, false);
   assert.throws(() => fs.readFileSync(cacheFile, 'utf8'), /ENOENT/);
+});
+
+test('daemon socket: a refused reservation switches to CUA, a failed task does not', async (t) => {
+  if (!DARWIN && !WINDOWS) return t.skip('unsupported platform');
+  for (const [reason, recorded] of [
+    ['error: reservation HTTP 403 Forbidden', 'auth-failure'],
+    ['error: reservation HTTP 503 Service Unavailable', 'unavailable'],
+    ['error: screen recording permission missing', null],
+  ]) {
+    const socketPath = testSocket();
+    const server = net.createServer((socket) => {
+      let pending = '';
+      socket.on('data', (chunk) => {
+        pending += chunk.toString();
+        const lines = pending.split('\n');
+        pending = lines.pop();
+        for (const line of lines.filter((l) => l.trim())) {
+          const cmd = JSON.parse(line);
+          const send = (obj) => socket.write(`${JSON.stringify(obj)}\n`);
+          if (cmd.cmd === 'status') send({ event: 'status', busy: false, task: null });
+          else if (cmd.cmd === 'run_task') send({ event: 'done', id: cmd.id, reason, tail: [] });
+        }
+      });
+    });
+    await new Promise((resolve) => server.listen(socketPath, resolve));
+    try {
+      const cacheFile = tmpFile('ent-daemon.json');
+      const handle = createSkydiveReverseToolHandler({
+        env: baseEnv({ SKYREVERSE_SOCKET: socketPath, SKYREVERSE_ENTITLEMENT_FILE: cacheFile }),
+        appendAudit: () => {},
+      });
+      const res = await handle('run_screen_task', { prompt: 'open calculator', wait_secs: 5 });
+      assert.equal(res.isError, true);
+      if (recorded) {
+        assert.match(res.content[0].text, /switches to CUA/);
+        assert.equal(JSON.parse(fs.readFileSync(cacheFile, 'utf8')).reason, recorded);
+      } else {
+        assert.equal(fs.existsSync(cacheFile), false);
+      }
+    } finally {
+      server.close();
+    }
+  }
 });
 
 test('non-auth failure leaves the entitlement cache alone', async (t) => {

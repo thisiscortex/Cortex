@@ -1,17 +1,19 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { isDivePlanEligible } from './voice/dive-plan-gate';
 
 /**
  * Whether this machine's ChatGPT account qualifies for the Skyreverse
- * priority lane (paid plan), used ONLY to auto-prefer skydive-reverse for
+ * priority lane (a "pro" plan, the same rule as the Dive button), used ONLY to auto-prefer skydive-reverse for
  * sessions that never picked a backend. An explicit backend choice always
  * wins, and a reservation-time 401/403 still fails closed with a clear
  * tool error. Never throws, never logs secrets.
  */
 
 export const SKYDIVE_REVERSE_ENTITLEMENT_TTL_MS = 24 * 3600 * 1000;
-const FREE_PLANS = new Set(['free']);
+/** An outage marker (`reason: 'unavailable'`) is retried much sooner than a refusal. */
+export const SKYDIVE_REVERSE_OUTAGE_TTL_MS = 10 * 60 * 1000;
 
 export function skyreverseEntitlementCachePath(env: Record<string, string | undefined> = process.env): string {
   const override = env.SKYREVERSE_ENTITLEMENT_FILE?.trim();
@@ -49,14 +51,13 @@ function planFromPayload(payload: Record<string, unknown>): string | null {
 }
 
 /**
- * Local tier signal from the same ~/.codex/auth.json the skyreverse binary
- * authenticates with. true = paid plan, false = explicitly free,
- * null = unknown (missing file, bad JSON, no plan claim).
+ * ChatGPT plan name from the same ~/.codex/auth.json the skyreverse binary
+ * authenticates with; null = unknown (missing file, bad JSON, no plan claim).
  */
-export function planSkyreverseEntitlement(
+export function readCodexPlan(
   authPath: string = path.join(os.homedir(), '.codex', 'auth.json'),
   readFile: (filePath: string) => string = (filePath) => fs.readFileSync(filePath, 'utf8'),
-): boolean | null {
+): string | null {
   let raw: string;
   try {
     raw = readFile(authPath);
@@ -79,10 +80,33 @@ export function planSkyreverseEntitlement(
     const payload = decodeJwtPayload(token);
     if (!payload) continue;
     const plan = planFromPayload(payload);
-    if (!plan) continue;
-    return !FREE_PLANS.has(plan.toLowerCase());
+    if (plan) return plan;
   }
   return null;
+}
+
+/** true = pro-family plan, false = any other plan, null = unknown. */
+export function planSkyreverseEntitlement(
+  authPath?: string,
+  readFile?: (filePath: string) => string,
+): boolean | null {
+  const plan = readCodexPlan(authPath, readFile);
+  return plan === null ? null : isDivePlanEligible(plan);
+}
+
+/**
+ * Whether the account's plan may use Skyreverse at all, and which plan it is.
+ * `eligible: null` = unknown plan. The env pin wins. Ignores the failure
+ * marker: picking Skyreverse again is how the user retries after one.
+ */
+export function skyreversePlanAccess(
+  env: Record<string, string | undefined> = process.env,
+  authPath?: string,
+  readFile?: (filePath: string) => string,
+): { eligible: boolean | null; plan: string | null } {
+  const plan = readCodexPlan(authPath, readFile);
+  const eligible = pinnedSkyreverseEntitlement(env) ?? (plan === null ? null : isDivePlanEligible(plan));
+  return { eligible, plan };
 }
 
 export type SkyreverseEntitlementRecord = { entitled: boolean; checkedAt: number; reason?: string };
@@ -104,10 +128,26 @@ export function readSkyreverseEntitlementCache(
     if (typeof parsed !== 'object' || parsed === null) return null;
     const record = parsed as Partial<SkyreverseEntitlementRecord>;
     if (typeof record.entitled !== 'boolean' || typeof record.checkedAt !== 'number') return null;
-    if (!Number.isFinite(record.checkedAt) || now - record.checkedAt > SKYDIVE_REVERSE_ENTITLEMENT_TTL_MS) return null;
+    const ttlMs = record.reason === 'unavailable' ? SKYDIVE_REVERSE_OUTAGE_TTL_MS : SKYDIVE_REVERSE_ENTITLEMENT_TTL_MS;
+    if (!Number.isFinite(record.checkedAt) || now - record.checkedAt > ttlMs) return null;
     return { entitled: record.entitled, checkedAt: record.checkedAt, ...(typeof record.reason === 'string' ? { reason: record.reason } : {}) };
   } catch {
     return null;
+  }
+}
+
+/** True while a recorded refusal or outage says to run another backend instead. The env pin wins. */
+export function isSkyreverseUnavailable(env: Record<string, string | undefined> = process.env): boolean {
+  if (pinnedSkyreverseEntitlement(env) === true) return false;
+  return readSkyreverseEntitlementCache(env)?.entitled === false;
+}
+
+/** The user picked Skyreverse again: try it instead of the recorded failure. */
+export function clearSkyreverseUnavailable(env: Record<string, string | undefined> = process.env): void {
+  try {
+    fs.rmSync(skyreverseEntitlementCachePath(env), { force: true });
+  } catch {
+    /* entitlement caching is advisory */
   }
 }
 

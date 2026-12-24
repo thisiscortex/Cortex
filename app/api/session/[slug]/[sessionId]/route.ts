@@ -104,6 +104,7 @@ import { parseResponseStyleCommand, responseStyleOverrideForCommand } from '@/li
 import { assertCanonicalResponseStyleSession } from '@/lib/response-style/session';
 import { effectiveComputerBackend, isComputerBackend } from '@/lib/computer-backend';
 import { prefersSkyreverse, availableBackend } from '@/lib/skyreverse-runtime';
+import { clearSkyreverseUnavailable, skyreversePlanAccess } from '@/lib/skydive-reverse-entitlement';
 import { controllableTurnIdForSession, hasActiveTurnForSession } from '@/lib/turn-control-registry';
 import { parseGoalCommand } from '@/lib/goals';
 import {
@@ -534,6 +535,13 @@ export async function PATCH(
     // request always wins; the stored row is left untouched so a lapsed
     // entitlement falls back to CUA on its own. (Backend resolution for the
     // turn itself happens in backendFor at spawn time.)
+    if (patch.computerBackend === 'skydive-reverse') {
+      const access = skyreversePlanAccess();
+      if (access.eligible !== true) {
+        return NextResponse.json({ error: 'Your ChatGPT plan cannot use Skyreverse', code: 'skyreverse_plan', plan: access.plan }, { status: 403 });
+      }
+      clearSkyreverseUnavailable();
+    }
     const nextBackend = availableBackend(
       patch.computerBackend === undefined &&
       patchProvider === 'codex' &&
