@@ -71,7 +71,15 @@ ChatGPT asks for no approval; anything the model reads on screen can then steer
 input unreviewed. With "Talk only" the call is vision-only: tool calls do not run, Start
 says so, and the toolbar's "Run without asking" toggle turns control on or off
 before a call. The choice is kept per account and reapplied to
-a new link. Once the call is listening, the HUD asks the user to speak. The call takes no
+a new link. Once the connector exists, changing it is a local setting with no
+setup step; a link that was given full access keeps it on the account until
+Jarvis is turned off. An
+update that changes the tool list needs a new connector: it is made at launch,
+and the old one is deleted in the background (ChatGPT takes many seconds over
+it), so a call does not wait for that. When a
+tool is refused during a call because of this, the notice offers "Allow full
+control": it ends the call, turns control on and starts a new one in the same
+conversation. The call takes no
 typed messages (every `relay_message` shape tried was ignored). While a call is up the HUD shows a red screen-sharing badge. Without the macOS Accessibility and Screen Recording grants the HUD shows
 `JarvisPermissionCard.tsx` and starts the call once both are given. Opening the
 Jarvis HUD hides no window; closing it by any route opens its conversation in
@@ -103,20 +111,34 @@ internal_error`). `startup_telemetry` / `conversation_update` events keep the
 stored head current. Typing is refused during a call, and typed replies are
 ChatGPT's: they have no Cortex tools. While a typed turn streams, Cortex polls
 the connector so an attempted computer tool receives an immediate refusal
-instead of leaving the turn pending. The HUD shows only the latest exchange, no
-message list. Its close button (stops a running call first) sends
+instead of leaving the turn pending. The HUD shows only the latest typed exchange,
+no message list. Its close button (stops a running call first) sends
 `chat-hud:close` with `openConversation: { id, title }` from
 `jarvis-live:conversation`; the main process accepts it only from the Jarvis HUD
 with a UUID id, then focuses the workspace and sends `chat-hud:open-conversation`.
 `useOpenHudConversation` in `SessionsApp` opens it as a ChatGPT web conversation
 (`/api/codex/conversation/{id}`), where spoken and typed lines interleave in full.
 Closing with the shortcut opens nothing. The Jarvis HUD is 460x216 by default and
-remembers its own position (`jarvis-hud-state.json`).
+remembers its own position (`jarvis-hud-state.json`). During a
+call the `move_hud` tool sends it (or its folded dot) to a corner, edge middle or
+the centre of a screen, counted left to right; it needs no computer control. At a
+screen's top edge the bar is drawn at the top of the window and content grows
+downward.
 
-A call has no text input: the HUD shows `JarvisVoiceOrb` (as in the chat view)
-with the answer captioned beside it. `startJarvisLive` returns `levels.mic()` /
-`levels.speaker()`, and `useJarvisLive` derives the orb state and mouth movement
-from them.
+The HUD is one bar: during a call there is no orb, caption or transcript. Above
+it only the latest typed exchange shows (plus setup, permission and notice
+cards). The empty part of the window passes clicks through
+(`useChatHudClickThrough`), and every part that is left drags it
+(`useJarvisWindowDrag`, pointer based; a written message field selects instead).
+
+**Turned on by the chat's Jarvis voice** (Codex and Claude chats): each spoken or typed
+line goes to that chat as it is said (`chat-hud:jarvis-line` →
+`PUT /api/voice/jarvis-transcript` → voice history, one row per line id, rewritten
+while it grows), and the chat view reloads its saved voice history. Closing the
+HUD then adds one record with the transcript and actions that the model reads and
+the chat does not show (`talk-note.ts`: a `<jarvis_live_record>` block in Codex,
+a voice-call record in Claude through `claude-voice-talk.ts`), so nothing shows
+twice, and resumes the voice call with "Welcome back to Jarvis voice.".
 
 IPC, replying `{ ok, value | error }` to trusted renderers only:
 `jarvis-live:status|enable|disable|start|frame|signal|datachannel|stop|send|conversation`,
@@ -127,7 +149,7 @@ call.
 
 - `enable` registers one tunnel per install and one account connector, named
   with a random suffix because names are unique per account. ChatGPT offers the
-  model every connector of the account, so each enable and call deletes the
+  model every connector of the account, so each setup and call deletes the
   other `cortex-jarvis-live*` ones (one computer at a time). Tunnels cannot be
   deleted with the account token (needs a platform admin key); ids are
   kept in `jarvis-live.json` under userData. `disable` removes the connector.
@@ -229,8 +251,18 @@ Each daemon-driven `run_screen_task` writes `<state>/logs/dive-transcripts/<star
 (prompt, commands, model messages, final `outcome`/`report`). It contains typed text:
 owner-only files, newest 200 kept. The CLI fallback lane does not write one.
 
-The screen model ends every task with a `TASK_DONE:` / `TASK_FAILED:` label; the session
-closes on it. No label means `outcome: unconfirmed`, which must not be reported as success.
+Skyreverse advertises drawing support for tasks that request a completion report.
+After checking the updated screen the model should send a separate annotation,
+even for a single typing request. Only a ready `computer.label` or `computer.ink`
+with tool `text1` starting with `TASK_DONE:` or `TASK_FAILED:` ends the task.
+Annotations do not count as desktop actions. Neither typed text nor an
+`input.accepted` reply can confirm task completion.
+For screen tasks requesting `TASK_DONE:`, after an acknowledged batch and 7 seconds
+of silence, native Skyreverse sends one status reminder on the same data channel.
+The transcript records it as `outcome.request`. This does not replay the original
+request or reset the idle clock. Each warm follow-up gets its own reminder budget.
+If the model goes silent for 20 seconds after a command without a label, the outcome
+remains `unconfirmed`. Do not report success or automatically replay the action.
 `lib/voice/dive-task-monitor.ts` tails the transcript during the executor turn and feeds
 started / working / finished lines to Jarvis, without echoing typed text.
 
@@ -246,15 +278,43 @@ rules above it; a fully mute handoff produced audible garbled output from the se
 
 ### Skyreverse binary
 
-The client lives in `native/skyreverse`. Build and sign it with `native/skyreverse/tools/build-release.sh`,
-then `bun run prepare:skyreverse` stages it for packaging.
+The [native client](../../../native/skyreverse/README.md) runs the Codex screen backend.
+On macOS use `native/skyreverse/tools/build-release.sh` then `bun run prepare:skyreverse`.
+On Windows x64 the Electron afterPack hook builds the locked crate, checks the PE architecture,
+and runs the packaged `resources/skyreverse/skyreverse.exe --help`. For development run
+`cargo build --locked --release` in `native/skyreverse` before starting Cortex.
+
+Windows requires an explicit Skyreverse selection. A new Codex chat with Computer on
+persists this choice before notifying the UI that the session can be reopened, even if
+the first turn later stops. The choice is scoped to the Codex home and session.
+When editing permissions for an older chat, the first scoped PATCH preserves its
+explicit compatible backend. Without an executable the picker omits it
+and the server uses CUA without rewriting the stored preference. MCP workers and the voice
+relay share one randomly named local pipe per host. If the pipe fails, the task fails without
+starting a second driver. Stop cancels the task and disconnects its owner. Jarvis Live has
+its own CUA tools and View → Dive launches Skydive separately. Neither path proves this
+backend drove the desktop. See [Windows verification](../../verification/skyreverse-windows.md).
 
 ### Direct screen task
 
 The relay also offers `screen_task` (`lib/voice/direct-dive.ts`, on unless
 `CORTEX_VOICE_DIRECT_DIVE=0`), which runs Skyreverse without a Codex executor turn. It runs only on
-macOS, with Computer on, a permission mode that skips approvals, and Skyreverse as the session's
-computer backend (entitled default or explicit choice). It stops with the voice stop controls.
+macOS or Windows x64, with Computer on, a permission mode that skips approvals, and Skyreverse
+as the session’s computer backend (entitled default on macOS or explicit choice). It stops with the voice stop controls.
+
+It takes screen work that needs no files or shell: actions, drawing, describing or judging what is
+on screen, and checking or redoing it. With `look: true` Dive's report is the answer even though
+nothing was clicked; otherwise a `done` with no actions stays `unconfirmed`. A later handoff of the
+same spoken turn carries only the words since the previous one, so `relay-handoff.ts` keeps the
+whole sentence and hands it out once.
+
+One screen task runs at a time (`DirectDiveLane`). A later one, including a `control_task` steer,
+waits its turn; `execute_task` waits for the lane too. The same words for the same spoken turn
+never run twice (the model can re-delegate without new speech), and a follow-up that ran behind an
+unfinished task reports that failure with its own result. `control_task` status reports the running task
+and stop also drops the waiting ones. While an executor turn or a host dispatch of the same utterance
+is driving, `screen_task` joins the executor path, and the Chat HUD host dispatch is skipped whenever
+the direct task can run.
 
 The daemon keeps a session that reported its outcome open for five minutes. The same owner (chat
 session) sends the next task into it with `input.text.append`; no screen frames are sent while it

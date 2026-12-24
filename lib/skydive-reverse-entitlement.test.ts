@@ -6,9 +6,13 @@ import path from 'node:path';
 
 import {
   SKYDIVE_REVERSE_ENTITLEMENT_TTL_MS,
+  SKYDIVE_REVERSE_OUTAGE_TTL_MS,
+  clearSkyreverseUnavailable,
   isSkyreverseEntitled,
+  isSkyreverseUnavailable,
   pinnedSkyreverseEntitlement,
   planSkyreverseEntitlement,
+  skyreversePlanAccess,
   readSkyreverseEntitlementCache,
   writeSkyreverseEntitlementCache,
 } from './skydive-reverse-entitlement';
@@ -37,11 +41,13 @@ describe('pinnedSkyreverseEntitlement', () => {
 });
 
 describe('planSkyreverseEntitlement', () => {
-  test('paid plans entitle, free does not', () => {
-    for (const plan of ['plus', 'pro', 'team', 'business', 'enterprise']) {
+  test('only pro-family plans entitle, the same rule as the Dive button', () => {
+    for (const plan of ['pro', 'prolite', 'promax', 'ProLite']) {
       expect(planSkyreverseEntitlement('/auth.json', readFrom({ '/auth.json': authFile(plan) }))).toBe(true);
     }
-    expect(planSkyreverseEntitlement('/auth.json', readFrom({ '/auth.json': authFile('free') }))).toBe(false);
+    for (const plan of ['free', 'go', 'plus', 'team', 'business', 'enterprise']) {
+      expect(planSkyreverseEntitlement('/auth.json', readFrom({ '/auth.json': authFile(plan) }))).toBe(false);
+    }
   });
   test('unknown stays unknown (missing file, bad JSON, no plan claim)', () => {
     expect(planSkyreverseEntitlement('/auth.json', readFrom({}))).toBeNull();
@@ -86,5 +92,33 @@ describe('isSkyreverseEntitled', () => {
   });
   test('fail-closed when nothing is known', () => {
     expect(isSkyreverseEntitled({ env: {}, readFile: readFrom({}), authPath: '/missing.json' })).toBe(false);
+  });
+});
+
+describe('provider fallback marker', () => {
+  test('blocks until cleared or expired; the env pin wins', () => {
+    const file = path.join(os.tmpdir(), `sky-down-${Date.now()}.json`);
+    const env = { SKYREVERSE_ENTITLEMENT_FILE: file };
+    expect(isSkyreverseUnavailable(env)).toBe(false);
+    writeSkyreverseEntitlementCache({ entitled: false, checkedAt: Date.now(), reason: 'auth-failure' }, env);
+    expect(isSkyreverseUnavailable(env)).toBe(true);
+    expect(isSkyreverseUnavailable({ ...env, SKYREVERSE_ENTITLED: '1' })).toBe(false);
+    clearSkyreverseUnavailable(env);
+    expect(isSkyreverseUnavailable(env)).toBe(false);
+    writeSkyreverseEntitlementCache(
+      { entitled: false, checkedAt: Date.now() - SKYDIVE_REVERSE_OUTAGE_TTL_MS - 1, reason: 'unavailable' },
+      env,
+    );
+    expect(isSkyreverseUnavailable(env)).toBe(false);
+  });
+});
+
+describe('skyreversePlanAccess', () => {
+  const read = (plan: string) => readFrom({ '/auth.json': authFile(plan) });
+  test('names the plan and blocks anything but pro; unknown stays unknown', () => {
+    expect(skyreversePlanAccess({}, '/auth.json', read('plus'))).toEqual({ eligible: false, plan: 'plus' });
+    expect(skyreversePlanAccess({}, '/auth.json', read('pro'))).toEqual({ eligible: true, plan: 'pro' });
+    expect(skyreversePlanAccess({}, '/auth.json', readFrom({}))).toEqual({ eligible: null, plan: null });
+    expect(skyreversePlanAccess({ SKYREVERSE_ENTITLED: '0' }, '/auth.json', read('pro'))).toEqual({ eligible: false, plan: 'pro' });
   });
 });

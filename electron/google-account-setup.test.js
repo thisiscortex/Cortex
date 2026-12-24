@@ -270,3 +270,99 @@ test('Google setup log failures never break the flow', async () => {
     assert.equal(f.call('status').phase, 'ready');
   } finally { f.native.dispose(); }
 });
+
+test('Google setup hands a step it cannot do to the user, then carries on by itself', async (t) => {
+  t.mock.timers.enable({ apis: ['setInterval', 'Date'] });
+  let next = { status: 'waiting-for-google-support-email' };
+  const f = fixture({ url: 'https://console.cloud.google.com/auth/overview/create?project=' + fakeProject, scan: async () => next });
+  const advance = async (ms) => { for (let done = 0; done < ms; done += 1_350) { t.mock.timers.tick(1_350); await tick(); } };
+  try {
+    await f.call('start');
+    await advance(48_000);
+    assert.deepEqual(f.call('status'), { phase: 'assist', progress: 8, reason: 'waiting-for-google-support-email' });
+    assert.equal(f.windows[0].hidden, false);
+    // No deadline while the user works on it.
+    await advance(10 * 60_000);
+    assert.equal(f.call('status').phase, 'assist');
+    next = { status: 'completed', projectId: fakeProject, audience: 'internal', values: { GOOGLE_CLIENT_ID: fakeId, GOOGLE_CLIENT_SECRET: fakeSecret } };
+    await advance(2_700);
+    assert.equal(f.call('status').phase, 'ready');
+  } finally { f.native.dispose(); }
+});
+
+test('Google setup still ends on an organization policy the user cannot click through', async () => {
+  const f = fixture({ url: 'https://console.cloud.google.com/auth/overview', scan: async () => ({ status: 'google-account-policy-blocked' }) });
+  try {
+    await f.call('start');
+    await tick();
+    assert.equal(f.call('status').reason, 'unsupported:google-account-policy-blocked');
+  } finally { f.native.dispose(); }
+});
+
+test('Google setup lays the console out at desktop size in a small window, not on sign-in pages', async () => {
+  for (const [url, size, expected] of [
+    ['https://console.cloud.google.com/projectcreate', [1280, 720], { width: 1440, scale: 1280 / 1440 }],
+    ['https://console.cloud.google.com/projectcreate', [1440, 900], null],
+    ['https://accounts.google.com/v3/signin/identifier', [800, 600], null],
+  ]) {
+    const f = fixture({ url, scan: async () => ({ status: 'waiting' }) });
+    try {
+      await f.call('start');
+      const window = f.windows[0];
+      let applied = null;
+      window.getContentSize = () => size;
+      window.webContents.enableDeviceEmulation = options => { applied = { width: options.viewSize.width, scale: options.scale }; };
+      window.webContents.emit('did-navigate', {}, url);
+      assert.deepEqual(applied, expected);
+    } finally { f.native.dispose(); }
+  }
+});
+
+test('Google setup replaces a client saved for a project that is gone', async () => {
+  const f = fixture({
+    url: 'https://console.cloud.google.com/auth/clients?project=' + fakeProject,
+    saved: { clientId: fakeId, projectId: 'omega-monolith-496807-m5', audience: 'external-testing' },
+    scan: async () => ({ status: 'completed', projectId: fakeProject, audience: 'internal', values: { GOOGLE_CLIENT_ID: fakeId, GOOGLE_CLIENT_SECRET: fakeSecret } }),
+  });
+  try {
+    await f.call('start');
+    await tick();
+    assert.equal(f.savedCalls[0].method, 'save');
+    assert.equal(f.savedCalls[0].input.replaceExisting, true);
+  } finally { f.native.dispose(); }
+});
+
+test('the agent fallback runs on an Internal Browser tab, keeps the Google sign-in and leaves no secrets in status', async () => {
+  const tab = Object.assign(new EventEmitter(), {
+    webContents: Object.assign(new EventEmitter(), {
+      getURL: () => 'https://console.cloud.google.com/auth/clients?project=' + fakeProject,
+      executeJavaScript: async () => ({ status: 'completed', projectId: fakeProject, audience: 'internal',
+        values: { GOOGLE_CLIENT_ID: fakeId, GOOGLE_CLIENT_SECRET: fakeSecret } }),
+    }),
+    shown: 0, closed: false,
+    isDestroyed() { return this.closed; }, loadURL: () => Promise.resolve(),
+    show() { this.shown += 1; }, hide() {}, focus() {}, destroy() { this.closed = true; },
+  });
+  const cleared = [];
+  const saved = [];
+  const native = createGoogleAccountSetup({
+    BrowserWindow: class { constructor() { throw new Error('must not open a setup window'); } },
+    ipcMain: { handle() {}, removeHandler() {} },
+    electronSession: { fromPartition: () => ({ cookies: { get: async () => { cleared.push(1); return []; } }, clearStorageData: async () => {} }) },
+    readClientIdentity: async () => null,
+    saveClient: async input => saved.push(input),
+    openBrowserPage: async () => tab,
+  });
+  try {
+    await native.agent.start();
+    await tick();
+    assert.equal(saved.length, 1);
+    assert.equal(tab.shown > 0, true);
+    assert.deepEqual(cleared, []);
+    assert.deepEqual(native.agent.status(), { phase: 'ready', progress: 100 });
+    assert.equal(tab.closed, false, 'the user tab is not closed under them');
+    await assert.rejects(native.agent.openConsent('https://example.com/o/oauth2/v2/auth'), /google_consent_unavailable/);
+    await native.agent.openConsent('https://accounts.google.com/o/oauth2/v2/auth?client_id=test');
+    assert.deepEqual(native.agent.cancel(), { phase: 'idle', progress: 0 });
+  } finally { native.dispose(); }
+});

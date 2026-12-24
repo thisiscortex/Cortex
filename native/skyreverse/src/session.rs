@@ -155,6 +155,7 @@ pub async fn run_session(
     // Without Screen Recording, macOS silently returns wallpaper-only frames:
     // the model then drives a "blank desktop" for minutes. Fail fast instead,
     // and ask once so the app shows up in the System Settings list.
+    #[cfg(target_os = "macos")]
     if spec.screen {
         let access = core_graphics::access::ScreenCaptureAccess;
         if !access.preflight() {
@@ -246,13 +247,17 @@ pub async fn run_session(
         if spec.prompt.is_empty() { None } else { Some(spec.prompt.as_str()) },
         spec.effort.as_deref(),
     );
-    let (session_id, answer_sdp) = signal::reserve(
-        &creds.token,
-        creds.account.as_deref(),
-        session,
-        offer.sdp,
-    )
-    .await?;
+    // Stop during sign-in or a slow reservation must not start screen sharing.
+    let (session_id, answer_sdp) = tokio::select! {
+        biased;
+        _ = cancel.notified() => {
+            drop(creds);
+            pc.close().await?;
+            sink.emit(SessionEvent::Done { reason: "cancelled".into(), tail: Vec::new() });
+            return Ok(());
+        }
+        answer = signal::reserve(&creds.token, creds.account.as_deref(), session, offer.sdp) => answer?,
+    };
     drop(creds);
     eprintln!(
         "[reserve] 201 session: {}",
@@ -488,14 +493,22 @@ pub async fn run_session(
         Some(Instant::now() + Duration::from_secs(spec.wait_secs))
     };
     // Two tiers: before the first command batch the model can take 12s+
-    // to think (90s budget). Once batches flow, 20s of
-    // silence means it is done. Keep this well below the caller's wait budget
+    // to think (90s budget). After a batch, silence is not proof of success.
+    // Ask for a missing label once within the existing 20s window. Keep this well below the caller's wait budget
     // (240s by default), or a finished run is reported as budget exhausted. Any message
     // resets the timer; an explicit stop/hangup still exits immediately.
     const IDLE_PRE_COMMAND: Duration = Duration::from_secs(90);
     const IDLE_POST_COMMAND: Duration = Duration::from_secs(20);
     let mut last_msg = Instant::now();
+    const REPORT_AFTER: Duration = Duration::from_secs(7);
+    const REPORT_REQUEST: &str = concat!(
+        "Look at the screen now. If finished, draw a text1 ink reply in the top left corner ",
+        "using the screen annotation tool. Its text must begin with TASK_DONE: ",
+        "followed by the visible result, or TASK_FAILED: and the reason if unsuccessful. ",
+        "Do not click or type to answer. Never repeat a previous action."
+    );
     let mut saw_command = false;
+    let mut request_report = spec.screen && spec.prompt.contains("TASK_DONE:");
     let mut tail: Vec<String> = Vec::new();
     // Daemon cancel arrives here even while blocked in recv(); closing pc
     // afterwards fails the media tasks' next write so they die too.
@@ -506,6 +519,8 @@ pub async fn run_session(
     let mut pre_command = IDLE_PRE_COMMAND;
     let mut done_sent = false;
     let reason: String = 'tasks: loop {
+    let mut report_sent = false;
+    let mut acknowledged = false;
     let reason: String = loop {
         if cancelled_loop.load(Ordering::Relaxed) {
             break "cancelled".to_string();
@@ -521,9 +536,13 @@ pub async fn run_session(
             break format!("idle {}s sau message cuoi: dong session som", idle_budget.as_secs());
         }
         tokio::select! {
+            biased;
             _ = cancel.notified() => {
                 cancelled_loop.store(true, Ordering::Relaxed);
                 break "cancelled".to_string();
+            }
+            _ = tokio::time::sleep(deadline.map_or(idle_left, |end| end.saturating_duration_since(Instant::now()))), if deadline.is_some() => {
+                break "wait budget exhausted".to_string();
             }
             _ = tokio::time::sleep(idle_left) => {
                 break format!("idle {}s sau message cuoi: dong session som", idle_budget.as_secs());
@@ -561,7 +580,14 @@ pub async fn run_session(
                                     push_tail(&mut tail, format!("COMMAND batch={batch} op={op} id={cid}"));
                                     sink.emit(SessionEvent::Command { batch: batch.clone(), op, command_id: cid, command: truncate(&cmd, 500) });
                                 }
-                                let results = handler.handle_updates(&updates).await;
+                                let results = tokio::select! {
+                                    biased;
+                                    _ = cancel.notified() => {
+                                        cancelled_loop.store(true, Ordering::Relaxed);
+                                        break "cancelled".to_string();
+                                    }
+                                    results = handler.handle_updates(&updates) => results,
+                                };
                                 if !results.is_empty() {
                                     let evt = protocol::results_event(results, &handler.held_modifiers());
                                     if let Err(e) = dc.send_text(&evt.to_string()).await {
@@ -569,13 +595,15 @@ pub async fn run_session(
                                     }
                                     push_tail(&mut tail, format!("RESULTS sent batch={batch}"));
                                     sink.emit(SessionEvent::ResultsSent { batch });
+                                    acknowledged = true;
+                                    last_msg = Instant::now();
                                 }
                                 if handler.stopped {
                                     break "stop/hangup -> dong session".to_string();
                                 }
-                                // The model announces the outcome with a label:
+                                // The model announces the outcome with an annotation:
                                 // end now instead of waiting out the idle timer.
-                                if updates.iter().any(|u| u.get("command").is_some_and(reports_outcome)) {
+                                if updates.iter().any(|u| u["op"] == "ready" && u.get("command").is_some_and(reports_outcome)) {
                                     break "outcome reported".to_string();
                                 }
                             }
@@ -588,8 +616,29 @@ pub async fn run_session(
                     }
                 }
             }
+            // Prioritize queued commands and Stop over the reminder. Never replay
+            // the task, extend the idle timer or infer success from an input ACK.
+            _ = tokio::time::sleep(REPORT_AFTER.saturating_sub(last_msg.elapsed())),
+                if request_report && acknowledged && !report_sent => {
+                report_sent = true;
+                let event = protocol::text_event(REPORT_REQUEST).to_string();
+                tokio::select! {
+                    biased;
+                    _ = cancel.notified() => break "cancelled".to_string(),
+                    result = timeout(Duration::from_secs(2), dc.send_text(&event)) => {
+                        let sent = matches!(result, Ok(Ok(_)));
+                        sink.emit(SessionEvent::Message {
+                            kind: "outcome.request".to_string(),
+                            text: if sent { "sent" } else { "unavailable" }.to_string(),
+                        });
+                    }
+                }
+            }
         }
     };
+    // A parked connection can outlive the task by minutes. Never park with
+    // input held or carry modifiers into the next task.
+    handler.release_all();
     // Only a clean, self-reported end leaves a session worth reusing.
     let Some(next_tasks) = follow.as_mut().filter(|_| reason == "outcome reported") else {
         break 'tasks reason;
@@ -628,9 +677,14 @@ pub async fn run_session(
     cancel = next.cancel;
     driving.store(true, Ordering::Relaxed);
     // Let fresh frames arrive before the model is asked to act on them.
-    tokio::time::sleep(Duration::from_millis(700)).await;
     tail.clear();
+    tokio::select! {
+        biased;
+        _ = cancel.notified() => break 'tasks "cancelled".to_string(),
+        _ = tokio::time::sleep(Duration::from_millis(700)) => {}
+    }
     saw_command = false;
+    request_report = spec.screen && next.prompt.contains("TASK_DONE:");
     pre_command = Duration::from_secs(30);
     last_msg = Instant::now();
     deadline = (next.wait_secs != 0).then(|| Instant::now() + Duration::from_secs(next.wait_secs));
@@ -639,7 +693,7 @@ pub async fn run_session(
     }
     };
 
-    pc.close().await?;
+    driving.store(false, Ordering::Relaxed);
     // Belt and suspenders: media tasks usually exit on their own when the
     // next track write fails, but a task parked in a slow capture would
     // survive as a zombie. Abort them all; the 10s capture timeout plus
@@ -647,6 +701,7 @@ pub async fn run_session(
     for t in media_tasks {
         t.abort();
     }
+    pc.close().await?;
     let done_tail = tail.clone();
     if !done_sent {
         sink.emit(SessionEvent::Done { reason: reason.clone(), tail: done_tail });
@@ -667,11 +722,11 @@ fn push_tail(tail: &mut Vec<String>, line: String) {
     }
 }
 
-/// A `computer.label` starting with TASK_DONE: or TASK_FAILED:. Only the label
-/// counts, so typed or on-screen text cannot end a session.
+/// Only status annotations count. Typed or on-screen text cannot end a session.
 fn reports_outcome(cmd: &serde_json::Value) -> bool {
-    cmd.get("type").and_then(|t| t.as_str()) == Some("computer.label")
-        && cmd
+    let annotation = cmd["type"] == "computer.label"
+        || (cmd["type"] == "computer.ink" && cmd["tool"] == "text1");
+    annotation && cmd
             .get("text")
             .and_then(|t| t.as_str())
             .is_some_and(|t| t.starts_with("TASK_DONE:") || t.starts_with("TASK_FAILED:"))
@@ -681,6 +736,18 @@ fn reports_outcome(cmd: &serde_json::Value) -> bool {
 mod outcome_tests {
     use super::reports_outcome;
     use serde_json::json;
+
+    #[test]
+    fn screen_tasks_advertise_and_recognize_text_ink() {
+        let session = crate::protocol::build_session(Some("Report TASK_DONE: after checking"));
+        assert_eq!(session["computer"]["drawing"]["supported"][0], "ink");
+        assert!(crate::protocol::build_session(None)["computer"].get("drawing").is_none());
+        for text in ["TASK_DONE: 731 visible", "TASK_FAILED: editor missing"] {
+            assert!(reports_outcome(&json!({"type":"computer.ink","tool":"text1","text":text})));
+            assert!(!reports_outcome(&json!({"type":"computer.ink","tool":"pen","text":text})));
+        }
+        assert!(!reports_outcome(&json!({"type":"computer.ink","tool":"text1","text":"731"})));
+    }
 
     #[test]
     fn only_an_outcome_label_ends_the_session() {

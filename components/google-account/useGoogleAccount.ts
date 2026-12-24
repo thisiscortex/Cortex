@@ -15,7 +15,7 @@ type Status = {
 };
 export type GoogleProjectChoice = { id: string; name: string };
 type Setup = {
-  phase: 'idle' | 'preparing' | 'sign-in' | 'terms' | 'choose-project' | 'ready' | 'error';
+  phase: 'idle' | 'preparing' | 'sign-in' | 'terms' | 'assist' | 'choose-project' | 'ready' | 'error';
   progress: number;
   account?: string;
   reason?: string;
@@ -172,7 +172,7 @@ export function useGoogleAccount(openInternalBrowser: (url: string) => Promise<v
     }
   }, [apply]);
 
-  async function showGoogle(kind: 'sign-in' | 'terms' | 'consent') {
+  async function showGoogle(kind: 'sign-in' | 'terms' | 'assist' | 'consent') {
     if (kind === 'consent') return runConnect(undefined, true);
     try {
       const native = bridge();

@@ -78,6 +78,8 @@ export interface ChatHudWindowBridge {
   /** A chat asked by voice for Jarvis Live while its HUD was already open. */
   onJarvisStart?: (listener: () => void) => () => void;
   onCollapsed: (listener: (collapsed: boolean) => void) => () => void;
+  /** Which edge of the Jarvis window the bar belongs on. */
+  onAnchor?: (listener: (anchor: 'top' | 'bottom') => void) => () => void;
   /** `openConversation` (Jarvis HUD only) asks the workspace to show that ChatGPT conversation. */
   close: (options?: { openConversation?: { id: string; title: string } | null }) => Promise<unknown>;
   // Lets the HUD window itself request a different session — the provider
@@ -101,11 +103,18 @@ export interface ChatHudMainBridge {
   onChanged: (listener: (status: ChatHudMainBridgeStatus) => void) => () => void;
   openJarvisLive?: (returnTo: ChatHudReturnTo | null) => Promise<ChatHudMainBridgeStatus>;
   onJarvisTranscript?: (listener: (transcript: ChatHudTranscript) => void) => () => void;
+  onJarvisLine?: (listener: (said: ChatHudLine) => void) => () => void;
+}
+
+/** One line of a running Jarvis Live conversation; the same `id` again replaces its text. */
+export interface ChatHudLine {
+  returnTo: ChatHudReturnTo;
+  line: { id: string; role: 'user' | 'assistant'; text: string };
 }
 
 /** The chat whose voice turned Jarvis Live on. */
 export interface ChatHudReturnTo {
-  provider: 'codex';
+  provider: 'codex' | 'claude';
   slug: string;
   sessionId: string;
   title: string;

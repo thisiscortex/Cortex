@@ -692,6 +692,7 @@ declare global {
         filters?: Array<{ name: string; extensions: string[] }>;
       }) => Promise<string | null>;
       internalBrowser?: {
+        onReveal?: (callback: () => void) => () => void;
         setBounds?: (
           bounds: { x: number; y: number; width: number; height: number; visible: boolean },
           workspaceOwner?: string,
@@ -2515,6 +2516,11 @@ export default function SessionsApp({ initialSettings }: { initialSettings: AppS
     const unsubscribeAccountant = window.claudeSessions?.accountant?.onGoogleConsent?.((url) => {
       void openGoogleConsentInInternalBrowser(url);
     });
+    // The Google setup tool runs on a browser tab: bring the dock forward.
+    const unsubscribeReveal = window.claudeSessions?.internalBrowser?.onReveal?.(() => {
+      setShowSettings(false);
+      revealBrowser();
+    });
     // "Open in Cortex" on an Accountant company reuses the open-session path
     // and reveals the conversation under the Auto-reply sidebar tab.
     const unsubscribeAccountantSession = window.claudeSessions?.accountant?.onOpenSession?.((identity) => {
@@ -2524,9 +2530,10 @@ export default function SessionsApp({ initialSettings }: { initialSettings: AppS
     return () => {
       window.removeEventListener('cortex:google-consent-open', open);
       unsubscribeAccountant?.();
+      unsubscribeReveal?.();
       unsubscribeAccountantSession?.();
     };
-  }, [openGoogleConsentInInternalBrowser]);
+  }, [openGoogleConsentInInternalBrowser, revealBrowser]);
 
   const startVoiceTtsAutoKeySetup = useCallback(async (provider: VoiceTtsKeyProvider) => {
     const wasBrowserOpen = browserOpen;

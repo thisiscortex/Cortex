@@ -10,19 +10,26 @@ import { openDiveTranscript, parseScreenCommand, readOutcomeLabel } from './dive
 import { daemonCancel, ensureDaemonSocket, resolveDaemonSocket, runDaemonTask } from './skyreverse-daemon.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
+const binaryName = process.platform === 'win32' ? 'skyreverse.exe' : 'skyreverse';
 const REPO_ROOT = path.resolve(HERE, '..', '..');
 // Packaged layout: <resources>/skyreverse/skyreverse. Detected by presence:
 // in a dev checkout the same climb lands on the repo parent, which has no
 // skyreverse dir, so this never misfires outside the app bundle.
-const packagedBin = () => path.resolve(HERE, '..', '..', '..', 'skyreverse', 'skyreverse');
+const packagedBin = () => path.resolve(HERE, '..', '..', '..', 'skyreverse', binaryName);
 // Development: the crate in this checkout.
-const checkoutBin = () => path.resolve(REPO_ROOT, 'native', 'skyreverse', 'target', 'release', 'skyreverse');
+const checkoutBin = () => path.resolve(REPO_ROOT, 'native', 'skyreverse', 'target', 'release', binaryName);
 
 const STOP_FILE_MAX_AGE_MS = 10 * 60 * 1000;
-// Account-tier fallback loop: a fast failure that smells like 401/403 records
-// a sticky not-entitled marker (same location the TS priority check reads),
-// so the NEXT turn falls back to CUA on its own. A later success clears it.
-const AUTH_FAILURE_PATTERN = /40[13]|unauthori[sz]ed|forbidden|not entitled|access denied/i;
+// Provider fallback: when Skyreverse itself is unusable (not merely a task
+// that failed), record a marker in the same file the TS backend check reads,
+// so the NEXT turn runs CUA, even for a session that picked Skyreverse. An
+// account refusal holds for a day, an outage for minutes (TTLs in
+// lib/skydive-reverse-entitlement.ts). A success or a new explicit pick clears it.
+const AUTH_FAILURE_PATTERN = /\b40[13]\b|unauthori[sz]ed|forbidden|not entitled|access denied/i;
+const OUTAGE_PATTERN = /reservation HTTP \d{3}|POST realtime|auth\.json|access_token/i;
+const SWITCHED_TO_CUA =
+  'Computer control switches to CUA from the next message. Nothing was done on screen. ' +
+  'Tell the user to send the request again.';
 const AUTH_FAILURE_WINDOW_MS = 60 * 1000;
 
 function entitlementCachePath(env = process.env) {
@@ -31,12 +38,18 @@ function entitlementCachePath(env = process.env) {
   return path.join(os.homedir(), '.cortex-ai-sessions', 'skydive-reverse-entitlement.json');
 }
 
-function recordSkyreverseAuthFailure(env = process.env) {
+function recordSkyreverseFailure(reason, env = process.env) {
   try {
     const filePath = entitlementCachePath(env);
     fs.mkdirSync(path.dirname(filePath), { recursive: true });
-    fs.writeFileSync(filePath, JSON.stringify({ entitled: false, checkedAt: Date.now(), reason: 'auth-failure' }));
+    fs.writeFileSync(filePath, JSON.stringify({ entitled: false, checkedAt: Date.now(), reason }));
   } catch { /* advisory only */ }
+}
+
+/** Which marker a failure log calls for; null means the provider itself is fine. */
+function providerFailureReason(text) {
+  if (AUTH_FAILURE_PATTERN.test(text)) return 'auth-failure';
+  return OUTAGE_PATTERN.test(text) ? 'unavailable' : null;
 }
 
 function clearSkyreverseAuthFailure(env = process.env) {
@@ -81,6 +94,7 @@ const ALLOWED = new Set(SKYDIVE_REVERSE_TOOLS.map((tool) => tool.name));
 export function resolveSkyreverseBin(env = process.env) {
   const override = String(env.SKYREVERSE_BIN || '').trim();
   if (override) return override;
+  if (process.platform === 'win32' && path.basename(REPO_ROOT) !== 'standalone') return checkoutBin();
   try {
     fs.accessSync(packagedBin(), fs.constants.X_OK);
     return packagedBin();
@@ -89,12 +103,16 @@ export function resolveSkyreverseBin(env = process.env) {
   }
 }
 
-/** Capability probe: session opted in, macOS only, binary executable. */
+/** Capability probe: session opted in, supported host, binary executable. */
 export function resolveSkydiveReverseCapability(env = process.env) {
   if (env.CC_SKYREVERSE_ENABLED !== '1') return false;
-  if (process.platform !== 'darwin') return false;
+  const windows = process.platform === 'win32' && process.arch === 'x64';
+  if (!windows && process.platform !== 'darwin') return false;
+  const bin = resolveSkyreverseBin(env);
+  if (windows && (!path.isAbsolute(bin) || !/\.exe$/i.test(bin))) return false;
   try {
-    fs.accessSync(resolveSkyreverseBin(env), fs.constants.X_OK);
+    if (!fs.statSync(bin).isFile()) return false;
+    fs.accessSync(bin, fs.constants.X_OK);
     return true;
   } catch {
     return false;
@@ -110,14 +128,18 @@ const toolError = (text) => ({ content: [{ type: 'text', text: `Error: ${text}` 
  * instead of us only waiting out the idle timer afterwards.
  */
 export const SKYREVERSE_SPEED_SUFFIX =
-  '\n\nWork fast: use as few batches as possible; stop sending commands once the task is done. ' +
-  'But never give up early: pages and apps can take up to 60s to load, so if the screen looks unchanged, ' +
-  'wait a few seconds and retry the action instead of declaring failure; only report failure after 60s of retrying. ' +
-  'Your LAST command must always be one label: text "TASK_DONE: <what is now on screen>" only after you have seen ' +
-  'the result on screen, or "TASK_FAILED: <reason>" if you give up. The session ends as soon as you draw it.';
+  '\n\nUse as few batches as possible. There are two required steps. ' +
+  '1. Perform the requested desktop actions once. Never repeat input that already succeeded. ' +
+  'Never type blind: after clicking or switching apps, look at the updated screen and confirm the intended window has keyboard focus before sending any text or Enter. ' +
+  'Send long typing in small batches of at most 10 lines and check the screen between batches; stop if the focus moved. ' +
+  'For slow pages or apps, wait for the screen to update and only report failure after 60s of waiting for loading. ' +
+  '2. Check the updated screen. Draw a text1 ink annotation at the top left of the screen. Use the exact text ' +
+  '"TASK_DONE: <brief visible result>" if verified, or "TASK_FAILED: <reason>" if unsuccessful. ' +
+  'This final status label is required even for a single typing action. Use the overlay only. ' +
+  'Never type the label into an app or press Enter to report status.';
 export function skyreversePromptFor(prompt) {
   const base = String(prompt || '').trim();
-  if (!base || base.includes('as few batches as possible')) return base;
+  if (!base || base.endsWith(SKYREVERSE_SPEED_SUFFIX)) return base;
   return `${base}${SKYREVERSE_SPEED_SUFFIX}`;
 }
 
@@ -190,6 +212,7 @@ export function createSkydiveReverseToolHandler({
     let reported = null;
     let actions = 0;
     let stopTimer = null;
+    const stop = new AbortController();
     const transcript = openDiveTranscript(path.dirname(logFile), {
       taskId, session: env.CC_SESSION_ID || 'unscoped', prompt, now,
     });
@@ -203,10 +226,12 @@ export function createSkydiveReverseToolHandler({
             clearInterval(stopTimer);
             daemonCancel(socketPath, taskId).catch(() => {});
             resolve({ stopped: true });
+            stop.abort();
           }
         }, STOP_POLL_MS);
         runDaemonTask(socketPath, {
           id: taskId,
+          signal: stop.signal,
           prompt: skyreversePromptFor(prompt),
           effort: env.SKYREVERSE_EFFORT || 'medium',
           waitSecs,
@@ -217,9 +242,11 @@ export function createSkydiveReverseToolHandler({
             if (ev.event === 'started') lines.push(`session.created: ${ev.session_id || '?'}`);
             else if (ev.event === 'command') {
               const command = parseScreenCommand(ev.command);
-              const label = readOutcomeLabel(command);
-              if (label) reported = label;
-              else actions += 1;
+              if (ev.op === 'ready') {
+                const label = readOutcomeLabel(command);
+                if (label) reported = label;
+                else if (command && /^computer\.(move|click|drag|scroll|hold|release|press|hotkey|text)$/.test(command.type)) actions += 1;
+              }
               transcript.write({ type: 'command', batch: ev.batch, command: command ?? String(ev.command || '') });
               lines.push(`COMMAND batch=${ev.batch} op=${ev.op} id=${ev.command_id} :: ${String(ev.command || '').slice(0, 200)}`);
             }
@@ -250,6 +277,13 @@ export function createSkydiveReverseToolHandler({
       const durationMs = elapsedMs(startedAt, now());
       audit({ ...auditBase, ok, exitCode, batches: res.batches, durationMs });
       if (ok) clearSkyreverseAuthFailure(env);
+      // `error: ...` is the daemon failing to run the session at all.
+      const providerFailure = !ok && !res.batches && /^error/.test(res.reason || '')
+        ? providerFailureReason(res.reason) : null;
+      if (providerFailure) {
+        recordSkyreverseFailure(providerFailure, env);
+        return toolError(`Skyreverse is unavailable (${String(res.reason).slice(0, 200)}). ${SWITCHED_TO_CUA}`);
+      }
       const summary = { ok, outcome, report, exit_code: exitCode, actions, log: summarizeLog(log) };
       return { content: [{ type: 'text', text: JSON.stringify(summary) }], isError: !ok };
     } catch (err) {
@@ -258,7 +292,7 @@ export function createSkydiveReverseToolHandler({
       finish('failed', String(err?.message || err));
       // The daemon died mid-task: report it, the next turn falls back to CLI.
       audit({ ...auditBase, ok: false, error: 'daemon_failed', durationMs: elapsedMs(startedAt, now()) });
-      return toolError(`Skyreverse daemon failed mid-task (${err?.message || err}); retry and it falls back to the CLI.`);
+      return toolError(`Skyreverse daemon failed mid-task (${err?.message || err}); check the screen before retrying.`);
     }
   }
 
@@ -292,8 +326,21 @@ export function createSkydiveReverseToolHandler({
       env,
       spawnImpl,
     }).catch(() => false);
+    // Stop may arrive while a cold daemon is coming up.
+    const stopped = guardError();
+    if (stopped) {
+      running = null;
+      return toolError(stopped);
+    }
     if (daemonOk) {
       return runScreenTaskViaDaemon({ prompt, waitSecs, startedAt, socketPath });
+    }
+    // Named pipes own cancellation and single-flight on Windows. A second
+    // standalone driver would bypass both and could keep typing after Stop.
+    if (process.platform === 'win32') {
+      running = null;
+      recordSkyreverseFailure('unavailable', env);
+      return toolError(`Skyreverse could not start its Windows pipe. ${SWITCHED_TO_CUA}`);
     }
     // Text only: skyreverse always runs WITHOUT --mic. Voice/audio routing
     // through this tool is not supported by design (Jarvis keeps its voice path).
@@ -321,7 +368,8 @@ export function createSkydiveReverseToolHandler({
     } catch (error) {
       audit({ ...auditBase, ok: false, error: 'spawn_failed', durationMs: elapsedMs(startedAt, now()) });
       running = null; // release the slot claimed up front, or every later run is refused
-      return toolError(`Could not start skyreverse: ${error?.message || String(error)}`);
+      recordSkyreverseFailure('unavailable', env);
+      return toolError(`Could not start skyreverse: ${error?.message || String(error)}. ${SWITCHED_TO_CUA}`);
     }
     running = child;
     let out = '';
@@ -391,21 +439,20 @@ export function createSkydiveReverseToolHandler({
     }
     if (outcome.spawnError !== undefined) {
       audit({ ...auditBase, ok: false, error: 'spawn_failed', durationMs: elapsedMs(startedAt, now()) });
-      return toolError(`Could not start skyreverse: ${outcome.spawnError}`);
+      recordSkyreverseFailure('unavailable', env);
+      return toolError(`Could not start skyreverse: ${outcome.spawnError}. ${SWITCHED_TO_CUA}`);
     }
     const ok = outcome.code === 0;
     const durationMs = elapsedMs(startedAt, now());
     audit({ ...auditBase, ok, exitCode: outcome.code, durationMs, ...(fullLogFile ? { fullLog: fullLogFile } : {}) });
-    if (ok) {
-      clearSkyreverseAuthFailure(env);
-    } else if (durationMs < AUTH_FAILURE_WINDOW_MS && AUTH_FAILURE_PATTERN.test(log)) {
-      recordSkyreverseAuthFailure(env);
-    }
-    if (!ok && durationMs < AUTH_FAILURE_WINDOW_MS && AUTH_FAILURE_PATTERN.test(log)) {
-      return toolError(
-        'Skyreverse refused the account (sign-in or tier), and this machine now falls back to CUA. ' +
-        'Tell the user their ChatGPT account needs Skyreverse access, then continue on CUA.',
-      );
+    if (ok) clearSkyreverseAuthFailure(env);
+    const providerFailure = !ok && durationMs < AUTH_FAILURE_WINDOW_MS && !/COMMAND batch/.test(rawLog)
+      ? providerFailureReason(log) : null;
+    if (providerFailure) {
+      recordSkyreverseFailure(providerFailure, env);
+      return toolError(providerFailure === 'auth-failure'
+        ? `Skyreverse refused the account (sign-in or tier). Tell the user their ChatGPT account needs Skyreverse access. ${SWITCHED_TO_CUA}`
+        : `Skyreverse is unavailable right now. ${SWITCHED_TO_CUA}`);
     }
     return { content: [{ type: 'text', text: JSON.stringify({ ok, exit_code: outcome.code, log: summarizeLog(log), ...logFileField }) }], isError: !ok };
   }
@@ -413,7 +460,7 @@ export function createSkydiveReverseToolHandler({
   return async function handle(name, args = {}) {
     if (!ALLOWED.has(name)) return toolError(`This session only exposes ${[...ALLOWED].join(', ')}.`);
     if (resolveSkydiveReverseCapability(env) !== true) {
-      return toolError('Skyreverse computer control is not enabled for this session (macOS binary + CC_SKYREVERSE_ENABLED=1 required).');
+      return toolError('Skyreverse computer control is not enabled for this session (supported native binary + CC_SKYREVERSE_ENABLED=1 required).');
     }
     return runScreenTask(args);
   };

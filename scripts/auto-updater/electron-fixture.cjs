@@ -142,6 +142,9 @@ app.whenReady().then(async () => {
   await state({ status: { ...prior, state: 'error', progress: 100, phase: 'Failed', error: 'Fixture download failed' } });
   await evaluate(workspace, 'Promise.all([...window.updaterClock.values()].filter(timer => timer.delay === 1500).map(timer => timer.callback()))');
   await waitFor(workspace, `${hasBanner} && document.body.textContent.includes('Fixture download failed')`, 'Windows error stays actionable');
+  await state({ status: { ...prior, platform: undefined, state: 'error', progress: 100, phase: 'Failed', error: 'Fixture macOS swap failed' } });
+  await workspace.reload();
+  await waitFor(workspace, `${hasBanner} && document.body.textContent.includes('Fixture macOS swap failed')`, 'macOS error is shown after relaunch');
   await evaluate(workspace, "[...document.querySelectorAll('button')].find(button => button.textContent === 'Download & Install').click()");
   await waitFor(workspace, installing, 'single-click retry');
   await waitForCompletedInstallationCount(2);

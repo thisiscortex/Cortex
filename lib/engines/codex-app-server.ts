@@ -1992,7 +1992,13 @@ export async function runAppServerThreadInject({
   threadId: string;
   items: readonly Record<string, unknown>[];
 }): Promise<void> {
-  const operation = await dedicatedClientForThread(binPath, cwd, { provider: 'codex' }, threadId);
+  // A process kept warm after the chat's last turn owns the rollout writer, so a
+  // second one is refused. Write through it whatever it was spawned with: adding
+  // items calls no model, so none of those options matter here.
+  const warm = borrowHeldCodexThread<PooledClient>(threadId);
+  const operation = warm
+    ? { client: warm.entry.client, held: true, release: warm.release }
+    : await dedicatedClientForThread(binPath, cwd, { provider: 'codex' }, threadId);
   const { client } = operation;
   try {
     if (!operation.held) await initializeClient(client);

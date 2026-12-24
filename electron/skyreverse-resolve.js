@@ -14,7 +14,7 @@ const path = require('node:path');
 function isExecutable(file, fsImpl) {
   try {
     fsImpl.accessSync(file, fsImpl.constants.X_OK);
-    return true;
+    return fsImpl.statSync(file).isFile();
   } catch {
     return false;
   }
@@ -36,10 +36,14 @@ function resolveSkyreverse(options = {}) {
     repoRoot = path.resolve(__dirname, '..'),
     env = process.env,
     fsImpl = fs,
+    platform = process.platform,
+    resourcesPath,
   } = options;
   const result = { ok: false, binaryPath: null, source: null };
 
+  const name = platform === 'win32' ? 'skyreverse.exe' : 'skyreverse';
   const override = String(env.SKYREVERSE_BIN || '').trim();
+  if (platform === 'win32' && override && (!path.isAbsolute(override) || !/\.exe$/i.test(override))) return result;
   if (override && isExecutable(override, fsImpl)) {
     result.ok = true;
     result.binaryPath = override;
@@ -47,21 +51,24 @@ function resolveSkyreverse(options = {}) {
     return result;
   }
 
+  if (platform === 'win32' && override) return result;
+
   // Detect the packaged layout by presence, never by path sniffing: in a dev
   // checkout the same climb lands elsewhere, which simply will not contain
   // the bundled binary.
   const ups = Array(Math.max(0, resourceUps)).fill('..');
-  const packaged = path.resolve(ownDir, ...ups, 'skyreverse', 'skyreverse');
-  if (isExecutable(packaged, fsImpl)) {
+  const packaged = path.resolve(resourcesPath || path.resolve(ownDir, ...ups), 'skyreverse', name);
+  if ((platform !== 'win32' || resourcesPath) && isExecutable(packaged, fsImpl)) {
     result.ok = true;
     result.binaryPath = packaged;
     result.source = 'packaged';
     return result;
   }
 
+  if (platform === 'win32' && resourcesPath) return result;
   const checkout = path.resolve(
     repoRoot,
-    'native', 'skyreverse', 'target', 'release', 'skyreverse',
+    'native', 'skyreverse', 'target', 'release', name,
   );
   if (isExecutable(checkout, fsImpl)) {
     result.ok = true;

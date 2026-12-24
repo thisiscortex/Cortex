@@ -12,7 +12,7 @@ const fakeSecret = 'GOCSPX-test-only-abcdefghijkl';
 
 function runStep(href, {
   inputs = [], bodyText = '', attempts = [], knownProjectId = '', savedClient = null,
-  secretCopyRow = false, copiedSecret = '', table = null, controls = null,
+  secretCopyRow = false, copiedSecret = '', table = null, controls = null, supportList = null,
 } = {}) {
   const clicked = [];
   let navigatedUrl = '';
@@ -68,6 +68,8 @@ function runStep(href, {
     },
     querySelectorAll: (selector) => {
       if (selector === 'iframe') return [];
+      if (supportList && selector.startsWith('.cdk-overlay-container *')) return supportList.rows;
+      if (supportList && selector.startsWith('.cdk-overlay-container,')) return [supportList.box];
       if (selector === 'input, textarea' || selector === 'input') return inputElements;
       if (selector.startsWith('button, a,')) return controls ?? (secretCopyRow ? [createButton, copySecretButton] : [createButton]);
       if (selector === 'tr, [role="row"], div, section') return secretRow ? [secretRow] : [];
@@ -268,14 +270,14 @@ test('a known project that is gone falls back to creation, once', () => {
   assert.equal(next.result.actionAttempted, 'google-open-project-create');
 });
 
-test('a known project still loading is given bounded settle scans, then treated as missing', () => {
+test('a known project still loading is given bounded settle scans, then used by its ID', () => {
   const href = 'https://console.cloud.google.com/home/dashboard?project=cortex-google-cloud-482910&hl=en';
   const base = ['google-check-project:cortex-google-cloud-482910'];
   const first = runStep(href, { knownProjectId: 'cortex-google-cloud-482910', attempts: base, bodyText: 'Loading' });
   assert.equal(first.result.actionAttempted, 'google-project-check-settle:1');
   const settled = Array.from({ length: 10 }, (_, index) => `google-project-check-settle:${index + 1}`);
   const last = runStep(href, { knownProjectId: 'cortex-google-cloud-482910', attempts: [...base, ...settled], bodyText: 'Loading' });
-  assert.equal(last.result.actionAttempted, 'google-project-missing:cortex-google-cloud-482910');
+  assert.equal(last.result.actionAttempted, 'google-project-resolved:cortex-google-cloud-482910');
 });
 
 test('an existing client secret copy control is used even when Google omits the New row label', () => {
@@ -378,4 +380,50 @@ test('a new secret is read from its copy control label, even though the row only
   const other = { ...copy, getAttribute: (name) => name === 'aria-label' ? `Reveal ${fakeSecret}` : '' };
   const none = runSecret(preAdd, Object.assign([...secretPage([newSecret]), other], { clicked: [] }));
   assert.notEqual(none.result.status, 'google-client-secret-copied');
+});
+
+const savedElsewhere = { clientId: fakeId, projectId: 'omega-monolith-496807-m5' };
+const dashboard = (project) => `https://console.cloud.google.com/home/dashboard?project=${project}&hl=en`;
+
+test('a saved project wins over a leftover pending one, so the two can never deadlock', () => {
+  const { navigatedUrl } = runStep('https://console.cloud.google.com/projectcreate?hl=en', {
+    savedClient: savedElsewhere, knownProjectId: 'utilitarian-bee-518712-g3' });
+  assert.equal(navigatedUrl, dashboard('omega-monolith-496807-m5'));
+});
+
+test('a saved client whose project is gone is replaced instead of ending setup', () => {
+  const created = 'cortex-google-cloud-482910';
+  const { result, navigatedUrl } = runStep(dashboard(created), {
+    savedClient: savedElsewhere,
+    attempts: [`google-project-missing:${savedElsewhere.projectId}`, `google-create-project:${created}`],
+  });
+  assert.notEqual(result.status, 'waiting-for-google-project-choice');
+  assert.match(navigatedUrl, /cortex-google-cloud-482910/);
+});
+
+test('with a managed Google Group also offered, the signed-in account is picked as support email', () => {
+  const picked = [];
+  const base = {
+    ownerDocument: { defaultView: { getComputedStyle: () => ({ display: 'block', visibility: 'visible', opacity: '1' }) } },
+    getBoundingClientRect: () => ({ width: 200, height: 32 }), scrollIntoView() {}, focus() {}, closest: () => null,
+    getAttribute: () => '', matches: () => false, querySelector: () => null,
+  };
+  const element = (text, extra = {}) => ({ ...base, innerText: text, textContent: text, click() { picked.push(text); }, ...extra });
+  const picker = element('User support email', {
+    tagName: 'CFC-SELECT', matches: () => true, getAttribute: (name) => name === 'role' ? 'combobox' : '',
+  });
+  // The group comes first here so that order in the query result cannot decide.
+  const supportList = {
+    rows: [element('support@example.com'), element('owner@example.com')],
+    box: element('owner@example.com\nGoogle Groups managed by you\nsupport@example.com'),
+  };
+  const project = 'cortex-google-cloud-482910';
+  const { result } = runStep(`https://console.cloud.google.com/auth/overview/create?hl=en&project=${project}`, {
+    controls: [picker], supportList,
+    attempts: [`google-create-project:${project}`, 'google-gmail-api-ready', 'google-drive-api-ready',
+      'google-sheets-api-ready', 'google-docs-api-ready', 'google-open-overview'],
+  });
+  assert.equal(result.actionAttempted, 'google-select-support-email-row:owner@example.com:1');
+  assert.deepEqual(picked, ['owner@example.com']);
+  assert.equal(result.values.ALLOWED_SIGN_IN, 'owner@example.com');
 });

@@ -335,13 +335,15 @@ const tools = [
   },
   {
     name: 'browser_navigate',
-    description: 'Start or navigate the Cortex Internal Browser and manage its pages. A stopped browser is started by navigate; it is not unavailable.',
+    description: 'Start or navigate the Cortex Internal Browser and manage its pages. A stopped browser is started by navigate; it is not unavailable. If expected content is missing (sites hide panels on narrow layouts), use set_viewport with width 1440, read again, then set_viewport with reset.',
     inputSchema: {
       type: 'object',
       additionalProperties: false,
       properties: {
-        action: { type: 'string', enum: ['navigate', 'new_page', 'activate_page', 'close_page', 'back', 'forward', 'reload', 'focus', 'auth_fallback', 'stop'] },
+        action: { type: 'string', enum: ['navigate', 'new_page', 'activate_page', 'close_page', 'back', 'forward', 'reload', 'focus', 'auth_fallback', 'stop', 'set_viewport'] },
         url: { type: 'string', description: 'Required for navigate; optional for new_page.' },
+        width: { type: 'integer', minimum: 320, maximum: 3840, description: 'set_viewport only; page layout width in CSS px, scaled to fit the panel. Stays until reset or the tab closes.' },
+        reset: { type: 'boolean', description: 'set_viewport only; return to the panel width.' },
         pageId: { type: 'string', description: 'Required for activate_page and close_page.' },
         settle: { ...browserWaitInputSchema, description: 'navigate only; wait for one explicit condition before returning.' },
       },
@@ -758,7 +760,7 @@ async function browserRead(args) {
 }
 
 function browserNavigationPayload(args) {
-  const action = enumValue(args.action, ['navigate', 'new_page', 'activate_page', 'close_page', 'back', 'forward', 'reload', 'focus', 'auth_fallback', 'stop'], 'action');
+  const action = enumValue(args.action, ['navigate', 'new_page', 'activate_page', 'close_page', 'back', 'forward', 'reload', 'focus', 'auth_fallback', 'stop', 'set_viewport'], 'action');
   if (action === 'navigate') return {
     action: 'navigate',
     url: requiredString(args.url, 'url'),
@@ -769,6 +771,11 @@ function browserNavigationPayload(args) {
     return { action: action.replace('_', '-'), id: requiredString(args.pageId, 'pageId') };
   }
   if (action === 'auth_fallback') return { action: 'auth-fallback' };
+  if (action === 'set_viewport') return {
+    action: 'set-viewport',
+    ...(args.reset === true ? { reset: true } : { width: boundedInteger(args.width, 320, 3840, 'width') }),
+    ...(stringValue(args.pageId) ? { pageId: stringValue(args.pageId) } : {}),
+  };
   return { action };
 }
 

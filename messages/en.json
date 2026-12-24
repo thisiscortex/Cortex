@@ -30,6 +30,9 @@
     "projectChangeNote": "Cortex will turn on the Gmail, Drive, Sheets and Docs APIs and add a private sign-in client in the project you choose. Nothing else in it changes.",
     "projectUse": "Use this project",
     "projectCancel": "Cancel",
+    "assistSupportEmail": "In the Google window, choose your email under User support email. Cortex continues by itself.",
+    "assistProject": "In the Google window, choose or finish creating the Google Cloud project. Cortex continues by itself.",
+    "assistStep": "Google needs your help with one step. Finish it in the Google window and Cortex continues by itself.",
     "projectLimitNone": "Your Google account has reached its project limit and has no project Cortex can use. Delete a project in Google Cloud or ask Google for a higher limit, then try again.",
     "heroTitle": "Connect your Google account",
     "preparingHint": "This takes about a minute. Cortex sets up a private Google connection that only this device uses.",
@@ -3409,6 +3412,8 @@
     "lastEvent": "last event {minutes}m ago"
   },
   "sessionWorkspace": {
+    "skyreversePlanBlocked": "Your current ChatGPT plan ({plan}) cannot use Skyreverse. A Pro plan is required.",
+    "skyreversePlanUnknown": "Your ChatGPT plan could not be read, so Skyreverse is unavailable. Sign in to Codex with a ChatGPT Pro account.",
     "computerBackendGroup": "Computer control provider",
     "moreActions": "More actions",
     "sessionTools": "Session tools",
@@ -3638,7 +3643,6 @@
     "livePermScreen": "Screen Recording",
     "livePermHint": "Already on in System Settings? Remove Cortex from the list, add it again, then reopen Cortex.",
     "livePermGrant": "Grant access",
-    "liveSpeakNow": "Go ahead, I’m listening. Say anything.",
     "liveShowHud": "Show Jarvis HUD",
     "liveHideHud": "Hide Jarvis HUD",
     "liveStop": "Stop",
@@ -3646,7 +3650,8 @@
     "liveConnecting": "Connecting…",
     "liveListening": "Listening",
     "liveActing": "Using {tool}",
-    "liveApproval": "{tool} did not run. End the call, enable computer control, then start again.",
+    "liveApproval": "{tool} did not run: computer control is off for this call.",
+    "liveAllowControl": "Allow full control",
     "liveControlLost": "Lost control of the computer. Voice continues.",
     "liveControlStopped": "Computer control stopped. Voice continues.",
     "liveStopHint": "Stop: {shortcut}",
@@ -3691,7 +3696,6 @@
     "liveRecheck": "Check again",
     "liveTypePlaceholder": "Type a message",
     "liveSend": "Send",
-    "liveVoiceLine": "Spoken",
     "closeJarvis": "Close Jarvis"
   },
   "webArtifacts": {

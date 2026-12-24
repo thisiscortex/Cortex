@@ -3,3 +3,48 @@
   text-box-trim: trim-both;
   text-box-edge: cap alphabetic;
 }
+
+/* "Type instead" leaves the call running, so the brand button has to read as
+   the way back. The class is repeated to outrank the toolbar's flat reset. */
+.resumable.resumable.resumable.resumable:global(.composer-live-voice-btn) {
+  border-color: var(--cortex-accent);
+  background: color-mix(in srgb, var(--cortex-accent) 14%, transparent);
+  animation: resumable-ring 1.8s ease-out infinite;
+}
+
+.resumable.resumable.resumable.resumable:global(.composer-live-voice-btn):hover:not(:disabled) {
+  background: color-mix(in srgb, var(--cortex-accent) 24%, transparent);
+}
+
+.wave {
+  flex-shrink: 0;
+  color: var(--cortex-accent);
+}
+
+/* Icon-only toolbars have no room beside the logo; the ring carries it. */
+:global(html[data-cortex-window="chat-hud"]) .wave {
+  display: none;
+}
+
+@keyframes resumable-ring {
+  0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--cortex-accent) 45%, transparent); }
+  70%, 100% { box-shadow: 0 0 0 6px transparent; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .resumable.resumable.resumable.resumable:global(.composer-live-voice-btn) {
+    animation: none;
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--cortex-accent) 25%, transparent);
+  }
+}
+
+/* Same for the narrow and measured-compact rails, where the button is a square. */
+:global(.composer-toolbar[data-compact='true']) .wave {
+  display: none;
+}
+
+@container composer (max-width: 680px) {
+  .wave {
+    display: none;
+  }
+}

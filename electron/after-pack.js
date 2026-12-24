@@ -94,6 +94,9 @@ exports.default = async function afterPack(context) {
     { mode: 0o444 },
   );
   const targetArch = require('builder-util').Arch[context.arch];
+  if (packager.platform.name === 'windows' && targetArch === 'x64') {
+    require('../scripts/build-skyreverse-windows.cjs').buildWindowsSkyreverse(packager.projectDir, resourcesDir);
+  }
   const appStoreNode = await prepareAppStoreNodeRuntime({
     projectDir: packager.projectDir,
     resourcesDir,

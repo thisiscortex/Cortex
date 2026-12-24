@@ -678,6 +678,10 @@ test('Jarvis opened from a chat by voice sends that chat the transcript instead'
     const open = ctx.electron.handlers.get('chat-hud:open-jarvis-live');
     await assert.rejects(async () => open({ sender: { id: 99 }, senderFrame: undefined }, returnTo));
     await open({ sender: { id: 1 }, senderFrame: undefined }, returnTo);
+    ctx.controller.addTranscriptLine({ id: 'm1', role: 'user', text: 'hello' });
+    ctx.controller.addTranscriptLine({ id: 'm2', role: 'system', text: 'no' });
+    assert.deepEqual(ctx.electron.mainWindow.webContents.sentMessages.filter(([channel]) => channel === 'chat-hud:jarvis-line'),
+      [['chat-hud:jarvis-line', { returnTo, line: { id: 'm1', role: 'user', text: 'hello' } }]]);
     await ctx.controller.toggleJarvis();
     const sent = () => ctx.electron.mainWindow.webContents.sentMessages.filter(([channel]) => channel.startsWith('chat-hud:'));
     assert.deepEqual(sent().filter(([channel]) => channel === 'chat-hud:jarvis-transcript'), [['chat-hud:jarvis-transcript', {
@@ -687,6 +691,8 @@ test('Jarvis opened from a chat by voice sends that chat the transcript instead'
     await ctx.controller.toggleJarvis();
     await ctx.controller.toggleJarvis();
     assert.equal(sent().filter(([channel]) => channel === 'chat-hud:jarvis-transcript').length, 1);
+    ctx.controller.addTranscriptLine({ id: 'm3', role: 'user', text: 'later' });
+    assert.equal(sent().filter(([channel]) => channel === 'chat-hud:jarvis-line').length, 1);
   } finally {
     cleanup(ctx);
   }

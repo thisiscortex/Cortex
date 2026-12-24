@@ -144,10 +144,13 @@ export async function POST(request: Request) {
     return await serialized(async () => {
       let status = await getGoogleStatus(true, true);
       const missing = missingServices(status);
-      if (status.authorization?.status === 'waiting') {
+      const waiting = status.authorization?.status === 'waiting';
+      if (waiting && connection.pending && connection.pending.expiresAt > Date.now()) {
         return json({ state: 'action-required', action: 'consent', account: status.account ?? null, missing,
-          ...(connection.pending && connection.pending.expiresAt > Date.now() ? { url: connection.pending.url } : {}) });
+          url: connection.pending.url });
       }
+      // A consent someone else started (the agent tool) left no link here, so a
+      // new one replaces it below; only the newest link can complete.
       const current = publicStatus(status);
       if (current.state === 'connected' && missing.length === 0) {
         await restoreLocalGmailAccess();

@@ -29,6 +29,14 @@ export function projectSavedVoiceHistory(messages: ChatMessage[] | null, rows: r
   return { messages: result, turns };
 }
 
+/** Speech saved after this chat's own call ended (Jarvis Live) follows that call's lines.
+ * The overlay sorts by `order`, and saved rows carry one that would put them first. */
+export function placeSpeechAfterCall(saved: readonly VoiceTurn[], live: readonly VoiceTurn[], endedAt: number): VoiceTurn[] {
+  const later = (turn: VoiceTurn) => (turn.archiveTimestamp ?? 0) >= endedAt;
+  return [...saved.filter(turn => !later(turn)), ...live,
+    ...saved.filter(later).map(turn => ({ ...turn, order: Number.MAX_SAFE_INTEGER - 1_000_000 + turn.seq }))];
+}
+
 export function savedVoiceInsertionIndex(messages: readonly ChatMessage[], timestamp: number): number {
   let index = messages.findIndex(message => Number.isFinite(time(message.timestamp)) && time(message.timestamp) > timestamp);
   if (index < 0) return messages.length;

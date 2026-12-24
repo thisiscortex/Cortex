@@ -249,6 +249,9 @@ Within a few minutes it must print "CORTEX_BUILDER_PHASE=Opening release candida
 If it does not, stop it: the checkout has an old script that publishes directly.
 Needs: Node >=22.12 <23, bun 1.3.14, .NET 8 SDK, Developer Mode (or elevated shell),
 a GitHub credential, and SENTRY_AUTH_TOKEN_CORTEX=<token> in that checkout's .env.local.
+For x64 also install stable Rust (MSVC), Visual Studio C++ Build Tools, the Windows SDK
+and CMake. The Windows afterPack hook builds Skyreverse from Cargo.lock. Check the
+packaged executable and follow docv2/verification/skyreverse-windows.md before release.
 
 If the owner explicitly requested no Sentry source-map upload, set
 `$env:CORTEX_RELEASE_SKIP_SENTRY='1'` before the release command.
@@ -373,7 +376,9 @@ waiting for <platform>"), at §9, and on any failure.
 repositories. On a private repository, use the separate graphical-installer
 build and upload described at the start of this runbook.
 
-Platform requirements. macOS: Apple Silicon with Rosetta 2, Developer ID
+Platform requirements. macOS: Apple Silicon with Rosetta 2, Rust (`cargo`, from
+rustup; a signed build compiles and bundles the arm64 Skyreverse binary and
+fails without it), Developer ID
 Application identity, `~/signing` (`notary.env` + `.p8`; the DMG is built with
 `REQUIRE_NOTARIZATION=1`), `SENTRY_AUTH_TOKEN_CORTEX` in the release clone's
 `.env.local`, a GitHub credential (`GITHUB_TOKEN` or the Keychain). Windows:

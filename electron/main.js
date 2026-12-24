@@ -344,6 +344,12 @@ function loadConfigEnv() {
   }
 }
 loadConfigEnv();
+if (process.platform === 'win32') {
+  const skyreverse = require('./skyreverse-resolve').resolveSkyreverse({
+    resourcesPath: isDev ? undefined : process.resourcesPath,
+  });
+  process.env.CORTEX_SKYREVERSE_AVAILABLE = process.arch === 'x64' && skyreverse.ok ? '1' : '0';
+}
 
 // Where shared state (settings.json, sessions.json, bot files) lives.
 // In development, loadConfigEnv resolves configuration only from this
@@ -2511,6 +2517,7 @@ function startJarvisLive() {
     isTrustedSender: (event) => isTrustedRenderer(event?.senderFrame?.url || '', APP_URL),
     hud: () => chatHudController,
     showCortex: bringCortexToFront,
+    onLine: (line) => chatHudController?.addTranscriptLine(line),
   });
   // The HUD is Jarvis: one shortcut opens or closes it over any app.
   const registered = globalShortcut.register(JARVIS_HUD_SHORTCUT, () => {
@@ -2988,6 +2995,15 @@ app.whenReady().then(async () => {
     pendingProjectFile: path.join(DATA_DIR, 'google-cloud', 'pending-project.json'),
     logFile: path.join(PROJECT_DIR, 'logs', 'google-setup.log'),
     isTrustedCaller: (event) => accountantController?.isSender(event) === true,
+    openBrowserPage: () => internalBrowser.openGoogleSetupPage(sessionWorkbenchCurrentOwner),
+  });
+  internalBrowser.setGoogleSetupHandler(async (operation, projectId, url) => {
+    const { agent } = googleAccountSetup;
+    if (operation === 'open-consent') return agent.openConsent(url);
+    if (operation === 'start') return agent.start();
+    if (operation === 'choose-project') return agent.chooseProject(projectId);
+    if (operation === 'cancel') return agent.cancel();
+    return agent.status();
   });
   try {
     const compCrmLifecycle = await compCrmController.startLifecycleBridge();
@@ -3801,6 +3817,12 @@ async function interruptServerDaemonTurns() {
 app.on('before-quit', (event) => {
   electronExplicitQuit = true;
   if (electronQuitReady) return;
+  // Another before-quit owner can call app.quit() again while we drain.
+  // Prevent the retry before starting any duplicate locks or disposals.
+  if (electronQuitPromise) {
+    event.preventDefault();
+    return;
+  }
   const shutdowns = [];
   if (computerControlBridge) shutdowns.push(computerControlBridge.stop());
   if (jarvisLive) shutdowns.push(jarvisLive.dispose());
@@ -3816,7 +3838,6 @@ app.on('before-quit', (event) => {
   if (serverProcess || isDev) shutdowns.push(interruptServerDaemonTurns());
   if (!shutdowns.length) return;
   event.preventDefault();
-  if (electronQuitPromise) return;
   electronQuitPromise = Promise.all(shutdowns).then(() => {
     electronQuitReady = true;
     app.quit();

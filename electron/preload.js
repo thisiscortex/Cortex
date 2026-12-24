@@ -105,6 +105,7 @@ ipcRenderer.on('android-emulator:launched', (_event, payload) => {
 });
 
 const claudeSessionsBridge = {
+  skyreverseAvailable: process.platform === 'darwin' || process.env.CORTEX_SKYREVERSE_AVAILABLE === '1',
   windowChrome: process.platform === 'darwin' && process.argv.includes('--cortex-integrated-titlebar')
     ? 'integrated-macos' : 'native',
   // DeskDive session state and resume only (electron/deskdive-ipc.js). Sending a
@@ -455,6 +456,11 @@ const claudeSessionsBridge = {
     },
     // Voice "turn on Jarvis Live": `returnTo` is the chat that gets the transcript.
     openJarvisLive: (returnTo) => ipcRenderer.invoke('chat-hud:open-jarvis-live', returnTo),
+    onJarvisLine: (callback) => {
+      const listener = (_event, payload) => callback(payload);
+      ipcRenderer.on('chat-hud:jarvis-line', listener);
+      return () => ipcRenderer.removeListener('chat-hud:jarvis-line', listener);
+    },
     onJarvisTranscript: (callback) => {
       const listener = (_event, payload) => callback(payload);
       ipcRenderer.on('chat-hud:jarvis-transcript', listener);
@@ -605,6 +611,11 @@ const claudeSessionsBridge = {
       const listener = (_event, payload) => callback(payload);
       ipcRenderer.on('internal-browser:web-session-restored', listener);
       return () => ipcRenderer.removeListener('internal-browser:web-session-restored', listener);
+    },
+    onReveal: (callback) => {
+      const listener = () => callback();
+      ipcRenderer.on('internal-browser:reveal', listener);
+      return () => ipcRenderer.removeListener('internal-browser:reveal', listener);
     },
     onOpened: (callback) => {
       const listener = (_event, payload) => callback(payload);

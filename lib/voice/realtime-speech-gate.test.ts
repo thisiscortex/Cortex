@@ -91,3 +91,16 @@ describe('ordinary voice: independent WebRTC and host streams', () => {
     }
   });
 });
+
+test('a later handoff tail never replaces the whole spoken sentence', async () => {
+  const handoff = new RelayTranscriptHandoff();
+  const sentence = 'Vẽ lại rặng núi cho đẹp nha. Anh thích núi tròn';
+  handoff.record(2, sentence);
+  handoff.record(2, '. Anh thích núi tròn');
+  handoff.recordHandoff('c2', '. Anh thích núi tròn');
+  assert.equal((await handoff.resolve(2, 'model copy', { callId: 'c2' })).request, sentence);
+  // Once handed out, the sentence must not run again for the next handoff.
+  handoff.record(2, 'rồi tô màu xanh');
+  handoff.recordHandoff('c3', 'rồi tô màu xanh');
+  assert.equal((await handoff.resolve(2, 'model copy', { callId: 'c3' })).request, 'rồi tô màu xanh');
+});

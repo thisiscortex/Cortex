@@ -30,6 +30,9 @@
     "projectChangeNote": "Cortex activera les API Gmail, Drive, Sheets et Docs et ajoutera un client de connexion privé dans le projet choisi. Rien d'autre n'y change.",
     "projectUse": "Utiliser ce projet",
     "projectCancel": "Annuler",
+    "assistSupportEmail": "Dans la fenêtre Google, choisissez votre adresse sous User support email. Cortex continue tout seul.",
+    "assistProject": "Dans la fenêtre Google, choisissez ou terminez la création du projet Google Cloud. Cortex continue tout seul.",
+    "assistStep": "Google a besoin de votre aide pour une étape. Terminez-la dans la fenêtre Google et Cortex continue tout seul.",
     "projectLimitNone": "Votre compte Google a atteint sa limite de projets et n'a aucun projet utilisable par Cortex. Supprimez un projet dans Google Cloud ou demandez une limite plus élevée à Google, puis réessayez.",
     "heroTitle": "Connectez votre compte Google",
     "preparingHint": "Cela prend environ une minute. Cortex crée une connexion Google privée utilisée uniquement par cet appareil.",
@@ -3403,6 +3406,8 @@
     "lastEvent": "dernier événement il y a {minutes} min"
   },
   "sessionWorkspace": {
+    "skyreversePlanBlocked": "Votre abonnement ChatGPT actuel ({plan}) ne permet pas d’utiliser Skyreverse. Un abonnement Pro est requis.",
+    "skyreversePlanUnknown": "Impossible de lire votre abonnement ChatGPT : Skyreverse est indisponible. Connectez Codex avec un compte ChatGPT Pro.",
     "computerBackendGroup": "Fournisseur de contrôle de l’ordinateur",
     "moreActions": "Plus d’actions",
     "sessionTools": "Outils de la session",
@@ -3632,7 +3637,6 @@
     "livePermScreen": "Enregistrement de l’écran",
     "livePermHint": "Déjà activé dans les Réglages Système ? Retirez Cortex de la liste, ajoutez-le à nouveau, puis rouvrez Cortex.",
     "livePermGrant": "Autoriser",
-    "liveSpeakNow": "Allez-y, je vous écoute.",
     "liveShowHud": "Afficher le HUD Jarvis",
     "liveHideHud": "Masquer le HUD Jarvis",
     "liveStop": "Arrêter",
@@ -3640,7 +3644,8 @@
     "liveConnecting": "Connexion…",
     "liveListening": "À l’écoute",
     "liveActing": "Utilise {tool}",
-    "liveApproval": "{tool} n’a pas été exécuté. Termine l’appel, active le contrôle de l’ordinateur, puis recommence.",
+    "liveApproval": "{tool} n’a pas été exécuté : le contrôle de l’ordinateur est désactivé pour cet appel.",
+    "liveAllowControl": "Autoriser le contrôle",
     "liveControlLost": "Contrôle de l’ordinateur perdu. La voix continue.",
     "liveControlStopped": "Contrôle de l’ordinateur arrêté. La voix continue.",
     "liveStopHint": "Arrêt : {shortcut}",
@@ -3685,7 +3690,6 @@
     "liveRecheck": "Vérifier à nouveau",
     "liveTypePlaceholder": "Écrire un message",
     "liveSend": "Envoyer",
-    "liveVoiceLine": "Voix",
     "closeJarvis": "Fermer Jarvis"
   },
   "webArtifacts": {

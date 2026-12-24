@@ -69,7 +69,44 @@ echo "W3I installer log — $(date)"
 
 ok()   { printf '  \033[32m✓\033[0m %s\n' "$1"; }
 warn() { printf '  \033[33m!\033[0m %s\n' "$1"; }
-step() { printf '\n\033[1m▶ [%s] %s\033[0m\n' "$(date '+%Y-%m-%d %H:%M:%S %z')" "$1"; }
+CURRENT_STEP=""
+PREVIOUS_TAG=""
+step() { CURRENT_STEP="$1"; printf '\n\033[1m▶ [%s] %s\033[0m\n' "$(date '+%Y-%m-%d %H:%M:%S %z')" "$1"; }
+
+# install.log and update.log are overwritten by the next attempt, so a failed
+# run keeps its own copy (the newest five) for diagnosis.
+preserve_failed_log() {
+  local rc="$1" dest old
+  [ -f "$LOG_FILE" ] || return 0
+  dest="$DATA_DIR/install-failed-$(date '+%Y%m%d-%H%M%S')-$$.log"
+  sleep 1 # let tee finish writing the failure message
+  cp "$LOG_FILE" "$dest" 2>/dev/null || return 0
+  chmod 600 "$dest" 2>/dev/null || true
+  printf 'exit code: %s\nstep: %s\nprevious build: %s\nin-app update: %s\n' \
+    "$rc" "${CURRENT_STEP:-unknown}" "${PREVIOUS_TAG:-unknown}" "${IN_APP_UPDATE:-0}" >> "$dest" 2>/dev/null || true
+  ls -1t "$DATA_DIR"/install-failed-*.log 2>/dev/null | tail -n +6 \
+    | while IFS= read -r old; do rm -f "$old"; done || true
+  printf '  Failure log kept at: %s\n' "$dest"
+}
+
+# die_app_swap <what failed> <tool output> — report why the bundle could not be
+# replaced. macOS App Management refuses with "Operation not permitted", and it
+# judges an in-app update as the app itself but a curl run as the terminal.
+die_app_swap() {
+  local reason hint=""
+  reason="$(printf '%s' "$2" | head -n 1)"
+  [ -z "$reason" ] || warn "$reason" # full paths stay in the log
+  reason="${reason##*: }"           # the update popup only needs the cause
+  case "$2" in
+    *"Operation not permitted"*)
+      if [ "$IN_APP_UPDATE" = "1" ]; then
+        hint=" macOS blocked the change: allow ${APP_NAME} under System Settings → Privacy & Security → App Management, then update again."
+      else
+        hint=" macOS blocked the change: allow your terminal under System Settings → Privacy & Security → App Management, then run the installer again."
+      fi ;;
+  esac
+  die "$1 (${reason:-no detail}).${hint}"
+}
 
 # ── Install footprint ───────────────────────────────────
 # Records what this installer created in <data dir>/install-footprint.tsv so
@@ -1104,6 +1141,7 @@ cleanup() {
      && [ -z "$APP_RELAUNCHED" ]; then
     relaunch_installed_app || true
   fi
+  [ "$rc" -eq 0 ] || preserve_failed_log "$rc" || true
   rm -rf "$WORK"
   release_cli_update_locks
   exit "$rc"
@@ -1303,6 +1341,7 @@ ok "prepared app + support files"
 
 # ── Install the .app ────────────────────────────────────
 step "Installing ${APP_NAME}.app"
+PREVIOUS_TAG="$(installed_build_tag || true)"
 [ "$IN_APP_UPDATE" = "1" ] && APP_RELAUNCH_REQUIRED=1
 start_claude_auth_monitor
 claude_auth_snapshot "before quitting the running app"
@@ -1323,22 +1362,22 @@ if [ -e "$APP_PATH" ]; then
   rm -rf "$APP_BACKUP"
   if ! mv "$APP_PATH" "$APP_BACKUP" 2>/dev/null; then
     quit_running_app
-    mv "$APP_PATH" "$APP_BACKUP" 2>/dev/null \
-      || die "could not move the old ${APP_NAME}.app for replacement — quit ${APP_NAME} fully, then re-run the installer"
+    swap_error="$(mv "$APP_PATH" "$APP_BACKUP" 2>&1)" \
+      || die_app_swap "could not move the old ${APP_NAME}.app for replacement" "$swap_error"
   fi
 fi
 # Prefer mv (atomic on the same volume); fall back to a ditto copy when the
 # source and /Applications live on different volumes, where mv can fail.
 if ! mv "$SRC_APP" "$APP_PATH" 2>/dev/null; then
   rm -rf "$APP_PATH" 2>/dev/null || true
-  if ! ditto "$SRC_APP" "$APP_PATH"; then
+  if ! swap_error="$(ditto "$SRC_APP" "$APP_PATH" 2>&1)"; then
     rm -rf "$APP_PATH" 2>/dev/null || true
     if [ -n "$APP_BACKUP" ] && [ -d "$APP_BACKUP" ]; then
       if mv "$APP_BACKUP" "$APP_PATH" 2>/dev/null; then
         APP_BACKUP=""
       fi
     fi
-    die "could not install the app into $APP_DIR — restored the previous app when possible; check that the volume isn't full or read-only, then re-run"
+    die_app_swap "could not install the app into $APP_DIR; restored the previous app when possible" "$swap_error"
   fi
 fi
 if [ -n "$APP_BACKUP" ] && [ -d "$APP_BACKUP" ]; then

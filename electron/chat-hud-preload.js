@@ -29,6 +29,7 @@ contextBridge.exposeInMainWorld('cortexReporting', {
  * (isSameOriginAsApp), so it already satisfies that check.
  */
 contextBridge.exposeInMainWorld('claudeSessions', {
+  skyreverseAvailable: process.platform === 'darwin' || process.env.CORTEX_SKYREVERSE_AVAILABLE === '1',
   chatLock: {
     status: () => ipcRenderer.invoke('chat-lock:status'),
     setFocused: (input) => ipcRenderer.invoke('chat-lock:focus', input),
@@ -105,6 +106,11 @@ contextBridge.exposeInMainWorld('chatHud', {
     const handler = () => listener();
     ipcRenderer.on('chat-hud:jarvis-start', handler);
     return () => ipcRenderer.removeListener('chat-hud:jarvis-start', handler);
+  },
+  onAnchor: (listener) => {
+    const handler = (_event, anchor) => listener(anchor);
+    ipcRenderer.on('chat-hud:anchor', handler);
+    return () => ipcRenderer.removeListener('chat-hud:anchor', handler);
   },
   onCollapsed: (listener) => {
     const handler = (_event, collapsed) => listener(collapsed);

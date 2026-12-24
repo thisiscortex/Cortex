@@ -451,7 +451,7 @@ export function readChatLockVoiceHistory(target: ChatLockTargetIdentity): VoiceH
   return [...(row.voiceHistory || [])];
 }
 
-export function appendChatLockVoiceHistory(target: ChatLockTargetIdentity, entry: VoiceHistoryTurn): boolean {
+export function appendChatLockVoiceHistory(target: ChatLockTargetIdentity, entry: VoiceHistoryTurn, replace = false): boolean {
   const policy = chatLockForTarget(target);
   if (!policy) return false;
   if (!validVoiceHistoryTurn(entry) || !policy.generation) throw new ChatLockError('chat_lock_corrupt', 503, 'Invalid protected voice history.');
@@ -459,7 +459,7 @@ export function appendChatLockVoiceHistory(target: ChatLockTargetIdentity, entry
   const index = lease.manifest.targets.findIndex(item => identityDigest(item) === identityDigest(target));
   if (index < 0) throw new ChatLockError('chat_lock_corrupt', 503, 'The protected voice history owner was not found.');
   const row = lease.manifest.targets[index];
-  if (row.voiceHistory?.some(value => value.id === entry.id)) return true;
+  if (row.voiceHistory?.some(value => value.id === entry.id && (!replace || value.text === entry.text))) return true;
   const voiceHistory = mergeLockedVoiceHistory(row.voiceHistory || [], [entry]);
   // During an existing provider write lease, include new speech in the private
   // derivative file too, so public-key crash recovery can preserve it.

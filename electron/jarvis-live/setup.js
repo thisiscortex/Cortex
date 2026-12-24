@@ -10,7 +10,7 @@ const { orderedDisplays, videoLayout, movesScreens } = require('./screens');
 
 const STOP_SHORTCUT = 'CommandOrControl+Alt+.';
 
-function setupJarvisLive({ app, ipcMain, screen, globalShortcut, desktopCapturer, session, BrowserWindow, systemPreferences, driver, arbitration, isTrustedSender, hud, showCortex }) {
+function setupJarvisLive({ app, ipcMain, screen, globalShortcut, desktopCapturer, session, BrowserWindow, systemPreferences, driver, arbitration, isTrustedSender, hud, showCortex, onLine }) {
   const primary = () => screen.getPrimaryDisplay();
   const displays = () => orderedDisplays(screen);
   // Moves a Chat HUD that covers the point out of the way for this one input.
@@ -39,6 +39,7 @@ function setupJarvisLive({ app, ipcMain, screen, globalShortcut, desktopCapturer
   const controller = registerJarvisLiveIpc({
     ipcMain,
     isTrustedSender,
+    onLine,
     ready: () => {
       if (!driver()?.installed()) throw new Error('Install the Computer Control driver first.');
     },

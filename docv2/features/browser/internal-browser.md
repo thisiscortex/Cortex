@@ -27,6 +27,16 @@ the tab also ends access because a new tab has a different ID. Electron checks t
 inside the page in case navigation delayed execution. Persistent JS, CSS,
 session bridges and DevTools remain independent confirmations.
 
+## Agent viewport
+
+`browser_navigate` action `set_viewport` (bridge action `set-viewport`,
+`electron/internal-browser-viewport.js`) lays the page out at `width` CSS px
+(320–3840) and scales it down to fit the native view, so content a site hides on
+narrow screens stays readable to `browser_read`. It needs no DevTools opt-in.
+It lasts until `reset: true`, the tab closes, or the DevTools session detaches.
+A `browser_devtools_emulate` viewport replaces it. Point targets and element
+rects stay in CSS px; only dispatched input is scaled.
+
 ## Action latency
 
 Per-action cost is kept low on purpose; keep these properties when editing.

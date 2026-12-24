@@ -170,6 +170,9 @@ HUD-only.
 | `skydive-reverse` | bundled Skyreverse client (`native/skyreverse`) | codex | `skydive-reverse-server.mjs` |
 
 Rules:
+- A Codex session that never picked a backend defaults to `skydive-reverse` on macOS only when the ChatGPT plan name contains "pro" (`isDivePlanEligible`, the same rule as the Dive button). Every other or unknown plan stays on `cua`. An explicit choice still wins.
+- Picking `skydive-reverse` on a plan without "pro" (or an unreadable plan) is refused with the plan named: the pickers ask `/api/computer-backend/skyreverse` first, and both session routes answer 403 `skyreverse_plan`. A stored pick on a known ineligible plan runs `cua`.
+- If Skyreverse itself fails before touching the screen (account refused, reservation or auth error, client will not start), `run_screen_task` records a marker in `~/.cortex-ai-sessions/skydive-reverse-entitlement.json` and `availableBackend` runs `cua` from the next turn, explicit picks included. A refusal holds 24 h, an outage 10 min; picking Skyreverse again clears it. A failed screen task, a macOS permission error or Stop does not switch.
 - A non-`cua` choice is honoured on every Computer turn, not only HUD ones. Falling back silently put a chat-window DeskDive session on Nut.js and crashed the app in `libnut`.
 - Spawn-time lookup uses `findSessionSettings(provider, sessionId)`, which also sees the provider-scoped rows the HUD writes. An id present under several providers resolves to `cua`.
 - Only `cua` provisions the shared driver (PATCH opt-in and turn start).

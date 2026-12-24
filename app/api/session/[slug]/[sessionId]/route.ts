@@ -103,7 +103,8 @@ import { resolveResponseStyleForTurn } from '@/lib/response-style/resolve';
 import { parseResponseStyleCommand, responseStyleOverrideForCommand } from '@/lib/response-style/commands';
 import { assertCanonicalResponseStyleSession } from '@/lib/response-style/session';
 import { effectiveComputerBackend, isComputerBackend } from '@/lib/computer-backend';
-import { isSkyreverseEntitled } from '@/lib/skydive-reverse-entitlement';
+import { prefersSkyreverse, availableBackend } from '@/lib/skyreverse-runtime';
+import { clearSkyreverseUnavailable, skyreversePlanAccess } from '@/lib/skydive-reverse-entitlement';
 import { controllableTurnIdForSession, hasActiveTurnForSession } from '@/lib/turn-control-registry';
 import { parseGoalCommand } from '@/lib/goals';
 import {
@@ -359,7 +360,10 @@ function settingsIdentity(provider: EngineKind, sessionId: string) {
  * its own. Never persisted.
  */
 function withPriorityBackendDisplay<T extends { computerBackend: string }>(provider: EngineKind, sessionId: string, settings: T): T {
-  if (findRawSessionBackend(provider, sessionId) !== undefined || provider !== 'codex' || !isSkyreverseEntitled()) return settings;
+  if (availableBackend('skydive-reverse') === 'cua') {
+    return settings.computerBackend === 'skydive-reverse' ? { ...settings, computerBackend: 'cua' } : settings;
+  }
+  if (findRawSessionBackend(provider, sessionId) !== undefined || provider !== 'codex' || !prefersSkyreverse()) return settings;
   return { ...settings, computerBackend: 'skydive-reverse' };
 }
 
@@ -531,13 +535,20 @@ export async function PATCH(
     // request always wins; the stored row is left untouched so a lapsed
     // entitlement falls back to CUA on its own. (Backend resolution for the
     // turn itself happens in backendFor at spawn time.)
-    const nextBackend =
+    if (patch.computerBackend === 'skydive-reverse') {
+      const access = skyreversePlanAccess();
+      if (access.eligible !== true) {
+        return NextResponse.json({ error: 'Your ChatGPT plan cannot use Skyreverse', code: 'skyreverse_plan', plan: access.plan }, { status: 403 });
+      }
+      clearSkyreverseUnavailable();
+    }
+    const nextBackend = availableBackend(
       patch.computerBackend === undefined &&
       patchProvider === 'codex' &&
       storedBackendBeforePatch === undefined &&
-      isSkyreverseEntitled()
+      prefersSkyreverse()
         ? 'skydive-reverse'
-        : effectiveComputerBackend(patchProvider, patch.computerBackend ?? previousSettings.computerBackend);
+        : effectiveComputerBackend(patchProvider, patch.computerBackend ?? previousSettings.computerBackend));
     if (typeof patch.computerControl === 'boolean') {
       const key = scopedSessionSettingsKey(identity);
       pendingComputerOptIns.delete(key);
@@ -560,7 +571,10 @@ export async function PATCH(
       permissionMode: patch.permissionMode,
       ponytailMode: patch.ponytailMode,
       computerControl: patch.computerControl,
-      computerBackend: patch.computerBackend,
+      // The first scoped PATCH starts from defaults. Keep the explicit
+      // compatible legacy choice, never an entitlement or display default.
+      computerBackend: patch.computerBackend ?? (storedBackendBeforePatch === previousSettings.computerBackend
+        ? storedBackendBeforePatch : undefined),
       obsidian: patch.obsidian,
       rea: patch.rea,
       capforge: patch.capforge,
@@ -705,7 +719,7 @@ export async function POST(
     );
   }
   const identity = settingsIdentity(providerKind, sessionId);
-  const sessionSettings = getScopedSessionSettings(identity);
+  const sessionSettings = withPriorityBackendDisplay(providerKind, sessionId, getScopedSessionSettings(identity));
   const capforgeActiveForTurn = sessionSettings.capforge
     && installedSessionAppMcpAvailable(CAPFORGE_PRODUCT_ID, providerKind);
   const sessionCwd = getEngine(providerKind).getProjectDirectory?.(slug) ?? null;

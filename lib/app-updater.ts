@@ -237,6 +237,16 @@ function reconcileWindowsInstallHistory(logMtimeMs: number): 'success' | 'idle' 
   return builtAt > logMtimeMs && builtAt <= now ? 'idle' : null;
 }
 
+/** The installer's own `✗ reason` line, without terminal colors. */
+function installerFailureReason(lines: string[]): string | null {
+  for (let index = lines.length - 1; index >= 0; index -= 1) {
+    // eslint-disable-next-line no-control-regex
+    const line = lines[index].replace(/\x1b\[[0-9;]*m/g, '').trim();
+    if (line.startsWith('✗ ')) return line.slice(2).trim().slice(0, 500) || null;
+  }
+  return null;
+}
+
 /**
  * Derive update status from persisted installer evidence, so it survives the
  * app being quit/relaunched or a later standalone installation.
@@ -277,7 +287,8 @@ export function getUpdateStatus(): UpdateStatus {
       progress: 100,
       phase: 'Failed',
       error: lines.find((line) => line.startsWith(`${LAUNCH_FAILURE_MARKER} `))
-        ?.slice(LAUNCH_FAILURE_MARKER.length + 1) || `Installer exited with code ${rc}`,
+        ?.slice(LAUNCH_FAILURE_MARKER.length + 1)
+        || installerFailureReason(lines) || `Installer exited with code ${rc}`,
       log: tail,
       logPath: UPDATE_LOG,
     };

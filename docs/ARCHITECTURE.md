@@ -2180,6 +2180,11 @@ from an exit trap if a later setup step fails. The new app reads the still-
 running operation from `update.log` and resumes its progress overlay while the
 detached setup pass owns local runtime provisioning. Installer phases include
 timestamps for diagnosing slow machines or networks.
+A failed bundle swap restores and relaunches the previous app, so the failure
+must stay visible there: `update.log` status reports the installer's last `✗`
+reason, the automatic-update popup shows it on macOS and Windows, and a macOS
+`Operation not permitted` refusal names the App Management setting. The macOS
+installer also keeps the newest five `install-failed-*.log` copies.
 If progress stalls, both the automatic-update popup and the About update panel
 render the persisted log path as a link that reveals `update.log` in the native
 file manager through the context-isolated `showItemInFolder` preload bridge.

@@ -32,7 +32,7 @@ export function voiceResumePrompt(messages: Array<{ role: 'user' | 'assistant'; 
     'I just closed Jarvis Live and came back to this chat. Remember this record of it. This is what was said there:',
     ...lines,
     ...(done.length ? ['These are the actions Jarvis Live performed on the computer:', ...done] : []),
-    'Now only welcome me back in one short sentence, in the language I was speaking. Do not repeat or summarize the record.',
+    'Now say exactly "Welcome back to Jarvis voice." and nothing else. Do not repeat or summarize the record.',
     'If I ask about it later, answer from this record: what was asked and what was actually done.',
     'Do not call any tool or start any task now.',
   ].join('\n');
