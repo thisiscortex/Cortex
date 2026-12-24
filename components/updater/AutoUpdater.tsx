@@ -311,7 +311,7 @@ export function AutoUpdater({ enabled }: { enabled: boolean }) {
       <AppOverlay className="update-popup" role="dialog" aria-label={ui('updateAvailable')} style={popupPlacement} occludesNativeView={false}>
         <div className="update-popup-title">A new version is available</div>
         <div className="update-popup-note">{displayTag(update!.current)} → {displayTag(update!.latest)}</div>
-        {status?.platform === 'win32' && status.state === 'error' && status.error && (
+        {status?.state === 'error' && status.error && (
           <div className="update-popup-note" role="alert">
             {status.error} <UpdateLogLink logPath={status.logPath} />
           </div>
