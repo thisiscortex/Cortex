@@ -376,7 +376,9 @@ waiting for <platform>"), at §9, and on any failure.
 repositories. On a private repository, use the separate graphical-installer
 build and upload described at the start of this runbook.
 
-Platform requirements. macOS: Apple Silicon with Rosetta 2, Developer ID
+Platform requirements. macOS: Apple Silicon with Rosetta 2, Rust (`cargo`, from
+rustup; a signed build compiles and bundles the arm64 Skyreverse binary and
+fails without it), Developer ID
 Application identity, `~/signing` (`notary.env` + `.p8`; the DMG is built with
 `REQUIRE_NOTARIZATION=1`), `SENTRY_AUTH_TOKEN_CORTEX` in the release clone's
 `.env.local`, a GitHub credential (`GITHUB_TOKEN` or the Keychain). Windows:
