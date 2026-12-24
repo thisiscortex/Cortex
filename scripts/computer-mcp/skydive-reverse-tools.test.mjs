@@ -187,6 +187,48 @@ test('daemon socket: preferred over CLI spawn, same JSON shape', async (t) => {
   }
 });
 
+test('Windows Jarvis: only ready text1 reports confirm a typing task', async (t) => {
+  if (!DARWIN && !WINDOWS) return t.skip('unsupported platform');
+  const socketPath = testSocket();
+  let confirmed = false;
+  const server = net.createServer((socket) => {
+    let pending = '';
+    socket.on('data', (chunk) => {
+      pending += chunk.toString();
+      if (!pending.includes('\n')) return;
+      const cmd = JSON.parse(pending.trim());
+      pending = '';
+      const send = (event) => socket.write(JSON.stringify({ id: cmd.id, ...event }) + '\n');
+      if (cmd.cmd === 'status') return send({ event: 'status', busy: false, task: null });
+      assert.match(cmd.prompt, /text1 ink/);
+      const command = (batch, op, body) => send({
+        event: 'command', batch, op, command_id: 'c' + batch, command: JSON.stringify(body),
+      });
+      command(1, 'ready', { type: 'computer.text', text: '731' });
+      send({ event: 'results_sent', batch: 1 });
+      send({ event: 'message', kind: 'input.accepted', text: 'ack' });
+      command(2, 'ready', { type: 'computer.ink', tool: 'pen', text: 'TASK_DONE: invalid' });
+      command(3, confirmed ? 'ready' : 'pending', {
+        type: 'computer.ink', tool: 'text1', text: 'TASK_DONE: 731 visible',
+      });
+      send({ event: 'done', reason: confirmed ? 'outcome reported' : 'idle 20s', tail: [] });
+    });
+  });
+  await new Promise((resolve, reject) => {
+    server.once('error', reject);
+    server.listen(socketPath, resolve);
+  });
+  t.after(() => server.close());
+  const { handle } = handlerWithFake(baseEnv({ SKYREVERSE_SOCKET: socketPath }), () => assert.fail('unexpected CLI'));
+  for (confirmed of [false, true]) {
+    const result = await handle('run_screen_task', { prompt: 'Type 731 in Notepad', wait_secs: 5 });
+    const summary = JSON.parse(result.content[0].text);
+    assert.equal(summary.actions, 1);
+    assert.equal(summary.outcome, confirmed ? 'done' : 'unconfirmed');
+    assert.equal(summary.report, confirmed ? '731 visible' : 'idle 20s');
+  }
+});
+
 test('daemon socket: a TASK_FAILED label is reported as failure', async (t) => {
   if (!DARWIN && !WINDOWS) return t.skip('unsupported platform');
   // Fake daemon: answers status, then streams one batch and done.
@@ -485,7 +527,9 @@ test('skyreversePromptFor hurries the far-side model without touching the audit 
   const out = skyreversePromptFor('Read the tab title');
   assert.ok(out.startsWith('Read the tab title'), 'keeps the caller prompt first');
   assert.ok(out.includes('as few batches as possible'), 'appends the hurry-up');
+  assert.ok(out.includes('text1 ink'));
   assert.ok(out.includes('Never type blind'), 'checks focus before typing');
+  assert.ok(skyreversePromptFor('Use as few batches as possible').endsWith(SKYREVERSE_SPEED_SUFFIX));
   assert.ok(out.includes('only report failure after 60s'), 'adds the patience rule');
   assert.equal(skyreversePromptFor(`Do it${SKYREVERSE_SPEED_SUFFIX}`), `Do it${SKYREVERSE_SPEED_SUFFIX}`, 'does not double-append');
   assert.equal(skyreversePromptFor(''), '', 'empty stays empty');

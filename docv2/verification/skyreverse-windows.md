@@ -13,15 +13,15 @@ Review the [account warning](../../native/skyreverse/README.md) before testing.
    Check that a missing binary hides the option and leaves existing settings intact.
 3. Send one harmless text task to type a unique Unicode marker in the blank editor.
    Compare the actual text, screen-task transcript and completion report.
-   A ready text1 ink annotation (or legacy label) carries the outcome. A done
-   report also requires a desktop input action. Check pointer targeting at
+   A label without an input action is unconfirmed. Check pointer targeting at
    100% and scaled DPI, keyboard modifiers, scroll direction and clipboard safety.
-   Read the editor's actual text through UI Automation after repeated offline
-   replays. Successful input dispatch can still lose characters. Printable text
-   in a focused Unicode Win32 Edit or RichEdit uses character messages with a
-   focus check and no clipboard changes. Custom editors still use keyboard input.
 4. Repeat using the Jarvis voice relay with an already authorized permission mode.
    Verify the captured utterance, `screen_task` row, report and visible output.
+   Check a single typing request in an empty editor across cold and warm runs.
+   Look for exactly one copy of the marker, at most one `outcome.request`, then
+   a ready `computer.label` or `computer.ink` (`text1`) with `TASK_DONE:` and a matching `done` transcript. Verify
+   that silence alone never produces success. Stop while waiting for a label
+   and confirm that no reminder or input is sent after Stop.
    Jarvis Live, a voice call through CUA, and View → Dive are separate checks.
 5. Stop during startup and in the middle of a task. Verify no additional input,
    no stuck buttons, an idle daemon, no concurrent second task and a working retry.

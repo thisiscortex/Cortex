@@ -251,8 +251,18 @@ Each daemon-driven `run_screen_task` writes `<state>/logs/dive-transcripts/<star
 (prompt, commands, model messages, final `outcome`/`report`). It contains typed text:
 owner-only files, newest 200 kept. The CLI fallback lane does not write one.
 
-The screen model ends every task with a `TASK_DONE:` / `TASK_FAILED:` label; the session
-closes on it. No label means `outcome: unconfirmed`, which must not be reported as success.
+Skyreverse advertises drawing support for tasks that request a completion report.
+After checking the updated screen the model should send a separate annotation,
+even for a single typing request. Only a ready `computer.label` or `computer.ink`
+with tool `text1` starting with `TASK_DONE:` or `TASK_FAILED:` ends the task.
+Annotations do not count as desktop actions. Neither typed text nor an
+`input.accepted` reply can confirm task completion.
+For screen tasks requesting `TASK_DONE:`, after an acknowledged batch and 7 seconds
+of silence, native Skyreverse sends one status reminder on the same data channel.
+The transcript records it as `outcome.request`. This does not replay the original
+request or reset the idle clock. Each warm follow-up gets its own reminder budget.
+If the model goes silent for 20 seconds after a command without a label, the outcome
+remains `unconfirmed`. Do not report success or automatically replay the action.
 `lib/voice/dive-task-monitor.ts` tails the transcript during the executor turn and feeds
 started / working / finished lines to Jarvis, without echoing typed text.
 

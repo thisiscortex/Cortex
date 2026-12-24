@@ -722,12 +722,11 @@ fn push_tail(tail: &mut Vec<String>, line: String) {
     }
 }
 
-/// Recognize a status annotation with a TASK_DONE: or TASK_FAILED: prefix.
+/// Only status annotations count. Typed or on-screen text cannot end a session.
 fn reports_outcome(cmd: &serde_json::Value) -> bool {
     let annotation = cmd["type"] == "computer.label"
         || (cmd["type"] == "computer.ink" && cmd["tool"] == "text1");
-    annotation
-        && cmd
+    annotation && cmd
             .get("text")
             .and_then(|t| t.as_str())
             .is_some_and(|t| t.starts_with("TASK_DONE:") || t.starts_with("TASK_FAILED:"))
@@ -737,6 +736,18 @@ fn reports_outcome(cmd: &serde_json::Value) -> bool {
 mod outcome_tests {
     use super::reports_outcome;
     use serde_json::json;
+
+    #[test]
+    fn screen_tasks_advertise_and_recognize_text_ink() {
+        let session = crate::protocol::build_session(Some("Report TASK_DONE: after checking"));
+        assert_eq!(session["computer"]["drawing"]["supported"][0], "ink");
+        assert!(crate::protocol::build_session(None)["computer"].get("drawing").is_none());
+        for text in ["TASK_DONE: 731 visible", "TASK_FAILED: editor missing"] {
+            assert!(reports_outcome(&json!({"type":"computer.ink","tool":"text1","text":text})));
+            assert!(!reports_outcome(&json!({"type":"computer.ink","tool":"pen","text":text})));
+        }
+        assert!(!reports_outcome(&json!({"type":"computer.ink","tool":"text1","text":"731"})));
+    }
 
     #[test]
     fn only_an_outcome_label_ends_the_session() {

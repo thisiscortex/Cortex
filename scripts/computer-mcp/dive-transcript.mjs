@@ -18,7 +18,7 @@ export function parseScreenCommand(raw) {
   }
 }
 
-/** Recognize outcome status carried by a label or text1 ink. */
+/** Only a label or text1 ink carries the outcome; typed text or prose never does. */
 export function readOutcomeLabel(command) {
   const ink = command?.type === 'computer.ink' && command.tool === 'text1';
   if (!ink && command?.type !== 'computer.label') return null;
