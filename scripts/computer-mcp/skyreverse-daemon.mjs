@@ -1,3 +1,4 @@
+import { randomBytes } from 'node:crypto';
 import { spawn } from 'node:child_process';
 import net from 'node:net';
 import fs from 'node:fs';
@@ -20,10 +21,14 @@ import path from 'node:path';
  *   -> {"cmd":"shutdown"} <- {"event":"bye"}
  */
 
-const DEFAULT_SOCKET = `${process.env.HOME || '/tmp'}/.cortex-ai-sessions/skyreverse.sock`;
+const DEFAULT_SOCKET = process.platform === 'win32'
+  ? String.raw`\\.\pipe\cortex-skyreverse-${randomBytes(24).toString('hex')}`
+  : `${process.env.HOME || '/tmp'}/.cortex-ai-sessions/skyreverse.sock`;
 
 export function resolveDaemonSocket(env = process.env) {
   const override = String(env.SKYREVERSE_SOCKET || '').trim();
+  // Never connect to a network pipe or arbitrary filesystem path.
+  if (process.platform === 'win32' && !/^\\\\\.\\pipe\\cortex-skyreverse-[a-f0-9]{32,64}$/i.test(override)) return DEFAULT_SOCKET;
   if (override) return override;
   return DEFAULT_SOCKET;
 }
@@ -31,6 +36,7 @@ export function resolveDaemonSocket(env = process.env) {
 function connect(socketPath, { timeoutMs = 5000 } = {}) {
   return new Promise((resolve, reject) => {
     const socket = net.createConnection(socketPath);
+    socket.setEncoding('utf8');
     const timer = setTimeout(() => {
       socket.destroy();
       reject(new Error(`skyreverse daemon: no reply within ${timeoutMs}ms on ${socketPath}`));
@@ -104,7 +110,7 @@ export async function daemonCancel(socketPath, id) {
  */
 export async function runDaemonTask(
   socketPath,
-  { id, prompt, effort, waitSecs = 150, screen = true, owner, onEvent, idleTimeoutMs = 120000 } = {},
+  { id, prompt, effort, waitSecs = 150, screen = true, owner, onEvent, signal, idleTimeoutMs = 120000 } = {},
 ) {
   if (!id || !prompt) throw new Error('runDaemonTask needs id + prompt');
   const socket = await connect(socketPath);
@@ -137,6 +143,7 @@ export async function runDaemonTask(
     };
     armIdle();
     socket.on('data', (chunk) => {
+      if (settled) return;
       pending += chunk.toString();
       const lines = pending.split('\n');
       pending = lines.pop();
@@ -172,12 +179,19 @@ export async function runDaemonTask(
           return;
         }
         try { onEvent?.(ev); } catch {}
+        if (settled) return;
       }
     });
     socket.once('error', (err) => fail(err));
     socket.once('close', () => {
       if (!settled) fail(new Error('skyreverse daemon: socket closed before done'));
     });
+    // Dropping the owning connection also cancels the task when a separate
+    // cancel request cannot open a second pipe instance.
+    const onAbort = () => fail(new Error('skyreverse daemon: cancelled'));
+    if (signal?.aborted) return onAbort();
+    signal?.addEventListener('abort', onAbort, { once: true });
+    socket.once('close', () => signal?.removeEventListener('abort', onAbort));
     sendLine(socket, { cmd: 'run_task', id, prompt, effort, wait_secs: waitSecs, screen, owner });
   });
 }
@@ -185,9 +199,8 @@ export async function runDaemonTask(
 /** True when a daemon socket answers status. The CLI remains the fallback. */
 export async function daemonAvailable(socketPath = resolveDaemonSocket(), timeoutMs = 3000) {
   try {
-    fs.accessSync(socketPath, fs.constants.W_OK);
-    await daemonStatus(socketPath, { timeoutMs });
-    return true;
+    if (process.platform !== 'win32') fs.accessSync(socketPath, fs.constants.W_OK);
+    return (await daemonStatus(socketPath, { timeoutMs }))?.event === 'status';
   } catch {
     return false;
   }
@@ -224,6 +237,7 @@ export async function ensureDaemonSocket(
   if (!bin) return false;
   if (stickyNotEntitled(env)) return false;
   const args = daemonArgs || ['--daemon', '--socket', socketPath, '--i-accept-risk'];
+  let spawnFailed = false;
   let stderrFd = null;
   try {
     const logPath = logFile || path.join(os.homedir(), '.cortex-ai-sessions', 'skyreverse-daemon.log');
@@ -238,17 +252,20 @@ export async function ensureDaemonSocket(
       RUST_LOG: env.SKYREVERSE_DAEMON_RUST_LOG || 'info',
     };
     const child = spawnImpl(bin, args, {
-      detached: true,
+      detached: process.platform !== 'win32',
+      windowsHide: true,
       stdio: ['ignore', 'ignore', stderrFd],
       env: childEnv,
     });
+    child.once?.('error', () => { spawnFailed = true; });
     child.unref?.();
   } catch {
-    if (stderrFd !== null) { try { fs.closeSync(stderrFd); } catch {} }
     return false;
+  } finally {
+    if (stderrFd !== null) { try { fs.closeSync(stderrFd); } catch {} }
   }
   const t0 = Date.now();
-  while (Date.now() - t0 < waitMs) {
+  while (!spawnFailed && Date.now() - t0 < waitMs) {
     if (await daemonAvailable(socketPath, pollMs)) return true;
     await new Promise((r) => setTimeout(r, pollMs));
   }

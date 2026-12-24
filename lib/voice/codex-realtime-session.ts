@@ -1,7 +1,7 @@
 import { refreshRealtimeComputerControl } from './realtime-computer-control';
+import { prefersSkyreverse, availableBackend, skyreverseEnvironment } from '@/lib/skyreverse-runtime';
 import { resolveBackendWithPriority } from '@/lib/computer-backend';
 import { findRawSessionBackend } from '@/lib/session-settings';
-import { isSkyreverseEntitled } from '@/lib/skydive-reverse-entitlement';
 import { computerControlStopFileForSession, clearComputerControlStopFile, releaseDeskDiveSession, stopDeskDiveSession, writeComputerControlStopFile } from '@/lib/computer-control';
 import {
   DIRECT_DIVE_INSTRUCTIONS,
@@ -1958,10 +1958,10 @@ function directDiveBlocked(session: RealtimeSession): string {
   return directDiveRefusal({
     computerControl: refreshRealtimeComputerControl(session),
     approvalsSkipped: permissionModeSkipsApprovals(session.permissionMode),
-    // Skyreverse only where the executor would also use it: macOS, entitled or
+    // Skyreverse only where the executor would also use it: entitled or
     // explicitly chosen, never over another backend the user picked.
-    otherBackend: process.platform !== 'darwin' || !session.continuityIdentity
-      || resolveBackendWithPriority(session.provider, findRawSessionBackend(session.provider, session.continuityIdentity.sessionId), isSkyreverseEntitled()) !== 'skydive-reverse',
+    otherBackend: !session.continuityIdentity
+      || availableBackend(resolveBackendWithPriority(session.provider, findRawSessionBackend(session.provider, session.continuityIdentity.sessionId), prefersSkyreverse())) !== 'skydive-reverse',
     unsavedChat: isFreshRealtimeVoiceDraft(session.provider, session.cortexSessionId) && !session.executorSessionStarted,
   });
 }
@@ -2003,6 +2003,7 @@ async function runRelayDirectDive(session: RealtimeSession, call: RelayToolCall)
     const result = await runDirectDive({
       request,
       env: {
+        ...skyreverseEnvironment(),
         CC_SESSION_ID: key,
         // Follow-ups in this chat continue the same open Dive session.
         CC_SKYREVERSE_OWNER: session.sessionId,
@@ -2448,7 +2449,7 @@ async function runRelayJob(session: RealtimeSession, job: RelayJob): Promise<Rec
       // picked a backend on an entitled Codex account runs Skyreverse here
       // instead of being pinned to CUA by the read default.
       computerBackend: computerControl && session.continuityIdentity
-        ? resolveBackendWithPriority(session.provider, findRawSessionBackend(session.provider, session.continuityIdentity.sessionId), isSkyreverseEntitled())
+        ? availableBackend(resolveBackendWithPriority(session.provider, findRawSessionBackend(session.provider, session.continuityIdentity.sessionId), prefersSkyreverse()))
         : undefined,
       voiceModel: session.executorModel,
       voiceReasoning: session.executorReasoning,

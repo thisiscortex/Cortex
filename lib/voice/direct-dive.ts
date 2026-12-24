@@ -17,7 +17,7 @@ export function directDiveEnabled(env: Record<string, string | undefined> = proc
 export const DIRECT_DIVE_TOOL_SPEC = {
   type: 'function',
   name: DIRECT_DIVE_TOOL,
-  description: 'Do a simple task purely on the screen of this Mac (open an app, click, type). '
+  description: 'Do a simple task purely on the screen of this computer (open an app, click, type). '
     + 'Never use it for files, code, shell commands, sending or deleting anything, or questions.',
   inputSchema: {
     type: 'object',
@@ -29,7 +29,7 @@ export const DIRECT_DIVE_TOOL_SPEC = {
 
 export const DIRECT_DIVE_INSTRUCTIONS = `
 Exception to every rule above about execute_task, including the first utterance:
-when the request is only a simple on-screen action on this Mac, call
+when the request is only a simple on-screen action on this computer, call
 cortex_relay.${DIRECT_DIVE_TOOL} exactly once with the user's complete words
 instead. If it returns status "unavailable", call execute_task.`;
 

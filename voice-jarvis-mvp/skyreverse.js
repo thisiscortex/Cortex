@@ -20,7 +20,7 @@ const DEFAULT_BIN = path.join(
   "skyreverse",
   "target",
   "release",
-  "skyreverse"
+  process.platform === "win32" ? "skyreverse.exe" : "skyreverse"
 );
 
 function binaryPath() {
@@ -81,7 +81,8 @@ function runScreenAction(prompt, { wait = 60, mic = false } = {}) {
     // a bare child.kill() only reaches the wrapper, leaving grandchildren
     // (capture helpers, encoders) running.
     const child = spawn(gate.bin, args, {
-      detached: true,
+      detached: process.platform !== "win32",
+      windowsHide: true,
       timeout: (waitSecs + 30) * 1000, // SIGTERM past the session budget
     });
     current = { child, startedAt: Date.now() };
@@ -115,6 +116,7 @@ function stopScreenAction() {
   if (!current) return false;
   const { child } = current;
   try {
+    if (process.platform === "win32") return child.kill();
     if (child.pid !== undefined) process.kill(-child.pid, "SIGINT");
     else child.kill("SIGINT");
   } catch {

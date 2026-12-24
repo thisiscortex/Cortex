@@ -10,7 +10,10 @@ use std::time::Duration;
 const RESERVE_TIMEOUT: Duration = Duration::from_secs(25);
 
 pub const SIGNAL_URL: &str = "https://chatgpt.com/realtime/sd";
+#[cfg(target_os = "macos")]
 pub const USER_AGENT: &str = "Skydive/1.0 (macOS) SkydiveEvents/1";
+#[cfg(windows)]
+pub const USER_AGENT: &str = "Skydive/1.0 (Windows) SkydiveEvents/1";
 
 /// Returns (session_id, answer_sdp).
 pub async fn reserve(

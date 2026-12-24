@@ -340,6 +340,12 @@ function loadConfigEnv() {
   }
 }
 loadConfigEnv();
+if (process.platform === 'win32') {
+  const skyreverse = require('./skyreverse-resolve').resolveSkyreverse({
+    resourcesPath: isDev ? undefined : process.resourcesPath,
+  });
+  process.env.CORTEX_SKYREVERSE_AVAILABLE = process.arch === 'x64' && skyreverse.ok ? '1' : '0';
+}
 
 // Where shared state (settings.json, sessions.json, bot files) lives.
 // In development, loadConfigEnv resolves configuration only from this
@@ -3726,6 +3732,12 @@ async function interruptServerDaemonTurns() {
 app.on('before-quit', (event) => {
   electronExplicitQuit = true;
   if (electronQuitReady) return;
+  // Another before-quit owner can call app.quit() again while we drain.
+  // Prevent the retry before starting any duplicate locks or disposals.
+  if (electronQuitPromise) {
+    event.preventDefault();
+    return;
+  }
   const shutdowns = [];
   if (computerControlBridge) shutdowns.push(computerControlBridge.stop());
   if (jarvisLive) shutdowns.push(jarvisLive.dispose());
@@ -3741,7 +3753,6 @@ app.on('before-quit', (event) => {
   if (serverProcess || isDev) shutdowns.push(interruptServerDaemonTurns());
   if (!shutdowns.length) return;
   event.preventDefault();
-  if (electronQuitPromise) return;
   electronQuitPromise = Promise.all(shutdowns).then(() => {
     electronQuitReady = true;
     app.quit();
