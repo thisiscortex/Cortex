@@ -25,7 +25,7 @@ function actions(group: InternalBrowserActionGroup, exposure: InternalBrowserAct
 }
 
 export const INTERNAL_BROWSER_ACTIONS: readonly InternalBrowserActionDefinition[] = [
-  ...actions('lifecycle', 'agent', ['start', 'navigate', 'stop', 'focus', 'back', 'forward', 'reload', 'new-page', 'activate-page', 'close-page', 'auth-fallback']),
+  ...actions('lifecycle', 'agent', ['start', 'navigate', 'stop', 'focus', 'back', 'forward', 'reload', 'new-page', 'activate-page', 'close-page', 'auth-fallback', 'set-viewport']),
   // Renderer-only: moving a page into its own OS window is a workspace gesture
   // the user performs, not something an agent should do behind their back.
   ...actions('lifecycle', 'renderer', ['open-page-window', 'adopt-workspace-owner']),

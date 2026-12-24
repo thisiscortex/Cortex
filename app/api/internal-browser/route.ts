@@ -382,6 +382,12 @@ function validateInternalBrowserActionBody(action: string, rawBody: unknown): vo
   if (['start', 'navigate'].includes(action) && body.settle !== undefined) {
     body.settle = browserSettleOptions(body.settle);
   }
+  if (action === 'set-viewport' && body.reset !== true) {
+    const width = requiredFiniteBodyNumber(body, 'width');
+    if (!Number.isInteger(width) || width < 320 || width > 3840) {
+      throw new BrowserRouteError('width must be an integer between 320 and 3840', 400);
+    }
+  }
   if (action === 'query-elements') {
     validateOptionalString(body, 'selector', 512);
     validateOptionalString(body, 'text', 200);
