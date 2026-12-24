@@ -37,7 +37,7 @@ export default function JarvisHud() {
   const [closing, setClosing] = useState(false);
   const input = useRef<HTMLInputElement>(null);
   const inCall = live.phase === 'live' || live.phase === 'connecting';
-  const { collapsed, expand } = useJarvisCollapsed(inCall);
+  const { collapsed, expand, anchor } = useJarvisCollapsed(inCall);
   const signedIn = live.account?.signedIn !== false;
   const canType = signedIn && live.phase !== 'hidden' && !inCall && !chat.sending;
   const { refreshStatus, stop } = live;
@@ -109,7 +109,7 @@ export default function JarvisHud() {
   if (collapsed) return <JarvisDot onOpen={expand} />;
 
   return (
-    <div ref={shell} className={styles.shell} data-jarvis-hud="true">
+    <div ref={shell} className={styles.shell} data-jarvis-hud="true" data-anchor={anchor}>
       {accountProblem ? (
         <div className={styles.gate} role="alert" data-jarvis-drag>
           <strong>{t('liveAccountTitle')}</strong>
@@ -126,7 +126,12 @@ export default function JarvisHud() {
               {chat.error && <p className={styles.error}>{chat.error}</p>}
             </div>
           )}
-      {notice && <p className={styles.notice} role="alert" data-jarvis-drag>{notice}</p>}
+      {notice && (
+        <div className={styles.notice} role="alert" data-jarvis-drag>
+          <p>{notice}</p>
+          {live.notice?.kind === 'approval' && <button type="button" onClick={() => void live.allowControl()}>{t('liveAllowControl')}</button>}
+        </div>
+      )}
       <JarvisBar live={live} composer={composer} onClose={() => void close()} closing={closing} />
     </div>
   );

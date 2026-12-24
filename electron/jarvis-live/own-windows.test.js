@@ -10,7 +10,7 @@ test('window tools drive the HUD and Cortex, and say so when the HUD is gone', a
   const seen = [];
   let open = true;
   const run = createOwnWindows({
-    hud: () => ({ setJarvisCollapsed: (value) => (seen.push(['collapsed', value]), open), raiseJarvis: () => (seen.push(['raise']), open) }),
+    hud: () => ({ moveJarvis: (...to) => (seen.push(['move', ...to]), open), setJarvisCollapsed: (value) => (seen.push(['collapsed', value]), open), raiseJarvis: () => (seen.push(['raise']), open) }),
     showCortex: async () => { seen.push(['cortex']); return { setFullScreen: (on) => seen.push(['full', on]) }; },
   });
   await run('hide_hud');
@@ -19,12 +19,14 @@ test('window tools drive the HUD and Cortex, and say so when the HUD is gone', a
   await run('show_cortex');
   await run('cortex_full_screen');
   await run('cortex_exit_full_screen');
+  await run('move_hud', { position: 'top_left', screen: 2 });
+  assert.deepEqual(seen.pop(), ['move', 'top_left', 2]);
   assert.deepEqual(seen, [['collapsed', true], ['collapsed', false], ['raise'], ['raise'], ['cortex'], ['cortex'], ['full', true], ['cortex'], ['full', false]]);
   open = false;
   await assert.rejects(run('hide_hud'), /not open/);
 });
 
-const fakeHud = (duration) => {
+const fakeHud = (duration, displays) => {
   const state = { bounds: { x: 100, y: 200, width: 420, height: 300 }, sent: [], minimum: null };
   const win = {
     getBounds: () => state.bounds,
@@ -35,7 +37,10 @@ const fakeHud = (duration) => {
   state.hud = createJarvisHudWindow({
     duration,
     minBounds: { minWidth: 320, minHeight: 200 },
-    screen: { getDisplayMatching: () => ({ workArea: { x: 0, y: 25, width: 1920, height: 1000 } }) },
+    screen: {
+      getDisplayMatching: () => ({ workArea: { x: 0, y: 25, width: 1920, height: 1000 } }),
+      getAllDisplays: () => displays || [],
+    },
     getWindow: () => win,
   });
   return state;
@@ -67,6 +72,30 @@ test('folding and opening glide, and folding again on the way keeps the old plac
   state.hud.setCollapsed(false);
   await settle();
   assert.deepEqual(state.bounds, { x: 100, y: 200, width: 420, height: 300 });
+});
+
+test('the HUD goes where it is sent, and its bar follows to the top edge', () => {
+  const state = fakeHud(0, [
+    { bounds: { x: 1920, y: 0 }, workArea: { x: 1920, y: 0, width: 1000, height: 800 } },
+    { bounds: { x: 0, y: 0 }, workArea: { x: 0, y: 25, width: 1920, height: 1000 } },
+  ]);
+  assert.equal(state.hud.moveTo('top_right'), true);
+  assert.deepEqual(state.bounds, { x: 1500, y: 25, width: 420, height: 300 });
+  assert.deepEqual(state.sent.at(-1), ['chat-hud:anchor', 'top']);
+  state.hud.moveTo('center', 2); // screens count left to right
+  assert.deepEqual(state.bounds, { x: 2210, y: 250, width: 420, height: 300 });
+  assert.deepEqual(state.sent.at(-1), ['chat-hud:anchor', 'bottom']);
+  assert.equal(state.hud.moveTo('left', 3), false);
+  assert.equal(state.hud.moveTo('nowhere'), false);
+});
+
+test('a folded HUD takes its dot along and opens in the new place', () => {
+  const state = fakeHud(0);
+  state.hud.setCollapsed(true);
+  state.hud.moveTo('bottom_right');
+  assert.deepEqual(state.bounds, { x: 1920 - DOT - 8, y: 1025 - DOT - 8, width: DOT, height: DOT });
+  state.hud.setCollapsed(false);
+  assert.deepEqual(state.bounds, { x: 1500, y: 725, width: 420, height: 300 });
 });
 
 test('a call ends when the screens move, not when only the work area does', () => {

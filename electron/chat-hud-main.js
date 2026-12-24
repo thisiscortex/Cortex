@@ -682,6 +682,7 @@ function createChatHudController({
     assertTopFrame(event);
     assertHudSender(event);
     markReady(identity);
+    if (identity?.jarvis === true) jarvisWindow.syncAnchor();
     return status();
   });
   ipcMain.handle('chat-hud:attention', async (event, pendingKind) => {
@@ -759,6 +760,7 @@ function createChatHudController({
     close: closeHud,
     setJarvisCollapsed: (collapsed) => jarvisWindow.setCollapsed(collapsed),
     raiseJarvis: () => jarvisWindow.raise(),
+    moveJarvis: (position, screenNumber) => jarvisWindow.moveTo(position, screenNumber),
     isMainWindowHiddenForHud: () => hidMainWindowForHud,
     // Screen-capture and input arbitration (03-target-architecture.md §9),
     // called directly by electron/computer-control-main.js — same process,

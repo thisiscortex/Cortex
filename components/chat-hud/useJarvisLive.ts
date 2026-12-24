@@ -174,5 +174,22 @@ export function useJarvisLive() {
     await current?.stop();
   }, []);
 
-  return { phase, tool, notice, autoApprove, configureAutoApprove, account, permissions, refreshStatus, enable, disable, start, stop, grant };
+  /**
+   * The way out of "a tool did not run". A call keeps the access it started with,
+   * so it ends, full control is turned on, and a new one starts.
+   */
+  const allowControl = useCallback(async () => {
+    const bridge = bridgeOf();
+    if (!bridge) return;
+    await stop();
+    setPhase('connecting');
+    setAutoApprove(true);
+    const reply = await bridge.enable(true).catch((error) => ({ ok: false as const, error: errorText(error) }));
+    if (reply.ok) return start();
+    setNotice({ kind: 'error', message: reply.error });
+    setPhase('ready');
+    await refreshStatus();
+  }, [stop, start, refreshStatus]);
+
+  return { phase, tool, notice, autoApprove, configureAutoApprove, allowControl, account, permissions, refreshStatus, enable, disable, start, stop, grant };
 }

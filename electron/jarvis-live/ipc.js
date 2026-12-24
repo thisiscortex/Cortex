@@ -100,7 +100,9 @@ function registerJarvisLiveIpc({ ipcMain, createService, isTrustedSender, videoS
   });
   handle('conversation', () => service.conversation());
 
-  void service.recover().catch((error) => console.error('[jarvis-live] cleanup failed:', error.message));
+  void service.recover()
+    .then(() => service.prepare())
+    .catch((error) => console.error('[jarvis-live] startup preparation failed:', error.message));
   return { dispose: end, stop, conversation: () => service.conversation(), source: () => service.source?.() ?? 0, ownsFrame: (frame) => Boolean(owner && frame && owner.mainFrame
     && frame.processId === owner.mainFrame.processId && frame.routingId === owner.mainFrame.routingId) };
 }

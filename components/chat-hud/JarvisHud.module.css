@@ -19,6 +19,9 @@
   font-size: 13px;
 }
 
+/* Sent to the top of a screen (move_hud): the bar leads and the rest follows below. */
+.shell[data-anchor="top"] { flex-direction: column-reverse; }
+
 .reply,
 .gate {
   border: 1px solid rgba(255, 255, 255, 0.14);
@@ -27,13 +30,29 @@
 
 .notice {
   flex: 0 0 auto;
-  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
   padding: 6px 14px;
   border-radius: 14px;
   background: rgba(16, 20, 26, 0.96);
   color: #ffd27a;
   font-size: 11px;
   line-height: 1.35;
+}
+
+.notice p { flex: 1; min-width: 0; margin: 0; }
+
+.notice button {
+  flex: 0 0 auto;
+  padding: 5px 12px;
+  border: 0;
+  border-radius: 999px;
+  background: #3ee6b0;
+  color: #07130f;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
 }
 
 .gate {

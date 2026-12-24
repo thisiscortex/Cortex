@@ -153,11 +153,50 @@ test('the install in use keeps the only Jarvis connector of the account', async 
   const one = createConnector({ api: server.api, store: createStore(temporaryFile()) });
   const two = createConnector({ api: server.api, store: createStore(temporaryFile()) });
   const first = await one.ensure('tunnel_one');
+  await one.settled();
   const second = await two.ensure('tunnel_two'); // no name clash
+  await two.settled();
   assert.deepEqual([...server.apps], ['other', 'probe', second.app]);
   const again = await one.ensure('tunnel_one'); // the first computer is used again
+  await one.settled();
   assert.notEqual(again.app, first.app);
   assert.deepEqual([...server.apps], ['other', 'probe', again.app]);
+});
+
+test('replacing a connector does not wait for the old one to be deleted', async () => {
+  const server = fakeServer();
+  server.needPoll = false;
+  let release;
+  const slow = new Promise((resolve) => { release = resolve; });
+  const fetchImpl = async (url, options) => {
+    if (options.method === 'DELETE' && url.endsWith('aip/connectors/app_1')) await slow;
+    return server.fetch(url, options);
+  };
+  const api = createApi({ readAuth: () => ({ token: 't', accountId: 'a' }), readDevice: () => '00000000-0000-4000-8000-000000000001', fetchImpl });
+  const connector = createConnector({ api, store: createStore(temporaryFile()) });
+  await connector.ensure('tunnel_1', { tools: 'old' });
+  const next = await connector.ensure('tunnel_1', { tools: 'new' });
+  // Already usable: the old link is gone, its connector is still being deleted.
+  assert.deepEqual([next.app, [...server.links], server.apps.has('app_1')], ['app_2', ['link_2'], true]);
+  release();
+  await connector.settled();
+  assert.deepEqual([...server.apps], ['app_2']);
+});
+
+test('launch prepares the connector only when an update changed the tools', async () => {
+  const server = fakeServer();
+  const file = temporaryFile();
+  const live = createJarvisLive({ storeFile: file, api: server.api });
+  await live.prepare(); // never turned on: nothing to do
+  await live.enable();
+  const calls = server.calls.length;
+  await live.prepare();
+  assert.equal(server.calls.length, calls);
+  const store = createStore(file);
+  store.update({ connector: { ...store.read().connector, tools: 'before-the-update' } });
+  await live.prepare();
+  assert.equal(server.apps.has('app_2'), true);
+  assert.notEqual(createStore(file).read().connector.tools, 'before-the-update');
 });
 
 test('enable, call, refuse foreign commands, stop, disable', async () => {
@@ -246,7 +285,7 @@ test('IPC rejects untrusted and non-owner senders, and ends the call with its wi
   const calls = [];
   const keys = [];
   const sent = [];
-  const service = { recover: async () => {}, startCall: async () => calls.push('start'), stopCall: async () => calls.push('stop'), event: () => calls.push('event') };
+  const service = { recover: async () => {}, prepare: async () => {}, startCall: async () => calls.push('start'), stopCall: async () => calls.push('stop'), event: () => calls.push('event') };
   let announced = 0;
   registerJarvisLiveIpc({ ipcMain: { handle: (name, fn) => { handlers[name] = fn; } }, createService: () => service, isTrustedSender: (e) => e.trusted,
     announceCall: () => { announced += calls.includes('start') ? 0 : 1; }, videoSize: () => ({ width: 1280, height: 800 }), stopShortcut: { register: (fn) => { keys.push(fn); return keys.length < 3; }, unregister: () => calls.push('unregister') } });
@@ -269,7 +308,7 @@ test('spoken and typed lines are reported for the chat that opened Jarvis', asyn
   const handlers = {};
   const lines = [];
   let emit;
-  const service = { recover: async () => {}, stopCall: async () => {}, sendText: async () => ({ id: 'streaming-assistant', text: 'Yes.' }) };
+  const service = { recover: async () => {}, prepare: async () => {}, stopCall: async () => {}, sendText: async () => ({ id: 'streaming-assistant', text: 'Yes.' }) };
   registerJarvisLiveIpc({ ipcMain: { handle: (name, fn) => { handlers[name] = fn; } }, createService: (send) => { emit = send; return service; },
     isTrustedSender: () => true, videoSize: () => null, stopShortcut: { register: () => true, unregister: () => {} },
     onLine: ({ id, ...line }) => { assert.ok(id); lines.push(line); } });

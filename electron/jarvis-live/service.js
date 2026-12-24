@@ -18,7 +18,7 @@ const { createActionLog } = require('./actions');
 const TOOLS_VERSION = crypto.createHash('sha256').update(JSON.stringify(TOOLS)).digest('hex').slice(0, 12);
 
 // Tools that only move Cortex's own windows: no input is sent, so they also work vision-only.
-const OWN_WINDOW_TOOLS = new Set(['hide_hud', 'show_hud', 'bring_hud_to_front', 'show_cortex', 'cortex_full_screen', 'cortex_exit_full_screen']);
+const OWN_WINDOW_TOOLS = new Set(['hide_hud', 'show_hud', 'bring_hud_to_front', 'move_hud', 'show_cortex', 'cortex_full_screen', 'cortex_exit_full_screen']);
 const CORTEX_NAME = /^\s*c\.?o\.?r\.?t\.?e\.?x\.?(\s+(ai|app))?\s*$/i;
 
 function createJarvisLive({ storeFile, api = createApi(), execute, ownWindows = async () => { throw new Error('Not available.'); }, emit = () => {}, log = () => {}, gate = createCallGate(), closeDelayMs = 2500 }) {
@@ -37,6 +37,12 @@ function createJarvisLive({ storeFile, api = createApi(), execute, ownWindows = 
   };
   let queue = Promise.resolve();
   // Account changes run one at a time.
+  /** How long each step of opening a call takes, so a slow one shows in the log. */
+  const timed = async (step, work) => {
+    const from = Date.now();
+    try { return await work(); } finally { log('call-timing', { step, ms: Date.now() - from }); }
+  };
+
   const serial = (work) => {
     const next = queue.then(work, work);
     queue = next.catch(() => {});
@@ -71,7 +77,7 @@ function createJarvisLive({ storeFile, api = createApi(), execute, ownWindows = 
       closeSoon(current);
       return 'Jarvis is closing. Say goodbye in a few words.';
     }
-    if (OWN_WINDOW_TOOLS.has(name)) return ownWindows(name);
+    if (OWN_WINDOW_TOOLS.has(name)) return ownWindows(name, valid);
     // Sends no input, but takes its turn among the actions so what follows comes after it.
     if (name === 'wait') {
       const seconds = Math.min(30, Math.max(1, valid.seconds));
@@ -164,16 +170,29 @@ function createJarvisLive({ storeFile, api = createApi(), execute, ownWindows = 
       await connector.recover();
     }),
 
+    /**
+     * An update that changes the tools means a new connector, which ChatGPT takes a
+     * while to set up: do it at launch, not while the user waits for a call.
+     */
+    prepare: () => serial(async () => {
+      const { enabled, autoApprove, connector: made } = store.read();
+      if (enabled !== true || !made || made.tools === TOOLS_VERSION) return;
+      sameAccount();
+      if (store.read().enabled !== true) return;
+      const tunnel = await ensureTunnel({ api, store });
+      await connector.ensure(tunnel.id, { whileServing: serving(tunnel), tools: TOOLS_VERSION, autoApprove: autoApprove === true });
+    }),
+
     startCall: () => serial(async () => {
       await stopCall();
       sameAccount();
       if (store.read().enabled !== true) throw new Error('Jarvis Live is not enabled.');
-      const tunnel = await ensureTunnel({ api, store });
+      const tunnel = await timed('tunnel', () => ensureTunnel({ api, store }));
       const autoApprove = store.read().autoApprove === true;
-      const { link } = await connector.ensure(tunnel.id, { whileServing: serving(tunnel), tools: TOOLS_VERSION, autoApprove });
+      const { link } = await timed('connector', () => connector.ensure(tunnel.id, { whileServing: serving(tunnel), tools: TOOLS_VERSION, autoApprove }));
       gate.open(link);
       // Continue the shared conversation; a stale head would end the call straight away.
-      await conversation.refresh().catch(() => {});
+      await timed('conversation', () => conversation.refresh().catch(() => {}));
       const reader = createEventReader({
         onPayload: (payload) => {
           conversation.observe(payload);
@@ -193,7 +212,7 @@ function createJarvisLive({ storeFile, api = createApi(), execute, ownWindows = 
 
     signal: ({ offer, locale }) => {
       if (!call) throw new Error('No active call.');
-      return exchangeSdp({ api, offer, locale, conversation: conversation.state() });
+      return timed('signal', () => exchangeSdp({ api, offer, locale, conversation: conversation.state() }));
     },
 
     /** Size of the video actually sent, which tool coordinates refer to. */

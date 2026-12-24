@@ -73,7 +73,13 @@ says so, and the toolbar's "Run without asking" toggle turns control on or off
 before a call. The choice is kept per account and reapplied to
 a new link. Once the connector exists, changing it is a local setting with no
 setup step; a link that was given full access keeps it on the account until
-Jarvis is turned off. The call takes no
+Jarvis is turned off. An
+update that changes the tool list needs a new connector: it is made at launch,
+and the old one is deleted in the background (ChatGPT takes many seconds over
+it), so a call does not wait for that. When a
+tool is refused during a call because of this, the notice offers "Allow full
+control": it ends the call, turns control on and starts a new one in the same
+conversation. The call takes no
 typed messages (every `relay_message` shape tried was ignored). While a call is up the HUD shows a red screen-sharing badge. Without the macOS Accessibility and Screen Recording grants the HUD shows
 `JarvisPermissionCard.tsx` and starts the call once both are given. Opening the
 Jarvis HUD hides no window; closing it by any route opens its conversation in
@@ -113,7 +119,11 @@ with a UUID id, then focuses the workspace and sends `chat-hud:open-conversation
 `useOpenHudConversation` in `SessionsApp` opens it as a ChatGPT web conversation
 (`/api/codex/conversation/{id}`), where spoken and typed lines interleave in full.
 Closing with the shortcut opens nothing. The Jarvis HUD is 460x216 by default and
-remembers its own position (`jarvis-hud-state.json`).
+remembers its own position (`jarvis-hud-state.json`). During a
+call the `move_hud` tool sends it (or its folded dot) to a corner, edge middle or
+the centre of a screen, counted left to right; it needs no computer control. At a
+screen's top edge the bar is drawn at the top of the window and content grows
+downward.
 
 The HUD is one bar: during a call there is no orb, caption or transcript. Above
 it only the latest typed exchange shows (plus setup, permission and notice
