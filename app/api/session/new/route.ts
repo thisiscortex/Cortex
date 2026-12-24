@@ -10,6 +10,7 @@ import os from 'os';
 import path from 'path';
 import { createHash, randomUUID } from 'crypto';
 import { availableBackend } from '@/lib/skyreverse-runtime';
+import { clearSkyreverseUnavailable, skyreversePlanAccess } from '@/lib/skydive-reverse-entitlement';
 import { NextResponse } from 'next/server';
 import { hostControlledTurnSelection, resolveAgentTurnConfig } from '@/lib/agent-models';
 import { resolveFastModeTurnConfig } from '@/lib/agent-fast-mode';
@@ -242,6 +243,13 @@ export async function POST(req: Request) {
     if (isPonytailMode(multipartPonytailMode)) ponytailMode = multipartPonytailMode;
     computerControl = form.get('computerControl') === 'true';
     computerBackend = normalizeComputerBackend(form.get('computerBackend'));
+    if (computerBackend === 'skydive-reverse') {
+      const access = skyreversePlanAccess();
+      if (access.eligible !== true) {
+        return NextResponse.json({ error: 'Your ChatGPT plan cannot use Skyreverse', code: 'skyreverse_plan', plan: access.plan }, { status: 403 });
+      }
+      clearSkyreverseUnavailable();
+    }
     surface = ((form.get('surface') as string | null) ?? '').trim() || undefined;
     obsidian = form.get('obsidian') === 'true';
     rea = form.get('rea') === 'true';
@@ -291,6 +299,13 @@ export async function POST(req: Request) {
     if (isPonytailMode(body.ponytailMode)) ponytailMode = body.ponytailMode;
     computerControl = body.computerControl === true;
     computerBackend = normalizeComputerBackend(body.computerBackend);
+    if (computerBackend === 'skydive-reverse') {
+      const access = skyreversePlanAccess();
+      if (access.eligible !== true) {
+        return NextResponse.json({ error: 'Your ChatGPT plan cannot use Skyreverse', code: 'skyreverse_plan', plan: access.plan }, { status: 403 });
+      }
+      clearSkyreverseUnavailable();
+    }
     surface = typeof body.surface === 'string' ? body.surface.trim() || undefined : undefined;
     obsidian = body.obsidian === true;
     rea = body.rea === true;

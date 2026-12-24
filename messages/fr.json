@@ -3398,6 +3398,8 @@
     "lastEvent": "dernier événement il y a {minutes} min"
   },
   "sessionWorkspace": {
+    "skyreversePlanBlocked": "Votre abonnement ChatGPT actuel ({plan}) ne permet pas d’utiliser Skyreverse. Un abonnement Pro est requis.",
+    "skyreversePlanUnknown": "Impossible de lire votre abonnement ChatGPT : Skyreverse est indisponible. Connectez Codex avec un compte ChatGPT Pro.",
     "computerBackendGroup": "Fournisseur de contrôle de l’ordinateur",
     "moreActions": "Plus d’actions",
     "sessionTools": "Outils de la session",

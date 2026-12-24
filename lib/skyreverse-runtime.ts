@@ -1,7 +1,7 @@
 import { randomBytes } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
-import { isSkyreverseEntitled } from './skydive-reverse-entitlement';
+import { isSkyreverseEntitled, isSkyreverseUnavailable, skyreversePlanAccess } from './skydive-reverse-entitlement';
 import type { ComputerBackend } from './computer-backend';
 
 // Server-only. Both the voice relay and Codex MCP handoffs must use the same
@@ -24,8 +24,12 @@ export function prefersSkyreverse(): boolean {
   return process.platform === 'darwin' && isSkyreverseEntitled();
 }
 
+// A known ineligible plan or a recorded provider failure switches even an
+// explicit pick to CUA.
 export function availableBackend(backend: ComputerBackend): ComputerBackend {
-  if (backend !== 'skydive-reverse' || process.platform === 'darwin') return backend;
+  if (backend !== 'skydive-reverse') return backend;
+  if (skyreversePlanAccess().eligible === false || isSkyreverseUnavailable()) return 'cua';
+  if (process.platform === 'darwin') return backend;
   return windowsSkyreverseBinary() ? backend : 'cua';
 }
 

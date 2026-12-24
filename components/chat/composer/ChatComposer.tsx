@@ -3404,6 +3404,7 @@ export function ChatInput({
             voice: liveVoiceEnabled && liveVoiceSupported ? (
                 <ComposerVoiceButton state={liveVoiceState} brand={liveVoiceBrand} persona={effectiveVoicePersona}
                   disabled={liveVoiceInstalling || localVoiceRepairStarting || ((liveVoiceState === 'idle' || liveVoiceState === 'error') && (busy || voiceBusy))}
+                  resumable={liveCallActive && !jarvisVoiceOpen}
                   onClick={toggleLiveVoice} />
             ) : undefined,
             model: composerActions,

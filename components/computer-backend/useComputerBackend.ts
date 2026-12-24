@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useRef, useState } from 'react';
+import { useTranslations } from 'next-intl';
 import { DEFAULT_COMPUTER_BACKEND, normalizeComputerBackend, type ComputerBackend } from '@/lib/computer-backend';
 
 /**
@@ -8,6 +9,7 @@ import { DEFAULT_COMPUTER_BACKEND, normalizeComputerBackend, type ComputerBacken
  * PATCH (optimistic, rolled back with `onError` when the server says no). Without
  * a settings row (a new draft) the choice stays local and travels with the first
  * turn. `adopt` seeds it from a loaded session without a round trip.
+ * Skyreverse is checked against the ChatGPT plan first, drafts included.
  */
 export function useComputerBackend(
   target: { provider: string } | null,
@@ -15,6 +17,7 @@ export function useComputerBackend(
   onError: (message: string) => void,
 ) {
   const [backend, setBackend] = useState<ComputerBackend>(DEFAULT_COMPUTER_BACKEND);
+  const t = useTranslations('sessionWorkspace');
   // A newer choice or a session switch makes an in-flight answer stale.
   const requestRef = useRef(0);
 
@@ -23,12 +26,22 @@ export function useComputerBackend(
     setBackend(next);
   }, []);
 
-  const change = useCallback((
+  const change = useCallback(async (
     next: ComputerBackend,
     destination: { provider: string; url: string } | null = target && sessionUrl ? { provider: target.provider, url: sessionUrl } : null,
   ) => {
     const previous = backend;
     const request = ++requestRef.current;
+    if (next === 'skydive-reverse') {
+      const access = await fetch('/api/computer-backend/skyreverse', { cache: 'no-store' })
+        .then((res) => (res.ok ? res.json() : null))
+        .catch(() => null);
+      if (request !== requestRef.current) return;
+      if (access?.eligible !== true) {
+        onError(access?.plan ? t('skyreversePlanBlocked', { plan: access.plan }) : t('skyreversePlanUnknown'));
+        return;
+      }
+    }
     setBackend(next);
     if (!destination) return;
     fetch(destination.url, {
@@ -47,7 +60,7 @@ export function useComputerBackend(
         setBackend(previous);
         onError('Could not change the Computer backend for this session.');
       });
-  }, [backend, target, sessionUrl, onError]);
+  }, [backend, target, sessionUrl, onError, t]);
 
   return { backend, adopt, change };
 }

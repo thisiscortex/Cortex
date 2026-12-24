@@ -60,6 +60,7 @@ const {
 } = require('./internal-browser-dom-targeting');
 const { EventEmitter } = require('node:events');
 const { createInternalBrowserDevtools } = require('./internal-browser-devtools');
+const { createInternalBrowserViewport } = require('./internal-browser-viewport');
 const { createInternalBrowserInjection, executeInEntryWorld } = require('./internal-browser-injection');
 const { createInternalBrowserAgentBridge } = require('./internal-browser-agent-bridge');
 
@@ -563,6 +564,7 @@ function createInternalBrowserController({
     walletAutoApprovalEvents: [],
     walletPrepareSecret: randomUUID(),
   };
+  const viewportOverrides = createInternalBrowserViewport({ ensureDebugger: attachDebugger });
   const browserDevtools = createInternalBrowserDevtools({
     getPage: (pageId) => pageId
       ? state.pages.find((page) => page.id === pageId && pageMatchesWorkspaceOwner(page)) || null
@@ -4449,12 +4451,15 @@ function createInternalBrowserController({
         return browserDevtools.read(body);
       case 'devtools-evaluate':
         return browserDevtools.evaluate(body, String(body.__cortexDevtoolsOwner || 'renderer'));
+      case 'set-viewport':
+        return setViewport(body);
       case 'devtools-emulate':
-        return browserDevtools.emulate(body, String(body.__cortexDevtoolsOwner || 'renderer'));
+        return emulateKeepingViewport(body);
       case 'devtools-profile':
         return browserDevtools.profile({ ...body, action: body.profileAction }, String(body.__cortexDevtoolsOwner || 'renderer'));
       case 'devtools-cleanup':
         await browserDevtools.cleanup(String(body.__cortexDevtoolsOwner || 'renderer'));
+        await restoreViewportOverrides();
         return { cleaned: true };
       case 'inject-target':
         return browserInjection.target(body);
@@ -4487,6 +4492,33 @@ function createInternalBrowserController({
       default:
         throw statusError(`Unknown action: ${action}`, 400);
     }
+  }
+
+  async function setViewport(body) {
+    const page = await interactionPage(body.pageId);
+    if (body.reset === true) await viewportOverrides.clear(page);
+    else await viewportOverrides.set(page, body.width);
+    markChanged();
+    return snapshot({ includeScreenshot: false });
+  }
+
+  // DevTools emulation shares one device-metrics slot with the viewport
+  // override: an explicit DevTools viewport replaces it, a reset restores it.
+  async function emulateKeepingViewport(body) {
+    const result = await browserDevtools.emulate(body, String(body.__cortexDevtoolsOwner || 'renderer'));
+    const page = await interactionPage(result.pageId);
+    if (result.reset) await viewportOverrides.apply(page, { force: true });
+    else if (body.viewport !== undefined) delete page.viewportOverride;
+    return result;
+  }
+
+  async function restoreViewportOverrides() {
+    await Promise.allSettled(state.pages.map((page) => viewportOverrides.apply(page, { force: true })));
+  }
+
+  // Rescale after the native view changes size.
+  function refitViewport(page) {
+    void viewportOverrides.apply(page).catch(() => {});
   }
 
   function setBounds(input, workspaceOwnerOverride) {
@@ -4600,7 +4632,7 @@ function createInternalBrowserController({
     if (result.pointerClick && typeof result.pointerClick === 'object') {
       const x = Number(result.pointerClick.x) + offset.x;
       const y = Number(result.pointerClick.y) + offset.y;
-      const viewport = currentViewport();
+      const viewport = currentViewport(page);
       if (!Number.isFinite(x) || !Number.isFinite(y) || x < 0 || y < 0 || x > viewport.width || y > viewport.height) {
         throw statusError('Whop license capture returned an invalid pointer target.', 502);
       }
@@ -5246,7 +5278,7 @@ function createInternalBrowserController({
       if (result.pointerClick && typeof result.pointerClick === 'object') {
         const x = Number(result.pointerClick.x);
         const y = Number(result.pointerClick.y);
-        const viewport = currentViewport();
+        const viewport = currentViewport(page);
         if (!Number.isFinite(x) || !Number.isFinite(y) || x < 0 || y < 0 || x > viewport.width || y > viewport.height) {
           throw new Error('Voice API-key automation returned an invalid pointer target');
         }
@@ -8772,6 +8804,8 @@ function createInternalBrowserController({
     });
     dbg.on('detach', (_event, reason) => {
       page.debuggerAttached = false;
+      // Chromium drops the emulated metrics with the session.
+      delete page.viewportOverride;
       browserInjection.onDebuggerDetached(page);
       recordConsole(page, 'warning', `Browser diagnostics detached: ${reason || 'unknown'}`);
       page.webContents.once('devtools-closed', () => {
@@ -9064,7 +9098,7 @@ function createInternalBrowserController({
   }
 
   function nativePagePoint(page, point, viewport) {
-    const scale = Math.max(1, Number(viewport?.scale) || 1);
+    const scale = Math.max(1, Number(viewport?.scale) || 1) * (page.viewportOverride?.scale || 1);
     const bounds = page.view?.getBounds?.() || currentViewport();
     return {
       x: Math.max(0, Math.min(Math.max(0, bounds.width - 1), Math.round((point.x - (Number(viewport?.offsetLeft) || 0)) * scale))),
@@ -9117,20 +9151,20 @@ function createInternalBrowserController({
   async function resolveInteractionTarget(page, target, { editable = false, focus = false, checkOcclusion = true } = {}) {
     if (!target) return null;
     if (target.mode === 'point' && !editable && !focus) {
-      return { point: clampFocusPoint(target.point, currentViewport()) };
+      return { point: clampFocusPoint(target.point, currentViewport(page)) };
     }
     const definition = targetDefinition(page, target);
     const result = await executeDomOperation(page, {
       operation: 'resolve',
       ...definition,
-      viewport: currentViewport(),
+      viewport: currentViewport(page),
       editable,
       focus,
       checkOcclusion,
     });
     if (!result?.ok) throw domOperationError(result, target);
     return {
-      point: clampFocusPoint(result.point, currentViewport()),
+      point: clampFocusPoint(result.point, currentViewport(page)),
       element: result.element,
       ...(target.mode === 'ref' ? { ref: target.ref } : {}),
     };
@@ -9150,7 +9184,7 @@ function createInternalBrowserController({
       text,
       role,
       limit: elementQueryLimit(body.limit),
-      viewport: currentViewport(),
+      viewport: currentViewport(page),
     });
     if (!result?.ok) throw domOperationError(result, { mode: 'selector' });
     const refs = elementReferenceState(page);
@@ -9177,7 +9211,7 @@ function createInternalBrowserController({
       total: Math.max(elements.length, Number(result.total) || 0),
       returned: elements.length,
       truncated: result.truncated === true,
-      viewport: currentViewport(),
+      viewport: currentViewport(page),
       elements,
     };
   }
@@ -9265,7 +9299,7 @@ function createInternalBrowserController({
         type: 'click',
         timestamp: new Date().toISOString(),
         page: pageSnapshotForRecording(page),
-        viewport: currentViewport(),
+        viewport: currentViewport(page),
         point,
         element: normalizeRecordedElement(recordedElement),
       });
@@ -9302,9 +9336,9 @@ function createInternalBrowserController({
     const resolved = target
       ? await resolveInteractionTarget(page, target, { checkOcclusion: false })
       : { point: clampFocusPoint({
-        x: Math.round(currentViewport().width / 2),
-        y: Math.round(currentViewport().height / 2),
-      }, currentViewport()) };
+        x: Math.round(currentViewport(page).width / 2),
+        y: Math.round(currentViewport(page).height / 2),
+      }, currentViewport(page)) };
     const point = resolved.point;
     const dx = clampDelta(deltaX);
     const dy = clampDelta(deltaY);
@@ -9336,7 +9370,7 @@ function createInternalBrowserController({
       type: 'scroll',
       timestamp: new Date().toISOString(),
       page: pageSnapshotForRecording(page),
-      viewport: currentViewport(),
+      viewport: currentViewport(page),
       point,
       deltaX: dx,
       deltaY: dy,
@@ -9348,7 +9382,7 @@ function createInternalBrowserController({
   async function hoverAt(target, pageId) {
     const page = await interactionPage(pageId);
     const { point } = await resolveInteractionTarget(page, target);
-    const viewport = currentViewport();
+    const viewport = currentViewport(page);
     const prime = clampFocusPoint({ x: point.x > 0 ? point.x - 1 : point.x + 1, y: point.y }, viewport);
     const visualViewport = await pageVisualViewport(page);
     const inputPrime = nativePagePoint(page, prime, visualViewport);
@@ -9367,7 +9401,7 @@ function createInternalBrowserController({
     const result = await executeDomOperation(page, {
       operation: 'select-option',
       ...definition,
-      viewport: currentViewport(),
+      viewport: currentViewport(page),
       checkOcclusion: false,
       selection,
     });
@@ -9382,11 +9416,11 @@ function createInternalBrowserController({
       operation: 'resolve-pair',
       from: targetDefinition(page, fromTarget),
       to: targetDefinition(page, toTarget),
-      viewport: currentViewport(),
+      viewport: currentViewport(page),
     });
     if (!pair?.ok) throw domOperationError(pair, pair?.endpoint === 'to' ? toTarget : fromTarget);
-    const from = { point: clampFocusPoint(pair.from.point, currentViewport()) };
-    const to = { point: clampFocusPoint(pair.to.point, currentViewport()) };
+    const from = { point: clampFocusPoint(pair.from.point, currentViewport(page)) };
+    const to = { point: clampFocusPoint(pair.to.point, currentViewport(page)) };
     const requested = Number(requestedSteps);
     const steps = Number.isFinite(requested) ? Math.max(1, Math.min(40, Math.round(requested))) : 12;
     const visualViewport = await pageVisualViewport(page);
@@ -9416,7 +9450,7 @@ function createInternalBrowserController({
   }
 
   async function dispatchPageMouseEvent(page, type, point, details, visualViewport) {
-    const local = clampFocusPoint(point, currentViewport());
+    const local = clampFocusPoint(point, currentViewport(page));
     const inputPoint = nativePagePoint(page, local, visualViewport);
     if (page.webContents.debugger.isAttached()) {
       try {
@@ -9667,6 +9701,7 @@ function createInternalBrowserController({
       if (pageWindow.isDestroyed() || !page.view) return;
       const [width, height] = pageWindow.getContentSize();
       page.view.setBounds({ x: 0, y: 0, width, height });
+      refitViewport(page);
     };
     layoutDetachedView();
     page.view.setVisible?.(true);
@@ -11830,6 +11865,7 @@ function createInternalBrowserController({
         width: VIEWPORT.width,
         height: VIEWPORT.height,
       });
+      refitViewport(active);
       return;
     }
 
@@ -11854,6 +11890,7 @@ function createInternalBrowserController({
       width: state.bounds.width,
       height: state.bounds.height,
     });
+    refitViewport(active);
     active.view.setVisible?.(true);
     syncInspectMode(active);
   }
@@ -12053,7 +12090,10 @@ function createInternalBrowserController({
     }
   }
 
-  function currentViewport() {
+  function currentViewport(page = activePage()) {
+    if (page?.viewportOverride?.scale) {
+      return { width: page.viewportOverride.width, height: page.viewportOverride.height };
+    }
     if (state.bounds.width >= 20 && state.bounds.height >= 20) {
       return { width: state.bounds.width, height: state.bounds.height };
     }

@@ -187,6 +187,10 @@ try {
     assert.deepEqual(requests.at(-1)?.body, { action: 'new-page', url: 'https://openai.com' });
     await client.callTool({ name: 'browser_navigate', arguments: { action: 'auth_fallback' } });
     assert.deepEqual(requests.at(-1)?.body, { action: 'auth-fallback' });
+    await client.callTool({ name: 'browser_navigate', arguments: { action: 'set_viewport', width: 1440, pageId: 'page-1' } });
+    assert.deepEqual(requests.at(-1)?.body, { action: 'set-viewport', width: 1440, pageId: 'page-1' });
+    await client.callTool({ name: 'browser_navigate', arguments: { action: 'set_viewport', reset: true } });
+    assert.deepEqual(requests.at(-1)?.body, { action: 'set-viewport', reset: true });
     await client.callTool({
       name: 'browser_navigate',
       arguments: { action: 'navigate', url: 'https://example.com/app', settle: { state: 'load', timeoutMs: 3000 } },
