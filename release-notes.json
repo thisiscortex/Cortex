@@ -2,6 +2,44 @@
   "schema": 1,
   "releases": [
     {
+      "tag": "1.1.11",
+      "date": "2026-12-24",
+      "items": [
+        {
+          "kind": "new",
+          "text": {
+            "en": "You can set up Google from chat. Setup now recovers from common problems and hands you any step it cannot do.",
+            "vi": "Bạn có thể thiết lập Google ngay trong chat. Quá trình này tự xử lý các lỗi thường gặp và giao lại cho bạn bước nào Cortex không làm được.",
+            "fr": "Vous pouvez configurer Google depuis le chat. La configuration surmonte les problèmes courants et vous confie les étapes qu’elle ne peut pas faire."
+          }
+        },
+        {
+          "kind": "new",
+          "text": {
+            "en": "Jarvis screen tasks and Skyreverse computer control now work on Windows. Skyreverse requires a Pro plan; otherwise Cortex uses CUA.",
+            "vi": "Tác vụ màn hình của Jarvis và điều khiển máy tính bằng Skyreverse nay chạy trên Windows. Skyreverse cần gói Pro; nếu không, Cortex dùng CUA.",
+            "fr": "Les tâches à l’écran de Jarvis et le contrôle Skyreverse fonctionnent sous Windows. Skyreverse exige un forfait Pro ; sinon Cortex utilise CUA."
+          }
+        },
+        {
+          "kind": "improved",
+          "text": {
+            "en": "Jarvis can move its window, keeps your whole sentence, and lets you stop or correct a screen task safely.",
+            "vi": "Jarvis có thể di chuyển cửa sổ, giữ trọn câu bạn nói và cho phép dừng hoặc sửa tác vụ trên màn hình một cách an toàn.",
+            "fr": "Jarvis peut déplacer sa fenêtre, garde toute votre phrase et permet d’arrêter ou de corriger une tâche à l’écran sans risque."
+          }
+        },
+        {
+          "kind": "fixed",
+          "text": {
+            "en": "When an in-app update fails, Cortex now shows why.",
+            "vi": "Khi cập nhật trong ứng dụng bị lỗi, Cortex nay cho biết lý do.",
+            "fr": "Quand une mise à jour échoue, Cortex en affiche désormais la raison."
+          }
+        }
+      ]
+    },
+    {
       "tag": "1.1.9",
       "date": "2026-12-23",
       "items": [
