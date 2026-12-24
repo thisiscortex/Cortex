@@ -351,7 +351,7 @@ const S05_A0_EXPECTED_SHA256 = '6ac0a1d3e3c54aaee2c36206525aeb6b0ba25f0e57b67add
 const WHATSAPP_PROMPT_PREFIX =
   /^You are a friendly and helpful support assistant[\s\S]*?\n\nUser message:\n/;
 const CODEX_CONTEXT_BLOCK =
-  /^(?:<(environment_context|recommended_plugins|turn_aborted)>[\s\S]*?<\/\1>|# AGENTS\.md instructions(?: for[^\r\n]*)?(?:\r?\n)+\s*<INSTRUCTIONS>[\s\S]*?<\/INSTRUCTIONS>)\s*/;
+  /^(?:<(environment_context|recommended_plugins|turn_aborted|jarvis_live_record)>[\s\S]*?<\/\1>|# AGENTS\.md instructions(?: for[^\r\n]*)?(?:\r?\n)+\s*<INSTRUCTIONS>[\s\S]*?<\/INSTRUCTIONS>)\s*/;
 
 function sha256(bytes: Buffer): string {
   return createHash('sha256').update(bytes).digest('hex');

@@ -3624,7 +3624,6 @@
     "livePermScreen": "Enregistrement de l’écran",
     "livePermHint": "Déjà activé dans les Réglages Système ? Retirez Cortex de la liste, ajoutez-le à nouveau, puis rouvrez Cortex.",
     "livePermGrant": "Autoriser",
-    "liveSpeakNow": "Allez-y, je vous écoute.",
     "liveShowHud": "Afficher le HUD Jarvis",
     "liveHideHud": "Masquer le HUD Jarvis",
     "liveStop": "Arrêter",
@@ -3632,7 +3631,8 @@
     "liveConnecting": "Connexion…",
     "liveListening": "À l’écoute",
     "liveActing": "Utilise {tool}",
-    "liveApproval": "{tool} n’a pas été exécuté. Termine l’appel, active le contrôle de l’ordinateur, puis recommence.",
+    "liveApproval": "{tool} n’a pas été exécuté : le contrôle de l’ordinateur est désactivé pour cet appel.",
+    "liveAllowControl": "Autoriser le contrôle",
     "liveControlLost": "Contrôle de l’ordinateur perdu. La voix continue.",
     "liveControlStopped": "Contrôle de l’ordinateur arrêté. La voix continue.",
     "liveStopHint": "Arrêt : {shortcut}",
@@ -3677,7 +3677,6 @@
     "liveRecheck": "Vérifier à nouveau",
     "liveTypePlaceholder": "Écrire un message",
     "liveSend": "Envoyer",
-    "liveVoiceLine": "Voix",
     "closeJarvis": "Fermer Jarvis"
   },
   "webArtifacts": {

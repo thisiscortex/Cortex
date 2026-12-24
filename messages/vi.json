@@ -3719,7 +3719,6 @@
     "livePermScreen": "Ghi màn hình",
     "livePermHint": "Đã bật trong Cài đặt hệ thống rồi? Xoá Cortex khỏi danh sách, thêm lại, rồi mở lại Cortex.",
     "livePermGrant": "Cấp quyền",
-    "liveSpeakNow": "Bạn nói đi, tôi đang nghe.",
     "liveShowHud": "Hiện HUD Jarvis",
     "liveHideHud": "Ẩn HUD Jarvis",
     "liveStop": "Dừng",
@@ -3727,7 +3726,8 @@
     "liveConnecting": "Đang kết nối…",
     "liveListening": "Đang nghe",
     "liveActing": "Đang dùng {tool}",
-    "liveApproval": "{tool} chưa chạy. Hãy kết thúc cuộc gọi, bật điều khiển máy tính rồi bắt đầu lại.",
+    "liveApproval": "{tool} chưa chạy: cuộc gọi này chưa được điều khiển máy.",
+    "liveAllowControl": "Bật toàn quyền",
     "liveControlLost": "Mất quyền điều khiển máy. Cuộc gọi vẫn tiếp tục.",
     "liveControlStopped": "Đã dừng điều khiển máy. Cuộc gọi vẫn tiếp tục.",
     "liveStopHint": "Dừng: {shortcut}",
@@ -3772,7 +3772,6 @@
     "liveRecheck": "Kiểm tra lại",
     "liveTypePlaceholder": "Nhập tin nhắn",
     "liveSend": "Gửi",
-    "liveVoiceLine": "Nói",
     "closeJarvis": "Đóng Jarvis"
   },
   "webArtifacts": {

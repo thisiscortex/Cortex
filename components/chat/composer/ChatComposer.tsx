@@ -816,9 +816,14 @@ export function ChatInput({
     const incoming = voiceMorph === 'to-voice' ? voiceLayerRef.current : textLayerRef.current;
     const from = morphRestHeightRef.current;
     if (!incoming || from === null) return;
-    const to = incoming.offsetHeight;
-    if (from === to) return;
+    // Hold the outgoing height before measuring. Measuring first lays the composer
+    // out at the incoming height for one pass, which grows the transcript, pulls
+    // its scroll position up and makes it stop following the latest message.
     container.style.height = `${from}px`;
+    incoming.style.alignSelf = 'start';
+    const to = incoming.offsetHeight;
+    incoming.style.alignSelf = '';
+    if (from === to) return;
     // Reading layout forces the start value to be committed; without it the
     // browser coalesces both assignments and skips the transition entirely.
     void container.offsetHeight;
@@ -1925,8 +1930,8 @@ export function ChatInput({
             return;
           }
           if (event.type === 'open_jarvis_live') {
-            const returnTo = voiceExecutor === 'codex' && voiceSlug?.trim() && voiceSessionId?.trim()
-              ? { provider: 'codex' as const, slug: voiceSlug.trim(), sessionId: voiceSessionId.trim(), title: '' }
+            const returnTo = (voiceExecutor === 'codex' || voiceExecutor === 'claude') && voiceSlug?.trim() && voiceSessionId?.trim()
+              ? { provider: voiceExecutor, slug: voiceSlug.trim(), sessionId: voiceSessionId.trim(), title: '' }
               : null;
             // This microphone is released before Jarvis Live takes its own.
             void openJarvisLiveFromVoice(returnTo, stopJarvisVoice).then((failure) => {

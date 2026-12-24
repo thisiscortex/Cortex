@@ -55,21 +55,7 @@ async function unwrap<T>(reply: Promise<Reply<T>>): Promise<T> {
   return result.value;
 }
 
-/** Loudness of a stream, 0..1, read on demand. */
-function meter(stream: MediaStream, context: AudioContext) {
-  const analyser = context.createAnalyser();
-  analyser.fftSize = 512;
-  context.createMediaStreamSource(stream).connect(analyser);
-  const samples = new Uint8Array(analyser.fftSize);
-  return () => {
-    analyser.getByteTimeDomainData(samples);
-    let sum = 0;
-    for (const value of samples) sum += ((value - 128) / 128) ** 2;
-    return Math.min(1, Math.sqrt(sum / samples.length) * 4);
-  };
-}
-
-export type JarvisLiveCall = { stop(): Promise<void>; levels: { mic(): number; speaker(): number } };
+export type JarvisLiveCall = { stop(): Promise<void> };
 
 export async function startJarvisLive({ bridge, locale = 'en-US', onEvent, microphone }: JarvisLiveOptions): Promise<JarvisLiveCall> {
   const streams: MediaStream[] = [];
@@ -79,9 +65,6 @@ export async function startJarvisLive({ bridge, locale = 'en-US', onEvent, micro
   let unsubscribe: (() => void) | undefined;
   let closed = false;
   let stopDrawing: (() => void) | undefined;
-  const audio = new AudioContext();
-  let micLevel = () => 0;
-  let speakerLevel = () => 0;
 
   const close = () => {
     if (closed) return;
@@ -91,7 +74,6 @@ export async function startJarvisLive({ bridge, locale = 'en-US', onEvent, micro
     peer.close();
     streams.forEach((stream) => stream.getTracks().forEach((track) => track.stop()));
     speaker.srcObject = null;
-    void audio.close().catch(() => {});
   };
   const stop = async () => {
     close();
@@ -155,13 +137,10 @@ export async function startJarvisLive({ bridge, locale = 'en-US', onEvent, micro
       audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
     });
     streams.push(mic);
-    micLevel = meter(mic, audio);
     const shared = layout.screens.length > 1 ? await compose(layout) : await capture(layout);
 
     peer.ontrack = (event) => {
-      const remote = event.streams[0] ?? new MediaStream([event.track]);
-      speaker.srcObject = remote;
-      speakerLevel = meter(remote, audio);
+      speaker.srcObject = event.streams[0] ?? new MediaStream([event.track]);
     };
     peer.addTrack(mic.getAudioTracks()[0], mic);
     // Tool coordinates are pixels of the picture the model receives, so a slow
@@ -192,5 +171,5 @@ export async function startJarvisLive({ bridge, locale = 'en-US', onEvent, micro
     await stop();
     throw error;
   }
-  return { stop, levels: { mic: () => (closed ? 0 : micLevel()), speaker: () => (closed ? 0 : speakerLevel()) } };
+  return { stop };
 }

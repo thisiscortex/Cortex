@@ -8,15 +8,14 @@ const bridgeOf = () => (window as HudWindow).claudeSessions?.jarvisLive;
 const errorText = (error: unknown) => (error instanceof Error ? error.message : String(error));
 
 export type JarvisExchange = {
-  /** What was last said or typed, and the reply to it. The full history lives in the chat view. */
-  user: { text: string; voice: boolean } | null;
-  assistant: { text: string; voice: boolean } | null;
+  /** What was last typed, and the reply to it. */
+  user: string | null;
+  assistant: string | null;
 };
 
 /**
- * The HUD only shows the latest exchange as feedback. Typed turns and calls
- * share one ChatGPT conversation, which the chat view shows in full when the
- * HUD is closed.
+ * The HUD only shows the latest typed exchange: a reply has to be read somewhere.
+ * Speech is never shown here; it is read in the chat view.
  */
 export function useJarvisChat() {
   const [exchange, setExchange] = useState<JarvisExchange>({ user: null, assistant: null });
@@ -27,9 +26,9 @@ export function useJarvisChat() {
   useEffect(() => {
     alive.current = true;
     const stop = bridgeOf()?.onEvent((event) => {
-      if (event.kind !== 'message' || !event.text || !event.role) return;
-      const said = { text: event.text, voice: event.voice === true };
-      setExchange((now) => (event.role === 'user' ? { user: said, assistant: null } : { ...now, assistant: said }));
+      const { text } = event;
+      if (event.kind !== 'message' || event.voice || !text || event.role !== 'assistant') return;
+      setExchange((now) => ({ ...now, assistant: text }));
     });
     return () => { alive.current = false; stop?.(); };
   }, []);
@@ -40,7 +39,7 @@ export function useJarvisChat() {
     if (!bridge || !typed) return false;
     setError(null);
     setSending(true);
-    setExchange({ user: { text: typed, voice: false }, assistant: null });
+    setExchange({ user: typed, assistant: null });
     const reply = await bridge.send(typed).catch((failure) => ({ ok: false as const, error: errorText(failure) }));
     if (!reply.ok) setError(reply.error);
     if (alive.current) setSending(false);

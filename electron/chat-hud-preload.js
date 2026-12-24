@@ -107,6 +107,11 @@ contextBridge.exposeInMainWorld('chatHud', {
     ipcRenderer.on('chat-hud:jarvis-start', handler);
     return () => ipcRenderer.removeListener('chat-hud:jarvis-start', handler);
   },
+  onAnchor: (listener) => {
+    const handler = (_event, anchor) => listener(anchor);
+    ipcRenderer.on('chat-hud:anchor', handler);
+    return () => ipcRenderer.removeListener('chat-hud:anchor', handler);
+  },
   onCollapsed: (listener) => {
     const handler = (_event, collapsed) => listener(collapsed);
     ipcRenderer.on('chat-hud:collapsed', handler);

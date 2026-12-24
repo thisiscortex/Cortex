@@ -41,6 +41,30 @@ try {
   const dist = 'thisiscortex/Cortex';
   const config = installer.slice(installer.indexOf('set -euo pipefail'), installer.indexOf('# Mirror all installer output'));
   assert.doesNotMatch(installer, /Authorization:|gh (?:api|release|auth)\b/i);
+  {
+    const data = path.join(scratch, 'failed data');
+    fs.mkdirSync(data);
+    for (let index = 0; index < 6; index += 1) {
+      const old = path.join(data, `install-failed-old-${index}.log`);
+      fs.writeFileSync(old, 'old');
+      fs.utimesSync(old, new Date(2000, 0, index + 1), new Date(2000, 0, index + 1));
+    }
+    const result = spawnSync('/bin/bash', ['-c', [
+      'set -euo pipefail', 'LOG_FILE="$DATA_DIR/install.log"', 'echo "installer output" > "$LOG_FILE"',
+      extractFunction('die'), extractFunction('warn'), extractFunction('die_app_swap'), extractFunction('preserve_failed_log'),
+      'CURRENT_STEP="Installing Cortex.app"; PREVIOUS_TAG=v1.1.1; APP_NAME=Cortex; IN_APP_UPDATE=1',
+      'preserve_failed_log 1',
+      'die_app_swap "could not move the app" "mv: rename: Operation not permitted"',
+    ].join('\n')], { env: { PATH: '/usr/bin:/bin', DATA_DIR: data }, encoding: 'utf8' });
+    assert.equal(result.status, 1, result.stderr);
+    assert.match(result.stderr, /could not move the app \(Operation not permitted\)\..*App Management/);
+    const kept = fs.readdirSync(data).filter((name) => name.startsWith('install-failed-'));
+    assert.equal(kept.length, 5, kept.join(','));
+    const newest = kept.find((name) => !name.includes('-old-'));
+    assert.match(fs.readFileSync(path.join(data, newest), 'utf8'),
+      /installer output[\s\S]*exit code: 1\nstep: Installing Cortex\.app\nprevious build: v1\.1\.1/);
+    console.log('Installer failure report: PASS (swap reason, App Management hint, five failure logs kept)');
+  }
   const cases = [
     [{}, dist],
     [{ CORTEX_SOURCE_REPO: 'org/source' }, 'org/source'],

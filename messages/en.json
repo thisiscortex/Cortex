@@ -3630,7 +3630,6 @@
     "livePermScreen": "Screen Recording",
     "livePermHint": "Already on in System Settings? Remove Cortex from the list, add it again, then reopen Cortex.",
     "livePermGrant": "Grant access",
-    "liveSpeakNow": "Go ahead, I’m listening. Say anything.",
     "liveShowHud": "Show Jarvis HUD",
     "liveHideHud": "Hide Jarvis HUD",
     "liveStop": "Stop",
@@ -3638,7 +3637,8 @@
     "liveConnecting": "Connecting…",
     "liveListening": "Listening",
     "liveActing": "Using {tool}",
-    "liveApproval": "{tool} did not run. End the call, enable computer control, then start again.",
+    "liveApproval": "{tool} did not run: computer control is off for this call.",
+    "liveAllowControl": "Allow full control",
     "liveControlLost": "Lost control of the computer. Voice continues.",
     "liveControlStopped": "Computer control stopped. Voice continues.",
     "liveStopHint": "Stop: {shortcut}",
@@ -3683,7 +3683,6 @@
     "liveRecheck": "Check again",
     "liveTypePlaceholder": "Type a message",
     "liveSend": "Send",
-    "liveVoiceLine": "Spoken",
     "closeJarvis": "Close Jarvis"
   },
   "webArtifacts": {

@@ -15,7 +15,7 @@ const source = fs.readFileSync(path.join(__dirname, '../lib/app-updater.ts'), 'u
 const parsed = ts.createSourceFile('app-updater.ts', source, ts.ScriptTarget.Latest, true);
 const functions = new Set([
   'readLog', 'getUpdateStatus', 'reconcileWindowsInstallHistory', 'updaterLaunchError', 'recordUpdaterLaunchFailure',
-  'observeUpdaterLaunch', 'spawnWindowsUpdater', 'startUpdate', 'spawnPosixUpdater', 'shq',
+  'observeUpdaterLaunch', 'spawnWindowsUpdater', 'startUpdate', 'spawnPosixUpdater', 'shq', 'installerFailureReason',
 ]);
 const selected = parsed.statements.filter((node) => ts.isFunctionDeclaration(node)
   && functions.has(node.name?.text)).map((node) => node.getText(parsed));
@@ -117,6 +117,18 @@ test('Windows standalone completion supersedes an old timeout or failure without
     ctx.process.platform = 'darwin';
     fs.writeFileSync(receiptPath, JSON.stringify(receipt));
     assert.equal(ctx.exports.getUpdateStatus().state, 'error', 'macOS keeps its original log semantics');
+  } finally { fs.rmSync(root, { recursive: true, force: true }); }
+});
+
+test('a failed installer reports its own reason instead of only the exit code', () => {
+  const { root, ctx } = fixture();
+  ctx.process.platform = 'darwin';
+  try {
+    const log = (body) => fs.writeFileSync(ctx.UPDATE_LOG, `${ctx.START_MARKER}\n${body}${ctx.DONE_MARKER} rc=1\n`);
+    log('\u001b[31m✗ could not move the old Cortex.app (Operation not permitted).\u001b[0m\n\u001b[31m  Full log: /tmp/x\u001b[0m\n');
+    assert.equal(ctx.exports.getUpdateStatus().error, 'could not move the old Cortex.app (Operation not permitted).');
+    log('curl: (22) failed\n');
+    assert.equal(ctx.exports.getUpdateStatus().error, 'Installer exited with code 1');
   } finally { fs.rmSync(root, { recursive: true, force: true }); }
 });
 

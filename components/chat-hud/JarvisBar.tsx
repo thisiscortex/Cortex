@@ -28,7 +28,7 @@ export default function JarvisBar({ live, composer, onClose, closing }: {
       : tool ? t('liveActing', { tool: tool.replace(/_/g, ' ') }) : t('liveListening');
 
   return (
-    <div className={`${styles.bar}${phase === 'live' ? ` ${styles.live}` : ''}`} role="status" aria-live="polite">
+    <div className={`${styles.bar}${phase === 'live' ? ` ${styles.live}` : ''}`} role="status" aria-live="polite" data-jarvis-drag>
       {/* While a call is up the screen is being sent: say so in red. */}
       {phase === 'live'
         ? <button type="button" className={styles.onAir} onClick={() => void getChatHudWindowBridge()?.setCollapsed?.(true)} title={`${t('liveScreenShared')} · ${t('liveHideHud')}`} aria-label={t('liveHideHud')}><MonitorDot size={14} aria-hidden="true" /></button>

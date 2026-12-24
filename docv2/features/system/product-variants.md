@@ -27,3 +27,9 @@ macOS and Windows. Cortex resolves the old `thisiscortex/Cortex-AI` alias to
 `thisiscortex/Cortex`. W3I uses `thisiscortex/w3i-dist`. Custom channels must
 also be public. The installer drops `GH_TOKEN`, `GITHUB_TOKEN` and
 `CORTEX_TOKEN` before setup. Publishing still requires write access.
+
+When the macOS installer cannot replace the app bundle it restores and relaunches
+the previous build. It reports the underlying `mv`/`ditto` error (naming App
+Management for `Operation not permitted`), keeps the newest five
+`install-failed-*.log` files in the data directory, and the automatic-update
+popup shows the reason on macOS as well as Windows.

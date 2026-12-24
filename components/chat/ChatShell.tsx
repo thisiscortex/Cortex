@@ -1,7 +1,7 @@
 'use client';
 import { VoiceHistoryNotice } from '../voice-history/VoiceHistoryNotice';
 import { useSavedVoiceHistory } from '../voice-history/useSavedVoiceHistory';
-import { projectSavedVoiceHistory } from '@/lib/voice/history-merge';
+import { placeSpeechAfterCall, projectSavedVoiceHistory } from '@/lib/voice/history-merge';
 
 import { SelectionReplyLayer, selectionReplyScopeClass } from './selection-reply/SelectionReplyLayer';
 import type { ReplyComposerApi } from './selection-reply/useReplyComposer';
@@ -377,8 +377,10 @@ export function ChatShell({
     voiceNonVoiceTranscriptMarkersRef.current,
   ), [savedVoiceProjection.messages, visibleRealtimeVoiceUi.turns, visibleRealtimeVoiceUi.workGroups]);
 
-  const displayedVoiceTurns = useMemo(() => [...savedVoiceProjection.turns, ...voiceMerge.remainingTurns],
-    [savedVoiceProjection.turns, voiceMerge.remainingTurns]);
+  const voiceCallEndedAt = useMemo(() => (visibleRealtimeVoiceUi.active ? Infinity : Date.now()),
+    [visibleRealtimeVoiceUi.active, visibleRealtimeVoiceUi.callId]);
+  const displayedVoiceTurns = useMemo(() => placeSpeechAfterCall(savedVoiceProjection.turns, voiceMerge.remainingTurns, voiceCallEndedAt),
+    [savedVoiceProjection.turns, voiceMerge.remainingTurns, voiceCallEndedAt]);
 
   // Assigned once the transcript scroll hook below exists; sending must not
   // depend on hook order.

@@ -2470,6 +2470,7 @@ function startJarvisLive() {
     isTrustedSender: (event) => isTrustedRenderer(event?.senderFrame?.url || '', APP_URL),
     hud: () => chatHudController,
     showCortex: bringCortexToFront,
+    onLine: (line) => chatHudController?.addTranscriptLine(line),
   });
   // The HUD is Jarvis: one shortcut opens or closes it over any app.
   const registered = globalShortcut.register(JARVIS_HUD_SHORTCUT, () => {

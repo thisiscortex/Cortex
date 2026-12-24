@@ -87,6 +87,15 @@ export function appendVoiceHistoryFile(file: string, row: VoiceHistoryTurn): voi
     catch (error) { fs.ftruncateSync(fd, size); throw error; }
   } finally { fs.closeSync(fd); }
 }
+/** A line still being spoken is written again as it grows; its place and time stay. */
+export function upsertVoiceHistoryFile(file: string, row: VoiceHistoryTurn): void {
+  const rows = readVoiceHistoryFile(file);
+  const index = rows.findIndex(item => item.id === row.id);
+  if (index < 0) return appendVoiceHistoryFile(file, row);
+  if (rows[index].text === row.text) return;
+  rows[index] = { ...rows[index], text: row.text };
+  replaceVoiceHistoryFile(file, rows);
+}
 export function replaceVoiceHistoryFile(file: string, rows: readonly VoiceHistoryTurn[]): void {
   if (!rows.every(validVoiceHistoryTurn)) throw new Error('Invalid voice history snapshot');
   fs.mkdirSync(path.dirname(file), { recursive: true, mode: 0o700 });

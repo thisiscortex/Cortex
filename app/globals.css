@@ -7175,6 +7175,7 @@ body.resizing-sidebar * {
   font-size: 12px;
   color: var(--cortex-text-muted);
   line-height: 1.5;
+  overflow-wrap: anywhere;
 }
 
 .update-popup-stalled {

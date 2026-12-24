@@ -2,6 +2,7 @@
 
 // The MCP server the tunnel speaks to: tool list and JSON-RPC answers.
 const { CONNECTOR_NAME } = require('./connector');
+const { POSITIONS } = require('../jarvis-hud-window');
 
 const SERVER_INFO = { name: CONNECTOR_NAME, version: '0.2' };
 const int = { type: 'integer' };
@@ -32,6 +33,7 @@ function toolsForPlatform(platform = process.platform) {
   tool('hide_hud', 'Fold the Jarvis HUD, your own panel, into a small red dot so it is out of the way. Use when the user says to hide or collapse the HUD. The call goes on.', {}, []),
   tool('show_hud', 'Open the Jarvis HUD again from its red dot. Use when the user says to show the HUD.', {}, []),
   tool('bring_hud_to_front', 'Raise the Jarvis HUD above other windows. Use when the user cannot see it or says it is behind another window.', {}, []),
+  tool('move_hud', 'Move the Jarvis HUD, your own panel, to a place on the screen. Use when the user says to move it, or when it covers something you need. screen is a monitor number counted from 1, left to right; leave it out to stay on the current one.', { position: { type: 'string', enum: Object.keys(POSITIONS) }, screen: int }, ['position']),
   tool('close_hud', 'Close Jarvis Live entirely: ends this call and closes the HUD, and the transcript goes back to the Cortex chat. Use when the user says to close, quit, exit or end Jarvis. To only tuck the panel away use hide_hud.', {}, []),
   tool('show_cortex', 'Bring the Cortex app window to the front. The only way to do it: use whenever the user asks to open, show or focus Cortex.', {}, []),
   tool('cortex_full_screen', 'Make the Cortex app window full screen. The only way to do it: you cannot press keys or click in the Cortex window, so never try that and never ask the user to do it.', {}, []),

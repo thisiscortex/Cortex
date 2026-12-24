@@ -10,6 +10,14 @@ const GONE = new Set([200, 204, 404]);
 const OURS = new RegExp(`^${CONNECTOR_NAME}(-[0-9a-f]{6})?$`);
 
 function createConnector({ api, store }) {
+  // Deleting a connector takes ChatGPT many seconds: that work runs after a call has
+  // what it needs, one piece at a time.
+  let tidying = Promise.resolve();
+  const tidy = (work) => { tidying = tidying.then(work).catch(() => {}); };
+
+  const linkUrl = (link) => `${API_BASE}aip/connectors/links/${encodeURIComponent(link)}`;
+  const appUrl = (app) => `${API_BASE}aip/connectors/${encodeURIComponent(app)}`;
+
   async function remove() {
     const { connector } = store.read();
     if (!connector) return;
@@ -61,19 +69,30 @@ function createConnector({ api, store }) {
    */
   async function ensure(tunnelId, { whileServing = (work) => work(), tools = '', autoApprove = false } = {}) {
     const { connector } = store.read();
-    if (connector?.app && connector.link && connector.tunnelId === tunnelId && connector.tools === tools
-      // Withdrawing the choice takes a new link, which starts at the default.
-      && (autoApprove || !connector.autoApproved)) {
+    // A link already at full access is kept when the user withdraws the choice:
+    // every call without it refuses the tools itself (service.js).
+    if (connector?.app && connector.link && connector.tunnelId === tunnelId && connector.tools === tools) {
       const { status } = await api.request('GET', `${API_BASE}aip/connectors/${encodeURIComponent(connector.app)}`);
       if (status === 200) {
-        await removeOthers(connector.app);
+        tidy(() => removeOthers(connector.app));
         return autoApprove && !connector.autoApproved ? allowAll(connector) : connector;
       }
       if (status !== 404) throw new Error(`Checking the connector failed (HTTP ${status})`);
     }
-    await remove();
-    const created = await whileServing(() => create(tunnelId, tools));
-    await removeOthers(created.app);
+    // A replacement does not wait for the old one to be gone. Its link goes first, so
+    // the call is never offered two sets of tools; the slow part follows.
+    await tidying;
+    const old = store.read().connector;
+    if (old?.link) await api.request('DELETE', linkUrl(old.link));
+    store.update({ connector: undefined });
+    let created;
+    try {
+      created = await whileServing(() => create(tunnelId, tools));
+    } finally {
+      // Should this fail, the next tidy-up of the account finds it by name.
+      if (old?.app) tidy(() => api.request('DELETE', appUrl(old.app)));
+    }
+    tidy(() => removeOthers(created.app));
     return autoApprove ? allowAll(created) : created;
   }
 
@@ -105,7 +124,7 @@ function createConnector({ api, store }) {
     if (connector && !connector.link) await remove();
   }
 
-  return { ensure, remove, recover };
+  return { ensure, remove, recover, settled: () => tidying };
 }
 
 module.exports = { createConnector, CONNECTOR_NAME };
