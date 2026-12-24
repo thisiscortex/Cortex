@@ -1,7 +1,7 @@
 /**
- * Prototype: let the voice relay drive Skydive itself, skipping the Codex
- * executor turn. Off unless CORTEX_VOICE_DIRECT_DIVE=1. It keeps no session
- * history, and only runs where approval cards are already skipped.
+ * Lets the voice relay drive Skydive itself, skipping the Codex executor turn.
+ * On unless CORTEX_VOICE_DIRECT_DIVE=0, and only runs where approval cards are
+ * already skipped.
  */
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -17,21 +17,27 @@ export function directDiveEnabled(env: Record<string, string | undefined> = proc
 export const DIRECT_DIVE_TOOL_SPEC = {
   type: 'function',
   name: DIRECT_DIVE_TOOL,
-  description: 'Do a simple task purely on the screen of this Mac (open an app, click, type). '
-    + 'Never use it for files, code, shell commands, sending or deleting anything, or questions.',
+  description: 'Do work that only needs the screen of this computer: open, click, type, draw, look at the screen '
+    + 'to describe or judge what is on it, and check or redo on-screen work. '
+    + 'Never use it for files, code, shell commands, sending or deleting anything, or questions the screen cannot answer.',
   inputSchema: {
     type: 'object',
     additionalProperties: false,
-    properties: { request: { type: 'string', minLength: 1, maxLength: 2000 } },
+    properties: {
+      request: { type: 'string', minLength: 1, maxLength: 2000 },
+      look: { type: 'boolean', description: 'True only when the user wants to be told what is on screen and nothing should be clicked or typed.' },
+    },
     required: ['request'],
   },
 } as const;
 
 export const DIRECT_DIVE_INSTRUCTIONS = `
 Exception to every rule above about execute_task, including the first utterance:
-when the request is only a simple on-screen action on this Mac, call
+when the request only needs the screen of this computer, call
 cortex_relay.${DIRECT_DIVE_TOOL} exactly once with the user's complete words
-instead. If it returns status "unavailable", call execute_task.`;
+instead. That includes drawing, looking at the screen to describe or judge it,
+and checking or redoing something just done on screen. Set look=true only when
+nothing should be changed. If it returns status "unavailable", call execute_task.`;
 
 export function directDiveRefusal(input: { computerControl: boolean; approvalsSkipped: boolean; unsavedChat?: boolean; otherBackend?: boolean }): string {
   if (!input.computerControl) return 'Computer is off for this session.';
@@ -43,12 +49,16 @@ export function directDiveRefusal(input: { computerControl: boolean; approvalsSk
 }
 
 /** The handler returns MCP-shaped text; keep only what the voice should report. */
-export function directDiveResult(raw: { isError?: boolean; content?: Array<{ text?: string }> }): { status: string; summary: string } {
+export function directDiveResult(
+  raw: { isError?: boolean; content?: Array<{ text?: string }> },
+  look = false,
+): { status: string; summary: string } {
   const text = raw.content?.[0]?.text || '';
   try {
     const parsed = JSON.parse(text) as { outcome?: string; report?: string; actions?: number };
-    // "Done" without touching the screen is a claim, not a completed task.
-    if (parsed.outcome === 'done' && parsed.actions === 0) {
+    // "Done" without touching the screen is a claim, not a completed task, unless
+    // the user only asked to be told what is there.
+    if (parsed.outcome === 'done' && parsed.actions === 0 && !(look && parsed.report)) {
       return { status: 'unconfirmed', summary: `Nothing was clicked or typed. ${parsed.report || ''}`.trim() };
     }
     if (parsed.outcome === 'done') return { status: 'completed', summary: parsed.report || 'Done.' };
@@ -67,6 +77,7 @@ export function directDivePrompt(request: string): string {
 export async function runDirectDive(input: {
   request: string;
   env: Record<string, string>;
+  look?: boolean;
 }): Promise<{ status: string; summary: string }> {
   // Runtime path: the script ships beside the server, outside the bundle.
   const file = path.join(process.cwd(), 'scripts', 'computer-mcp', 'skydive-reverse-tools.mjs');
@@ -74,5 +85,5 @@ export async function runDirectDive(input: {
   const handle = tools.createSkydiveReverseToolHandler({
     env: { ...process.env, ...input.env, CC_SKYREVERSE_ENABLED: '1' },
   });
-  return directDiveResult(await handle('run_screen_task', { prompt: directDivePrompt(input.request) }));
+  return directDiveResult(await handle('run_screen_task', { prompt: directDivePrompt(input.request) }), input.look);
 }

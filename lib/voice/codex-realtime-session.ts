@@ -1967,7 +1967,7 @@ function directDiveBlocked(session: RealtimeSession): string {
 }
 
 async function runRelayDirectDive(session: RealtimeSession, call: RelayToolCall): Promise<Record<string, unknown>> {
-  const args = call.arguments as { request?: unknown } | null;
+  const args = call.arguments as { request?: unknown; look?: unknown } | null;
   const modelRequest = typeof args?.request === 'string' ? args.request.trim().slice(0, 2000) : '';
   const allowed = () => refreshRealtimeComputerControl(session) && permissionModeSkipsApprovals(session.permissionMode);
   // Same authority as execute_task: what the user was heard to say. The speech
@@ -2002,6 +2002,7 @@ async function runRelayDirectDive(session: RealtimeSession, call: RelayToolCall)
   try {
     const result = await runDirectDive({
       request,
+      look: args?.look === true,
       env: {
         CC_SESSION_ID: key,
         // Follow-ups in this chat continue the same open Dive session.

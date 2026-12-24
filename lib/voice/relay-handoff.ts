@@ -33,12 +33,17 @@ export class RelayTranscriptHandoff {
   private readonly handoffTranscripts = new Map<string, string>();
   private readonly waiters = new Map<number, Set<TranscriptWaiter>>();
   private minimumTurnSeq = 1;
+  /** The fullest wording heard per turn; outlives the one-time `transcripts` read. */
+  private readonly sentences = new Map<number, string>();
 
   begin(userTurnSeq: number): void {
     if (!Number.isSafeInteger(userTurnSeq) || userTurnSeq <= this.minimumTurnSeq) return;
     this.minimumTurnSeq = userTurnSeq;
     for (const turnSeq of this.transcripts.keys()) {
       if (turnSeq < userTurnSeq) this.transcripts.delete(turnSeq);
+    }
+    for (const turnSeq of this.sentences.keys()) {
+      if (turnSeq < userTurnSeq) this.sentences.delete(turnSeq);
     }
   }
 
@@ -57,6 +62,17 @@ export class RelayTranscriptHandoff {
   record(userTurnSeq: number, transcript: unknown): void {
     const text = boundedTranscript(transcript);
     if (!Number.isSafeInteger(userTurnSeq) || userTurnSeq < this.minimumTurnSeq || !text) return;
+    // A later handoff of the same turn carries only what was said since the one
+    // before it; never let that tail replace the whole sentence.
+    if (this.sentences.get(userTurnSeq)?.includes(text)) {
+      if (this.transcripts.has(userTurnSeq)) return;
+    } else {
+      this.sentences.set(userTurnSeq, text);
+      for (const turnSeq of this.sentences.keys()) {
+        if (this.sentences.size <= MAX_TRANSCRIPT_TURNS) break;
+        this.sentences.delete(turnSeq);
+      }
+    }
     this.transcripts.set(userTurnSeq, text);
     while (this.transcripts.size > MAX_TRANSCRIPT_TURNS) {
       const oldest = this.transcripts.keys().next();
@@ -84,11 +100,13 @@ export class RelayTranscriptHandoff {
     const correlated = callId ? this.handoffTranscripts.get(callId) : undefined;
     if (callId) this.handoffTranscripts.delete(callId);
     const immediate = userTurnSeq >= this.minimumTurnSeq ? this.transcripts.get(userTurnSeq) : undefined;
-    const exact = correlated ?? immediate ?? await this.waitForTranscript(
+    const heard = correlated ?? immediate ?? await this.waitForTranscript(
       userTurnSeq,
       options.waitMs ?? DEFAULT_TRANSCRIPT_WAIT_MS,
       options.signal,
     );
+    const sentence = this.sentences.get(userTurnSeq);
+    const exact = heard && sentence?.includes(heard) ? sentence : heard;
     if (!exact) return { request: interpretation, source: 'relay' };
     this.transcripts.delete(userTurnSeq);
     return {
@@ -101,6 +119,7 @@ export class RelayTranscriptHandoff {
   clear(): void {
     this.transcripts.clear();
     this.handoffTranscripts.clear();
+    this.sentences.clear();
     for (const pending of this.waiters.values()) {
       for (const waiter of pending) {
         clearTimeout(waiter.timer);

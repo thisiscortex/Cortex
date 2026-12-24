@@ -256,6 +256,12 @@ The relay also offers `screen_task` (`lib/voice/direct-dive.ts`, on unless
 macOS, with Computer on, a permission mode that skips approvals, and Skyreverse as the session's
 computer backend (entitled default or explicit choice). It stops with the voice stop controls.
 
+It takes screen work that needs no files or shell: actions, drawing, describing or judging what is
+on screen, and checking or redoing it. With `look: true` Dive's report is the answer even though
+nothing was clicked; otherwise a `done` with no actions stays `unconfirmed`. A later handoff of the
+same spoken turn carries only the words since the previous one, so `relay-handoff.ts` keeps the
+whole sentence.
+
 The daemon keeps a session that reported its outcome open for five minutes. The same owner (chat
 session) sends the next task into it with `input.text.append`; no screen frames are sent while it
 waits. A stop, an unconfirmed end, another owner or another effort level starts a new session.
