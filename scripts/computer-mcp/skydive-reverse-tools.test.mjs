@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import net from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
+import { randomBytes } from 'node:crypto';
 import { EventEmitter } from 'node:events';
 import { CallToolResultSchema } from '@modelcontextprotocol/sdk/types.js';
 
@@ -18,7 +19,13 @@ import {
 } from './skydive-reverse-tools.mjs';
 import { writeGuardState } from './guard-state.mjs';
 
+function testSocket() {
+  if (process.platform === 'win32') return String.raw`\\.\pipe\cortex-skyreverse-${randomBytes(16).toString('hex')}`;
+  return path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'srv-test-')), 'd.sock');
+}
+
 const DARWIN = process.platform === 'darwin';
+const WINDOWS = process.platform === 'win32' && process.arch === 'x64';
 
 function tmpFile(name) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'srv-'));
@@ -26,7 +33,7 @@ function tmpFile(name) {
 }
 
 function makeBin() {
-  const bin = tmpFile('fake-skyreverse');
+  const bin = tmpFile(WINDOWS ? 'fake-skyreverse.exe' : 'fake-skyreverse');
   fs.writeFileSync(bin, '#!/bin/sh\nexit 0\n');
   fs.chmodSync(bin, 0o755);
   return bin;
@@ -39,7 +46,7 @@ const baseEnv = (overrides = {}) => ({
   // real default one, a stray live daemon would hijack the run) and fail
   // the autostart wait fast so the CLI path is taken. Tests that need a
   // daemon set their own socket + longer wait.
-  SKYREVERSE_SOCKET: path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'srv-nosock-')), 'd.sock'),
+  SKYREVERSE_SOCKET: testSocket(),
   SKYREVERSE_DAEMON_WAIT_MS: '300',
   CC_STOP_FILE: tmpFile('stop-missing.json'),
   CC_LOG_DIR: fs.mkdtempSync(path.join(os.tmpdir(), 'srv-log-')),
@@ -69,13 +76,13 @@ test('tool shape: one text-only tool, no mic or audio surface', () => {
   assert.match(SKYDIVE_REVERSE_TOOLS[0].description, /Never pass voice, audio/);
 });
 
-test('capability: off without opt-in, on with an executable binary on macOS', () => {
+test('capability: off without opt-in, on with an executable binary on supported hosts', () => {
   assert.equal(resolveSkyreverseBin({ SKYREVERSE_BIN: '/x/bin' }), '/x/bin');
-  assert.ok(resolveSkyreverseBin({}).endsWith(path.join('skyreverse', 'target', 'release', 'skyreverse')));
+  assert.ok(resolveSkyreverseBin({}).endsWith(path.join('skyreverse', 'target', 'release', WINDOWS ? 'skyreverse.exe' : 'skyreverse')));
   assert.equal(resolveSkydiveReverseCapability({ CC_SKYREVERSE_ENABLED: '0' }), false);
   assert.equal(resolveSkydiveReverseCapability({}), false);
   const env = baseEnv();
-  assert.equal(resolveSkydiveReverseCapability(env), DARWIN);
+  assert.equal(resolveSkydiveReverseCapability(env), DARWIN || WINDOWS);
 });
 
 const handlerWithFake = (env, onSpawn) => {
@@ -108,7 +115,7 @@ test('validation: unknown tool, empty prompt, out-of-range wait', async () => {
 });
 
 test('run: text-only args, bounded log, JSON summary', async (t) => {
-  if (!DARWIN) t.skip('skyreverse binary runs on macOS only');
+  if (!DARWIN) return t.skip('one-shot fallback is macOS only');
   const { handle, getChild } = handlerWithFake(baseEnv(), (child) => {
     queueMicrotask(() => {
       child.stdout.emit('data', 'session.created: s1\nCOMMAND batch=1 op=ready id=c1\n');
@@ -131,9 +138,9 @@ test('run: text-only args, bounded log, JSON summary', async (t) => {
 });
 
 test('daemon socket: preferred over CLI spawn, same JSON shape', async (t) => {
-  if (!DARWIN) t.skip('skyreverse binary runs on macOS only');
+  if (!DARWIN && !WINDOWS) return t.skip('unsupported platform');
   // Fake daemon: answers status, then streams one batch and done.
-  const socketPath = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'srv-dsock-')), 'd.sock');
+  const socketPath = testSocket();
   const server = net.createServer((socket) => {
     let pending = '';
     socket.on('data', (chunk) => {
@@ -181,9 +188,9 @@ test('daemon socket: preferred over CLI spawn, same JSON shape', async (t) => {
 });
 
 test('daemon socket: a TASK_FAILED label is reported as failure', async (t) => {
-  if (!DARWIN) t.skip('skyreverse binary runs on macOS only');
+  if (!DARWIN && !WINDOWS) return t.skip('unsupported platform');
   // Fake daemon: answers status, then streams one batch and done.
-  const socketPath = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'srv-dsock-')), 'd.sock');
+  const socketPath = testSocket();
   const server = net.createServer((socket) => {
     let pending = '';
     socket.on('data', (chunk) => {
@@ -226,10 +233,10 @@ test('daemon socket: a TASK_FAILED label is reported as failure', async (t) => {
 });
 
 test('daemon autostart: a down socket is started, not silently CLI-fallen-back', async (t) => {
-  if (!DARWIN) t.skip('skyreverse binary runs on macOS only');
+  if (!DARWIN && !WINDOWS) return t.skip('unsupported platform');
   // The socket starts out dead. The mocked spawn "starts a daemon" by
   // listening on it for real; the run must then go through the socket.
-  const socketPath = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'srv-auto-')), 'd.sock');
+  const socketPath = testSocket();
   let server = null;
   const fakeDaemon = (socket) => {
     let pending = '';
@@ -277,10 +284,10 @@ test('daemon autostart: a down socket is started, not silently CLI-fallen-back',
 });
 
 test('daemon autostart: sticky not-entitled never starts a daemon', async (t) => {
-  if (!DARWIN) t.skip('skyreverse binary runs on macOS only');
+  if (!DARWIN && !WINDOWS) return t.skip('unsupported platform');
   const cacheFile = tmpFile('ent-noauto.json');
   fs.writeFileSync(cacheFile, JSON.stringify({ entitled: false, checkedAt: Date.now(), reason: 'auth-failure' }));
-  const socketPath = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'srv-noauto-')), 'd.sock');
+  const socketPath = testSocket();
   const spawnedArgs = [];
   const spawnImpl = (bin, args, opts) => {
     spawnedArgs.push(args);
@@ -297,13 +304,18 @@ test('daemon autostart: sticky not-entitled never starts a daemon', async (t) =>
     appendAudit: () => {},
   });
   const res = await handle('run_screen_task', { prompt: 'open calculator', wait_secs: 5 });
+  if (WINDOWS) {
+    assert.equal(res.isError, true);
+    assert.deepEqual(spawnedArgs, []);
+    return;
+  }
   assert.equal(res.isError, false, 'falls back to the CLI instead of spinning a doomed daemon');
   assert.ok(spawnedArgs.length > 0, 'CLI was spawned');
   assert.ok(spawnedArgs.every((a) => !a.includes('--daemon')), 'never starts a daemon for a not-entitled account');
 });
 
 test('effort: medium by default, SKYREVERSE_EFFORT overrides', async (t) => {
-  if (!DARWIN) t.skip('skyreverse binary runs on macOS only');
+  if (!DARWIN) return t.skip('one-shot fallback is macOS only');
   const { handle, getChild } = handlerWithFake(baseEnv(), (child) => {
     queueMicrotask(() => child.emit('close', 0));
   });
@@ -317,7 +329,7 @@ test('effort: medium by default, SKYREVERSE_EFFORT overrides', async (t) => {
 });
 
 test('single-flight: a second run is refused while one drives the screen', async (t) => {
-  if (!DARWIN) t.skip('skyreverse binary runs on macOS only');
+  if (!DARWIN) return t.skip('one-shot fallback is macOS only');
   const spawned = [];
   const spawnImpl = (bin, args) => {
     const child = new FakeChild();
@@ -354,7 +366,7 @@ test('single-flight: a second run is refused while one drives the screen', async
 });
 
 test('auth failure records a sticky fallback; success clears it', async (t) => {
-  if (!DARWIN) t.skip('skyreverse binary runs on macOS only');
+  if (!DARWIN) return t.skip('one-shot fallback is macOS only');
   const cacheFile = tmpFile('ent.json');
   const env = baseEnv({ SKYREVERSE_ENTITLEMENT_FILE: cacheFile });
   const { handle } = handlerWithFake(env, (child) => {
@@ -380,7 +392,7 @@ test('auth failure records a sticky fallback; success clears it', async (t) => {
 });
 
 test('non-auth failure leaves the entitlement cache alone', async (t) => {
-  if (!DARWIN) t.skip('skyreverse binary runs on macOS only');
+  if (!DARWIN) return t.skip('one-shot fallback is macOS only');
   const cacheFile = tmpFile('ent2.json');
   const env = baseEnv({ SKYREVERSE_ENTITLEMENT_FILE: cacheFile });
   const { handle } = handlerWithFake(env, (child) => {
@@ -394,8 +406,27 @@ test('non-auth failure leaves the entitlement cache alone', async (t) => {
   assert.throws(() => fs.readFileSync(cacheFile, 'utf8'), /ENOENT/);
 });
 
+test('Stop during daemon startup prevents both dispatch and a CLI fallback', async (t) => {
+  if (!DARWIN && !WINDOWS) return t.skip('unsupported platform');
+  const env = baseEnv();
+  const calls = [];
+  const handle = createSkydiveReverseToolHandler({
+    env,
+    spawnImpl: (_bin, args) => {
+      calls.push(args[0]);
+      writeGuardState(env.CC_STOP_FILE, 'stopped', 'user stop', 's-1');
+      return new FakeChild();
+    },
+    appendAudit: () => {},
+  });
+  const result = await handle('run_screen_task', { prompt: 'cold start', wait_secs: 5 });
+  assert.equal(result.isError, true);
+  assert.match(result.content[0].text, /stopped/);
+  assert.deepEqual(calls, ['--daemon']);
+});
+
 test('stop file: a stopped guard refuses before spawn and halts mid-run', async (t) => {
-  if (!DARWIN) t.skip('skyreverse binary runs on macOS only');
+  if (!DARWIN) return t.skip('one-shot fallback is macOS only');
   const stopFile = tmpFile('stop.json');
   writeGuardState(stopFile, 'stopped', 'user stop', 's-1');
   const env = baseEnv({ CC_STOP_FILE: stopFile });
@@ -408,14 +439,16 @@ test('stop file: a stopped guard refuses before spawn and halts mid-run', async 
   // Mid-run flip: the poll notices within ~1s and group-kills the child.
   const stopFile2 = tmpFile('stop2.json');
   const env2 = baseEnv({ CC_STOP_FILE: stopFile2 });
-  let child2 = null;
-  const spawnImpl = (bin, args, opts) => {
-    child2 = new FakeChild();
-    return child2;
+  let signalCliReady;
+  const cliReady = new Promise(resolve => { signalCliReady = resolve; });
+  const spawnImpl = (bin, args) => {
+    const child = new FakeChild();
+    if (args.includes('--screen')) signalCliReady(child);
+    return child;
   };
   const handle2 = createSkydiveReverseToolHandler({ env: env2, spawnImpl, appendAudit: () => {} });
   const run = handle2('run_screen_task', { prompt: 'slow job', wait_secs: 30 });
-  await new Promise((r) => setTimeout(r, 100));
+  const child2 = await cliReady;
   writeGuardState(stopFile2, 'stopped', 'user stop', 's-1');
   const res = await run;
   assert.equal(res.isError, true);
@@ -458,7 +491,7 @@ test('skyreversePromptFor hurries the far-side model without touching the audit 
 });
 
 test('run persists the full log to disk and reports its path', async (t) => {
-  if (!DARWIN) t.skip('skyreverse binary runs on macOS only');
+  if (!DARWIN) return t.skip('one-shot fallback is macOS only');
   const logDir = fs.mkdtempSync(path.join(os.tmpdir(), 'srv-fulllog-'));
   const env = baseEnv({ CC_LOG_DIR: logDir });
   const { handle } = handlerWithFake(env, (child) => {
@@ -478,7 +511,7 @@ test('run persists the full log to disk and reports its path', async (t) => {
 });
 
 test('a `task` argument is accepted as the prompt', async (t) => {
-  if (!DARWIN) t.skip('skyreverse binary runs on macOS only');
+  if (!DARWIN) return t.skip('one-shot fallback is macOS only');
   const { handle, getChild } = handlerWithFake(baseEnv(), (child) => setImmediate(() => child.emit('close', 0)));
   const res = await handle('run_screen_task', { task: 'open calculator', wait_secs: 5 });
   assert.equal(res.isError, false);
@@ -495,7 +528,9 @@ test('dive transcript records the task and only a label carries the outcome', as
   transcript.write({ type: 'end', outcome: 'done', report: 'typed' });
   const lines = fs.readFileSync(transcript.file, 'utf8').trim().split('\n').map(JSON.parse);
   assert.deepEqual(lines.map((l) => l.type), ['start', 'end']);
-  assert.equal(fs.statSync(transcript.file).mode & 0o777, 0o600);
+  if (process.platform !== 'win32') {
+    assert.equal(fs.statSync(transcript.file).mode & 0o777, 0o600);
+  }
   assert.deepEqual(readOutcomeLabel(parseScreenCommand('{"type":"computer.label","text":"TASK_DONE: ok"}')), { outcome: 'done', report: 'ok' });
   assert.equal(readOutcomeLabel(parseScreenCommand('{"type":"computer.text","text":"TASK_DONE: ok"}')), null);
   fs.rmSync(logDir, { recursive: true, force: true });

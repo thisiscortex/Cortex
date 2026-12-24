@@ -9,6 +9,7 @@ import { reportServerError } from '@/lib/observability/server';
 import os from 'os';
 import path from 'path';
 import { createHash, randomUUID } from 'crypto';
+import { availableBackend } from '@/lib/skyreverse-runtime';
 import { NextResponse } from 'next/server';
 import { hostControlledTurnSelection, resolveAgentTurnConfig } from '@/lib/agent-models';
 import { resolveFastModeTurnConfig } from '@/lib/agent-fast-mode';
@@ -716,6 +717,35 @@ export async function POST(req: Request) {
       // still carry this identity so the renderer can adopt the real session
       // instead of stranding it behind a draft that never appears as done.
       let resumableSessionId: string | undefined;
+      // A resumable chat can open (or be stopped) before the first turn
+      // completes. Persist the selected driver before announcing that id.
+      // A later settings PATCH must win over the original draft on completion.
+      const initializedSessions = new Set<string>();
+      const persistInitialSettings = (sessionId: string) => {
+        if (initializedSessions.has(sessionId)) return;
+        const initialSettings = {
+          permissionMode,
+          ponytailMode,
+          ...(computerControl ? { computerControl: true } : {}),
+          ...(computerBackend !== DEFAULT_COMPUTER_BACKEND ? { computerBackend } : {}),
+          ...(obsidian ? { obsidian: true } : {}),
+          ...(rea ? { rea: true } : {}),
+          ...(capforge ? { capforge: true } : {}),
+          ...(cortexBuilder ? { cortexBuilder: true } : {}),
+          ...(chromeDevToolsTarget !== 'isolated' ? { chromeDevToolsTarget } : {}),
+          ...(voiceTurn ? {
+            voiceNarration,
+          } : {}),
+        };
+        if (providerKind === 'codex' && computerBackend === 'skydive-reverse') {
+          setScopedSessionSettings({
+            provider: providerKind, providerHomeKey: sessionCatalogHomeIdentity(providerKind), sessionId,
+          }, initialSettings);
+        } else {
+          setSessionSettings(sessionId, initialSettings);
+        }
+        initializedSessions.add(sessionId);
+      };
       let providerTurnAttempted = false;
       let forkDispatchClaimed = false;
       let forkLease: SessionForkDispatchLease | null = null;
@@ -803,6 +833,9 @@ export async function POST(req: Request) {
                 // the sidebar row becomes a real, openable session mid-turn.
                 // Fork children stay unannounced until `session_adopted`.
                 if (!forkAuthority && resumableSessionId !== identified) {
+                  if (computerControl && computerBackend === 'skydive-reverse' && providerKind === 'codex') {
+                    persistInitialSettings(identified);
+                  }
                   send({ type: 'session_identified', slug: provisionalSlug, sessionId: identified });
                 }
                 resumableSessionId = identified;
@@ -877,7 +910,7 @@ export async function POST(req: Request) {
                 getSessionId: () => retrySessionId,
               },
               runAttempt: async (attemptPrompt, markActivity) => {
-                const backend = effectiveComputerBackend(providerKind, computerBackend);
+                const backend = availableBackend(effectiveComputerBackend(providerKind, computerBackend));
                 if (computerControl && backend === 'cua') {
                   await ensureSharedCuaDriverProvisioned({ trigger: 'session-opt-in' });
                 }
@@ -1048,20 +1081,7 @@ export async function POST(req: Request) {
           });
           forkLease = null;
         } else if (!forkAuthority && (ponytailMode !== 'off' || computerControl || obsidian || rea || capforge || cortexBuilder || voiceTurn || chromeDevToolsTarget !== 'isolated' || computerBackend !== DEFAULT_COMPUTER_BACKEND)) {
-          setSessionSettings(result.sessionId, {
-            permissionMode,
-            ponytailMode,
-            ...(computerControl ? { computerControl: true } : {}),
-            ...(computerBackend !== DEFAULT_COMPUTER_BACKEND ? { computerBackend } : {}),
-            ...(obsidian ? { obsidian: true } : {}),
-            ...(rea ? { rea: true } : {}),
-            ...(capforge ? { capforge: true } : {}),
-            ...(cortexBuilder ? { cortexBuilder: true } : {}),
-            ...(chromeDevToolsTarget !== 'isolated' ? { chromeDevToolsTarget } : {}),
-            ...(voiceTurn ? {
-              voiceNarration,
-            } : {}),
-          });
+          persistInitialSettings(result.sessionId);
         }
         return result;
       };

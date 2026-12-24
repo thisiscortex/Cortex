@@ -1,3 +1,4 @@
+import { prefersSkyreverse, availableBackend, skyreverseEnvironment } from '@/lib/skyreverse-runtime';
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
@@ -15,7 +16,6 @@ import {
 } from './paths';
 import { effectiveComputerBackend, resolveBackendWithPriority, type ComputerBackend } from './computer-backend';
 import { findRawSessionBackend } from './session-settings';
-import { isSkyreverseEntitled } from './skydive-reverse-entitlement';
 import { mintCuaSessionKey, type CuaSessionIdentity } from './cua/mcp-authorization';
 import { isCuaDriverInstalled } from './cua-driver/doctor';
 import { validateCuaDriverRuntimeDescriptor } from './cua-driver/runtime-manifest';
@@ -134,7 +134,7 @@ function backendFor(identity: CuaSessionIdentity | undefined, explicit?: Compute
     return resolveBackendWithPriority(
       identity.provider,
       findRawSessionBackend(identity.provider, identity.sessionId),
-      isSkyreverseEntitled(),
+      prefersSkyreverse(),
     );
   } catch { return 'cua'; }
 }
@@ -152,7 +152,7 @@ export function computerControlSpawnSpec(
   // from taking down the desktop app and makes the advertised tool surface
   // match the CUA-only HUD instruction.
   // The session's chosen backend, already reduced to what its provider can use.
-  const backend = identity ? effectiveComputerBackend(identity.provider, backendFor(identity, computerBackend)) : 'cua';
+  const backend = identity ? availableBackend(effectiveComputerBackend(identity.provider, backendFor(identity, computerBackend))) : 'cua';
   // OpenAI Computer Use is Codex's own plugin: Cortex supplies no server at all.
   if (backend === 'openai') return null;
   // An explicit non-CUA choice is honoured on every Computer turn, not only HUD
@@ -202,12 +202,8 @@ export function computerControlSpawnSpec(
       CORTEX_CUA_DRIVER_RECEIPT_KEY_FILE: CUA_DRIVER_INSTALL_RECEIPT_KEY_FILE,
       CORTEX_CUA_DRIVER_DESCRIPTOR_FILE: path.join(CUA_DRIVER_BUNDLED_SOURCE_DIR, 'runtime-descriptor.json'),
       CC_DESKDIVE_ENABLED: deskDive ? '1' : '0',
-    CC_SKYREVERSE_ENABLED: skydiveReverse ? '1' : '0',
-    // Optional override for the skyreverse binary location; the tool module
-    // falls back to the native/skyreverse build when unset.
-    ...(skydiveReverse && process.env.SKYREVERSE_BIN
-      ? { SKYREVERSE_BIN: process.env.SKYREVERSE_BIN }
-      : {}),
+      CC_SKYREVERSE_ENABLED: skydiveReverse ? '1' : '0',
+      ...(skydiveReverse ? skyreverseEnvironment() : {}),
       // Keystrokes are refused while one of these is the OS-front app.
       CC_DESKDIVE_PROTECTED_APPS: 'Cortex,Electron',
       CC_IMAGE_POLICY: identity?.provider === 'claude' || identity?.provider === 'codex' ? 'images' : 'ax-only',

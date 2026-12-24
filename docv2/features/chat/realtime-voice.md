@@ -246,15 +246,29 @@ rules above it; a fully mute handoff produced audible garbled output from the se
 
 ### Skyreverse binary
 
-The client lives in `native/skyreverse`. Build and sign it with `native/skyreverse/tools/build-release.sh`,
-then `bun run prepare:skyreverse` stages it for packaging.
+The [native client](../../../native/skyreverse/README.md) runs the Codex screen backend.
+On macOS use `native/skyreverse/tools/build-release.sh` then `bun run prepare:skyreverse`.
+On Windows x64 the Electron afterPack hook builds the locked crate, checks the PE architecture,
+and runs the packaged `resources/skyreverse/skyreverse.exe --help`. For development run
+`cargo build --locked --release` in `native/skyreverse` before starting Cortex.
+
+Windows requires an explicit Skyreverse selection. A new Codex chat with Computer on
+persists this choice before notifying the UI that the session can be reopened, even if
+the first turn later stops. The choice is scoped to the Codex home and session.
+When editing permissions for an older chat, the first scoped PATCH preserves its
+explicit compatible backend. Without an executable the picker omits it
+and the server uses CUA without rewriting the stored preference. MCP workers and the voice
+relay share one randomly named local pipe per host. If the pipe fails, the task fails without
+starting a second driver. Stop cancels the task and disconnects its owner. Jarvis Live has
+its own CUA tools and View → Dive launches Skydive separately. Neither path proves this
+backend drove the desktop. See [Windows verification](../../verification/skyreverse-windows.md).
 
 ### Direct screen task
 
 The relay also offers `screen_task` (`lib/voice/direct-dive.ts`, on unless
 `CORTEX_VOICE_DIRECT_DIVE=0`), which runs Skyreverse without a Codex executor turn. It runs only on
-macOS, with Computer on, a permission mode that skips approvals, and Skyreverse as the session's
-computer backend (entitled default or explicit choice). It stops with the voice stop controls.
+macOS or Windows x64, with Computer on, a permission mode that skips approvals, and Skyreverse
+as the session’s computer backend (entitled default on macOS or explicit choice). It stops with the voice stop controls.
 
 The daemon keeps a session that reported its outcome open for five minutes. The same owner (chat
 session) sends the next task into it with `input.text.append`; no screen frames are sent while it

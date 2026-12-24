@@ -9,20 +9,46 @@ Rust port of `skydive_client.py` (execute-only) + `skydive_handle.py`.
   account. Use a spare account that has Skydive access; the main
   account can be banned with chat, Codex and billing history.
 - When the `--i-accept-risk` gate passes, the model drives **your real
-  mouse and keyboard** through enigo. Close sensitive windows first.
+  mouse and keyboard** through native input APIs. Close sensitive windows first.
 - macOS needs Accessibility + Screen Recording + Microphone permission
   for the terminal running this binary.
 
-## Build (anh tự build)
+## Build on macOS
 
 ```sh
-cd skyreverse
+cd native/skyreverse
 cargo build --release
 ```
 
 Needs a recent stable Rust (edition 2021). First build downloads
 crates: webrtc 0.21.4 + rtc 0.21.4, openh264, opus, cpal, enigo,
 reqwest (rustls), clap, image, uuid, tokio.
+
+## Build on Windows x64
+
+Use Rust stable with the x64 MSVC toolchain, Visual Studio C++ Build Tools,
+the Windows SDK and CMake. From the Cortex root, in PowerShell run
+
+```powershell
+Set-Location native/skyreverse
+$env:CMAKE_POLICY_VERSION_MINIMUM = '3.5' # bundled Opus with CMake 4
+cargo build --release --locked --bin skyreverse
+.\target\release\skyreverse.exe --help
+cargo test --locked
+```
+
+Cortex packages the release executable under `resources/skyreverse` during
+Windows x64 afterPack. Select Skyreverse explicitly for a saved Codex chat.
+The voice relay passes text tasks over a private local named pipe. The native
+client looks for `auth.json` under `CODEX_HOME`, then uses the default
+`%USERPROFILE%\.codex` when that variable is unset.
+
+GDI captures the primary display only. Keep the target window there and use
+a normal interactive desktop. Windows can block input into elevated windows.
+Printable text uses synchronous WM_CHAR messages for the focused Unicode
+Edit/RichEdit control, checking focus before each UTF-16 unit. Other controls
+use keyboard events. Neither path replaces the clipboard. See the
+[physical test steps](../../docv2/verification/skyreverse-windows.md).
 
 ## Run
 
@@ -39,7 +65,7 @@ reqwest (rustls), clap, image, uuid, tokio.
 
 ## Notes vs the Python client
 
-- Input goes through enigo directly (no `cliclick` binary needed).
+- Keyboard input uses enigo and platform-specific text handling.
 - Scroll uses the real wheel: model `dy > 0` = scroll down = negative
   wheel delta. **Verify live; flip the sign if reversed.**
 - Opus audio is mono 48 kHz (legal on the stereo-signaled stream).
@@ -47,6 +73,6 @@ reqwest (rustls), clap, image, uuid, tokio.
 
 ## In Cortex
 
-Build with `tools/build-release.sh`, then `bun run prepare:skyreverse` stages the signed binary for
+On macOS build with `tools/build-release.sh`, then `bun run prepare:skyreverse` stages the signed binary for
 packaging. This talks to an unofficial ChatGPT endpoint with the local Codex login; the service can
 change or refuse it at any time, and using it may put the account at risk.

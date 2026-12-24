@@ -105,6 +105,7 @@ ipcRenderer.on('android-emulator:launched', (_event, payload) => {
 });
 
 const claudeSessionsBridge = {
+  skyreverseAvailable: process.platform === 'darwin' || process.env.CORTEX_SKYREVERSE_AVAILABLE === '1',
   windowChrome: process.platform === 'darwin' && process.argv.includes('--cortex-integrated-titlebar')
     ? 'integrated-macos' : 'native',
   // DeskDive session state and resume only (electron/deskdive-ipc.js). Sending a

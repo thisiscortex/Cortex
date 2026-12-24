@@ -1,10 +1,11 @@
-import { spawnSync } from 'node:child_process';
+import { spawn } from 'node:child_process';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import net from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
+import { randomBytes } from 'node:crypto';
 
 import {
   daemonAvailable,
@@ -15,9 +16,14 @@ import {
   runDaemonTask,
 } from './skyreverse-daemon.mjs';
 
+function testSocket() {
+  if (process.platform === 'win32') return String.raw`\\.\pipe\cortex-skyreverse-${randomBytes(16).toString('hex')}`;
+  return path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'srv-test-')), 'd.sock');
+}
+
 /** Minimal fake daemon speaking the NDJSON protocol. */
 function startFakeDaemon(behavior = {}) {
-  const socketPath = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'srv-daemon-')), 'd.sock');
+  const socketPath = testSocket();
   const seen = [];
   const server = net.createServer((socket) => {
     let pending = '';
@@ -55,7 +61,13 @@ function startFakeDaemon(behavior = {}) {
 }
 
 test('resolveDaemonSocket honors SKYREVERSE_SOCKET', () => {
-  assert.equal(resolveDaemonSocket({ SKYREVERSE_SOCKET: '/x/d.sock' }), '/x/d.sock');
+  const custom = testSocket();
+  assert.equal(resolveDaemonSocket({ SKYREVERSE_SOCKET: custom }), custom);
+  if (process.platform === 'win32') {
+    assert.equal(resolveDaemonSocket({ SKYREVERSE_SOCKET: custom.replace('.', 'remote') }), resolveDaemonSocket({}));
+    assert.notEqual(resolveDaemonSocket({}), custom);
+    return;
+  }
   assert.match(resolveDaemonSocket({}), /skyreverse\.sock$/);
 });
 
@@ -101,7 +113,7 @@ test('busy refusal resolves ok:false instead of hanging', async () => {
 });
 
 test('wait-budget exhaustion resolves ok:false so Jarvis continues', async () => {
-  const socketPath = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'srv-budget-')), 'd.sock');
+  const socketPath = testSocket();
   const server = net.createServer((socket) => {
     let pending = '';
     socket.on('data', (chunk) => {
@@ -134,7 +146,7 @@ test('wait-budget exhaustion resolves ok:false so Jarvis continues', async () =>
 });
 
 test('a long healthy run with steady events never trips the idle timer', async () => {
-  const socketPath = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'srv-long-')), 'd.sock');
+  const socketPath = testSocket();
   const server = net.createServer((socket) => {
     let pending = '';
     socket.on('data', (chunk) => {
@@ -186,7 +198,7 @@ test('a daemon that never says done rejects on idle timeout', async () => {
 });
 
 test('daemonAvailable is false with no socket', async () => {
-  assert.equal(await daemonAvailable('/tmp/srv-daemon-missing/d.sock', 200), false);
+  assert.equal(await daemonAvailable(testSocket(), 200), false);
 });
 
 // Tiny stub daemon: node <stub> --socket <path>; answers status only.
@@ -227,12 +239,14 @@ test('ensureDaemonSocket reuses a live daemon without spawning', async () => {
 });
 
 test('ensureDaemonSocket starts a daemon when the socket is down', async () => {
-  const socketPath = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'srv-ens-')), 'd.sock');
+  const socketPath = testSocket();
   const stub = writeStubDaemon();
+  let child;
   const logFile = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'srv-enslog-')), 'd.log');
   try {
     const ok = await ensureDaemonSocket(socketPath, {
       bin: process.execPath,
+      spawnImpl: (...args) => (child = spawn(...args)),
       daemonArgs: [stub, '--socket', socketPath],
       logFile,
       waitMs: 8000,
@@ -240,14 +254,12 @@ test('ensureDaemonSocket starts a daemon when the socket is down', async () => {
     assert.equal(ok, true, 'stub daemon came up on demand');
     assert.equal(await daemonAvailable(socketPath), true);
   } finally {
-    // The stub was spawned detached (like the real daemon); reap it by its
-    // unique socket path so it never leaks past the test.
-    spawnSync('pkill', ['-f', socketPath]);
+    child?.kill();
   }
 });
 
 test('ensureDaemonSocket caps daemon log noise (RUST_LOG=info unless overridden)', async () => {
-  const socketPath = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'srv-enslog-')), 'd.sock');
+  const socketPath = testSocket();
   let seenEnv = null;
   const ok = await ensureDaemonSocket(socketPath, {
     bin: '/bin/false',
@@ -268,7 +280,7 @@ test('ensureDaemonSocket caps daemon log noise (RUST_LOG=info unless overridden)
 });
 
 test('ensureDaemonSocket refuses to start for a not-entitled account', async () => {
-  const socketPath = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'srv-ensno-')), 'd.sock');
+  const socketPath = testSocket();
   const cacheFile = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'srv-ensno-')), 'ent.json');
   fs.writeFileSync(cacheFile, JSON.stringify({ entitled: false, checkedAt: Date.now() }));
   let spawned = 0;
@@ -287,6 +299,34 @@ test('daemonCancel sends cancel without waiting', async () => {
     await daemonCancel(socketPath, 't1');
     await new Promise((r) => setTimeout(r, 200));
     assert.ok(seen.some((c) => c.cmd === 'cancel' && c.id === 't1'), 'cancel reached the daemon');
+  } finally {
+    server.close();
+  }
+});
+
+test('Stop closes the owning connection and ignores queued events after a split UTF-8 message', { timeout: 5000 }, async () => {
+  const socketPath = testSocket();
+  const controller = new AbortController();
+  const seen = [];
+  let closed;
+  const disconnected = new Promise(resolve => { closed = resolve; });
+  const server = net.createServer(socket => {
+    socket.once('close', closed);
+    socket.once('data', () => {
+      const data = Buffer.from('{"event":"message","text":"Việt"}\n{"event":"command"}\n');
+      const split = data.indexOf('ệ') + 1;
+      socket.write(data.subarray(0, split));
+      setTimeout(() => socket.write(data.subarray(split)), 30);
+    });
+  });
+  await new Promise(resolve => server.listen(socketPath, resolve));
+  try {
+    await assert.rejects(runDaemonTask(socketPath, {
+      id: 'stop', prompt: 'test', signal: controller.signal,
+      onEvent: event => { seen.push(event); controller.abort(); },
+    }), /cancelled/);
+    await disconnected;
+    assert.deepEqual(seen, [{ event: 'message', text: 'Việt' }]);
   } finally {
     server.close();
   }

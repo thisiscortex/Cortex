@@ -18,9 +18,10 @@ export function parseScreenCommand(raw) {
   }
 }
 
-/** Only a label carries the outcome; typed text or prose never does. */
+/** Recognize outcome status carried by a label or text1 ink. */
 export function readOutcomeLabel(command) {
-  if (command?.type !== 'computer.label') return null;
+  const ink = command?.type === 'computer.ink' && command.tool === 'text1';
+  if (!ink && command?.type !== 'computer.label') return null;
   const match = OUTCOME_LABEL.exec(String(command.text || ''));
   return match ? { outcome: match[1] === 'DONE' ? 'done' : 'failed', report: match[2].trim() } : null;
 }

@@ -1,6 +1,7 @@
 'use strict';
 
 const fs = require('node:fs');
+const http = require('node:http');
 const path = require('node:path');
 const crypto = require('node:crypto');
 const { spawn } = require('node:child_process');
@@ -52,6 +53,36 @@ function createChatLockController({ app, ipcMain, safeStorage, systemPreferences
     const body = await response.json().catch(() => ({}));
     if (!response.ok) throw Object.assign(new Error(body.error || 'Chat lock operation failed.'), { code: body.code || 'chat_lock_failed' });
     return body;
+  }
+  // A pooled connection can be closed by the standalone server just as
+  // Electron quits. Use a fresh socket for this state-changing request. A
+  // lost response does not prove the request is safe to send a second time.
+  let lockingAll = null;
+  function lockAll() {
+    if (lockingAll) return lockingAll;
+    lockingAll = new Promise((resolve, reject) => {
+      const url = new URL('/api/chat-lock/private', getAppUrl());
+      const request = http.request(url, {
+        method: 'POST', headers: privateHeaders, agent: false,
+      }, (response) => {
+        let json = '';
+        response.setEncoding('utf8');
+        response.on('data', (chunk) => { json += chunk; });
+        response.once('error', reject);
+        response.once('end', () => {
+          try {
+            if (response.statusCode !== 200) throw new Error(`Chat lock failed (HTTP ${response.statusCode}).`);
+            const result = JSON.parse(json);
+            if (!Array.isArray(result?.locks)) throw new Error('Invalid chat lock response.');
+            for (const lock of result.locks) if (lock.state === 'sealed') stopGuardian(lock.id);
+            resolve(result);
+          } catch (error) { reject(error); }
+        });
+      });
+      request.once('error', reject);
+      request.end(JSON.stringify({ action: 'lock-all' }));
+    }).finally(() => { lockingAll = null; });
+    return lockingAll;
   }
   function scheduleAutoLock(lockId, minutes = 15) {
     const old = timers.get(lockId); if (old) clearTimeout(old);
@@ -253,7 +284,7 @@ function createChatLockController({ app, ipcMain, safeStorage, systemPreferences
   };
   for (const [channel, handler] of Object.entries(handlers)) ipcMain.handle(channel, async (event, ...args) => { assertSender(event); return handler(event, ...args); });
   return {
-    status, recoverAll, async lockAll() { const result = await api('lock-all'); for (const lock of result.locks || []) if (lock.state === 'sealed') stopGuardian(lock.id); return result; },
+    status, recoverAll, lockAll,
     dispose() { for (const timer of timers.values()) clearTimeout(timer); timers.clear(); focusedSurfaces.clear(); observedSenders.clear(); for (const channel of Object.keys(handlers)) ipcMain.removeHandler(channel); },
   };
 }

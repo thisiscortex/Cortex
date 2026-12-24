@@ -53,7 +53,11 @@ export function resolveBackendWithPriority(
 
 /** Backends a provider may pick in the UI, in display order. */
 export function computerBackendsFor(provider: string | undefined): ComputerBackend[] {
-  return COMPUTER_BACKENDS.filter((backend) => effectiveComputerBackend(provider, backend) === backend);
+  const bridge = typeof window === 'undefined' ? undefined
+    : (window as unknown as { claudeSessions?: { skyreverseAvailable?: boolean } }).claudeSessions;
+  return COMPUTER_BACKENDS.filter((backend) =>
+    (backend !== 'skydive-reverse' || bridge?.skyreverseAvailable !== false)
+    && effectiveComputerBackend(provider, backend) === backend);
 }
 
 /** Codex plugins that bring their own computer control; off whenever Cortex supplies the backend. */
