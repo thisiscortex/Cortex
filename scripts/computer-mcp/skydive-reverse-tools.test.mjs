@@ -485,6 +485,7 @@ test('skyreversePromptFor hurries the far-side model without touching the audit 
   const out = skyreversePromptFor('Read the tab title');
   assert.ok(out.startsWith('Read the tab title'), 'keeps the caller prompt first');
   assert.ok(out.includes('as few batches as possible'), 'appends the hurry-up');
+  assert.ok(out.includes('Never type blind'), 'checks focus before typing');
   assert.ok(out.includes('only report failure after 60s'), 'adds the patience rule');
   assert.equal(skyreversePromptFor(`Do it${SKYREVERSE_SPEED_SUFFIX}`), `Do it${SKYREVERSE_SPEED_SUFFIX}`, 'does not double-append');
   assert.equal(skyreversePromptFor(''), '', 'empty stays empty');

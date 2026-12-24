@@ -8,6 +8,7 @@ import { announceNativeDraftThread, type RealtimeSession } from '../lib/voice/co
 import { createVoiceConversationIdentity } from '../lib/voice/conversation-identity';
 import { realtimeContinuityItems, recordRealtimeContinuityTurn, resetRealtimeContinuity } from '../lib/voice/realtime-continuity';
 import { RelayTranscriptHandoff } from '../lib/voice/relay-handoff';
+import { DirectDiveLane } from '../lib/voice/direct-dive';
 
 function fixture(overrides: Partial<RealtimeSession> = {}): RealtimeSession {
   return {
@@ -87,6 +88,7 @@ function fixture(overrides: Partial<RealtimeSession> = {}): RealtimeSession {
     freshDraftLocalActionTurnSeq: overrides.freshDraftLocalActionTurnSeq ?? 0,
     relayTranscriptHandoff: overrides.relayTranscriptHandoff ?? new RelayTranscriptHandoff(),
     hostComputerDispatch: overrides.hostComputerDispatch ?? null,
+    directDives: new DirectDiveLane(),
   };
 }
 

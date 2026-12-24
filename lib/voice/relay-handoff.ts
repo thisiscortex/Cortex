@@ -109,6 +109,7 @@ export class RelayTranscriptHandoff {
     const exact = heard && sentence?.includes(heard) ? sentence : heard;
     if (!exact) return { request: interpretation, source: 'relay' };
     this.transcripts.delete(userTurnSeq);
+    this.sentences.delete(userTurnSeq);
     return {
       request: exact,
       ...(exact === interpretation ? {} : { relayInterpretation: interpretation }),

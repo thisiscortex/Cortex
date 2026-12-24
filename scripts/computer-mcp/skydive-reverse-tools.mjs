@@ -118,6 +118,8 @@ const toolError = (text) => ({ content: [{ type: 'text', text: `Error: ${text}` 
 export const SKYREVERSE_SPEED_SUFFIX =
   '\n\nUse as few batches as possible. There are two required steps. ' +
   '1. Perform the requested desktop actions once. Never repeat input that already succeeded. ' +
+  'Never type blind: after clicking or switching apps, look at the updated screen and confirm the intended window has keyboard focus before sending any text or Enter. ' +
+  'Send long typing in small batches of at most 10 lines and check the screen between batches; stop if the focus moved. ' +
   'For slow pages or apps, wait for the screen to update and only report failure after 60s of waiting for loading. ' +
   '2. Check the updated screen. Draw a text1 ink annotation at the top left of the screen. Use the exact text ' +
   '"TASK_DONE: <brief visible result>" if verified, or "TASK_FAILED: <reason>" if unsuccessful. ' +

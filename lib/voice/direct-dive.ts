@@ -37,7 +37,8 @@ when the request only needs the screen of this computer, call
 cortex_relay.${DIRECT_DIVE_TOOL} exactly once with the user's complete words
 instead. That includes drawing, looking at the screen to describe or judge it,
 and checking or redoing something just done on screen. Set look=true only when
-nothing should be changed. If it returns status "unavailable", call execute_task.`;
+nothing should be changed. Say a screen task is done only when its own status
+is completed; report a failed one even if a later one succeeded. If it returns status "unavailable", call execute_task.`;
 
 export function directDiveRefusal(input: { computerControl: boolean; approvalsSkipped: boolean; unsavedChat?: boolean; otherBackend?: boolean }): string {
   if (!input.computerControl) return 'Computer is off for this session.';
@@ -72,6 +73,82 @@ export function directDiveResult(
 /** The exact prompt handed to Dive; the chat card finds its transcript by it. */
 export function directDivePrompt(request: string): string {
   return `${request}\n${DIRECT_DIVE_SAFETY}`;
+}
+
+type ScreenResult = { status: string; summary: string };
+
+/** One screen task at a time per call. A later one waits its turn, so a
+ * correction spoken mid-task is not lost and two never share the mouse. */
+export class DirectDiveLane {
+  private tail: Promise<unknown> = Promise.resolve();
+  private readonly jobs = new Map<string, Promise<ScreenResult>>();
+  /** Turn and words of tasks already run, so a re-delegation cannot act again. */
+  private readonly done = new Set<string>();
+  private active: { request: string; startedAt: number; stop: () => void } | null = null;
+  /** Bumped by stop(); work admitted before it must not start. */
+  stops = 0;
+
+  get busy(): boolean { return this.jobs.size > 0; }
+
+  status(): { status: 'running'; elapsedSeconds: number; activity: string; queued: number } | null {
+    if (!this.active) return null;
+    return {
+      status: 'running',
+      elapsedSeconds: Math.floor((Date.now() - this.active.startedAt) / 1_000),
+      activity: this.active.request,
+      queued: this.jobs.size - 1,
+    };
+  }
+
+  run(request: string, turn: number, since: number, task: (onStop: (stop: () => void) => void) => Promise<ScreenResult>): Promise<ScreenResult> {
+    const cancelled: ScreenResult = { status: 'cancelled', summary: 'The task was stopped.' };
+    if (since !== this.stops) return Promise.resolve(cancelled);
+    // The same words delegated twice while pending are one task.
+    const same = this.jobs.get(request);
+    if (same) return same;
+    // The voice model can hand an old utterance over again, minutes later,
+    // without the user saying anything. Same turn and words: do not act twice.
+    const key = `${turn}\n${request}`;
+    if (this.done.has(key)) {
+      return Promise.resolve({ status: 'already_done', summary: 'This request already ran. Do nothing unless the user asks again.' });
+    }
+    this.done.add(key);
+    if (this.done.size > 32) this.done.delete(this.done.values().next().value!);
+    const [ahead, waitingOn] = [...this.jobs].at(-1) || [];
+    const job = this.tail.then(async () => {
+      if (since !== this.stops) return cancelled;
+      const active = { request, startedAt: Date.now(), stop: () => {} };
+      this.active = active;
+      try {
+        const result = await task((stop) => { active.stop = stop; });
+        const before = await waitingOn?.catch(() => undefined);
+        if (!before || before.status === 'completed') return result;
+        // Both reports reach the voice close together; a success here must not
+        // read as success for the task before it.
+        return {
+          status: result.status === 'completed' ? before.status : result.status,
+          summary: `Earlier task "${ahead}" was NOT completed (${before.status}): ${before.summary} `
+            + `Follow-up (${result.status}): ${result.summary}`,
+        };
+      } finally {
+        this.active = null;
+      }
+    });
+    this.jobs.set(request, job);
+    this.tail = job.catch(() => {}).then(() => { this.jobs.delete(request); });
+    return job;
+  }
+
+  /** Halts the running task and drops the waiting ones; true if there were any. */
+  stop(): boolean {
+    this.stops += 1;
+    this.active?.stop();
+    return this.busy;
+  }
+
+  async whenIdle(): Promise<void> {
+    while (this.busy) await this.tail;
+  }
 }
 
 export async function runDirectDive(input: {

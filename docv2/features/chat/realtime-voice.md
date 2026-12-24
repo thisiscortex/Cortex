@@ -274,7 +274,15 @@ It takes screen work that needs no files or shell: actions, drawing, describing 
 on screen, and checking or redoing it. With `look: true` Dive's report is the answer even though
 nothing was clicked; otherwise a `done` with no actions stays `unconfirmed`. A later handoff of the
 same spoken turn carries only the words since the previous one, so `relay-handoff.ts` keeps the
-whole sentence.
+whole sentence and hands it out once.
+
+One screen task runs at a time (`DirectDiveLane`). A later one, including a `control_task` steer,
+waits its turn; `execute_task` waits for the lane too. The same words for the same spoken turn
+never run twice (the model can re-delegate without new speech), and a follow-up that ran behind an
+unfinished task reports that failure with its own result. `control_task` status reports the running task
+and stop also drops the waiting ones. While an executor turn or a host dispatch of the same utterance
+is driving, `screen_task` joins the executor path, and the Chat HUD host dispatch is skipped whenever
+the direct task can run.
 
 The daemon keeps a session that reported its outcome open for five minutes. The same owner (chat
 session) sends the next task into it with `input.text.append`; no screen frames are sent while it
