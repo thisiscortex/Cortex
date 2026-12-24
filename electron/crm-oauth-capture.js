@@ -115,7 +115,14 @@ function scanCrmOauthConsole(provider, actionAttempts, setup) {
   const credentialsReady = options.credentialsReady === true;
   const knownValues = options.knownValues && typeof options.knownValues === 'object' ? options.knownValues : {};
   const personalGoogle = provider === 'google' && options.personalGoogle === true;
-  const savedClient = personalGoogle && options.savedClient?.projectId && options.savedClient?.clientId ? options.savedClient : null;
+  // A saved client only counts while its project is the one being set up: once
+  // that project is confirmed gone, or another one was picked or created, the
+  // wizard makes a new client there instead of giving up on the mismatch.
+  const usableClient = (client) => !attempted.has(`google-project-missing:${client.projectId}`)
+    && ![...attempted].some((key) => /^google-(project-resolved|create-project):/.test(key)
+      && key.slice(key.indexOf(':') + 1) !== client.projectId);
+  const savedClient = personalGoogle && options.savedClient?.projectId && options.savedClient?.clientId
+    && usableClient(options.savedClient) ? options.savedClient : null;
   const productName = personalGoogle ? 'Cortex Google Cloud' : 'Cortex Comp AI CRM';
   const clientName = personalGoogle ? 'Cortex Google Cloud MCP' : productName;
   const appNameForConsent = personalGoogle ? 'Cortex' : productName;
@@ -422,20 +429,25 @@ function scanCrmOauthConsole(provider, actionAttempts, setup) {
       // project this device knows (saved client, or one created earlier in
       // this run) by opening it directly; otherwise go straight to creation.
       if (!project && personalGoogle) {
-        const knownProject = projectIdMatch(options.knownProjectId) || projectIdMatch(savedClient?.projectId);
-        if (knownProject && !attempted.has(`google-project-missing:${knownProject}`)) {
-          const onKnownDashboard = /^\/home\/dashboard\/?$/i.test(path) && currentUrl.searchParams.get('project') === knownProject;
+        // The saved client's project first, then one left over from an earlier
+        // attempt. Its ID is what identifies it: the project may be one the
+        // user picked, with any name.
+        const knownProject = [savedClient?.projectId, options.knownProjectId].map(projectIdMatch)
+          .find((id) => id && !attempted.has(`google-project-missing:${id}`));
+        if (knownProject) {
+          const onKnownDashboard = /^\/(home\/dashboard|welcome)\/?$/i.test(path) && currentUrl.searchParams.get('project') === knownProject;
           if (!onKnownDashboard) {
             show('Checking your Google connection', 'Cortex is opening the project it created for you before.');
-            return oneShotNavigate(`google-check-project:${knownProject}`, `https://console.cloud.google.com/home/dashboard?project=${encodeURIComponent(knownProject)}&hl=en`, 'opening-known-google-project', values)
-              || { status: 'waiting-for-known-google-project', values };
+            const opened = oneShotNavigate(`google-check-project:${knownProject}`, `https://console.cloud.google.com/home/dashboard?project=${encodeURIComponent(knownProject)}&hl=en`, 'opening-known-google-project', values);
+            return opened || { status: 'waiting-for-known-google-project', values };
           }
-          const denied = /you (?:don't|do not) have (?:permission|access)|project (?:was )?not found|(?:does not|doesn't) exist|has been (?:deleted|shut down)|pending deletion/i.test(officialPageText());
+          const denied = /you (?:don't|do not) have (?:permission|access)|need additional access|project (?:was )?not found|(?:does not|doesn't) exist|has been (?:deleted|shut down)|pending deletion/i.test(officialPageText());
+          if (denied) return { status: 'known-google-project-missing', values, actionAttempted: `google-project-missing:${knownProject}` };
           const settleScans = [...attempted].filter((key) => key.startsWith('google-project-check-settle:')).length;
-          if (!denied && settleScans < 10) {
+          if (settleScans < 10) {
             return { status: 'checking-known-google-project', values, actionAttempted: `google-project-check-settle:${settleScans + 1}` };
           }
-          return { status: 'known-google-project-missing', values, actionAttempted: `google-project-missing:${knownProject}` };
+          return { status: 'google-project-ready', values, actionAttempted: `google-project-resolved:${knownProject}` };
         }
         // An account at its project quota cannot create one. Google shows an
         // "Increase Project Limit" page instead of the form, so read the
@@ -483,6 +495,11 @@ function scanCrmOauthConsole(provider, actionAttempts, setup) {
             return { status: 'reading-google-project-list', values, actionAttempted: `google-project-choice-settle:${settled + 1}` };
           }
           if (!choices.size) return { status: 'google-project-limit-no-projects', values };
+          const sameName = personalGoogle && [...choices].find(([, name]) => name.toLowerCase() === productName.toLowerCase())?.[0];
+          if (sameName) {
+            return oneShotNavigate(`google-project-resolved:${sameName}`, `https://console.cloud.google.com/apis/credentials?project=${encodeURIComponent(sameName)}${language}`, 'opening-existing-google-project', values)
+              || { status: 'waiting-for-existing-google-project', values };
+          }
           show('Choose a Google project in Cortex', 'Return to Cortex and pick the project to use.');
           return { status: 'google-project-choice-required', values, projects: [...choices].map(([id, name]) => ({ id, name })) };
         }
@@ -552,9 +569,10 @@ function scanCrmOauthConsole(provider, actionAttempts, setup) {
               } catch {}
             }
           }
-          if (projects.size === 1) {
+          // Personal setup takes the first of several same-named projects.
+          if (projects.size === 1 || (personalGoogle && projects.size > 1)) {
             const existingProject = [...projects][0];
-            show('Existing CRM Google project found', 'Cortex found exactly one matching project and will reuse it instead of creating a duplicate.');
+            show('Existing CRM Google project found', 'Cortex found a matching project and will reuse it instead of creating a duplicate.');
             return oneShotNavigate(`google-project-resolved:${existingProject}`, `https://console.cloud.google.com/apis/credentials?project=${encodeURIComponent(existingProject)}${language}`, 'opening-existing-google-project', values)
               || { status: 'waiting-for-existing-google-project', values };
           }
@@ -603,9 +621,6 @@ function scanCrmOauthConsole(provider, actionAttempts, setup) {
         return { status: 'waiting-for-google-project-form', values };
       }
 
-      if (personalGoogle && savedClient && savedClient.projectId !== project) {
-        return { status: 'waiting-for-google-project-choice', values };
-      }
       // This scanner may run against a project explicitly opened by the human
       // during sign-in. Never change it unless it is the pinned exact match.
       if (personalGoogle && currentUrl.searchParams.get('project') !== project) {
@@ -704,41 +719,67 @@ function scanCrmOauthConsole(provider, actionAttempts, setup) {
           }
           if (!supportEmailReady) {
             const emailChoices = actionElements().filter((element) => textPartsFor(element).some((part) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(part)));
+            // A click that did not take falls through to the next way of
+            // picking, never to a wait that can only end in a stall.
             if (email && emailChoices.length > 0) {
               const exactEmail = emailChoices.find((element) => textPartsFor(element).some((part) => part.toLowerCase() === email));
               if (exactEmail) {
                 show('Selecting the Google support email', `Cortex is selecting the signed-in account: ${email}`);
-                return oneShotClick(`google-select-support-email:${email}`, exactEmail, 'selecting-google-support-email', values)
-                  || { status: 'waiting-for-google-support-email', values };
+                const picked = oneShotClick(`google-select-support-email:${email}`, exactEmail, 'selecting-google-support-email', values);
+                if (picked) return picked;
               }
             }
             if (emailChoices.length === 1) {
               show('Selecting the Google support email', 'Cortex found one unambiguous account email in the official selector.');
-              return oneShotClick('google-select-only-support-email', emailChoices[0], 'selecting-google-support-email', values)
-                || { status: 'waiting-for-google-support-email', values };
+              const picked = oneShotClick('google-select-only-support-email', emailChoices[0], 'selecting-google-support-email', values);
+              if (picked) return picked;
             }
             // Google's current select renders its options in an overlay as
             // plain elements without an option role (live run, 19/11/2026), so
-            // actionElements() misses them. Match the exact visible email text
-            // inside the open overlay/listbox and click its row.
+            // actionElements() misses them. Read the email out of each row of
+            // the open overlay/listbox (a row may show a name beside it) and
+            // click the innermost one.
             if (personalGoogle) {
-              const overlayRows = all('.cdk-overlay-container *, [role="listbox"] *, [role="menu"] *').filter(visible)
-                .filter((element) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(clean(element.innerText || element.textContent)));
-              const overlayEmails = [...new Set(overlayRows.map((element) => clean(element.innerText || element.textContent).toLowerCase()))];
-              const target = email ? email : (overlayEmails.length === 1 ? overlayEmails[0] : '');
-              const row = overlayRows.find((element) => clean(element.innerText || element.textContent).toLowerCase() === target);
+              const overlayRows = all('.cdk-overlay-container *, [role="listbox"] *, [role="menu"] *, [role="option"], mat-option, cfc-option').filter(visible)
+                .map((element) => {
+                  const found = clean(element.innerText || element.textContent).match(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi) || [];
+                  return { element, emails: [...new Set(found.map((value) => value.toLowerCase()))], length: clean(element.innerText || element.textContent).length };
+                })
+                .filter((row) => row.emails.length === 1)
+                .sort((left, right) => left.length - right.length);
+              const overlayEmails = [...new Set(overlayRows.map((row) => row.emails[0]))];
+              // Several can be offered (a Workspace user also gets the Google
+              // Groups they manage). Take Google's default: the first listed,
+              // which is the signed-in account.
+              const listed = all('.cdk-overlay-container, [role="listbox"], [role="menu"]').filter(visible)
+                .map((element) => String(element.innerText || element.textContent || '').match(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi))
+                .find(Boolean)?.[0]?.toLowerCase();
+              const target = overlayEmails.includes(email) ? email
+                : overlayEmails.includes(listed) ? listed : overlayEmails[0] || '';
+              const row = overlayRows.find((entry) => entry.emails[0] === target)?.element;
               if (row) {
                 const clickable = row.closest?.('[role="option"], mat-option, cfc-option, li, [tabindex]') || row;
+                show('Selecting the Google support email', `Cortex is selecting the signed-in account: ${target}`);
+                const picked = retryableClick(`google-select-support-email-row:${target}`, clickable, 'selecting-google-support-email', values);
                 // Google offers only the console's signed-in account here, so it
                 // is the account email later steps (contact, consent) must use.
-                if (!email) values.ALLOWED_SIGN_IN = target;
-                show('Selecting the Google support email', `Cortex is selecting the signed-in account: ${target}`);
-                return oneShotClick(`google-select-support-email-row:${target}`, clickable, 'selecting-google-support-email', values)
-                  || { status: 'waiting-for-google-support-email', values };
+                if (picked && !email) values.ALLOWED_SIGN_IN = target;
+                if (picked) return picked;
               }
             }
             if (supportPickerTrigger) {
               show('Opening the Google support email selector', 'Cortex will select the signed-in account when Google exposes one unambiguous option.');
+              if (personalGoogle) {
+                // Clicking again closes a list that is still loading: give each
+                // click a few scans, and never click a picker that is open.
+                const opens = [...attempted].filter((key) => key.startsWith('google-open-support-email:')).length;
+                const waits = [...attempted].filter((key) => key.startsWith('google-support-email-wait:')).length;
+                const expanded = [supportPicker, supportPickerTrigger]
+                  .some((element) => clean(element?.getAttribute?.('aria-expanded')) === 'true');
+                if (waits < opens * 4 || (expanded && waits < 12)) {
+                  return { status: 'loading-google-support-email', values, actionAttempted: `google-support-email-wait:${waits + 1}` };
+                }
+              }
               return retryableClick('google-open-support-email', supportPickerTrigger, 'opening-google-support-email', values)
                 || { status: 'waiting-for-google-support-email', values };
             }

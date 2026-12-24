@@ -58,6 +58,7 @@ const {
   parseElementRef,
   waitTimeoutMs,
 } = require('./internal-browser-dom-targeting');
+const { EventEmitter } = require('node:events');
 const { createInternalBrowserDevtools } = require('./internal-browser-devtools');
 const { createInternalBrowserInjection, executeInEntryWorld } = require('./internal-browser-injection');
 const { createInternalBrowserAgentBridge } = require('./internal-browser-agent-bridge');
@@ -610,6 +611,7 @@ function createInternalBrowserController({
   const appPluginRuntimeRequests = new Map();
   let aiTraderNativeHandlers = null;
   let miniAppAgentHandler = null;
+  let googleSetupHandler = null;
   const iconDataUrlCache = new Map();
   // App API 1.11 site bridge. Function declarations below are hoisted, so the
   // bridge can reach the page registry and navigation helpers lazily.
@@ -4087,7 +4089,7 @@ function createInternalBrowserController({
         return;
       }
     }
-    if (body?.action === 'app-background-page' || body?.action === 'app-site-bridge') {
+    if (['app-background-page', 'app-site-bridge', 'google-setup'].includes(body?.action)) {
       const suppliedToken = String(req.headers['x-cortex-app-browser-token'] || '');
       if (!webConversationTestUtils.bridgeTokenMatches(suppliedToken, webConversationBridgeToken)) {
         writeJson(res, 403, { error: 'Forbidden', code: 'APP_BACKGROUND_BROWSER_FORBIDDEN' });
@@ -4130,6 +4132,9 @@ function createInternalBrowserController({
         return handleAppBackgroundPage(body);
       case 'app-site-bridge':
         return appSiteBridge.handle(body);
+      case 'google-setup':
+        if (typeof googleSetupHandler !== 'function') throw statusError('Google setup is still starting.', 503);
+        return googleSetupHandler(String(body.operation || ''), body.projectId, body.url);
       case 'mini-app-agent':
         if (typeof miniAppAgentHandler !== 'function') throw statusError('Mini app actions are still starting.', 503);
         return miniAppAgentHandler(String(body.operation || ''), body.input);
@@ -12455,6 +12460,52 @@ function createInternalBrowserController({
     isAppPluginWebContents(id, webContentsId) {
       const pluginWindow = appPluginWindows.get(String(id || ''));
       return !!pluginWindow && !pluginWindow.isDestroyed() && pluginWindow.webContents.id === webContentsId;
+    },
+    setGoogleSetupHandler(handler) {
+      googleSetupHandler = handler;
+    },
+    // A visible tab the Google setup drives, shaped like the BrowserWindow it
+    // otherwise uses. "Hiding" is a no-op: the tab stays where the user left it.
+    openGoogleSetupPage(owner) {
+      return workspaceOwnerScope.run(normalizeWorkspaceOwner(owner), () => {
+        const page = createPage(undefined, { workspaceOwner: currentWorkspaceOwner() });
+        const contents = page.webContents;
+        contents.setBackgroundThrottling?.(false);
+        const tab = new EventEmitter();
+        contents.once('destroyed', () => tab.emit('closed'));
+        return Object.assign(tab, {
+          webContents: contents,
+          isDestroyed: () => contents.isDestroyed(),
+          loadURL: (url) => contents.loadURL(url),
+          getContentSize: () => {
+            const { width, height } = page.view.getBounds();
+            return [width, height];
+          },
+          show() {
+            if (contents.isDestroyed()) return;
+            state.activePageId = page.id;
+            applyActiveViewBounds();
+            markChanged();
+            const win = getMainWindow();
+            if (!win || win.isDestroyed()) return;
+            if (win.isMinimized?.()) win.restore();
+            win.show();
+            win.focus();
+            win.webContents.send('internal-browser:reveal');
+            win.webContents.send('internal-browser:opened', { url: contents.getURL(), activePageId: page.id, loading: false });
+          },
+          hide() {},
+          focus() {},
+          destroy() {
+            if (contents.isDestroyed()) return;
+            detachPage(page);
+            closePageObject(page);
+            removePage(page);
+            applyActiveViewBounds();
+            markChanged();
+          },
+        });
+      });
     },
     setMiniAppAgentHandler(handler) {
       miniAppAgentHandler = handler;

@@ -607,6 +607,11 @@ const claudeSessionsBridge = {
       ipcRenderer.on('internal-browser:web-session-restored', listener);
       return () => ipcRenderer.removeListener('internal-browser:web-session-restored', listener);
     },
+    onReveal: (callback) => {
+      const listener = () => callback();
+      ipcRenderer.on('internal-browser:reveal', listener);
+      return () => ipcRenderer.removeListener('internal-browser:reveal', listener);
+    },
     onOpened: (callback) => {
       const listener = (_event, payload) => callback(payload);
       ipcRenderer.on('internal-browser:opened', listener);

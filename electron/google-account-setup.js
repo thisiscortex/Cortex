@@ -33,6 +33,9 @@ const SCAN_INTERVAL = 1_350;
 // until the overall deadline with no clue for the user or the error report.
 const STALL_LIMIT = 45_000;
 const STALL_EXEMPT = new Set(['google-account-needs-terms', 'creating-google-project', 'waiting-for-google-project']);
+// The console's desktop layout. Google hides or collapses controls the wizard
+// needs below it, so a smaller window is laid out at this size and scaled down.
+const LAYOUT = { width: 1440, height: 900 };
 const traceSetup = process.env.CORTEX_GOOGLE_SETUP_TRACE === '1';
 
 function originOf(raw) {
@@ -49,7 +52,7 @@ const LOG_LIMIT = 256 * 1024;
 // to a bug report.
 const SAFE_DETAIL = /^[A-Za-z0-9:._ =/,-]{0,160}$/;
 
-function createGoogleAccountSetup({ BrowserWindow, ipcMain, electronSession, getWindow, getAppUrl, partition, saveClient, readClientIdentity, updateAudience, pendingProjectFile, isTrustedCaller, logFile }) {
+function createGoogleAccountSetup({ BrowserWindow, ipcMain, electronSession, getWindow, getAppUrl, partition, saveClient, readClientIdentity, updateAudience, pendingProjectFile, isTrustedCaller, logFile, openBrowserPage }) {
   const capture = capturePlan('google');
   let flow;
   // A persistent trace of every connect attempt, always on, so a failure on
@@ -89,13 +92,18 @@ function createGoogleAccountSetup({ BrowserWindow, ipcMain, electronSession, get
   };
   let createdProjectId = pendingProjectFile ? readPendingProject() : '';
 
-  function clear(current = flow) {
+  function clear(current = flow, discard = false) {
     if (!current) return;
     clearInterval(current.timer);
     current.values = {};
     const window = current.window;
     current.window = null;
-    if (window && !window.isDestroyed()) window.destroy();
+    if (!window || window.isDestroyed()) return;
+    if (current.shared && !discard) consentTab = window;
+    // An Internal Browser tab is the user's: a finished or failed setup leaves
+    // it on screen instead of making it vanish under them.
+    if (current.shared && !discard) window.webContents.disableDeviceEmulation?.();
+    else window.destroy();
   }
 
   function finish(current, phase, reason) {
@@ -105,6 +113,7 @@ function createGoogleAccountSetup({ BrowserWindow, ipcMain, electronSession, get
     }
     note('finish', `${phase}${typeof reason === 'string' ? ' reason=' + reason : ''} from=${current.phase} progress=${current.progress} attempts=${current.attempts.size}`);
     current.phase = phase;
+    current.assistStep = undefined;
     if (phase === 'error' && typeof reason === 'string' && /^[a-z0-9:-]{1,80}$/.test(reason)) current.reason = reason;
     clear(current);
   }
@@ -114,6 +123,7 @@ function createGoogleAccountSetup({ BrowserWindow, ipcMain, electronSession, get
       phase: flow.phase,
       progress: flow.progress,
       ...(flow.phase === 'error' && flow.reason ? { reason: flow.reason } : {}),
+      ...(flow.phase === 'assist' ? { reason: flow.assistStep } : {}),
       ...(flow.phase === 'ready' && flow.email ? { account: flow.email } : {}),
       ...(flow.phase === 'choose-project' ? { projects: flow.projects.map(project => ({ ...project })) } : {}),
     } : { phase: 'idle', progress: 0 };
@@ -124,6 +134,40 @@ function createGoogleAccountSetup({ BrowserWindow, ipcMain, electronSession, get
       current.window.show();
       current.window.focus();
     }
+  }
+
+  // Lay the console out at its desktop size whatever the screen, display
+  // scaling or window size is. Sign-in pages are responsive and left alone.
+  function fitLayout(current) {
+    const window = current.window;
+    if (!window || window.isDestroyed() || !window.getContentSize) return;
+    const contents = window.webContents;
+    const [width, height] = window.getContentSize();
+    current.fittedSize = String([width, height]);
+    if (isSignInOrigin(originOf(contents.getURL())) || (width >= LAYOUT.width && height >= LAYOUT.height)) {
+      contents.disableDeviceEmulation?.();
+      return;
+    }
+    const scale = Math.min(1, width / LAYOUT.width);
+    const viewSize = { width: LAYOUT.width, height: Math.max(LAYOUT.height, Math.round(height / scale)) };
+    contents.enableDeviceEmulation?.({
+      screenPosition: 'desktop', screenSize: viewSize, viewPosition: { x: 0, y: 0 },
+      deviceScaleFactor: 0, viewSize, scale,
+    });
+  }
+
+  // The wizard cannot get past this step on its own (an unfamiliar Google page,
+  // a choice only the user can make). Never give up on it: show the window, let
+  // the user do that one step, and keep scanning so setup carries on after it.
+  function assist(current, step) {
+    if (current !== flow || !current.window || current.window.isDestroyed()) return;
+    current.assistStep = step;
+    current.assistProgress = current.progress;
+    // Raise the window once, not on every scan while the user is working in it.
+    if (current.phase === 'assist') return;
+    note('phase', 'assist step=' + step);
+    current.phase = 'assist';
+    show(current);
   }
 
   function progressFor(attempts) {
@@ -138,7 +182,10 @@ function createGoogleAccountSetup({ BrowserWindow, ipcMain, electronSession, get
     if (current !== flow || current.scanning || !current.window || current.window.isDestroyed()) return;
     // Waiting on the user's project choice: the console stays where it is.
     if (current.phase === 'choose-project') return;
-    if (Date.now() > current.deadline) return finish(current, 'error', 'deadline');
+    if (current.shared && String(current.window.getContentSize?.()) !== current.fittedSize) fitLayout(current);
+    // Time the user spends signing in or finishing a step does not count.
+    if (['sign-in', 'terms', 'assist'].includes(current.phase)) current.deadline = Date.now() + DEADLINE;
+    else if (Date.now() > current.deadline) return assist(current, 'deadline');
     if ((current.notBefore ?? 0) > Date.now()) return;
     const contents = current.window.webContents;
     const origin = originOf(contents.getURL());
@@ -204,14 +251,21 @@ function createGoogleAccountSetup({ BrowserWindow, ipcMain, electronSession, get
       if (step !== current.stallStep || typeof raw?.actionAttempted === 'string') {
         current.stallStep = step;
         current.stallSince = Date.now();
-      } else if (!STALL_EXEMPT.has(step) && Date.now() - current.stallSince > STALL_LIMIT) {
-        return finish(current, 'error', 'stalled:' + step);
+      } else if (!current.assistStep && !STALL_EXEMPT.has(step) && Date.now() - current.stallSince > STALL_LIMIT) {
+        return assist(current, step);
+      }
+      // Real progress means the user's step is done: go back to the background.
+      if (current.assistStep && current.progress > current.assistProgress) {
+        current.assistStep = undefined;
+        current.phase = 'preparing';
+        current.window.hide();
       }
       if (raw?.status === 'google-project-limit-no-projects') return finish(current, 'error', 'project-limit');
       if (raw?.status === 'google-project-choice-required') {
         const projects = projectChoices(raw.projects);
         if (!projects.length) return finish(current, 'error', 'project-limit');
         current.projects = projects;
+        current.assistStep = undefined;
         note('phase', `choose-project count=${projects.length}`);
         current.phase = 'choose-project';
         current.window.hide();
@@ -235,10 +289,11 @@ function createGoogleAccountSetup({ BrowserWindow, ipcMain, electronSession, get
         current.phase = 'preparing';
         current.window.hide();
         try {
+          // A new client replaces one saved for a project that is gone.
           if (hasSavedClient) await updateAudience({ clientId: current.savedClient.clientId, projectId: raw.projectId, audience: raw.audience });
           else await saveClient({
             clientId, clientSecret, projectId: raw.projectId, audience: raw.audience,
-            replaceExisting: current.replaceExistingClient === true,
+            replaceExisting: current.replaceExistingClient === true || Boolean(current.savedClient),
           });
         } catch (error) {
           note('credential-save-error', String(error?.code ?? error?.name ?? 'unknown'));
@@ -255,14 +310,19 @@ function createGoogleAccountSetup({ BrowserWindow, ipcMain, electronSession, get
         }
         return;
       }
+      // An organization policy is not something the user can click through.
+      if (raw?.status === 'google-account-policy-blocked') return finish(current, 'error', 'unsupported:' + raw.status);
       if ([
         'waiting-for-google-project-choice', 'waiting-for-google-project-parent',
         'waiting-for-google-consent-audience-policy', 'waiting-for-google-oauth-client-choice',
-        'google-account-policy-blocked',
+        'waiting-for-google-support-email-choice',
       ].includes(raw?.status)) {
-        return finish(current, 'error', 'unsupported:' + raw.status);
+        return assist(current, raw.status);
       }
-      if (current.phase !== 'preparing') {
+      if (current.assistStep) {
+        // Back from a sign-in check in the middle of the user's step.
+        if (current.phase !== 'assist') assist(current, current.assistStep);
+      } else if (current.phase !== 'preparing') {
         current.phase = 'preparing';
         current.window.hide();
       }
@@ -278,7 +338,7 @@ function createGoogleAccountSetup({ BrowserWindow, ipcMain, electronSession, get
         && !current.window.webContents.isLoadingMainFrame?.()) {
         current.scanFailures += 1;
         note('scan-failed', `count=${current.scanFailures}`);
-        if (current.scanFailures >= 4) finish(current, 'error', 'scanner-failed');
+        if (current.scanFailures >= 4) assist(current, 'scanner-failed');
       }
     } finally {
       current.scanning = false;
@@ -303,6 +363,10 @@ function createGoogleAccountSetup({ BrowserWindow, ipcMain, electronSession, get
 
   function chooseProject(event, projectId) {
     assertCaller(event);
+    return pinProject(projectId);
+  }
+
+  function pinProject(projectId) {
     const current = flow;
     if (current?.phase !== 'choose-project' || !current.window || current.window.isDestroyed()
       || typeof projectId !== 'string' || !current.projects.some(project => project.id === projectId)) {
@@ -321,6 +385,7 @@ function createGoogleAccountSetup({ BrowserWindow, ipcMain, electronSession, get
     current.phase = 'preparing';
     current.deadline = Date.now() + DEADLINE;
     current.stallStep = undefined;
+    current.assistStep = undefined;
     note('chose-project', `saved-client-discarded=${discardedSavedClient}`);
     if (traceSetup) console.info('[google-account-setup] chose-project');
     void scan(current);
@@ -362,8 +427,19 @@ function createGoogleAccountSetup({ BrowserWindow, ipcMain, electronSession, get
 
   async function start(event) {
     assertCaller(event);
-    if (flow?.phase === 'preparing' || (flow?.window && !flow.window.isDestroyed())) return status();
-    const current = { phase: 'preparing', progress: 4, attempts: new Set(), values: {}, scanning: false, scanFailures: 0, deadline: Date.now() + DEADLINE };
+    return begin(false);
+  }
+
+  // `shared`: run on a visible Internal Browser tab instead of the private
+  // setup window. It is the fallback an agent can start: same scanner, and the
+  // user watches and can do any step by hand.
+  async function begin(shared) {
+    // A finished flow is replaced; one still running is never doubled.
+    if (flow?.phase === 'preparing' || (flow?.window && !flow.window.isDestroyed())) {
+      if (shared) show(flow);
+      return status();
+    }
+    const current = { shared, phase: 'preparing', progress: 4, attempts: new Set(), values: {}, scanning: false, scanFailures: 0, deadline: Date.now() + DEADLINE };
     flow = current;
     note('start', `platform=${process.platform}-${process.arch} electron=${process.versions.electron}`);
     try {
@@ -381,13 +457,17 @@ function createGoogleAccountSetup({ BrowserWindow, ipcMain, electronSession, get
     // transient Console/setup failure does not force password and 2FA again.
     // A first-time connection still starts from an account chooser, and
     // Disconnect explicitly clears the same partition through clear-session.
-    if (current.savedClient) note('session-kept', 'reason=saved-client');
+    // The Internal Browser is the user's own: never sign them out of it.
+    if (shared) note('session-kept', 'reason=internal-browser');
+    else if (current.savedClient) note('session-kept', 'reason=saved-client');
     else try { await clearGoogleSession(); } catch { /* signing in again is best effort */ }
-    const window = new BrowserWindow({
+    let window;
+    try {
+      window = shared ? await openBrowserPage() : new BrowserWindow({
       // Wide enough that Google Auth Platform shows the client's secrets panel
       // (it collapses below ~1280px) so a reused client can add a secret.
-      width: 1440,
-      height: 900,
+      width: LAYOUT.width,
+      height: LAYOUT.height,
       minWidth: 640,
       minHeight: 560,
       title: 'Cortex · Google',
@@ -400,32 +480,49 @@ function createGoogleAccountSetup({ BrowserWindow, ipcMain, electronSession, get
         sandbox: true,
         webviewTag: false,
         webSecurity: true,
+        // The window is hidden while the wizard works: keep the page's timers
+        // and rendering running at full speed there.
+        backgroundThrottling: false,
       },
-    });
+      });
+    } catch {
+      finish(current, 'error', 'browser-unavailable');
+      return status();
+    }
     current.window = window;
     const contents = window.webContents;
-    window.setMenu?.(null);
-    contents.on('will-attach-webview', event => event.preventDefault());
-    contents.setWindowOpenHandler(({ url }) => {
-      if (isSignInOrigin(originOf(url))) void window.loadURL(url).catch(() => finish(current, 'error', 'sign-in-load-failed'));
-      return { action: 'deny' };
-    });
+    // An Internal Browser tab keeps the browser's own popup and navigation
+    // rules; the scanner still only ever runs on the console origin.
+    if (!shared) {
+      window.setMenu?.(null);
+      contents.on('will-attach-webview', event => event.preventDefault());
+      contents.setWindowOpenHandler(({ url }) => {
+        if (isSignInOrigin(originOf(url))) void window.loadURL(url).catch(() => finish(current, 'error', 'sign-in-load-failed'));
+        return { action: 'deny' };
+      });
+    }
     const navigation = (event, url) => {
       if (!isPinnedOrigin(originOf(url))) {
         // Trace the origin only, never the path or query.
         if (traceSetup) console.info('[google-account-setup] rejected-origin', originOf(url) || 'invalid');
         event.preventDefault();
-        finish(current, 'error', 'navigation-rejected');
+        // A stray link the user clicked while finishing a step is just ignored.
+        if (!current.assistStep) finish(current, 'error', 'navigation-rejected');
       }
     };
-    contents.on('will-navigate', navigation);
-    contents.on('will-redirect', navigation);
+    if (!shared) {
+      contents.on('will-navigate', navigation);
+      contents.on('will-redirect', navigation);
+    }
     // Origins only, once per change, never a path or query.
     let lastOrigin = '';
     contents.on('did-navigate', (_event, url) => {
       const origin = originOf(url);
       if (origin !== lastOrigin) { lastOrigin = origin; note('navigate', origin.replace(/^https?:\/\//, '') || 'invalid'); }
     });
+    contents.on('did-navigate', () => fitLayout(current));
+    window.on('resize', () => fitLayout(current));
+    window.on('show', () => fitLayout(current));
     contents.on('did-fail-load', (_event, code, _description, _url, isMainFrame) => {
       if (isMainFrame && code !== -3) note('load-failed', `code=${code}`);
     });
@@ -440,6 +537,7 @@ function createGoogleAccountSetup({ BrowserWindow, ipcMain, electronSession, get
     });
     current.timer = setInterval(() => { void scan(current); }, SCAN_INTERVAL);
     current.timer.unref?.();
+    if (shared) show(current);
     void window.loadURL(START_URL).then(() => scan(current)).catch(() => finish(current, 'error', 'console-load-failed'));
     return status();
   }
@@ -448,7 +546,7 @@ function createGoogleAccountSetup({ BrowserWindow, ipcMain, electronSession, get
   ipcMain.handle('google-account-setup:status', (event) => { assertCaller(event); return status(); });
   ipcMain.handle('google-account-setup:show', (event) => {
     assertCaller(event);
-    if (flow?.phase === 'sign-in' || flow?.phase === 'terms') show(flow);
+    if (['sign-in', 'terms', 'assist'].includes(flow?.phase)) show(flow);
     return status();
   });
   ipcMain.handle('google-account-setup:choose-project', chooseProject);
@@ -464,7 +562,34 @@ function createGoogleAccountSetup({ BrowserWindow, ipcMain, electronSession, get
     if (flow?.phase === 'ready' || flow?.phase === 'error' || flow?.phase === 'choose-project') flow = undefined;
     return status();
   });
-  return { dispose() {
+  // For the Internal Browser bridge, whose caller is already authenticated.
+  // Same flow and same safe status as the renderer sees; no credential values.
+  let consentTab;
+  async function openConsent(raw) {
+    const url = new URL(String(raw ?? ''));
+    if (url.origin !== 'https://accounts.google.com' || url.pathname !== '/o/oauth2/v2/auth'
+      || url.username || url.password || !openBrowserPage) throw new Error('google_consent_unavailable');
+    if (!consentTab || consentTab.isDestroyed()) consentTab = openBrowserPage();
+    consentTab.show();
+    // The page redirects to the local callback, which can end the first load early.
+    void consentTab.loadURL(url.href).catch(() => {});
+    return status();
+  }
+  const agent = {
+    openConsent,
+    start: () => {
+      if (!openBrowserPage) throw new Error('google_setup_unavailable');
+      return begin(true);
+    },
+    status: () => status(),
+    chooseProject: (projectId) => pinProject(projectId),
+    cancel: () => {
+      clear(flow, true);
+      flow = undefined;
+      return status();
+    },
+  };
+  return { agent, dispose() {
     clear();
     flow = undefined;
     for (const method of ['start', 'status', 'show', 'choose-project', 'clear-session', 'acknowledge']) ipcMain.removeHandler('google-account-setup:' + method);

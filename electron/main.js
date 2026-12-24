@@ -2942,6 +2942,15 @@ app.whenReady().then(async () => {
     pendingProjectFile: path.join(DATA_DIR, 'google-cloud', 'pending-project.json'),
     logFile: path.join(PROJECT_DIR, 'logs', 'google-setup.log'),
     isTrustedCaller: (event) => accountantController?.isSender(event) === true,
+    openBrowserPage: () => internalBrowser.openGoogleSetupPage(sessionWorkbenchCurrentOwner),
+  });
+  internalBrowser.setGoogleSetupHandler(async (operation, projectId, url) => {
+    const { agent } = googleAccountSetup;
+    if (operation === 'open-consent') return agent.openConsent(url);
+    if (operation === 'start') return agent.start();
+    if (operation === 'choose-project') return agent.chooseProject(projectId);
+    if (operation === 'cancel') return agent.cancel();
+    return agent.status();
   });
   try {
     const compCrmLifecycle = await compCrmController.startLifecycleBridge();

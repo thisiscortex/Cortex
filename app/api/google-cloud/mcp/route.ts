@@ -1,11 +1,12 @@
 import { randomUUID } from 'node:crypto';
 import path from 'node:path';
 import { NextResponse } from 'next/server';
-import { requestMandatoryApproval } from '@/lib/approval-registry';
+import { requestApproval, requestMandatoryApproval } from '@/lib/approval-registry';
 import { isCodexAppApprovalReference, resolveCodexAppApprovalReference } from '@/lib/codex-session-leases';
 import { normalizeCortexCapabilityOrigin } from '@/lib/cortex-context-mcp';
 import { createLocalGoogleCloud } from '@/lib/google-account/google-cloud-host';
 import { acceptsGoogleMcpGrant } from '@/lib/google-account/mcp-grant';
+import { runGoogleSetupTool } from '@/lib/google-account/setup-tool';
 import { readBoundedJsonObject } from '@/lib/meta-model-api/request-security';
 
 export const runtime = 'nodejs';
@@ -29,8 +30,25 @@ export async function POST(req: Request) {
   try {
     const request = await readBoundedJsonObject(req, 64 * 1024, 'Google tool');
     const { cloud } = await createLocalGoogleCloud();
-    const tool = cloud.listTools().find(tool => tool.name === request.tool);
     const args = request.arguments;
+    if (request.tool === 'google_cloud_setup' && args && typeof args === 'object' && !Array.isArray(args)) {
+      const approvalTurn = turn === 'read-only' ? null : isCodexAppApprovalReference(turn) ? resolveCodexAppApprovalReference(turn) : turn;
+      // Starting it creates things in the user's Google account, so the user
+      // says yes first, as pressing Connect does in Settings.
+      const result = await runGoogleSetupTool(cloud, args as Record<string, unknown>, async () => {
+        if (!approvalTurn) return false;
+        const decision = await requestApproval(approvalTurn, {
+          kind: 'tool',
+          title: 'Set up Google in the Internal Browser',
+          command: 'Cortex will create or reuse a Google Cloud project, enable the Gmail, Drive, Sheets and Docs APIs and create a sign-in client. Allowing this also accepts the Google API Services User Data Policy.',
+          signature: 'google-setup',
+          source: 'provider-mcp',
+        }, { signal: req.signal });
+        return (decision === 'allow' || decision === 'allow_always') && !req.signal.aborted;
+      });
+      return NextResponse.json(result, { headers: { 'cache-control': 'no-store' } });
+    }
+    const tool = cloud.listTools().find(tool => tool.name === request.tool);
     if (!tool || !args || typeof args !== 'object' || Array.isArray(args)
       || ['google_cloud_save_client', 'google_cloud_authorize', 'google_cloud_reset'].includes(tool.name)) {
       return NextResponse.json({ isError: true, json: { error: 'tool_unavailable' } });

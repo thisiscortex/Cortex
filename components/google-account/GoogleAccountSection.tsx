@@ -15,6 +15,13 @@ const SERVICES: { key: GoogleService; icon: ReactNode }[] = [
   { key: 'docs', icon: <FileText size={13} aria-hidden="true" /> },
 ];
 
+/** Says which step the wizard handed to the user (a scanner step label). */
+function assistKey(step = '') {
+  if (step.includes('support-email')) return 'assistSupportEmail';
+  if (step.includes('project')) return 'assistProject';
+  return 'assistStep';
+}
+
 async function requestInternalBrowser(url: string) {
   window.dispatchEvent(new CustomEvent('cortex:google-consent-open', { detail: { url } }));
 }
@@ -35,7 +42,7 @@ export default function GoogleAccountSection({ onOpenInternalBrowser = requestIn
     void connect();
   }, [autoConnect, status, connect]);
   const preparing = setup?.phase === 'preparing' || setup?.phase === 'ready' && busy;
-  const required = setup?.phase === 'sign-in' || setup?.phase === 'terms' ? setup.phase
+  const required = setup?.phase === 'sign-in' || setup?.phase === 'terms' || setup?.phase === 'assist' ? setup.phase
     : status?.state === 'action-required' ? 'consent' : null;
   const projects = setup?.phase === 'choose-project' ? setup.projects ?? [] : [];
   const error = account.error ?? (status?.state === 'error' ? status.error : undefined);
@@ -85,10 +92,11 @@ export default function GoogleAccountSection({ onOpenInternalBrowser = requestIn
   } else if (required) {
     body = <>
       {required === 'sign-in' && <GoogleSetupProgress progress={setup?.progress ?? 0} signingIn />}
+      {required === 'assist' && <GoogleSetupProgress progress={setup?.progress ?? 0} />}
       <div className={styles.callout} data-tone="info" role="status">
         <KeyRound size={18} aria-hidden="true" />
         <div>
-          <p>{t(required === 'sign-in' ? 'signIn' : required === 'terms' ? 'terms' : 'consent')}</p>
+          <p>{t(required === 'sign-in' ? 'signIn' : required === 'terms' ? 'terms' : required === 'assist' ? assistKey(setup?.reason) : 'consent')}</p>
           {required === 'consent' && <p className={styles.caption}>{t('consentUnverified')}</p>}
         </div>
       </div>
