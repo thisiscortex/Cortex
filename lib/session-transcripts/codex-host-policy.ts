@@ -23,7 +23,7 @@ export interface CodexHostParserPolicyDependencies {
 
 const WHATSAPP_PROMPT_PREFIX =
   /^You are a friendly and helpful support assistant[\s\S]*?\n\nUser message:\n/;
-const CODEX_CONTEXT_BLOCK = /^(?:<(environment_context|recommended_plugins|turn_aborted)>[\s\S]*?<\/\1>|# AGENTS\.md instructions(?: for[^\r\n]*)?(?:\r?\n)+\s*<INSTRUCTIONS>[\s\S]*?<\/INSTRUCTIONS>)\s*/;
+const CODEX_CONTEXT_BLOCK = /^(?:<(environment_context|recommended_plugins|turn_aborted|jarvis_live_record)>[\s\S]*?<\/\1>|# AGENTS\.md instructions(?: for[^\r\n]*)?(?:\r?\n)+\s*<INSTRUCTIONS>[\s\S]*?<\/INSTRUCTIONS>)\s*/;
 
 /**
  * Host-only policy used by the synchronous legacy reader today and the page

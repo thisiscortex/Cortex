@@ -101,11 +101,18 @@ export interface ChatHudMainBridge {
   onChanged: (listener: (status: ChatHudMainBridgeStatus) => void) => () => void;
   openJarvisLive?: (returnTo: ChatHudReturnTo | null) => Promise<ChatHudMainBridgeStatus>;
   onJarvisTranscript?: (listener: (transcript: ChatHudTranscript) => void) => () => void;
+  onJarvisLine?: (listener: (said: ChatHudLine) => void) => () => void;
+}
+
+/** One line of a running Jarvis Live conversation; the same `id` again replaces its text. */
+export interface ChatHudLine {
+  returnTo: ChatHudReturnTo;
+  line: { id: string; role: 'user' | 'assistant'; text: string };
 }
 
 /** The chat whose voice turned Jarvis Live on. */
 export interface ChatHudReturnTo {
-  provider: 'codex';
+  provider: 'codex' | 'claude';
   slug: string;
   sessionId: string;
   title: string;

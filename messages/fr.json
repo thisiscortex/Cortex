@@ -3624,7 +3624,6 @@
     "livePermScreen": "Enregistrement de l’écran",
     "livePermHint": "Déjà activé dans les Réglages Système ? Retirez Cortex de la liste, ajoutez-le à nouveau, puis rouvrez Cortex.",
     "livePermGrant": "Autoriser",
-    "liveSpeakNow": "Allez-y, je vous écoute.",
     "liveShowHud": "Afficher le HUD Jarvis",
     "liveHideHud": "Masquer le HUD Jarvis",
     "liveStop": "Arrêter",
@@ -3677,7 +3676,6 @@
     "liveRecheck": "Vérifier à nouveau",
     "liveTypePlaceholder": "Écrire un message",
     "liveSend": "Envoyer",
-    "liveVoiceLine": "Voix",
     "closeJarvis": "Fermer Jarvis"
   },
   "webArtifacts": {

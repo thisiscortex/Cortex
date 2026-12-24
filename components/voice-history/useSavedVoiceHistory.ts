@@ -1,6 +1,7 @@
 'use client';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { VoiceHistoryTurn } from '@/lib/voice/history-types';
+import { VOICE_HISTORY_CHANGED } from '@/lib/voice/jarvis-live/live-lines';
 
 export function useSavedVoiceHistory(input: {
   provider?: string | null; slug?: string | null; sessionId?: string | null; conversationKey?: string | null; generation: number; epoch?: number; enabled: boolean;
@@ -12,11 +13,12 @@ export function useSavedVoiceHistory(input: {
   const [retry, setRetry] = useState(0);
   const current = useRef(key); current.current = key;
   const version = useRef(0), abort = useRef<AbortController | null>(null);
-  const load = useCallback(async (before?: number) => {
+  // `refresh` reads the newest page again and keeps the earlier ones already shown.
+  const load = useCallback(async (before?: number, refresh = false) => {
     if (!key) return false;
     const generation = ++version.current;
     abort.current?.abort(); const controller = new AbortController(); abort.current = controller;
-    setState(old => ({ key, rows: old.key === key ? old.rows : [], before: before ?? null, loading: true, error: null }));
+    setState(old => ({ key, rows: old.key === key ? old.rows : [], before: refresh && old.key === key ? old.before : before ?? null, loading: true, error: null }));
     try {
       const params = new URLSearchParams({ provider: input.provider!, slug: input.slug!, sessionId: input.sessionId! });
       if (before !== undefined) params.set('before', String(before));
@@ -24,7 +26,10 @@ export function useSavedVoiceHistory(input: {
       const body = await response.json();
       if (!response.ok || !Array.isArray(body.rows)) throw new Error(typeof body.error === 'string' ? body.error : 'Could not read voice history.');
       if (controller.signal.aborted || current.current !== key || generation !== version.current) return false;
-      setState(old => ({ key, rows: [...new Map([...(before === undefined ? [] : old.key === key ? old.rows : []), ...body.rows].map((row: VoiceHistoryTurn) => [row.id, row])).values()], before: body.before, loading: false, error: null }));
+      setState(old => {
+        const kept = old.key === key && (refresh || before !== undefined) ? old.rows : [];
+        return { key, rows: [...new Map([...kept, ...body.rows].map((row: VoiceHistoryTurn) => [row.id, row])).values()], before: refresh && kept.length ? old.before : body.before, loading: false, error: null };
+      });
       return body.rows.length > 0;
     } catch (error) {
       if (controller.signal.aborted || current.current !== key || generation !== version.current) return false;
@@ -37,6 +42,14 @@ export function useSavedVoiceHistory(input: {
     else { abort.current?.abort(); ++version.current; setState({ key: '', rows: [], before: null, loading: false, error: null }); }
     return () => { abort.current?.abort(); ++version.current; };
   }, [key, input.generation, retry, load]);
+  useEffect(() => {
+    if (!key) return undefined;
+    const changed = (event: Event) => {
+      if ((event as CustomEvent<{ sessionId?: string }>).detail?.sessionId === input.sessionId) void load(undefined, true);
+    };
+    window.addEventListener(VOICE_HISTORY_CHANGED, changed);
+    return () => window.removeEventListener(VOICE_HISTORY_CHANGED, changed);
+  }, [key, input.sessionId, load]);
   useEffect(() => window.claudeSessions?.chatLock?.onChanged(() => {
     abort.current?.abort(); ++version.current;
     setState({ key: '', rows: [], before: null, loading: false, error: null });

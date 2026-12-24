@@ -3719,7 +3719,6 @@
     "livePermScreen": "Ghi màn hình",
     "livePermHint": "Đã bật trong Cài đặt hệ thống rồi? Xoá Cortex khỏi danh sách, thêm lại, rồi mở lại Cortex.",
     "livePermGrant": "Cấp quyền",
-    "liveSpeakNow": "Bạn nói đi, tôi đang nghe.",
     "liveShowHud": "Hiện HUD Jarvis",
     "liveHideHud": "Ẩn HUD Jarvis",
     "liveStop": "Dừng",
@@ -3772,7 +3771,6 @@
     "liveRecheck": "Kiểm tra lại",
     "liveTypePlaceholder": "Nhập tin nhắn",
     "liveSend": "Gửi",
-    "liveVoiceLine": "Nói",
     "closeJarvis": "Đóng Jarvis"
   },
   "webArtifacts": {

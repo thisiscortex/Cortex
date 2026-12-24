@@ -3630,7 +3630,6 @@
     "livePermScreen": "Screen Recording",
     "livePermHint": "Already on in System Settings? Remove Cortex from the list, add it again, then reopen Cortex.",
     "livePermGrant": "Grant access",
-    "liveSpeakNow": "Go ahead, I’m listening. Say anything.",
     "liveShowHud": "Show Jarvis HUD",
     "liveHideHud": "Hide Jarvis HUD",
     "liveStop": "Stop",
@@ -3683,7 +3682,6 @@
     "liveRecheck": "Check again",
     "liveTypePlaceholder": "Type a message",
     "liveSend": "Send",
-    "liveVoiceLine": "Spoken",
     "closeJarvis": "Close Jarvis"
   },
   "webArtifacts": {

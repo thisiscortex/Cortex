@@ -142,6 +142,10 @@ function createJarvisLive({ storeFile, api = createApi(), execute, ownWindows = 
     enable: ({ autoApprove } = {}) => serial(async () => {
       sameAccount();
       store.update({ autoApprove: autoApprove === true });
+      // Changing the choice on a connector that is ready is local, so it is immediate;
+      // only the first full access of a link has to reach the account.
+      const { enabled, connector: made } = store.read();
+      if (enabled === true && made?.link && made.tools === TOOLS_VERSION && (autoApprove !== true || made.autoApproved)) return;
       const tunnel = await ensureTunnel({ api, store });
       await connector.ensure(tunnel.id, { whileServing: serving(tunnel), tools: TOOLS_VERSION, autoApprove: autoApprove === true });
       store.update({ enabled: true });

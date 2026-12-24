@@ -71,7 +71,9 @@ ChatGPT asks for no approval; anything the model reads on screen can then steer
 input unreviewed. With "Talk only" the call is vision-only: tool calls do not run, Start
 says so, and the toolbar's "Run without asking" toggle turns control on or off
 before a call. The choice is kept per account and reapplied to
-a new link. Once the call is listening, the HUD asks the user to speak. The call takes no
+a new link. Once the connector exists, changing it is a local setting with no
+setup step; a link that was given full access keeps it on the account until
+Jarvis is turned off. The call takes no
 typed messages (every `relay_message` shape tried was ignored). While a call is up the HUD shows a red screen-sharing badge. Without the macOS Accessibility and Screen Recording grants the HUD shows
 `JarvisPermissionCard.tsx` and starts the call once both are given. Opening the
 Jarvis HUD hides no window; closing it by any route opens its conversation in
@@ -103,8 +105,8 @@ internal_error`). `startup_telemetry` / `conversation_update` events keep the
 stored head current. Typing is refused during a call, and typed replies are
 ChatGPT's: they have no Cortex tools. While a typed turn streams, Cortex polls
 the connector so an attempted computer tool receives an immediate refusal
-instead of leaving the turn pending. The HUD shows only the latest exchange, no
-message list. Its close button (stops a running call first) sends
+instead of leaving the turn pending. The HUD shows only the latest typed exchange,
+no message list. Its close button (stops a running call first) sends
 `chat-hud:close` with `openConversation: { id, title }` from
 `jarvis-live:conversation`; the main process accepts it only from the Jarvis HUD
 with a UUID id, then focuses the workspace and sends `chat-hud:open-conversation`.
@@ -113,10 +115,20 @@ with a UUID id, then focuses the workspace and sends `chat-hud:open-conversation
 Closing with the shortcut opens nothing. The Jarvis HUD is 460x216 by default and
 remembers its own position (`jarvis-hud-state.json`).
 
-A call has no text input: the HUD shows `JarvisVoiceOrb` (as in the chat view)
-with the answer captioned beside it. `startJarvisLive` returns `levels.mic()` /
-`levels.speaker()`, and `useJarvisLive` derives the orb state and mouth movement
-from them.
+The HUD is one bar: during a call there is no orb, caption or transcript. Above
+it only the latest typed exchange shows (plus setup, permission and notice
+cards). The empty part of the window passes clicks through
+(`useChatHudClickThrough`), and every part that is left drags it
+(`useJarvisWindowDrag`, pointer based; a written message field selects instead).
+
+**Turned on by the chat's Jarvis voice** (Codex and Claude chats): each spoken or typed
+line goes to that chat as it is said (`chat-hud:jarvis-line` →
+`PUT /api/voice/jarvis-transcript` → voice history, one row per line id, rewritten
+while it grows), and the chat view reloads its saved voice history. Closing the
+HUD then adds one record with the transcript and actions that the model reads and
+the chat does not show (`talk-note.ts`: a `<jarvis_live_record>` block in Codex,
+a voice-call record in Claude through `claude-voice-talk.ts`), so nothing shows
+twice, and resumes the voice call with "Welcome back to Jarvis voice.".
 
 IPC, replying `{ ok, value | error }` to trusted renderers only:
 `jarvis-live:status|enable|disable|start|frame|signal|datachannel|stop|send|conversation`,
@@ -127,7 +139,7 @@ call.
 
 - `enable` registers one tunnel per install and one account connector, named
   with a random suffix because names are unique per account. ChatGPT offers the
-  model every connector of the account, so each enable and call deletes the
+  model every connector of the account, so each setup and call deletes the
   other `cortex-jarvis-live*` ones (one computer at a time). Tunnels cannot be
   deleted with the account token (needs a platform admin key); ids are
   kept in `jarvis-live.json` under userData. `disable` removes the connector.

@@ -2,13 +2,13 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
-import { Mic, SendHorizontal } from 'lucide-react';
+import { SendHorizontal } from 'lucide-react';
 import { getChatHudWindowBridge } from '@/lib/chat-hud';
-import { JarvisVoiceOrb } from '@/components/chat/primitives/JarvisVoiceOrb';
 import JarvisBar from './JarvisBar';
 import JarvisDot from './JarvisDot';
 import JarvisPermissionCard from './JarvisPermissionCard';
 import JarvisSetupCard from './JarvisSetupCard';
+import { useChatHudClickThrough } from './useChatHudClickThrough';
 import { useJarvisChat } from './useJarvisChat';
 import { useJarvisCollapsed } from './useJarvisCollapsed';
 import { useJarvisLive } from './useJarvisLive';
@@ -19,16 +19,20 @@ import styles from './JarvisHud.module.css';
 /**
  * The Jarvis HUD window: voice with screen and typed messages in one ChatGPT
  * conversation. It is a feature of its own, opened by a global shortcut from
- * any app; it has no session, provider or chat view behind it. It shows only
- * the latest exchange.
+ * any app; it has no session, provider or chat view behind it. It is one bar:
+ * what is spoken is read in the chat view, and only a typed reply shows here.
  */
-const ORB_SIZE = 120;
 
 export default function JarvisHud() {
   const t = useTranslations('chatHud');
   const live = useJarvisLive();
   const chat = useJarvisChat();
   useJarvisWindowDrag();
+  const shell = useRef<HTMLDivElement>(null);
+  // The window is taller than the bar: what is empty lets clicks through to the app underneath.
+  // Not marked data-chat-hud-shell: that global rule turns pointer events off for
+  // everything inside, which would let every click fall through the bar.
+  useChatHudClickThrough(shell);
   const [draft, setDraft] = useState('');
   const [closing, setClosing] = useState(false);
   const input = useRef<HTMLInputElement>(null);
@@ -38,7 +42,7 @@ export default function JarvisHud() {
   const canType = signedIn && live.phase !== 'hidden' && !inCall && !chat.sending;
   const { refreshStatus, stop } = live;
   const { clear } = chat;
-  // A new call must not open on the last one's answer.
+  // A new call must not open on the last typed answer.
   useEffect(() => { if (live.phase === 'connecting') clear(); }, [live.phase, clear]);
 
   // Transparent window: the same attribute the chat HUD sets for its styles.
@@ -105,7 +109,7 @@ export default function JarvisHud() {
   if (collapsed) return <JarvisDot onOpen={expand} />;
 
   return (
-    <div className={styles.shell} data-jarvis-hud="true">
+    <div ref={shell} className={styles.shell} data-jarvis-hud="true">
       {accountProblem ? (
         <div className={styles.gate} role="alert" data-jarvis-drag>
           <strong>{t('liveAccountTitle')}</strong>
@@ -114,32 +118,10 @@ export default function JarvisHud() {
         </div>
       ) : needsSetup ? <JarvisSetupCard live={live} />
         : live.phase === 'permission' ? <JarvisPermissionCard live={live} />
-          : inCall ? (
-            // The orb is the call: it follows the real voice on both sides, and the answer is captioned beside it.
-            <div className={styles.stage} data-jarvis-drag>
-              <div className={styles.orb}>
-                <JarvisVoiceOrb state={live.tool ? 'thinking' : live.voice} size={ORB_SIZE} level={live.level} />
-              </div>
-              {live.phase === 'connecting' ? (
-                <div className={styles.connecting}>
-                  <p>{t('liveConnecting')}</p>
-                  <div className={styles.progress} role="progressbar" aria-label={t('liveConnecting')}><span className={styles.busy} /></div>
-                </div>
-              ) : (
-                <p className={`${styles.caption}${assistant ? '' : ` ${styles.prompt}`}`} aria-live="polite">
-                  {assistant?.text ?? t('liveSpeakNow')}
-                </p>
-              )}
-            </div>
-          ) : showReply && (
-            <div className={styles.reply} aria-live="polite">
-              {user && (
-                <p className={styles.said}>
-                  {user.voice && <Mic size={11} aria-label={t('liveVoiceLine')} />}
-                  <span>{user.text}</span>
-                </p>
-              )}
-              {assistant && <p className={styles.answer}>{assistant.text}</p>}
+          : !inCall && showReply && (
+            <div className={styles.reply} aria-live="polite" data-jarvis-drag>
+              {user && <p className={styles.said}><span>{user}</span></p>}
+              {assistant && <p className={styles.answer}>{assistant}</p>}
               {chat.sending && !assistant && <p className={styles.thinking}>…</p>}
               {chat.error && <p className={styles.error}>{chat.error}</p>}
             </div>

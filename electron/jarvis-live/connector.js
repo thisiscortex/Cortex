@@ -61,9 +61,9 @@ function createConnector({ api, store }) {
    */
   async function ensure(tunnelId, { whileServing = (work) => work(), tools = '', autoApprove = false } = {}) {
     const { connector } = store.read();
-    if (connector?.app && connector.link && connector.tunnelId === tunnelId && connector.tools === tools
-      // Withdrawing the choice takes a new link, which starts at the default.
-      && (autoApprove || !connector.autoApproved)) {
+    // A link already at full access is kept when the user withdraws the choice:
+    // every call without it refuses the tools itself (service.js).
+    if (connector?.app && connector.link && connector.tunnelId === tunnelId && connector.tools === tools) {
       const { status } = await api.request('GET', `${API_BASE}aip/connectors/${encodeURIComponent(connector.app)}`);
       if (status === 200) {
         await removeOthers(connector.app);

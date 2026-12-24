@@ -206,6 +206,28 @@ test('tools are allowed without asking only when the user chose it', async () =>
   assert.equal(server.patched.length, 2);
 });
 
+test('turning full access off and on again changes nothing on the account', async () => {
+  const server = fakeServer();
+  const executed = [];
+  const live = createJarvisLive({
+    storeFile: temporaryFile(), api: server.api, gate: createCallGate({ waitMs: 50 }),
+    execute: async (name) => { executed.push(name); return 'done'; },
+  });
+  await live.enable({ autoApprove: true });
+  const calls = server.calls.length;
+  await live.enable({ autoApprove: false });
+  assert.deepEqual([server.calls.length, live.status().autoApprove], [calls, false]);
+  await live.startCall(); // same link, still at full access on the account
+  live.event(toolCall('m1', 'link_1', 'click', { x: 1, y: 2 }));
+  server.commands.push(command(1, 'click', { x: 1, y: 2 }));
+  await until(() => server.responses.length === 1);
+  assert.deepEqual([server.responses[0].resp_json.result.isError, executed, [...server.links]], [true, [], ['link_1']]);
+  await live.stopCall();
+  const after = server.calls.length;
+  await live.enable({ autoApprove: true });
+  assert.deepEqual([server.calls.length, server.patched.length], [after, 1]);
+});
+
 test('a connector deleted elsewhere is recreated, and another account starts clean', async () => {
   const server = fakeServer();
   const live = createJarvisLive({ storeFile: temporaryFile(), api: server.api });
@@ -241,6 +263,20 @@ test('IPC rejects untrusted and non-owner senders, and ends the call with its wi
   keys[1](); // the stop shortcut ends the call and tells the window to drop its media
   assert.deepEqual([calls, sent], [['start', 'unregister', 'stop'], ['stopped']]);
   assert.match((await handlers['jarvis-live:start']({ sender: window, trusted: true })).error, /shortcut is taken/);
+});
+
+test('spoken and typed lines are reported for the chat that opened Jarvis', async () => {
+  const handlers = {};
+  const lines = [];
+  let emit;
+  const service = { recover: async () => {}, stopCall: async () => {}, sendText: async () => ({ id: 'streaming-assistant', text: 'Yes.' }) };
+  registerJarvisLiveIpc({ ipcMain: { handle: (name, fn) => { handlers[name] = fn; } }, createService: (send) => { emit = send; return service; },
+    isTrustedSender: () => true, videoSize: () => null, stopShortcut: { register: () => true, unregister: () => {} },
+    onLine: ({ id, ...line }) => { assert.ok(id); lines.push(line); } });
+  emit({ kind: 'message', id: 'm1', role: 'user', text: 'Can you hear me', voice: true });
+  emit({ kind: 'message', id: 'streaming-assistant', role: 'assistant', text: 'Ye', voice: false });
+  await handlers['jarvis-live:send']({ sender: {} }, { text: ' hello ' });
+  assert.deepEqual(lines, [{ role: 'user', text: 'Can you hear me' }, { role: 'user', text: 'hello' }, { role: 'assistant', text: 'Yes.' }]);
 });
 
 function testHands(overrides = {}) {

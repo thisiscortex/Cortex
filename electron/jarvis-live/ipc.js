@@ -1,12 +1,16 @@
 'use strict';
 
+const { randomUUID } = require('crypto');
+
 // IPC contract (`jarvis-live:*`). One renderer owns a call; losing it ends it.
-function registerJarvisLiveIpc({ ipcMain, createService, isTrustedSender, videoSize, stopShortcut, ready = () => {}, announceCall = () => {}, permissions = () => ({ accessibility: true, screen: true }) }) {
+function registerJarvisLiveIpc({ ipcMain, createService, isTrustedSender, videoSize, stopShortcut, ready = () => {}, announceCall = () => {}, onLine = () => {}, permissions = () => ({ accessibility: true, screen: true }) }) {
   let owner = null;
   let release = null;
   // Typed messages need a listener too, but no call: the window that last asked.
   let listener = null;
   const service = createService((event) => {
+    // Spoken lines also go to the chat that opened Jarvis; typed ones are reported by `send`.
+    if (event.kind === 'message' && event.voice) onLine({ id: event.id, role: event.role, text: event.text });
     const target = owner || listener;
     if (target && !target.isDestroyed()) target.send('jarvis-live:event', event);
   });
@@ -86,7 +90,14 @@ function registerJarvisLiveIpc({ ipcMain, createService, isTrustedSender, videoS
   handle('signal', owned((payload) => service.signal(payload)));
   handle('datachannel', owned((payload) => service.event(payload.data)));
   handle('stop', owned(() => end()));
-  handle('send', (_sender, payload) => service.sendText(payload.text));
+  handle('send', async (_sender, payload) => {
+    const typed = typeof payload.text === 'string' ? payload.text.trim() : '';
+    if (typed && !owner) onLine({ id: randomUUID(), role: 'user', text: typed });
+    const reply = await service.sendText(payload.text);
+    // The finished reply only: a streaming one may not have its own id yet.
+    onLine({ id: randomUUID(), role: 'assistant', text: reply.text });
+    return reply;
+  });
   handle('conversation', () => service.conversation());
 
   void service.recover().catch((error) => console.error('[jarvis-live] cleanup failed:', error.message));

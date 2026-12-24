@@ -455,6 +455,11 @@ const claudeSessionsBridge = {
     },
     // Voice "turn on Jarvis Live": `returnTo` is the chat that gets the transcript.
     openJarvisLive: (returnTo) => ipcRenderer.invoke('chat-hud:open-jarvis-live', returnTo),
+    onJarvisLine: (callback) => {
+      const listener = (_event, payload) => callback(payload);
+      ipcRenderer.on('chat-hud:jarvis-line', listener);
+      return () => ipcRenderer.removeListener('chat-hud:jarvis-line', listener);
+    },
     onJarvisTranscript: (callback) => {
       const listener = (_event, payload) => callback(payload);
       ipcRenderer.on('chat-hud:jarvis-transcript', listener);

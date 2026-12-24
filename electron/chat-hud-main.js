@@ -63,10 +63,10 @@ function validConversation(value) {
 
 /** The chat that started Jarvis by voice, which gets the transcript when Jarvis closes. */
 function validReturnTo(value) {
-  if (value?.provider !== 'codex' || typeof value.sessionId !== 'string' || !CONVERSATION_ID.test(value.sessionId)) return null;
+  if (!['codex', 'claude'].includes(value?.provider) || typeof value.sessionId !== 'string' || !CONVERSATION_ID.test(value.sessionId)) return null;
   if (typeof value.slug !== 'string' || !value.slug || value.slug.length > 512) return null;
   const title = typeof value.title === 'string' ? value.title.slice(0, 200) : '';
-  return { provider: 'codex', slug: value.slug, sessionId: value.sessionId, title };
+  return { provider: value.provider, slug: value.slug, sessionId: value.sessionId, title };
 }
 
 function transcriptMessages(value) {
@@ -653,6 +653,15 @@ function createChatHudController({
     if (messages.length || actions.length) win.webContents.send('chat-hud:jarvis-transcript', { returnTo, conversation, messages, actions });
   }
 
+  /** A line of the running conversation, for the chat whose voice opened Jarvis. */
+  function addTranscriptLine(line) {
+    const win = getMainWindow?.();
+    if (!jarvisReturn || !win || win.isDestroyed()) return;
+    const [said] = transcriptMessages({ messages: [line] });
+    if (!said || typeof line.id !== 'string' || !line.id) return;
+    win.webContents.send('chat-hud:jarvis-line', { returnTo: jarvisReturn, line: { id: line.id.slice(0, 150), ...said } });
+  }
+
   ipcMain.handle('chat-hud:close', async (event, options) => {
     assertTopFrame(event);
     assertMainOrHudSender(event);
@@ -716,6 +725,7 @@ function createChatHudController({
 
   return {
     status,
+    addTranscriptLine,
     broadcast: (channel, payload) => { if (hudWindow && !hudWindow.isDestroyed()) hudWindow.webContents.send(channel, payload); },
     ownsWebContents: (contents) => !!hudWindow && !hudWindow.isDestroyed() && hudWindow.webContents === contents,
     /** The live HUD renderer, for the media permission policy (the HUD starts Jarvis voice). */

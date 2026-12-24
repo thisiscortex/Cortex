@@ -16,11 +16,6 @@ test('a capture that ends on its own stops the call and tells the window', async
   const microphone = track('audio');
   const fakes = {
     Audio: class { autoplay = false; srcObject = null; },
-    AudioContext: class {
-      createAnalyser() { return { fftSize: 0, getByteTimeDomainData() {} }; }
-      createMediaStreamSource() { return { connect() {} }; }
-      close() { return Promise.resolve(); }
-    },
     RTCPeerConnection: class {
       localDescription = { sdp: 'offer' };
       addTrack() {}
