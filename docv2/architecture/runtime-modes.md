@@ -27,6 +27,20 @@ API entries; eagerly requiring every entry before the first workspace request
 adds cold-start module and antivirus I/O without benefiting later route
 correctness. Pages and API routes load lazily on first use instead.
 
+## Desktop shutdown
+
+Electron waits for the main process cleanup and the Local Concierge host
+before quitting. Either owner can resume quit first. A repeated quit request
+while cleanup is in flight waits for the same work, including chat sealing
+and stopping active server turns. The chat lock controller uses one fresh
+loopback HTTP connection for concurrent lock-all callers. It requires a valid
+lock list before releasing guardians for sealed chats. A failed request blocks
+normal quit and can be retried by a later explicit quit.
+
+On Windows, run `bun run verify:windows-unpacked` repeatedly against the
+packaged app. Check the exit code, the 30-second post-report deadline and
+the absence of remaining packaged processes, in addition to all eight checks.
+
 ## Product isolation
 
 Cortex and W3I may share code and provider transcripts, but not Electron

@@ -76,3 +76,52 @@ test('PIN broker keeps private key in main and sends only a generation key to Ne
     if (previousToken === undefined) delete process.env.ELECTRON_CHAT_LOCK_TOKEN; else process.env.ELECTRON_CHAT_LOCK_TOKEN = previousToken;
   }
 });
+
+test('lock-all shares one fresh connection and fails closed on a lost or invalid response', async (t) => {
+  const http = require('node:http');
+  const { once } = require('node:events');
+  const previousToken = process.env.ELECTRON_CHAT_LOCK_TOKEN;
+  process.env.ELECTRON_CHAT_LOCK_TOKEN = 'b'.repeat(64);
+  t.after(() => {
+    if (previousToken === undefined) delete process.env.ELECTRON_CHAT_LOCK_TOKEN;
+    else process.env.ELECTRON_CHAT_LOCK_TOKEN = previousToken;
+  });
+
+  const calls = [];
+  const server = http.createServer((request, response) => {
+    let body = '';
+    request.setEncoding('utf8');
+    request.on('data', chunk => { body += chunk; });
+    request.on('end', () => {
+      calls.push({ socket: request.socket, headers: request.headers, url: request.url, body });
+      if (calls.length === 1) return request.socket.destroy();
+      if (calls.length === 2) return response.writeHead(503).end();
+      if (calls.length === 3) return response.end('{}');
+      response.end('{"locks":[]}');
+    });
+  });
+  server.listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  t.after(() => server.close());
+  const controller = createChatLockController({
+    app: { getPath: () => os.tmpdir() },
+    ipcMain: { handle() {}, removeHandler() {} },
+    getAppUrl: () => `http://127.0.0.1:${server.address().port}`,
+  });
+  t.after(() => controller.dispose());
+
+  const pending = controller.lockAll();
+  assert.equal(controller.lockAll(), pending);
+  await assert.rejects(pending, { code: 'ECONNRESET' });
+  assert.equal(calls.length, 1, 'a state-changing request cannot be replayed automatically');
+  await assert.rejects(controller.lockAll(), /HTTP 503/);
+  await assert.rejects(controller.lockAll(), /Invalid chat lock response/);
+  assert.deepEqual(await controller.lockAll(), { locks: [] });
+  assert.equal(new Set(calls.map(call => call.socket)).size, 4);
+  for (const call of calls) {
+    assert.equal(call.headers.connection, 'close');
+    assert.equal(call.headers['x-cortex-chat-lock-token'], 'b'.repeat(64));
+    assert.equal(call.url, '/api/chat-lock/private');
+    assert.deepEqual(JSON.parse(call.body), { action: 'lock-all' });
+  }
+});

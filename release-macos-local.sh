@@ -162,6 +162,14 @@ else
   PUBLISH_TARGET="${PUBLISH_TARGET:-main}"
 fi
 [[ -n "$PUBLISH_TARGET" && ! "$PUBLISH_TARGET" =~ [[:space:]] ]] || { echo "set PUBLISH_TARGET to a branch or commit in PUBLISH_REPO" >&2; exit 1; }
+# Skyreverse is Apple Silicon only and Developer-ID signed, so a signed arm64
+# build must ship it. Check the toolchain now, before a draft release exists.
+BUNDLE_SKYREVERSE=0
+[[ "${SIGNED:-}" != 1 || "$RELEASE_ARCH" == x64 ]] || BUNDLE_SKYREVERSE=1
+if [[ "$BUNDLE_SKYREVERSE" == 1 ]]; then
+  command -v cargo >/dev/null 2>&1 || PATH="$HOME/.cargo/bin:$PATH"
+  command -v cargo >/dev/null 2>&1 || { echo "cargo is required to build Skyreverse (install it from https://rustup.rs)" >&2; exit 1; }
+fi
 echo "CORTEX_BUILDER_PHASE=Verifying cua-driver install metadata"
 bun run verify:cua-driver-installer
 bun run verify:cua-driver-packaging
@@ -282,6 +290,14 @@ if [[ "${CORTEX_RELEASE_SKIP_INSTALL:-0}" == 1 ]]; then
 else
   PYAUTOGUI_PYTHON=/nonexistent bun install --frozen-lockfile
 fi
+# electron-builder silently skips Skyreverse when nothing is staged. Clear the
+# stage first so a binary left by an earlier build can never ship.
+rm -rf "$ROOT/build-resources/skyreverse"
+if [[ "$BUNDLE_SKYREVERSE" == 1 ]]; then
+  echo "CORTEX_BUILDER_PHASE=Building Skyreverse"
+  "$ROOT/native/skyreverse/tools/build-release.sh" --locked
+  node scripts/prepare-skyreverse.mjs --target mac-arm64 --bin "$ROOT/native/skyreverse/target/release/skyreverse"
+fi
 echo "CORTEX_BUILDER_PHASE=Building Cortex"
 if [[ "${SIGNED:-}" == 1 ]]; then node scripts/build-macos-architectures.mjs --arch "$RELEASE_ARCH"; else CSC_IDENTITY_AUTO_DISCOVERY=false node scripts/build-macos-architectures.mjs --arch "$RELEASE_ARCH"; fi
 
@@ -299,6 +315,9 @@ for target_arch in arm64 x64; do
   APP="dist-electron/$outdir/$EXPECTED_PRODUCT_NAME.app"
   [[ -d "$APP" ]] || { echo "no $target_arch app was produced at $APP" >&2; exit 1; }
   node scripts/verify-git-review-packaged.mjs "$APP" --expected-commit "$COMMIT"
+  if [[ "$BUNDLE_SKYREVERSE" == 1 && "$target_arch" == arm64 ]]; then
+    [[ -x "$APP/Contents/Resources/skyreverse/skyreverse" ]] || { echo "Skyreverse is missing from $APP" >&2; exit 1; }
+  fi
   asset="$ASSET_PREFIX-$target_arch.zip"
   rm -f "$asset"
   ditto -c -k --keepParent "$APP" "$asset"

@@ -29,7 +29,7 @@ Remove-Item Env:SENTRY_AUTH_TOKEN -ErrorAction SilentlyContinue
 
 $OriginalLocation = Get-Location
 $EnvironmentBackup = @{}
-foreach ($name in @('PATH', 'PSModulePath', 'CI', 'HOME', 'USERPROFILE', 'NODE_OPTIONS',
+foreach ($name in @('PATH', 'PSModulePath', 'CARGO_HOME', 'RUSTUP_HOME', 'CI', 'HOME', 'USERPROFILE', 'NODE_OPTIONS',
   'GITHUB_TOKEN', 'GH_TOKEN', 'GIT_TERMINAL_PROMPT', 'CSC_IDENTITY_AUTO_DISCOVERY',
   'NoDefaultCurrentDirectoryInExePath', 'APP_PRODUCT_ID', 'NEXT_PUBLIC_APP_PRODUCT_ID',
   'APP_BROWSER_PARTITION', 'APP_BROWSER_NAME', 'ELECTRON_RUN_AS_NODE',
@@ -171,6 +171,9 @@ try {
   $Scratch = Join-Path ([IO.Path]::GetTempPath()) "cortex-windows-release-$([guid]::NewGuid())"
   $buildHome = Join-Path $Scratch 'build-home'
   New-Item -ItemType Directory -Path $buildHome -Force | Out-Null
+  # rustup and Cargo must still find the installed toolchain under a disposable HOME.
+  if (-not $env:CARGO_HOME) { $env:CARGO_HOME = Join-Path $env:USERPROFILE '.cargo' }
+  if (-not $env:RUSTUP_HOME) { $env:RUSTUP_HOME = Join-Path $env:USERPROFILE '.rustup' }
   $env:HOME = $buildHome
   $env:USERPROFILE = $buildHome
 

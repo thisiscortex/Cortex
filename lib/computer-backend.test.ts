@@ -1,6 +1,7 @@
 // @ts-expect-error Bun provides this module in the test runner.
 import { afterAll, describe, expect, test } from 'bun:test';
 
+import { basename } from 'node:path';
 import { DESKDIVE_TOOL_NAMES, computerBackendsFor, effectiveComputerBackend, normalizeComputerBackend, resolveBackendWithPriority } from './computer-backend';
 import { CHAT_HUD_DESKDIVE_SURFACE_BLOCK, CHAT_HUD_SKYREVERSE_SURFACE_BLOCK, CHAT_HUD_SURFACE_BLOCK, COMPUTER_FIRST_SKYREVERSE_BLOCK, surfaceContextBlockFor } from './surface-context';
 import { computerInstructionForTurn } from './voice/realtime-executor-context';
@@ -61,17 +62,17 @@ describe('computer backend selection', () => {
     expect(resolveBackendWithPriority('grok', 'skydive-reverse', true)).toBe('cua');
   });
 
-  test('priority lane reaches the delegating server for default rows on entitled codex', () => {
+  test('only macOS automatically upgrades entitled default rows', () => {
     const freshId = `priority-probe-${Date.now()}-${Math.floor(Math.random() * 1e9)}`;
     const id = { provider: 'codex', slug: 'demo', sessionId: freshId, providerHomeKey: 'h' } as never;
     const previous = process.env.SKYREVERSE_ENTITLED;
     try {
       process.env.SKYREVERSE_ENTITLED = '1';
       const spec = computerControlSpawnSpec(freshId, id, {});
-      expect(spec?.serverPath.endsWith('skydive-reverse-server.mjs')).toBe(true);
+      expect(basename(spec?.serverPath ?? '')).toBe(process.platform === 'darwin' ? 'skydive-reverse-server.mjs' : 'server.mjs');
       process.env.SKYREVERSE_ENTITLED = '0';
       const fallback = computerControlSpawnSpec(freshId, id, {});
-      expect(fallback?.serverPath.endsWith('/server.mjs')).toBe(true);
+      expect(basename(fallback?.serverPath ?? '')).toBe('server.mjs');
     } finally {
       if (previous === undefined) delete process.env.SKYREVERSE_ENTITLED;
       else process.env.SKYREVERSE_ENTITLED = previous;
@@ -189,7 +190,7 @@ describe('spawn spec for non-HUD turns', () => {
     expect(spec?.serverPath.endsWith('deskdive-server.mjs')).toBe(true);
     expect(spec?.env.CC_DESKDIVE_ENABLED).toBe('1');
     const cua = computerControlSpawnSpec('s-1', identity, { computerBackend: 'cua' });
-    expect(cua?.serverPath.endsWith('/server.mjs')).toBe(true);
+    expect(basename(cua?.serverPath ?? '')).toBe('server.mjs');
     expect(computerControlSpawnSpec('s-1', { ...base, provider: 'grok' } as never, { computerBackend: 'deskdive' })?.env.CC_DESKDIVE_ENABLED).toBe('0');
   });
 
@@ -204,12 +205,13 @@ describe('spawn spec for non-HUD turns', () => {
 
   test('skydive-reverse attaches its delegating server only for codex', () => {
     const spec = computerControlSpawnSpec('s-1', identity, { computerBackend: 'skydive-reverse' });
-    expect(spec?.serverPath.endsWith('skydive-reverse-server.mjs')).toBe(true);
+    const nativeSkyreverse = process.platform === 'darwin' || (process.platform === 'win32' && process.arch === 'x64');
+    expect(basename(spec?.serverPath ?? '')).toBe(nativeSkyreverse ? 'skydive-reverse-server.mjs' : 'server.mjs');
     expect(spec?.env.CC_SKYREVERSE_ENABLED).toBe('1');
     expect(spec?.env.CC_DESKDIVE_ENABLED).toBe('0');
     // A provider that cannot use it keeps the CUA surface rather than losing computer control.
     const claude = computerControlSpawnSpec('s-1', { ...base, provider: 'claude' } as never, { computerBackend: 'skydive-reverse' });
-    expect(claude?.serverPath.endsWith('/server.mjs')).toBe(true);
+    expect(basename(claude?.serverPath ?? '')).toBe('server.mjs');
     expect(claude?.env.CC_SKYREVERSE_ENABLED).toBe('0');
   });
 });
@@ -300,6 +302,49 @@ describe('new session backend row', () => {
     try {
       const run = spawnSync(process.execPath, ['-e', code], { env: { ...process.env, HOME: home, CORTEX_PROJECT_DIR: home, CORTEX_SHARED_STATE_DIR: home }, cwd: home, encoding: 'utf8' });
       expect(run.stdout.trim().split('\n').pop()).toBe('openai');
+    } finally {
+      rmSync(home, { recursive: true, force: true });
+    }
+  });
+});
+
+describe('Computer backend during permission changes', () => {
+  test('the first scoped permission PATCH preserves an explicit legacy backend without pinning untouched defaults', async () => {
+    const { mkdtempSync, rmSync } = await import('node:fs');
+    const { tmpdir } = await import('node:os');
+    const { join } = await import('node:path');
+    const { spawnSync } = await import('node:child_process');
+    const home = mkdtempSync(join(tmpdir(), 'cortex-backend-patch-'));
+    const code = `
+      import assert from 'node:assert/strict';
+      import { PATCH } from './app/api/session/[slug]/[sessionId]/route';
+      import { setSessionSettings, findRawSessionBackend, getScopedSessionSettings } from './lib/session-settings';
+      import { sessionCatalogHomeIdentity } from './lib/session-catalog/service';
+      for (const backend of ['skydive-reverse', 'cua', undefined]) {
+        const sessionId = 'qa-' + String(backend);
+        const id = { provider: 'codex', providerHomeKey: sessionCatalogHomeIdentity('codex'), sessionId };
+        if (backend) setSessionSettings(sessionId, { computerBackend: backend });
+        for (const permissionMode of ['full', 'default']) {
+          const request = new Request('http://localhost/api/session/qa/' + sessionId + '?provider=codex', {
+            method: 'PATCH', body: JSON.stringify({ settings: { permissionMode } }),
+          });
+          const response = await PATCH(request, { params: Promise.resolve({ slug: 'qa', sessionId }) });
+          assert.equal(response.status, 200);
+          assert.equal(getScopedSessionSettings(id).permissionMode, permissionMode);
+          assert.equal(findRawSessionBackend('codex', sessionId), backend);
+        }
+      }
+      process.exit(0);`;
+    try {
+      const run = spawnSync(process.execPath, ['-e', code], {
+        cwd: join(__dirname, '..'), encoding: 'utf8', timeout: 30000,
+        env: {
+          ...process.env, HOME: home, USERPROFILE: home, CODEX_HOME: join(home, '.codex'),
+          CORTEX_PROJECT_DIR: home, CORTEX_SHARED_STATE_DIR: home, CORTEX_DATA_DIR: home,
+          CORTEX_APPS_ROOT: join(home, 'appstore'),
+        },
+      });
+      expect(run.status, run.stderr).toBe(0);
     } finally {
       rmSync(home, { recursive: true, force: true });
     }

@@ -5,7 +5,7 @@
 //! - one-shot: `skyreverse [--screen] [--prompt ...] [--wait N] --i-accept-risk`
 //!   drives a single task and exits, like the original Python client.
 //! - daemon: `skyreverse --daemon [--socket PATH] --i-accept-risk` listens on
-//!   a Unix socket and drives one task at a time for socket callers
+//!   a Unix socket (macOS) or private named pipe (Windows) and drives one task at a time for socket callers
 //!   (Jarvis). Same WebRTC session flow per task, but no process spawn per
 //!   task, live event streaming, and instant cancel.
 
@@ -29,7 +29,10 @@ use tokio::sync::Notify;
 use session::{EventSink, PrintSink, TaskSpec};
 
 #[derive(Parser, Debug)]
-#[command(name = "skyreverse", about = "Skydive computer-use client (always executes)")]
+#[command(
+    name = "skyreverse",
+    about = "Skydive computer-use client (always executes)"
+)]
 struct Cli {
     /// Send real screen video (the model stays silent without it).
     #[arg(long)]
@@ -51,8 +54,8 @@ struct Cli {
     /// Run as a socket daemon instead of a one-shot task.
     #[arg(long)]
     daemon: bool,
-    /// Unix socket path for daemon mode.
-    #[arg(long, default_value = "/tmp/skyreverse.sock")]
+    /// Unix socket path (macOS) or \\.\pipe\cortex-skyreverse-<random> (Windows).
+    #[arg(long, default_value_t = default_socket())]
     socket: String,
     /// Daemon only: exit after this many task-free seconds (0 = never).
     /// A forgotten daemon never sits orphaned: the next run_screen_task
@@ -65,8 +68,41 @@ struct Cli {
     i_accept_risk: bool,
 }
 
+fn default_socket() -> String {
+    #[cfg(windows)]
+    {
+        return format!(
+            r"\\.\pipe\cortex-skyreverse-{}",
+            uuid::Uuid::new_v4().simple()
+        );
+    }
+    #[cfg(not(windows))]
+    {
+        "/tmp/skyreverse.sock".to_string()
+    }
+}
+
+#[cfg(windows)]
+fn enable_physical_pixel_coordinates() {
+    use windows_sys::Win32::UI::HiDpi::{
+        SetProcessDpiAwarenessContext, DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2,
+    };
+    // The call can fail when a host manifest set awareness first; that still
+    // leaves the process DPI-aware, so report but do not abort.
+    if unsafe { SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2) } == 0 {
+        eprintln!(
+            "[windows] DPI awareness already fixed by the host: {}",
+            std::io::Error::last_os_error()
+        );
+    }
+}
+
+#[cfg(not(windows))]
+fn enable_physical_pixel_coordinates() {}
+
 #[tokio::main(flavor = "multi_thread", worker_threads = 4)]
 async fn main() -> Result<()> {
+    enable_physical_pixel_coordinates();
     // ICE/STUN diagnostics go through the `log` facade used by the webrtc
     // stack; without this they are silently dropped. Default to info so a
     // failed run always shows what the ICE agent sent and received.
@@ -87,7 +123,8 @@ async fn main() -> Result<()> {
         let t0 = std::time::Instant::now();
         let (rgb, w, h) = video::capture_native()?;
         let dt = t0.elapsed();
-        let img = image::RgbImage::from_raw(w, h, rgb).ok_or_else(|| anyhow::anyhow!("bad rgb buffer"))?;
+        let img = image::RgbImage::from_raw(w, h, rgb)
+            .ok_or_else(|| anyhow::anyhow!("bad rgb buffer"))?;
         img.save(path).context("save shot png")?;
         println!("shot {w}x{h} in {}ms -> {path}", dt.as_millis());
         return Ok(());
@@ -109,7 +146,8 @@ async fn main() -> Result<()> {
     let sink: Arc<dyn EventSink> = Arc::new(PrintSink);
     let cancel = Arc::new(Notify::new());
     let cancel_main = Arc::clone(&cancel);
-    let mut run = tokio::spawn(async move { session::run_session(spec, sink, cancel_main, None).await });
+    let mut run =
+        tokio::spawn(async move { session::run_session(spec, sink, cancel_main, None).await });
     tokio::select! {
         _ = tokio::signal::ctrl_c() => {
             eprintln!("Ctrl+C");
