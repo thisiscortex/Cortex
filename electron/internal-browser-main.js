@@ -61,6 +61,7 @@ const {
 const { EventEmitter } = require('node:events');
 const { createInternalBrowserDevtools } = require('./internal-browser-devtools');
 const { createInternalBrowserViewport } = require('./internal-browser-viewport');
+const { withoutElectronUserAgent } = require('./internal-browser-user-agent');
 const { createInternalBrowserInjection, executeInEntryWorld } = require('./internal-browser-injection');
 const { createInternalBrowserAgentBridge } = require('./internal-browser-agent-bridge');
 
@@ -555,7 +556,7 @@ function createInternalBrowserController({
     extensionAlarms: new Map(),
     extensionNotifications: new Map(),
     extensionOffscreenDocuments: new Map(),
-    extensionRequestCompatibilityReady: false,
+    requestHeaderCompatibilityReady: false,
     federatedAuthResponseCompatibilityReady: false,
     extensionBridgeMessageHandlersAttached: false,
     walletPreparedTransfers: new Map(),
@@ -790,7 +791,7 @@ function createInternalBrowserController({
     const browserSession = getBrowserSession();
     if (!browserSession) return Promise.resolve();
     configureExtensionPreloads(browserSession);
-    configureExtensionRequestCompatibility(browserSession);
+    configureRequestHeaderCompatibility(browserSession);
     return (async () => {
       // Wait for the CDP bridge to be ready (Target.setAutoAttach with waitForDebuggerOnStart)
       // before loading extensions so their SWs start paused and our shim is injected first.
@@ -838,17 +839,21 @@ function createInternalBrowserController({
     return installFromUnpacked(path.resolve(sourcePath), { source: 'local-unpacked' });
   }
 
-  function configureExtensionRequestCompatibility(browserSession) {
-    if (state.extensionRequestCompatibilityReady || !browserSession?.webRequest?.onBeforeSendHeaders) return;
-    state.extensionRequestCompatibilityReady = true;
+  // Electron keeps one onBeforeSendHeaders listener per session, so every
+  // request header rewrite for the browser partition belongs in this one.
+  function configureRequestHeaderCompatibility(browserSession) {
+    if (state.requestHeaderCompatibilityReady || !browserSession?.webRequest?.onBeforeSendHeaders) return;
+    state.requestHeaderCompatibilityReady = true;
     browserSession.webRequest.onBeforeSendHeaders(
-      { urls: ['https://api.binance.com/*'] },
       (details, callback) => {
         let response = {};
         try {
+          const rewritten = withoutElectronUserAgent(details.url, details.requestHeaders);
+          if (rewritten) response = { requestHeaders: rewritten };
           const originKey = Object.keys(details.requestHeaders || {})
             .find((key) => key.toLowerCase() === 'origin');
           const origin = originKey ? String(details.requestHeaders[originKey] || '') : '';
+          const isBinanceApi = /^https:\/\/api\.binance\.com\//i.test(details.url);
           const match = /^chrome-extension:\/\/([^/]+)\/?$/i.exec(origin);
           const runtime = match ? getLoadedExtensionById(match[1]) : null;
           const installedPath = extensionDirectoryPath('ai-trader');
@@ -856,8 +861,8 @@ function createInternalBrowserController({
             && runtime?.path
             && installedPath
             && path.resolve(runtime.path) === path.resolve(installedPath);
-          if (originKey && isAiTraderRequest) {
-            const requestHeaders = { ...details.requestHeaders };
+          if (isBinanceApi && originKey && isAiTraderRequest) {
+            const requestHeaders = { ...(rewritten || details.requestHeaders) };
             delete requestHeaders[originKey];
             response = { requestHeaders };
           }
@@ -5839,7 +5844,9 @@ function createInternalBrowserController({
 
   function browserWebPreferences(overrides = {}) {
     // Retain Electron's native identity for the partition and child windows.
-    // Removing its product tokens can make Google reject the identifier step.
+    // Removing its product tokens can make Google reject the identifier step;
+    // request headers drop the Electron token for other sites only.
+    configureRequestHeaderCompatibility(getBrowserSession());
     configureFederatedAuthResponseCompatibility(getBrowserSession());
     const { cortexMinimalWebview, ...webPreferenceOverrides } = overrides || {};
     return {

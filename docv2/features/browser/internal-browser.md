@@ -15,6 +15,16 @@ Owners: `components/InternalBrowser.tsx`, `components/internal-browser/`,
 Verify: Node syntax for touched Electron files, browser bridge/DOM/agent tests,
 and packaged bridge smoke when native behavior changes.
 
+## User agent
+
+The product partition keeps Electron's native user agent, except that request
+headers to non-Google sites drop the `Electron/x` token. Some servers reset the
+connection for it (`https://www.kmu.admin.ch`). Google hosts keep it because
+rewriting can make Google reject sign-in. `navigator.userAgent` is unchanged, so
+a site that checks in page script still sees Electron. Electron allows one
+`onBeforeSendHeaders` listener per session: add header rewrites to
+`configureRequestHeaderCompatibility`.
+
 ## Script approval
 
 For `browser_inject` run, Electron resolves the actual workspace tab and HTTP(S)
