@@ -266,7 +266,7 @@ readline.createInterface({ input: process.stdin }).on('line', (line) => {
     cortexContext: undefined,
   });
   assert.equal(resumedBundle.dynamicTools, undefined);
-  assert.equal(resumedBundle.onDynamicToolCall, undefined);
+  assert.equal(typeof resumedBundle.onDynamicToolCall, 'function');
   assert(resumedBundle.nativeAutomation, 'resumed Meta threads need the narrow automation MCP fallback');
   revokeCrmMcpTurnCapability(crm.token);
 

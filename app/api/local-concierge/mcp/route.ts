@@ -102,7 +102,7 @@ function publicError(code: string): string {
     case 'local_concierge_campaign_not_allowed': return 'This campaign is not granted to the current Local Concierge turn.';
     case 'local_concierge_campaign_not_found': return 'The campaign was not found for this session.';
     case 'local_concierge_direct_call_renderer_only': return 'A direct-number target can be reviewed only in the Cortex renderer.';
-    case 'local_concierge_direct_call_intent_unavailable': return 'This turn does not contain one unambiguous direct-number instruction.';
+    case 'local_concierge_direct_call_intent_unavailable': return 'No usable direct-call instruction remains for this turn. Include one international number without spaces and what to ask or confirm in the same call request.';
     case 'local_concierge_feature_disabled': return 'Local Concierge is not enabled for this operation on this machine.';
     case 'local_concierge_native_not_certified': return 'Physical Local Concierge dialing is not certified on this machine.';
     case 'local_concierge_desktop_required': return 'Local Concierge calls require the Cortex desktop controller.';

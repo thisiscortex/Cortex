@@ -1408,7 +1408,7 @@ export async function runAppServerTurn({
     const resumesExistingThread = !!sessionId;
     if (!threadId) {
       // A turn on an existing session always resumes it. Codex ignores
-      // `dynamicTools` on resume; those turns get their host tools over MCP.
+      // `dynamicTools` on resume; existing tools may persist alongside MCP.
       const thread = sessionId
         ? await resumeAfterPeerYield(sessionId, () => client.request('thread/resume', {
             threadId: sessionId,

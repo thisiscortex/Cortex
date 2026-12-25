@@ -247,13 +247,12 @@ export function codexHarnessCapabilities(
   const settings = loadSettings();
   const lease = input.codexLease;
   const turnIdentity = input.sessionId || input.approvalTurnId || `new-${input.provider}-session`;
-  const dynamicConcierge = !input.sessionId;
+  const isNewThread = !input.sessionId;
   const capabilities: HarnessCapabilities = {
-    // App-server registers dynamic tools only on thread/start, so only a fresh
-    // thread uses the synchronous host transport. An existing thread keeps MCP
-    // transport whatever the message says: a turn never leaves its session.
-    dynamicTools: dynamicConcierge ? dynamicToolsForTurn(input.provider, input.concierge) : undefined,
-    onDynamicToolCall: dynamicConcierge ? createCodexHarnessToolHandler(input.cwd, input.provider, input.concierge) : undefined,
+    // Register schemas only at thread/start. A resumed thread can still
+    // call those tools, so bind a fresh handler with this turn's authority.
+    dynamicTools: isNewThread ? dynamicToolsForTurn(input.provider, input.concierge) : undefined,
+    onDynamicToolCall: createCodexHarnessToolHandler(input.cwd, input.provider, input.concierge),
     nativeAutomation: input.sessionId ? nativeAutomationMcpSpawnSpec({
       provider: input.provider,
       cwd: input.cwd,
@@ -270,7 +269,7 @@ export function codexHarnessCapabilities(
     // Fresh Codex/Meta threads use the dynamic host transport above so the
     // model receives the tools synchronously. Resumed threads retain the
     // existing MCP transport for compatibility with provider state.
-    concierge: dynamicConcierge ? null : localConciergeMcpSpawnSpec(input.concierge, lease?.scoped.concierge),
+    concierge: isNewThread ? null : localConciergeMcpSpawnSpec(input.concierge, lease?.scoped.concierge),
     openmontage: settings.installedProducts[OPENMONTAGE_PRODUCT_ID] === true
       ? openmontageMcpSpawnSpec()
       : null,
