@@ -30,7 +30,8 @@ const HEADERS = [
   'status',
 ];
 const MAX_REPORT_ROWS = 5_000;
-const reportQueues = new Map<string, Promise<unknown>>();
+const shared = globalThis as typeof globalThis & { accountantReports?: Map<string, Promise<unknown>> };
+const reportQueues = shared.accountantReports ??= new Map();
 
 type StoredReport = {
   spreadsheetId: string;
@@ -84,6 +85,15 @@ export type CompanyReportStatus = {
   learnedColumns: string[];
   learnedRules: string[];
 };
+
+export function reportedReceipts(accountId: string) {
+  const { companies } = readStoredReports(accountId);
+  return (company: AccountantCompany, file: string, url: string) => {
+    const report = companies[company.slug];
+    return !!report && (!company.reportTemplateUrl || report.templateUrl === company.reportTemplateUrl)
+      && report.rows[file]?.receiptUrl === url;
+  };
+}
 
 export function getCompanyReportStatuses(accountId = LEGACY_WHATSAPP_ACCOUNT_ID): CompanyReportStatus[] {
   const stored = readStoredReports(accountId);
@@ -258,7 +268,7 @@ async function appendReceiptRow(report: StoredReport, values: string[]): Promise
     if (!HEADERS.every((header, index) => existing[0]?.[index] === header)) {
       throw new Error('The company report no longer has the expected header.');
     }
-    if (existing.slice(1).some(row => row[1] === values[1])) return { appended: false };
+    if (existing.slice(1).some(row => row[1] === values[1] || row[2] === values[2])) return { appended: false };
     if (existing.length >= MAX_REPORT_ROWS) throw new Error('The company report exceeded the row limit for duplicate checks.');
     const index = existing.length;
     await google.sheets(`${spreadsheetPath(report.spreadsheetId)}:batchUpdate`, jsonGoogle('POST', {

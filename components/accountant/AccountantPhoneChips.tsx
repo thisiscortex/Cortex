@@ -57,7 +57,7 @@ export default function AccountantPhoneChips({
         onPaste={onPaste}
         onBlur={() => input.trim() && addValues(input)}
         inputMode="tel"
-        placeholder={phones.length ? ui('addAnotherNumber') : '+84 901 234 567'}
+        placeholder={phones.length ? ui('addAnotherNumber') : '+1 234 567 8901'}
         aria-label={ui('additionalEmployeePhoneNumber')}
       />
     </div>

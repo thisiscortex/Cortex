@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { getCompanyReportStatuses } from '@/lib/accountant-google-reports';
 import { getAccountantConfigSnapshot } from '@/lib/accountant-config';
 import {
   getGoogleDriveReceiptStatus,
@@ -18,8 +19,7 @@ export async function GET(req: Request) {
 export async function POST(req: Request) {
   let body: Record<string, unknown> = {};
   try {
-    const contentLength = Number(req.headers.get('content-length') || '0');
-    if (contentLength > 0) body = await req.json();
+    if (req.body) body = await req.json();
   } catch {
     return NextResponse.json({ error: 'Invalid JSON body.' }, { status: 400 });
   }
@@ -42,8 +42,10 @@ export async function POST(req: Request) {
     const failed = results.filter((result) => !result.ok);
     return NextResponse.json({
       results,
-      synced: results.filter((result) => result.ok && !result.cached).length,
-      alreadySynced: results.filter((result) => result.ok && result.cached).length,
+      googleReports: getCompanyReportStatuses(accountId),
+      error: failed[0]?.error ?? null,
+      synced: results.filter((result) => result.ok && (!result.cached || result.report?.appended)).length,
+      alreadySynced: results.filter((result) => result.ok && result.cached && !result.report?.appended).length,
       failed: failed.length,
       googleDrive: await getGoogleDriveReceiptStatus(undefined, accountId),
     }, { status: failed.length ? 502 : 200 });

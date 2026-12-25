@@ -42,6 +42,10 @@ export async function register() {
           });
       }, 0).unref?.();
     }
+    if (process.env.NEXT_PHASE !== 'phase-production-build' && !releaseSmoke) {
+      const { startReceiptWorker } = await import('./lib/accountant-receipt-worker');
+      startReceiptWorker();
+    }
     if (process.env.NEXT_PHASE !== 'phase-production-build') {
       setTimeout(() => {
         void (async () => {

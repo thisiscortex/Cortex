@@ -43,6 +43,14 @@ try {
   assert.equal(config.getAccountantConfigSnapshot('legacy-default').companies[0]?.companyName, 'Personal Company');
   assert.equal(config.getAccountantConfigSnapshot(shop.id).companies[0]?.companyName, 'Shop Company');
 
+  const { getGoogleDriveReceiptStatus } = await import('../lib/accountant-google-drive');
+  const disconnected = { connected: false, error: null };
+  const workspace = path.join(scoped.companiesDir, 'same-slug');
+  fs.mkdirSync(workspace, { recursive: true });
+  fs.writeFileSync(path.join(workspace, 'ledger.csv'), 'receipt_file,vendor\nreceipts/recorded/demo.png,Demo\n');
+  assert.equal((await getGoogleDriveReceiptStatus(disconnected, shop.id)).pending, 1);
+  assert.equal((await getGoogleDriveReceiptStatus(disconnected, personal.accountId)).pending, 0);
+
   const groupId = '111@g.us';
   const personalKey = accounts.whatsappSessionKey(personal.accountId, groupId);
   const shopKey = accounts.whatsappSessionKey(shop.id, groupId);
@@ -193,11 +201,11 @@ try {
   assert.match(dashboard, /WhatsAppAccountTabs/);
   assert.match(dashboard, /accountId=.*whatsappAccounts\.selectedId/);
   assert.match(dashboard, /linked: accountBot\.linked === true/);
-  assert.match(dashboard, /bot\.linked \? 'Start WhatsApp' : 'Log in to WhatsApp'/);
+  assert.match(dashboard, /bot\.linked \? ui\('startWhatsApp'\) : ui\('logInToWhatsApp'\)/);
   assert.match(dashboard, /const canFetchGroups = bot\.state === 'ready' && bot\.accountantEnabled !== false/);
   assert.match(dashboard, /fetch\('\/api\/accountant\/groups'/);
   assert.match(dashboard, /WhatsAppProgressBar/);
-  assert.match(dashboard, /Connect Google/);
+  assert.match(dashboard, /ui\('connectGoogle'\)/);
   assert.match(dashboard, /styles\.summaryRow/);
   const conversationActions = fs.readFileSync(path.join(process.cwd(), 'components', 'accountant', 'CompanyConversationActions.tsx'), 'utf8');
   assert.match(conversationActions, /role="dialog"/);
