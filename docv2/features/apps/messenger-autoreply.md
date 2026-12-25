@@ -27,6 +27,38 @@ verification pass; Core Telegram, sidecar and Accountant aggregates pass. Core's
 cross-runtime `verify:messenger-runtime` fails on the WhatsApp ownership mismatch.
 Real linked-account proof remains separate.
 
+## WhatsApp accounts and their jobs
+
+Each WhatsApp account has its own linked session, worker process, settings,
+contacts and logs. It can do two independent jobs:
+
+- **Auto-reply** to direct messages follows that account's provider setting
+  (Off turns it off). The "What each number does" card switches it without
+  restarting the worker.
+- **Accountant** answers the account's configured company groups. It is the
+  `accountant` flag in `whatsapp-accounts.json`, the Accountant switch
+  on the same card, in WhatsApp settings and in the Accountant window. It also needs the App Store
+  subscription. See [Accountant](accountant.md#which-whatsapp-account).
+
+For a clean split, keep auto-reply on for account 1 with Accountant off, and
+keep auto-reply off for account 2 with Accountant on. One number may still do
+both jobs; they then share its worker, so Stop stops both.
+
+Registry entries saved before the flag existed count as `accountant: true`, so
+an upgrade changes nothing and no session moves. The Personal account keeps
+`settings.json`, `.wwebjs_auth/` and `whatsapp-autoreply/`. A newly added
+account starts with auto-reply off and Accountant off.
+
+`POST /api/bot` with `{action:"set_accountant", accountId, enabled}` changes the
+flag. The worker reads it only at start, so a running account restarts on the
+same session. The change is refused while a reply is in progress.
+
+The accounts still share `sessions.json` (keys are namespaced by account) and
+the Accountant skill file.
+
+Verify: `bun run verify:whatsapp-multi-account` (includes
+`verify-whatsapp-account-roles.ts`, with a fake worker).
+
 ## WhatsApp inbound replay protection
 
 The bundled WhatsApp worker shares `bot/shared/inbound.js` between direct

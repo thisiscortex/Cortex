@@ -3,6 +3,7 @@ import {
   getAllBotStatuses,
   logoutBot,
   removeWhatsAppAccount,
+  setAccountantRole,
   startBot,
   stopBot,
   sendWhatsAppMessage,
@@ -125,6 +126,13 @@ export async function POST(req: Request) {
     if (action === 'stop') return NextResponse.json(stopBot(accountId));
     if (action === 'rename') return NextResponse.json({ ok: true, account: renameWhatsAppAccount(accountId, body.label) });
     if (action === 'update_settings') return NextResponse.json({ ok: true, settings: updateSettings(accountId, body) });
+    if (action === 'set_accountant') {
+      if (typeof body.enabled !== 'boolean') {
+        return NextResponse.json({ ok: false, error: 'enabled must be a boolean.' }, { status: 400 });
+      }
+      const result = await setAccountantRole(accountId, body.enabled, await isAccountantEntitled());
+      return NextResponse.json(result, { status: result.ok ? 200 : 409 });
+    }
     if (action === 'logout') {
       if (body.confirm !== true) return NextResponse.json({ ok: false, error: 'logout requires confirm=true after an explicit user request.' }, { status: 400 });
       const result = await logoutBot(accountId);

@@ -6234,5 +6234,14 @@
     "fewer-permission-prompts": "Reduce permission prompts",
     "update-config": "Configure Claude Code",
     "keybindings-help": "Customize keyboard shortcuts"
+  },
+  "whatsappRoles": {
+    "title": "What each number does",
+    "autoReply": "Auto-reply",
+    "accountant": "Accountant",
+    "failed": "Could not change this setting.",
+    "notUsedTitle": "Not used for Accountant",
+    "notUsedDetail": "This number answers no company group. Turn Accountant on for it, or choose another number.",
+    "signInFirst": "Sign in to the AI provider first: open this number's settings and pick it under Auto-reply."
   }
 }

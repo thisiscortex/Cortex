@@ -13,7 +13,7 @@ import type { MessengerSendResult, SendRecipient } from '@/lib/messengers/send-r
 import { sendWhatsAppMessage } from '@/lib/bot-manager';
 import { sendTelegramMessage } from '@/lib/telegram-bot-manager';
 import { loadSettings } from '@/lib/settings';
-import { getWhatsAppAccount, LEGACY_WHATSAPP_ACCOUNT_ID, readWhatsAppAccountSettings } from '@/lib/messengers/whatsapp-accounts';
+import { defaultAccountantAccountId, getWhatsAppAccount, LEGACY_WHATSAPP_ACCOUNT_ID, readWhatsAppAccountSettings } from '@/lib/messengers/whatsapp-accounts';
 import { MessengerToolError, type MessengerToolArguments } from './contract';
 import { approve, internal, type MessengerAuthority } from './host';
 
@@ -69,6 +69,9 @@ const show = (recipient: SendRecipient) => (recipient.kind === 'phone' ? `+${rec
 /** Which WhatsApp account a tool acts on; Telegram has one account. Omitted means Personal. */
 export const accountIdOf = (args: MessengerToolArguments): string =>
   typeof args.accountId === 'string' ? getWhatsAppAccount(args.accountId).id : LEGACY_WHATSAPP_ACCOUNT_ID;
+
+export const accountantAccountIdOf = (args: MessengerToolArguments): string =>
+  typeof args.accountId === 'string' ? getWhatsAppAccount(args.accountId).id : defaultAccountantAccountId();
 
 /** Card line naming the account, so an owner with several numbers sees which one changes. */
 const accountLine = (platform: Platform, accountId: string): string =>

@@ -6338,5 +6338,14 @@
     "fewer-permission-prompts": "Giảm số lần hỏi quyền",
     "update-config": "Cấu hình Claude Code",
     "keybindings-help": "Tùy chỉnh phím tắt"
+  },
+  "whatsappRoles": {
+    "title": "Mỗi số làm gì",
+    "autoReply": "Tự động trả lời",
+    "accountant": "Accountant",
+    "failed": "Không thể thay đổi thiết lập này.",
+    "notUsedTitle": "Không dùng cho Accountant",
+    "notUsedDetail": "Số này không trả lời nhóm công ty nào. Hãy bật Accountant cho số này hoặc chọn số khác.",
+    "signInFirst": "Cần đăng nhập nhà cung cấp AI trước: mở cài đặt của số này và chọn trong mục Auto-reply."
   }
 }

@@ -53,7 +53,7 @@
     "verify:git-review:last-turn": "bun scripts/git-review/run-latest-turn-changes.mjs",
     "verify:telegram-autoreply": "bun scripts/verify-telegram-autoreply.ts",
     "verify:autoreply-guards": "bun scripts/verify-autoreply-guards.ts",
-    "verify:whatsapp-multi-account": "bun scripts/verify-whatsapp-multi-account.ts",
+    "verify:whatsapp-multi-account": "bun scripts/verify-whatsapp-multi-account.ts && bun scripts/verify-whatsapp-account-roles.ts",
     "verify:reflex-workspace": "bun run scripts/verify-reflex-workspace.ts",
     "verify:messenger-tools": "bun scripts/verify-messenger-tools.ts && bun scripts/verify-messenger-tools-route.ts && bun scripts/verify-whatsapp-logout.ts && bun scripts/verify-messenger-send.ts",
     "verify:sidecar-lifecycle": "bun scripts/verify-sidecar-lifecycle.ts",

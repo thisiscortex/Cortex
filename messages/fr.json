@@ -6228,5 +6228,14 @@
     "fewer-permission-prompts": "Réduire les demandes d’autorisation",
     "update-config": "Configurer Claude Code",
     "keybindings-help": "Personnaliser les raccourcis clavier"
+  },
+  "whatsappRoles": {
+    "title": "Rôle de chaque numéro",
+    "autoReply": "Réponse automatique",
+    "accountant": "Accountant",
+    "failed": "Impossible de modifier ce réglage.",
+    "notUsedTitle": "Non utilisé pour Accountant",
+    "notUsedDetail": "Ce numéro ne répond à aucun groupe d’entreprise. Activez Accountant pour ce numéro ou choisissez-en un autre.",
+    "signInFirst": "Connectez d’abord le fournisseur d’IA : ouvrez les réglages de ce numéro et choisissez-le sous Réponse auto."
   }
 }

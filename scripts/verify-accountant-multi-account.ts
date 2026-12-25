@@ -198,7 +198,7 @@ try {
   assert.match(engine, /contactKey\('whatsapp', company\.groupId, accountId\)/);
   assert.match(engine, /is not enabled until its messenger isolation adapter passes verification/);
   const dashboard = fs.readFileSync(path.join(process.cwd(), 'components', 'accountant', 'AccountantApp.tsx'), 'utf8');
-  assert.match(dashboard, /WhatsAppAccountTabs/);
+  assert.match(dashboard, /<WhatsAppAccountRoles[\s\S]*?onSelect=\{whatsappAccounts\.select\}/);
   assert.match(dashboard, /accountId=.*whatsappAccounts\.selectedId/);
   assert.match(dashboard, /linked: accountBot\.linked === true/);
   assert.match(dashboard, /bot\.linked \? ui\('startWhatsApp'\) : ui\('logInToWhatsApp'\)/);

@@ -17,6 +17,7 @@ const tail = (text: string, lines: number) => redactLoginSecrets(text).split('\n
 const accountSummary = () => getAllBotStatuses().map((account) => ({
   id: account.id, label: account.label, linkedNumber: account.linkedNumber,
   linked: account.linked, running: account.running, state: account.state,
+  autoReply: account.autoReply, usedForAccountant: account.accountant,
 }));
 const cardLine = (accountId: string) => `WhatsApp account: ${getWhatsAppAccount(accountId).label}`;
 
@@ -64,7 +65,7 @@ export function whatsappLogs(args: MessengerToolArguments) {
 export function whatsappAccountsList() {
   return {
     accounts: accountSummary(),
-    nextStep: 'Pass an account id as accountId to any whatsapp_* or accountant_* tool; omit it for Personal. whatsapp_account_add links another number.',
+    nextStep: 'Pass an account id as accountId to any whatsapp_* or accountant_* tool; omit it for Personal (accountant_* tools then use the account used for Accountant). whatsapp_account_add links another number.',
   };
 }
 
@@ -142,7 +143,7 @@ export async function whatsappAccountAdd(authority: MessengerAuthority, args: Me
   const id = result.account?.id as string;
   return {
     account: { id, label: result.account?.label }, accounts: accountSummary(),
-    nextStep: `The QR code is showing as a pop-up in the Cortex window: ask the user to scan it with the phone to link. ${SECRET_FREE} Then pass accountId "${id}" to the other tools.`,
+    nextStep: `The QR code is showing as a pop-up in the Cortex window: ask the user to scan it with the phone to link. ${SECRET_FREE} Then pass accountId "${id}" to the other tools. The new account starts with auto-reply off and is not used for Accountant: ask the user which job it should do.`,
   };
 }
 

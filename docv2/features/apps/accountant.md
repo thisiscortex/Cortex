@@ -4,6 +4,21 @@ Accountant manages company-specific WhatsApp accounting workflows, Google
 Sheets/Drive/report receipts, shared instructions and a dedicated management
 window. Setup validates the complete plan before one explicit apply operation.
 
+## Which WhatsApp account
+
+Companies, Google files and reminders are stored per WhatsApp account. Only an
+account with the Accountant switch on handles company groups, group discovery and
+reminders; `startBot` sets `CORTEX_ACCOUNTANT_ENABLED` from that flag and the
+subscription. Several accounts may have it on. Turning it off keeps the stored
+companies, and receipts already recorded still sync to Google.
+
+The window opens on an account that has it on. Agent `accountant_*` tools that
+omit `accountId` use Personal if it has it on, else the first account that does.
+Turning auto-reply off does not affect Accountant: the company's provider,
+its conversation or the account's default provider still answers.
+
+## Company workspaces
+
 The worker installs the shared instructions at
 `.agents/skills/whatsapp-accountant/SKILL.md` in each company workspace.
 Packaged launches supply a single Markdown file. Development may provide the

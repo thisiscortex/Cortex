@@ -161,7 +161,7 @@ const BASE_TOOLS = [
     eventId: { type: 'string', minLength: 8, maxLength: 64 },
     waitMs: { type: 'integer', minimum: 0, maximum: 25000 },
   }, ['eventId']),
-  tool('accountant_status', 'Read one WhatsApp account\'s Accountant: configured companies, observed groups, and Google Sheets/Drive/report status. Omit accountId for Personal.', account),
+  tool('accountant_status', 'Read one WhatsApp account\'s Accountant: configured companies, observed groups, and Google Sheets/Drive/report status. Omit accountId for the account used for Accountant.', account),
   tool('accountant_company_save', 'Create or update one account-scoped Accountant company bound to a WhatsApp group (groupId ends in @g.us; take it from accountant_status.observedGroups). Pass originalGroupId when changing the group of an existing company. Needs approval because it schedules group reminders. Syncs to that account\'s Google Sheet when connected.', {
     ...account,
     company: {

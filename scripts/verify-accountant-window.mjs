@@ -172,7 +172,7 @@ assert(!controllerSource.includes('{ parent }'), 'Controller must not make Accou
 assert(rendererSource.includes('/api/bot?accountId=') && rendererSource.includes('whatsappAccounts.selectedId'), 'Dashboard must scope the existing bot lifecycle route to the selected account.');
 assert(rendererSource.includes('/api/accountant?accountId='), 'Dashboard must scope Accountant configuration to the selected account.');
 assert(rendererSource.includes('/api/bot/qr?accountId='), 'Dashboard must render the selected account QR lifecycle.');
-assert(rendererSource.includes('WhatsAppAccountTabs'), 'Dashboard must expose keyboard-accessible WhatsApp account tabs.');
+assert(/<WhatsAppAccountRoles[\s\S]*?onSelect=\{whatsappAccounts\.select\}/.test(rendererSource), 'Dashboard must expose a keyboard-accessible WhatsApp account picker.');
 assert(rendererSource.includes('Log in to WhatsApp'), 'Dashboard must describe the required WhatsApp login before group configuration.');
 assert(rendererSource.includes('AccountantSettingsModal'), 'Dashboard must retain the existing company/connector settings flow.');
 assert(pageSource.includes('NativeViewOcclusionProvider'), 'Dedicated page must support the reused settings overlay.');

@@ -26,6 +26,7 @@ const telegram = { running: false, state: 'stopped' as string };
 mock.module('../lib/bot-manager', () => ({
   getBotStatus: () => ({ ...bot }),
   isWhatsAppContactBusy: () => false,
+  setAccountantRole: async () => ({ ok: true, restarted: false }),
   getAllBotStatuses: () => [{ id: 'legacy-default', label: 'Personal', linkedNumber: '', linked: whatsappLinked, ...bot }],
   logoutBot: async () => ({ ok: true, unlinkedFromPhone: true }),
   removeWhatsAppAccount: async () => ({ ok: true, unlinkedFromPhone: true }),
