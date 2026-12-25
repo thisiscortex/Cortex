@@ -15,7 +15,7 @@ name: Windows Release
 # contract (lib/builder/windows-cloud.ts).
 #
 # Optional repository secrets:
-#   SENTRY_AUTH_TOKEN         upload source maps (skipped when absent)
+#   SENTRY_AUTH_TOKEN_CORTEX  upload source maps (skipped when absent)
 #   WINDOWS_SIGN_PFX_BASE64   sign the installer .exe (unsigned when absent)
 #   WINDOWS_SIGN_PFX_PASS
 on:
@@ -93,7 +93,7 @@ jobs:
           BUILD_ONLY: ${{ inputs.build_only }}
           PUBLISH_REPO: ${{ github.repository }}
           GITHUB_TOKEN: ${{ github.token }}
-          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN_CORTEX }}
           SIGN_PFX_PASS: ${{ secrets.WINDOWS_SIGN_PFX_PASS }}
         run: |
           $buildOnly = $env:BUILD_ONLY -eq 'true'
@@ -101,7 +101,7 @@ jobs:
           if ($buildOnly -or -not $env:SENTRY_AUTH_TOKEN) {
             Remove-Item Env:SENTRY_AUTH_TOKEN -ErrorAction SilentlyContinue
             $env:CORTEX_RELEASE_SKIP_SENTRY = '1'
-            if (-not $buildOnly) { Write-Host '::warning::SENTRY_AUTH_TOKEN is not set: source maps are not uploaded for this release.' }
+            if (-not $buildOnly) { Write-Host '::warning::The SENTRY_AUTH_TOKEN_CORTEX secret is not set: source maps are not uploaded for this release.' }
           }
           .\release-windows-local.ps1 $env:TAG -TargetArch x64 -BuildOnly:$buildOnly
 

@@ -88,8 +88,8 @@ validate matching Debug IDs in the original and standalone artifacts before
 signing. The explicit macOS webpack fallback reuses existing injected IDs.
 `sentry:upload-sourcemaps --required` uploads immutable
 Next artifacts; local releases read the per-product token described in
-[RELEASE.md](RELEASE.md) (the GitHub Actions secret applies only to Actions
-builds). No runtime receives this token. Physical Windows/Intel and packaged crash/
+[RELEASE.md](RELEASE.md) (the `SENTRY_AUTH_TOKEN_CORTEX` GitHub Actions secret
+applies only to Actions builds). No runtime receives this token. Physical Windows/Intel and packaged crash/
 symbolication proof remain separate from unit/build success.
 
 `bun run verify:response-styles` checks the API 1.6 manifest declaration,

@@ -73,7 +73,7 @@ jobs:
         if: env.APP_PRODUCT_ID == 'cortex'
         run: bun run sentry:upload-sourcemaps --required
         env:
-          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN_CORTEX }}
           SENTRY_LOG_LEVEL: error
       - name: Verify architecture and bundle budget
         run: |

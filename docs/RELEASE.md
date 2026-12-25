@@ -349,7 +349,7 @@ waiting for <platform>"), at §9, and on any failure.
   runs `release-windows-local.ps1` from the tag and joins the same draft. Add
   `-f build_only=true` to build and verify without touching any release; the
   output is attached to the run. Source maps upload only when the repository
-  has a `SENTRY_AUTH_TOKEN` secret.
+  has a `SENTRY_AUTH_TOKEN_CORTEX` secret.
 - The dist repository holds only installers and built assets, so GitHub's
   automatic "Source code" archives contain no Cortex source.
 - **The tag is the version.** There is no version file to bump or commit:
