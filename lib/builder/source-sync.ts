@@ -18,6 +18,7 @@ import { activeBuilderTarget, requireDevelopWorkspace } from './workspace';
 import { resolveAuthToken } from './auth';
 import { createSourceRepository, ensureSourceFork } from './repositories';
 import { workspaceSourceMode } from './source-mode';
+import { removeUpstreamGitHooks } from '../cortex-develop-source';
 import { proposeRelease } from './release';
 import { CI_WORKFLOWS, workflowSyncEnabled, CiError, assertWorkflowsAllowed, explainWorkflowPushRejection, prepareCiWorkflows, checkCiOnGithub } from './ci';
 import { assertNoPendingUpstreamMerge, fetchUpstream, upstreamSyncWarning } from './upstream';
@@ -163,6 +164,8 @@ export async function syncDevelopSource(options: { overwriteRemote?: boolean } =
     }
   }
   const auth = await resolveAuthToken();
+  // Checkouts installed earlier, or reinstalled by hand, still carry the hooks.
+  await removeUpstreamGitHooks(workspace);
   await assertMergeFinished(workspace);
   await assertNoPendingUpstreamMerge(workspace, target);
   // Builder's release workflows travel with the source, so the user can build on
