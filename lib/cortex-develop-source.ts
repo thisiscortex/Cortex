@@ -7,6 +7,7 @@ import { requestGitHubSourceCredential } from './appstore-subscription';
 import type { BuilderTarget, IdentityEditValue } from './builder/target-types';
 import { removeInstallTree } from './appstore/engine/removal';
 import { ACTIVE_PRODUCT_ID } from './product/profile';
+import { CORTEX_DEVELOP_ROOT, CORTEX_DEVELOP_WORKSPACE, CORTEX_DEVELOP_WORKSPACE_SPEC, cortexDevelopWorkspaceIfReady, isCheckout } from './cortex-develop-workspace';
 import { UPSTREAM_STATE_FILE, officialCloneUrl, officialRepository, resolveSourceMode, workspaceSourceMode, writeInitialUpstreamState, type SourceMode } from './builder/source-mode';
 
 // The Cortex source checkout that Cortex Builder's Develop tab opens by default.
@@ -28,10 +29,7 @@ export const CORTEX_DEVELOP_REPOSITORY_REF = process.env.CORTEX_DEVELOP_REF?.tri
 export const CORTEX_DEVELOP_SOURCE_APP_ID =
   process.env.CORTEX_DEVELOP_SOURCE_APP_ID?.trim() || CORTEX_BUILDER_PRODUCT_ID;
 
-export const CORTEX_DEVELOP_ROOT = process.env.CORTEX_DEVELOP_ROOT
-  || path.join(os.homedir(), 'CortexDev');
-export const CORTEX_DEVELOP_WORKSPACE = process.env.CORTEX_DEVELOP_WORKSPACE
-  || path.join(CORTEX_DEVELOP_ROOT, 'Cortex-AI');
+export { CORTEX_DEVELOP_ROOT, CORTEX_DEVELOP_WORKSPACE, cortexDevelopWorkspaceIfReady };
 
 // A release built from Builder's working checkout must be a different macOS
 // application identity from the official Cortex bundle. Apply this only to a
@@ -81,12 +79,7 @@ export const CORTEX_BUILDER_TARGET: BuilderTarget = {
     forkWhenPublic: !IS_W3I,
     officialRepoEnvVar: 'CORTEX_DEVELOP_OFFICIAL_REPO',
   },
-  workspace: {
-    root: CORTEX_DEVELOP_ROOT,
-    directoryName: IS_W3I ? 'W3I' : 'Cortex-AI',
-    rootEnvVar: 'CORTEX_DEVELOP_ROOT',
-    pathEnvVar: IS_W3I ? 'W3I_DEVELOP_WORKSPACE' : 'CORTEX_DEVELOP_WORKSPACE',
-  },
+  workspace: CORTEX_DEVELOP_WORKSPACE_SPEC,
   release: {
     tagPrefix: IS_W3I ? 'w3i-v' : 'cortex-v',
     distRepoName: IS_W3I ? 'w3i-ai-sessions-dist' : 'cortex-ai-sessions-dist',
@@ -415,6 +408,20 @@ function runDevelopCommand(command: string, args: string[], workspace: string): 
   });
 }
 
+/**
+ * `bun install` runs the source's `prepare` script, which points git at
+ * `.githooks/`: Cortex's own "@thisiscortex.com only" commit and push check.
+ * A Builder checkout is the user's own repository, so that check must not stay.
+ * Only that exact setting is removed; hooks the user configured are kept.
+ */
+export async function removeUpstreamGitHooks(workspace: string): Promise<void> {
+  const git = resolveGit();
+  if (!git) return;
+  const configured = await runGit(git, '', ['config', '--local', '--get', 'core.hooksPath'], workspace).catch(() => '');
+  if (configured.trim() !== '.githooks') return;
+  await runGit(git, '', ['config', '--local', '--unset-all', 'core.hooksPath'], workspace);
+}
+
 export async function installTargetDependencies(
   target: BuilderTarget,
   log: (line: string) => void = () => {},
@@ -436,6 +443,7 @@ export async function installTargetDependencies(
     log(`[${target.displayName}] Bun rejected the frozen lockfile (likely a newer lockfile format); retrying with bun install.`);
     await runDevelopCommand(bun, ['install'], workspace);
   }
+  await removeUpstreamGitHooks(workspace);
   log(`[${target.displayName}] Source dependencies are installed.`);
 }
 
@@ -498,15 +506,6 @@ export interface CortexDevelopSyncResult {
 }
 
 export type TargetSyncResult = CortexDevelopSyncResult;
-
-function isCheckout(directory: string): boolean {
-  try {
-    return fs.statSync(path.join(directory, '.git')).isDirectory()
-      && (process.platform !== 'win32' || fs.statSync(path.join(directory, '.git', 'HEAD')).isFile());
-  } catch {
-    return false;
-  }
-}
 
 function jsonPointerSet(obj: Record<string, unknown>, pointer: string, value: string): void {
   const segments = pointer.split('/').filter(Boolean);
@@ -809,10 +808,6 @@ export async function syncCortexDevelopWorkspace(
 export function targetWorkspaceIfReady(target: BuilderTarget): string | null {
   const workspace = targetWorkspacePath(target);
   return isCheckout(workspace) ? workspace : null;
-}
-
-export function cortexDevelopWorkspaceIfReady(): string | null {
-  return targetWorkspaceIfReady(CORTEX_BUILDER_TARGET);
 }
 
 // ── Back-compat wrappers ─────────────────────────────────────────────────

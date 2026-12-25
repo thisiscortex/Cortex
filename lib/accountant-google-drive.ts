@@ -1,7 +1,10 @@
 import fs from 'fs';
+import { createHash } from 'node:crypto';
+import { ledgerFiles, receiptInventory, recoverInboxReceipt } from './accountant-receipt-inventory';
+import { readAccountantCompanies } from './accountant-config';
 import path from 'path';
 import { getGoogleDriveConnectorState, type GoogleDriveConnectorState } from './accountant-google-sheets';
-import { syncReceiptToCompanyReport, type ReceiptReportSyncResult } from './accountant-google-reports';
+import { reportedReceipts, syncReceiptToCompanyReport, type ReceiptReportSyncResult } from './accountant-google-reports';
 import { accountantScope } from './accountant-scope';
 import type { AccountantCompany } from './accountant-config';
 import { LEGACY_WHATSAPP_ACCOUNT_ID } from './messengers/whatsapp-accounts';
@@ -12,7 +15,17 @@ import {
 
 const ROOT_FOLDER_NAME = 'Cortex Accountant';
 const MAX_RECEIPT_BYTES = 20 * 1024 * 1024;
-const receiptSyncQueues = new Map<string, Promise<unknown>>();
+const shared = globalThis as typeof globalThis & { accountantDrive?: Map<string, Promise<unknown>> };
+const receiptSyncQueues = shared.accountantDrive ??= new Map();
+const lockfile: { lock(file: string, options: object): Promise<() => Promise<void>> } = require('proper-lockfile');
+
+type ReceiptJob = {
+  digest?: string;
+  canonicalFile?: string;
+  accountKey?: string;
+  reservedId?: string;
+  error?: string;
+};
 
 type StoredFolder = {
   id: string;
@@ -35,6 +48,7 @@ type StoredGoogleDriveConfig = {
   rootFolderName: string;
   folders: Record<string, StoredFolder>;
   uploads: Record<string, StoredUpload>;
+  jobs: Record<string, ReceiptJob>;
   lastAttemptAt: string | null;
   lastSyncedAt: string | null;
   lastError: string | null;
@@ -52,6 +66,9 @@ export type GoogleDriveReceiptStatus = {
   connectorConnected: boolean;
   connectorError: string | null;
   uploadedReceipts: number;
+  pending: number;
+  synced: number;
+  failed: number;
   lastAttemptAt: string | null;
   lastSyncedAt: string | null;
   lastError: string | null;
@@ -73,6 +90,19 @@ export async function getGoogleDriveReceiptStatus(
   const stored = readStoredConfig(accountId);
   const connector = knownConnector || await getGoogleDriveConnectorState();
   const root = stored.folders.root;
+  const scope = accountantScope(accountId);
+  const inventory = receiptInventory(scope.companiesDir, readAccountantCompanies(scope.configFile).companies);
+  const reported = reportedReceipts(accountId);
+  let pending = 0, synced = 0, failed = 0;
+  let lastError: string | null = null;
+  for (const { company, file, key } of inventory) {
+    const job = stored.jobs[key];
+    if (job?.canonicalFile && job.canonicalFile !== file) continue;
+    const upload = stored.uploads[key];
+    if (job?.error) { failed++; lastError = job.error; }
+    else if (upload && reported(company, file, upload.fileUrl)) synced++;
+    else pending++;
+  }
   return {
     rootFolderName: stored.rootFolderName,
     rootFolderId: root?.id || null,
@@ -80,9 +110,10 @@ export async function getGoogleDriveReceiptStatus(
     connectorConnected: connector.connected,
     connectorError: connector.error,
     uploadedReceipts: Object.keys(stored.uploads).length,
+    pending, synced, failed,
     lastAttemptAt: stored.lastAttemptAt,
     lastSyncedAt: stored.lastSyncedAt,
-    lastError: stored.lastError,
+    lastError,
   };
 }
 
@@ -92,9 +123,19 @@ export async function syncRecordedReceiptToGoogleDrive(
   accountId = LEGACY_WHATSAPP_ACCOUNT_ID,
 ): Promise<ReceiptDriveSyncResult> {
   const current = (receiptSyncQueues.get(accountId) ?? Promise.resolve()).catch(() => {})
-    .then(() => syncOneRecordedReceiptToGoogleDrive(companies, request, accountId));
+    .then(async () => {
+      const file = accountantScope(accountId).googleDriveFile;
+      fs.mkdirSync(path.dirname(file), { recursive: true, mode: 0o700 });
+      const release = await lockfile.lock(file, {
+        realpath: false, stale: 120_000, retries: { retries: 40, minTimeout: 150, maxTimeout: 1500 },
+      });
+      try { return await syncOneRecordedReceiptToGoogleDrive(companies, request, accountId); }
+      finally { await release(); }
+    });
   receiptSyncQueues.set(accountId, current);
-  return current;
+  try { return await current; } finally {
+    if (receiptSyncQueues.get(accountId) === current) receiptSyncQueues.delete(accountId);
+  }
 }
 
 async function syncOneRecordedReceiptToGoogleDrive(
@@ -102,33 +143,78 @@ async function syncOneRecordedReceiptToGoogleDrive(
   request: ReceiptSyncRequest,
   accountId: string,
 ): Promise<ReceiptDriveSyncResult> {
-  const companySlug = String(request.companySlug || '').trim();
-  const receiptFile = normalizeRecordedReceiptPath(request.receiptFile);
-  const company = companies.find((item) => item.slug === companySlug);
+  const company = companies.find((item) => item.slug === request.companySlug);
   if (!company) throw new Error('Accountant company was not found.');
-
-  const absolutePath = resolveRecordedReceiptPath(company.slug, receiptFile, accountId);
-  const stat = fs.statSync(absolutePath);
-  if (!stat.isFile()) throw new Error('Recorded receipt is not a file.');
-
+  const receiptFile = normalizeRecordedReceiptPath(request.receiptFile);
+  const workspace = companyWorkspace(company.slug, accountId);
   const stored = readStoredConfig(accountId);
-  const uploadKey = `${company.slug}:${receiptFile}`;
-  const cached = stored.uploads[uploadKey];
+  const uploadKey = company.slug + ':' + receiptFile;
+  const job = stored.jobs[uploadKey] ??= {};
   stored.lastAttemptAt = new Date().toISOString();
   stored.lastError = null;
-  writeStoredConfig(stored, accountId);
-
   try {
+    if (!fs.lstatSync(workspace).isDirectory() || !ledgerFiles(workspace).has(receiptFile)) {
+      throw new Error('No matching local receipt ledger entry.');
+    }
+    recoverInboxReceipt(workspace, receiptFile);
+    const absolutePath = resolveRecordedReceiptPath(company.slug, receiptFile, accountId);
+    const stat = fs.lstatSync(absolutePath);
+    if (!stat.isFile() || stat.nlink !== 1 || !stat.size || stat.size > MAX_RECEIPT_BYTES) {
+      throw new Error('Expected a local receipt image up to 20 MB.');
+    }
+    const bytes = readRecordedReceiptBytes(absolutePath);
+    const digest = createHash('sha256').update(bytes).digest('hex');
+    if (job.digest && job.digest !== digest) throw new Error('Recorded image changed. Review it before syncing.');
+    job.digest = digest;
+    const prefix = company.slug + ':';
+    // Backfill the fingerprints of pre-upgrade uploads once per company.
+    for (const [key, upload] of Object.entries(stored.uploads)) {
+      if (!key.startsWith(prefix) || stored.jobs[key]?.digest || upload.size !== stat.size) continue;
+      try {
+        const prior = resolveRecordedReceiptPath(company.slug, key.slice(prefix.length), accountId);
+        if (Math.floor(fs.statSync(prior).mtimeMs) === upload.modifiedAtMs) {
+          stored.jobs[key] = { ...stored.jobs[key], digest: createHash('sha256').update(readRecordedReceiptBytes(prior)).digest('hex') };
+        }
+      } catch { /* old receipt no longer on disk */ }
+    }
+    const duplicate = Object.keys(stored.jobs).find(key => key !== uploadKey && key.startsWith(prefix)
+      && stored.jobs[key].digest === digest && !stored.jobs[key].canonicalFile
+      && (stored.uploads[key] || stored.jobs[key].reservedId));
+    if (duplicate && !stored.uploads[uploadKey] && !job.reservedId) {
+      job.canonicalFile = duplicate.slice(prefix.length);
+      delete job.error;
+      writeStoredConfig(stored, accountId);
+      const original = stored.uploads[duplicate];
+      if (!original || !reportedReceipts(accountId)(company, job.canonicalFile, original.fileUrl)) {
+        return syncOneRecordedReceiptToGoogleDrive(companies, { ...request, receiptFile: job.canonicalFile }, accountId);
+      }
+      return { ok: true, cached: true, error: null, fileId: original.fileId, fileUrl: original.fileUrl };
+    }
+    const cached = stored.uploads[uploadKey];
+    if (cached && !job.error && reportedReceipts(accountId)(company, receiptFile, cached.fileUrl)) {
+      return { ok: true, cached: true, error: null, fileId: cached.fileId, fileUrl: cached.fileUrl };
+    }
     const google = await openAccountantGoogle('drive');
+    const owner = job.accountKey || cached?.accountKey || stored.folders.root?.accountKey;
+    if (owner && owner !== google.accountKey) throw new Error('Reconnect the original Google account before syncing.');
+    job.accountKey = google.accountKey;
+    const finish = async (drive: ReceiptDriveSyncResult) => {
+      const result = await attachReceiptReport(company, receiptFile, drive, google.accountKey, accountId);
+      if (result.report && !result.report.ok) {
+        throw new Error(result.report.error || 'Could not sync the receipt report.');
+      }
+      delete job.error;
+      stored.lastSyncedAt = new Date().toISOString();
+      writeStoredConfig(stored, accountId);
+      return result;
+    };
     // Legacy entries have no account marker. Preserve the original receipt
     // link to avoid reuploading it under a newly authorized OAuth client.
-    if (cached && (!cached.accountKey || cached.accountKey === google.accountKey)
-      && cached.size === stat.size && cached.modifiedAtMs === Math.floor(stat.mtimeMs)) {
-      return attachReceiptReport(company, receiptFile, {
+    if (cached) {
+      return await finish({
         ok: true, cached: true, error: null, fileId: cached.fileId, fileUrl: cached.fileUrl,
-      }, google.accountKey, accountId);
+      });
     }
-    if (stat.size > MAX_RECEIPT_BYTES) throw new Error('The receipt exceeds the 20 MB upload limit.');
     const date = receiptFolderDate(stat);
     const scope = accountantScope(accountId);
     const keys = receiptFolderKeys(accountId, company.slug, date);
@@ -151,11 +237,25 @@ async function syncOneRecordedReceiptToGoogleDrive(
     const name = path.basename(absolutePath);
     const mimeType = mimeTypeForFile(absolutePath);
     const key = accountantDriveKey('receipt', accountId, company.slug, receiptFile);
-    const existing = await findDriveFile(google, { key, mimeType, parent });
-    const bytes = existing ? undefined : readRecordedReceiptBytes(absolutePath);
-    const uploaded = existing ?? await createDriveFile(google, { name, mimeType, parent, key }, bytes);
-    const verified = await readDriveFile(google, uploaded.id);
-    if (!verified || !verified.parents?.includes(parent) || verified.appProperties?.cortexAccountant !== key || verified.mimeType !== mimeType) {
+    // Search by immutable identity, even if the local file's date changed.
+    const existing = job.reservedId ? await readDriveFile(google, job.reservedId)
+      : await findDriveFile(google, { key, mimeType });
+    if (!existing && !job.reservedId) {
+      const { ids } = await google.drive<{ ids: string[] }>('/files/generateIds?count=1&space=drive');
+      if (!ids?.[0]) throw new Error('Could not reserve a Drive receipt ID.');
+      job.reservedId = ids[0];
+      // Persist before sending bytes. After a lost response, retry the same ID.
+      writeStoredConfig(stored, accountId);
+    }
+    if (!existing) {
+      try {
+        await createDriveFile(google, { name, mimeType, parent, key, id: job.reservedId }, bytes);
+      } catch (error) {
+        if (!(error instanceof AccountantGoogleError && error.status === 409)) throw error;
+      }
+    }
+    const verified = await readDriveFile(google, existing?.id ?? job.reservedId!);
+    if (!verified || verified.appProperties?.cortexAccountant !== key || verified.mimeType !== mimeType) {
       throw new Error('Google Drive could not verify the uploaded receipt.');
     }
     const fileUrl = `https://drive.google.com/file/d/${encodeURIComponent(verified.id)}/view`;
@@ -168,13 +268,12 @@ async function syncOneRecordedReceiptToGoogleDrive(
       uploadedAt: new Date().toISOString(),
       accountKey: google.accountKey,
     };
-    stored.lastSyncedAt = new Date().toISOString();
     writeStoredConfig(stored, accountId);
-    return attachReceiptReport(company, receiptFile, {
+    return await finish({
       ok: true, cached: Boolean(existing), error: null, fileId: verified.id, fileUrl,
-    }, google.accountKey, accountId);
+    });
   } catch (error) {
-    stored.lastError = friendlyConnectorError(error);
+    job.error = stored.lastError = friendlyConnectorError(error);
     writeStoredConfig(stored, accountId);
     return { ok: false, cached: false, error: stored.lastError, fileId: null, fileUrl: null };
   }
@@ -188,7 +287,7 @@ async function attachReceiptReport(
   accountId: string,
 ): Promise<ReceiptDriveSyncResult> {
   if (!drive.fileUrl) return drive;
-  const folder = readStoredConfig(accountId).folders[`company:${company.slug}`];
+  const folder = readStoredConfig(accountId).folders[`account:${accountId}/company:${company.slug}`];
   const companyFolderId = folder?.accountKey === accountKey ? folder.id : undefined;
   return {
     ...drive,
@@ -230,14 +329,16 @@ async function ensureGoogleFolder(google: AccountantGoogle, folderKey: string, n
 function readRecordedReceiptBytes(file: string): Uint8Array<ArrayBuffer> {
   const fd = fs.openSync(file, fs.constants.O_RDONLY | (fs.constants.O_NOFOLLOW || 0));
   try {
-    const bytes = new Uint8Array(MAX_RECEIPT_BYTES + 1);
+    const stat = fs.fstatSync(fd);
+    if (!stat.isFile() || stat.nlink !== 1 || !stat.size || stat.size > MAX_RECEIPT_BYTES) throw new Error('Invalid receipt file.');
+    const bytes = new Uint8Array(stat.size);
     let count = 0;
     while (count < bytes.length) {
       const size = fs.readSync(fd, bytes, count, bytes.length - count, null);
       if (!size) break;
       count += size;
     }
-    if (count > MAX_RECEIPT_BYTES) throw new Error('The receipt exceeds the 20 MB upload limit.');
+    if (count !== stat.size || fs.fstatSync(fd).size !== count) throw new Error('Receipt changed during upload.');
     return bytes.subarray(0, count);
   } finally { fs.closeSync(fd); }
 }
@@ -247,31 +348,20 @@ export async function syncAllRecordedReceiptsToGoogleDrive(
   accountId = LEGACY_WHATSAPP_ACCOUNT_ID,
 ): Promise<ReceiptDriveSyncResult[]> {
   const results: ReceiptDriveSyncResult[] = [];
-  for (const company of companies) {
-    const recordedDir = path.join(companyWorkspace(company.slug, accountId), 'receipts', 'recorded');
-    let names: string[] = [];
-    try {
-      names = fs.readdirSync(recordedDir).sort();
-    } catch (error) {
-      if ((error as NodeJS.ErrnoException)?.code !== 'ENOENT') throw error;
+  const scope = accountantScope(accountId);
+  const stored = readStoredConfig(accountId);
+  const reported = reportedReceipts(accountId);
+  for (const { company, key, file } of receiptInventory(scope.companiesDir, companies)) {
+    const canonical = stored.jobs[key]?.canonicalFile ?? file;
+    const upload = stored.uploads[company.slug + ':' + canonical];
+    if (!stored.jobs[key]?.error && upload && reported(company, canonical, upload.fileUrl)) {
+      if (file === canonical) results.push({ ok: true, cached: true, fileId: upload.fileId, fileUrl: upload.fileUrl, error: null });
+      continue;
     }
-    for (const name of names) {
-      const receiptFile = `receipts/recorded/${name}`;
-      try {
-        const result = await syncRecordedReceiptToGoogleDrive(companies, {
-          companySlug: company.slug,
-          receiptFile,
-        }, accountId);
-        results.push(result);
-      } catch (error) {
-        results.push({
-          ok: false,
-          cached: false,
-          error: error instanceof Error ? error.message : String(error),
-          fileId: null,
-          fileUrl: null,
-        });
-      }
+    try {
+      results.push(await syncRecordedReceiptToGoogleDrive(companies, { companySlug: company.slug, receiptFile: file }, accountId));
+    } catch (error) {
+      results.push({ ok: false, cached: false, error: friendlyConnectorError(error), fileId: null, fileUrl: null });
     }
   }
   return results;
@@ -287,16 +377,19 @@ function readStoredConfig(accountId = LEGACY_WHATSAPP_ACCOUNT_ID): StoredGoogleD
       rootFolderName: typeof parsed.rootFolderName === 'string' && parsed.rootFolderName ? parsed.rootFolderName : ROOT_FOLDER_NAME,
       folders: validFolders(parsed.folders),
       uploads: validUploads(parsed.uploads),
+      jobs: parsed.jobs ?? {},
       lastAttemptAt: nullableString(parsed.lastAttemptAt),
       lastSyncedAt: nullableString(parsed.lastSyncedAt),
       lastError: nullableString(parsed.lastError),
     };
-  } catch {
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw new Error('Receipt sync state is unreadable. Sync paused to avoid duplicates.');
     return {
       version: 1,
       rootFolderName: ROOT_FOLDER_NAME,
       folders: {},
       uploads: {},
+      jobs: {},
       lastAttemptAt: null,
       lastSyncedAt: null,
       lastError: null,

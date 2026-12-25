@@ -3,7 +3,7 @@
 const fs = require('fs');
 const path = require('path');
 const { NO_REPLY } = require('./prompt');
-const { normalizePhone } = require('./config');
+const { normalizePhone, parseCsv } = require('./config');
 const { downloadMessageMedia } = require('../shared/media-download');
 
 const MAX_MEDIA_BYTES = 10 * 1024 * 1024;
@@ -166,6 +166,16 @@ async function processCompanyMessage({
   }
 
   const { text, trailers } = extractRecordedTrailers(reply || '');
+  // A successful ledger write is authoritative even if the model omitted
+  // its trailer. Only infer a move for this turn's own attachment.
+  if (mediaInfo.relativePath && !trailers.some(item => item.file === mediaInfo.relativePath)) {
+    try {
+      const [header, ...rows] = parseCsv(fs.readFileSync(company.ledgerPath, 'utf8'));
+      const column = header.indexOf('receipt_file');
+      const target = 'receipts/recorded/' + path.basename(mediaInfo.relativePath);
+      if (column >= 0 && rows.some(row => row[column] === target)) trailers.push({ file: mediaInfo.relativePath });
+    } catch { /* a partial ledger will be reconciled on the next scan */ }
+  }
   for (const trailer of trailers) {
     const recorded = moveRecordedReceipt(company, trailer, logEvent);
     if (recorded && typeof syncRecordedReceipt === 'function') {
@@ -302,7 +312,7 @@ async function handleMedia(company, message, sender, logEvent) {
   const ext = extensionForMedia(mimetype, media.filename);
   const timestamp = message.timestamp ? new Date(message.timestamp * 1000) : new Date();
   const base = `${formatFileTimestamp(timestamp)}-${sender.phone || 'unknown'}`;
-  const absolutePath = uniquePath(company.receiptsInboxDir, base, ext);
+  const absolutePath = uniquePath(company.receiptsInboxDir, base, ext, company.receiptsRecordedDir);
   const relativePath = toPosix(path.relative(company.workdir, absolutePath));
   fs.writeFileSync(absolutePath, buffer, { flag: 'wx' });
   logEvent('receipt_saved', {
@@ -363,7 +373,7 @@ function receiptConfirmationReply(language) {
 
 function extractRecordedTrailers(reply) {
   const trailers = [];
-  const text = String(reply || '').replace(/(?:^|\r?\n)\[RECORDED\s+([^\]\r\n]+)\]\s*/g, (match, body) => {
+  const text = String(reply || '').replace(/(?:^|\r?\n)\[RECORDED\s+([^\]\r\n]+)\][ \t]*/g, (match, body) => {
     trailers.push(parseTrailerAttributes(body));
     return '\n';
   });
@@ -457,12 +467,12 @@ function extensionForMedia(mimetype, filename = '') {
   return map[mimetype] || 'jpg';
 }
 
-function uniquePath(dir, base, ext) {
+function uniquePath(dir, base, ext, recordedDir) {
   fs.mkdirSync(dir, { recursive: true });
   for (let i = 0; i < 1000; i += 1) {
     const suffix = i === 0 ? '' : `-${i}`;
     const candidate = path.join(dir, `${base}${suffix}.${ext}`);
-    if (!fs.existsSync(candidate)) return candidate;
+    if (!fs.existsSync(candidate) && !fs.existsSync(path.join(recordedDir, path.basename(candidate)))) return candidate;
   }
   throw new Error('could not allocate receipt filename');
 }

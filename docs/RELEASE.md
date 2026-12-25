@@ -344,6 +344,11 @@ waiting for <platform>"), at §9, and on any failure.
 ## §11 How a release works
 
 - Production builds run on the owner's machines. Release workflows are manual.
+- Windows can also run on GitHub Actions when the owner asks for it:
+  `gh workflow run release-windows.yml --ref w3i-main -f tag=w3i-vX.Y.Z` runs
+  `release-windows-local.ps1` from the tag (§14). Add `-f build_only=true` to
+  build and verify without touching any release. Publishing needs the
+  `DIST_REPO_TOKEN` and `SENTRY_AUTH_TOKEN_W3I` secrets.
 - The dist repository holds only installers and built assets, so GitHub's
   automatic "Source code" archives contain no Cortex source.
 - **The tag is the version.** There is no version file to bump or commit:

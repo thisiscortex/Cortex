@@ -11,11 +11,14 @@ import {
   DOPAMINE_RULES_FILE,
   DOPAMINE_SERVICE_CONFIG_FILE,
 } from './paths';
+import { dopamineRuntimeInstalled, monitorRuntimeAvailable, serviceRuntimeAvailable, tradingViewMcpInstalled } from './dopamine-install-state';
 import { findClaudeBin, findCodexBin, findNodeBin } from './paths';
 import { getDopamineInstallRecord } from './dopamine-installer';
 import { appendInstallLog } from './install-log';
 import { DOPAMINE_HYPERLIQUID_PRODUCT_ID } from './appstore';
 import { managedAppServicePorts } from './appstore/port-leases';
+
+export { dopamineRuntimeInstalled };
 
 export const HYPERLIQUID_PUBLIC_ADDRESS_RE = /^0x[a-fA-F0-9]{40}$/;
 export const HYPERLIQUID_API_WALLET_PRIVATE_KEY_RE = /^0x[a-fA-F0-9]{64}$/;
@@ -177,32 +180,6 @@ export function saveDopamineConfig(input: unknown): DopamineConfigView {
   if (suppliedPrivateKey) appendInstallLog(DOPAMINE_HYPERLIQUID_PRODUCT_ID, 'config', 'saved API wallet signing credential');
   if (clearPrivateKey) appendInstallLog(DOPAMINE_HYPERLIQUID_PRODUCT_ID, 'config', 'removed API wallet signing credential');
   return getDopamineConfigView();
-}
-
-export function dopamineRuntimeInstalled(): boolean {
-  return monitorRuntimeAvailable()
-    && serviceRuntimeAvailable()
-    && fs.existsSync(path.join(DOPAMINE_CURRENT_DIR, 'strategies', 'hl_bot', 'STRATEGY.md'))
-    && tradingViewMcpInstalled();
-}
-
-function monitorRuntimeAvailable(): boolean {
-  return fs.existsSync(path.join(DOPAMINE_CURRENT_DIR, 'package.json'))
-    && fs.existsSync(path.join(DOPAMINE_CURRENT_DIR, 'scripts', 'monitor.js'));
-}
-
-function tradingViewAdapterInstalled(): boolean {
-  return fs.existsSync(path.join(DOPAMINE_CURRENT_DIR, 'tradingview-mcp', 'adapter-provenance.json'));
-}
-
-function tradingViewMcpInstalled(): boolean {
-  const root = path.join(DOPAMINE_CURRENT_DIR, 'tradingview-mcp');
-  const dependency = tradingViewAdapterInstalled()
-    ? process.platform === 'win32' ? ['.venv', 'Scripts', 'python.exe'] : ['.venv', 'bin', 'python']
-    : ['node_modules', '@modelcontextprotocol', 'sdk', 'package.json'];
-  return fs.existsSync(path.join(root, 'src', 'server.js'))
-    && fs.existsSync(path.join(root, 'src', 'cli', 'index.js'))
-    && fs.existsSync(path.join(root, ...dependency));
 }
 
 function tradingViewDesktopDownloadUrl(): string | undefined {
@@ -487,12 +464,6 @@ function configuredDopaminePorts(env: NodeJS.ProcessEnv = process.env): { monito
     }
   } catch { /* a fresh install has no saved service override */ }
   return managed;
-}
-
-function serviceRuntimeAvailable(): boolean {
-  return fs.existsSync(path.join(DOPAMINE_CURRENT_DIR, 'scripts', 'service.js'))
-    && fs.existsSync(path.join(DOPAMINE_CURRENT_DIR, 'scripts', 'service-manager.js'))
-    && fs.existsSync(path.join(DOPAMINE_CURRENT_DIR, 'scripts', 'service-supervisor.js'));
 }
 
 function serviceCommand(args: string[], timeout = 30_000): string {

@@ -88,7 +88,7 @@ jobs:
       - name: Upload immutable Sentry source maps
         run: bun run sentry:upload-sourcemaps --required
         env:
-          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN_W3I }}
           SENTRY_LOG_LEVEL: error
       - name: Verify architecture and bundle budget
         run: |

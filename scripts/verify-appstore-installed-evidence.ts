@@ -63,6 +63,34 @@ console.log('PASS App Store installed projection requires owned evidence for Bui
   console.log('PASS registry packages trust their install receipt over a stale settings flag');
 }
 
+// The readers above are loaded with require(). Under Turbopack a module that
+// reaches `ws` or `tar` is async, so require() hands back a Promise, the reader
+// throws, and a freshly installed app flips back to "not installed".
+{
+  const fs = await import('node:fs');
+  const path = await import('node:path');
+  const root = path.resolve(import.meta.dirname, '..');
+  const source = fs.readFileSync(path.join(root, 'lib/appstore/legacy-install-evidence.ts'), 'utf8');
+  const queue = [...source.matchAll(/require\('(\.\.?\/[^']+)'\)/g)]
+    .map((match) => path.resolve(root, 'lib/appstore', match[1]));
+  assert.equal(queue.length, 4, 'every legacy reader is covered');
+  const seen = new Set<string>();
+  while (queue.length) {
+    const base = queue.pop()!;
+    const file = [base, `${base}.ts`, path.join(base, 'index.ts')].find((item) => fs.existsSync(item) && fs.statSync(item).isFile());
+    if (!file || seen.has(file)) continue;
+    seen.add(file);
+    if (!file.endsWith('.ts')) continue;
+    for (const match of fs.readFileSync(file, 'utf8').matchAll(/^(?:import|export)\s+(?!type\b)(?:[^'";]*?\bfrom\s+)?'([^']+)'/gm)) {
+      const spec = match[1];
+      assert.ok(spec !== 'ws' && spec !== 'tar', `${path.relative(root, file)} makes an install-evidence reader async via ${spec}`);
+      if (spec.startsWith('.')) queue.push(path.resolve(path.dirname(file), spec));
+      else if (spec.startsWith('@/')) queue.push(path.join(root, spec.slice(2)));
+    }
+  }
+  console.log('PASS legacy evidence readers stay synchronous');
+}
+
 // Size line: every legacy product sums its own install folders, bound to the
 // folder mtime and the day, so the Store card never shows "—" for it.
 {

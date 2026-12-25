@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import {
   AlertTriangle,
   Building2,
@@ -64,6 +64,7 @@ type ObservedGroup = {
 type CompanySession = { provider: WhatsAppAgentProvider; sessionId: string; slug: string };
 
 type AccountantSnapshot = {
+  accountId?: string;
   configExists: boolean;
   companySessions?: Record<string, CompanySession>;
   companyPreviousSessions?: Record<string, CompanySession>;
@@ -79,6 +80,9 @@ type AccountantSnapshot = {
   googleDrive?: {
     connectorConnected: boolean;
     uploadedReceipts: number;
+    synced: number;
+    pending: number;
+    failed: number;
     lastError: string | null;
     lastSyncedAt: string | null;
   };
@@ -118,6 +122,7 @@ function compactGroupId(value: string): string {
 }
 
 export default function AccountantApp({ initialAccountId = 'legacy-default' }: { initialAccountId?: string }) {
+  const locale = useLocale();
   const ui = useTranslations('interfaceLabels');
   const t = useTranslations('accountant');
   const whatsappAccounts = useWhatsAppAccounts(initialAccountId);
@@ -133,13 +138,31 @@ export default function AccountantApp({ initialAccountId = 'legacy-default' }: {
   const [settingsView, setSettingsView] = useState<'companies' | 'google' | 'skill'>('companies');
   const [selectedSlug, setSelectedSlug] = useState<string | null>(null);
 
+  const currentAccount = useRef(whatsappAccounts.selectedId);
   useEffect(() => {
+    currentAccount.current = whatsappAccounts.selectedId;
     setSnapshot(EMPTY_SNAPSHOT);
     setSelectedSlug(null);
     setBot({ running: false, state: 'stopped', linked: false, accountantEnabled: false });
     setError(null);
     setSettingsOpen(false);
   }, [whatsappAccounts.selectedId]);
+
+  // A reconnect or reopening Accountant need not wait for the background scan.
+  const connected = snapshot.accountId === whatsappAccounts.selectedId && snapshot.googleDrive?.connectorConnected;
+  useEffect(() => {
+    if (!connected) return;
+    const retry = () => {
+      void fetch('/api/accountant/google-drive', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ accountId: whatsappAccounts.selectedId }),
+      }).catch(() => { /* the server retries even when this window is closed */ });
+    };
+    retry();
+    window.addEventListener('online', retry);
+    return () => window.removeEventListener('online', retry);
+  }, [connected, whatsappAccounts.selectedId]);
 
   // Background polling clears only an error that polling itself raised, so an
   // action error (Start, Fetch groups, Open in Cortex) stays readable.
@@ -153,6 +176,7 @@ export default function AccountantApp({ initialAccountId = 'legacy-default' }: {
       ]);
       const botPayload = await botResponse.json().catch(() => ({}));
       const accountantPayload = await accountantResponse.json().catch(() => ({}));
+      if (currentAccount.current !== whatsappAccounts.selectedId) return;
       if (!botResponse.ok) throw new Error(botPayload.error || 'Could not read the WhatsApp connection state.');
       if (!accountantResponse.ok) throw new Error(accountantPayload.error || 'Could not read Accountant configuration.');
       const accountBot = botPayload.account && typeof botPayload.account === 'object' ? botPayload.account : botPayload;
@@ -173,6 +197,7 @@ export default function AccountantApp({ initialAccountId = 'legacy-default' }: {
       refreshErrorRef.current = null;
       setError((current) => (!background || current === staleRefreshError ? null : current));
     } catch (refreshError) {
+      if (currentAccount.current !== whatsappAccounts.selectedId) return;
       const message = refreshError instanceof Error ? refreshError.message : 'Could not load Accountant status.';
       refreshErrorRef.current = message;
       setError(message);
@@ -295,6 +320,15 @@ export default function AccountantApp({ initialAccountId = 'legacy-default' }: {
       ? bot.state === 'syncing' && typeof bot.percent === 'number' ? bot.percent : null
       : undefined;
   const connectionProgressLabel = actioning && !bot.running ? 'Starting WhatsApp' : stateCopy.title;
+  const schedule = selectedCompany?.reminderCron ?? '';
+  const dated = /^(once|daily|weekly|monthly):(.*)$/.exec(schedule);
+  const showReminderMessage = schedule !== 'off'
+    && (dated?.[1] !== 'once' || new Date(dated[2]).getTime() > Date.now());
+  const reminder = dated
+    ? [ui(dated[1] === 'daily' ? 'reminderDaily' : dated[1] === 'weekly' ? 'reminderWeekly'
+      : dated[1] === 'monthly' ? 'reminderMonthly' : 'reminderOnce'),
+      new Date(dated[2]).toLocaleString(locale, { dateStyle: 'medium', timeStyle: 'short' })].join(' · ')
+    : schedule === 'off' ? ui('reminderOff') : schedule;
   const companyWorkspacePrefix = whatsappAccounts.selectedId === 'legacy-default'
     ? 'whatsapp-autoreply/companies'
     : `whatsapp-accounts/${whatsappAccounts.selectedId}/whatsapp-autoreply/companies`;
@@ -373,7 +407,14 @@ export default function AccountantApp({ initialAccountId = 'legacy-default' }: {
       <section className={`accountant-summary-grid ${styles.summaryRow}`} aria-label={t("accountantOverview")}>
         <article><Building2 size={18} /><div><span>{t("configuredCompanies")}</span><strong>{snapshot.companies.length}</strong><small>{snapshot.companies.length ? t('eachHasIsolatedWorkspace') : t('configureFirstGroup')}</small></div></article>
         <article><Users size={18} /><div><span>{t("observedGroups")}</span><strong>{snapshot.groups.length}</strong><small>{t("notYetConfigured", { count: snapshot.groups.filter((group) => !group.configured).length })}</small></div></article>
-        <article><Cloud size={18} /><div><span>{t("receiptSync")}</span><strong>{snapshot.googleDrive?.uploadedReceipts ?? 0}</strong><small>{snapshot.googleDrive?.lastSyncedAt ? t('updated', { date: readableDate(snapshot.googleDrive.lastSyncedAt) }) : t('optionalGoogleDriveSync')}</small></div></article>
+        <article>
+          <Cloud size={18} />
+          <div>
+            <span>{t("receiptSync")}</span>
+            <strong>{ui('receiptsSynced', { count: snapshot.googleDrive?.synced ?? 0 })}</strong>
+            <small>{ui('receiptsWaiting', { pending: snapshot.googleDrive?.pending ?? 0, failed: snapshot.googleDrive?.failed ?? 0 })}</small>
+          </div>
+        </article>
         <article>
           <FileText size={18} />
           <div>
@@ -446,7 +487,7 @@ export default function AccountantApp({ initialAccountId = 'legacy-default' }: {
               </div>
               <div className="accountant-detail-cards">
                 <div><span>{t("whatsappGroup")}</span><code title={selectedCompany.groupId}>{compactGroupId(selectedCompany.groupId)}</code><small>{selectedGroup?.lastSeen ? t('lastObserved', { date: readableDate(selectedGroup.lastSeen) }) : t('sendGroupidToIdentify')}</small></div>
-                <div><span>{t("reminder")}</span><strong>{selectedCompany.reminderCron}</strong><small>{selectedCompany.reminderPrompt}</small></div>
+                <div><span>{t("reminder")}</span><strong>{reminder}</strong>{showReminderMessage && <small>{selectedCompany.reminderPrompt}</small>}</div>
                 <div><span>{t("companyWorkspace")}</span><code>{companyWorkspacePrefix}/{selectedCompany.slug}</code><small>{t("isolatedHere")}</small></div>
                 <div><span>{t("agentContext")}</span><strong>{t('employeePhones', { count: selectedCompany.employeePhones.length, plural: selectedCompany.employeePhones.length === 1 ? '' : 's' })}</strong><small>{t("contextHelp")}</small></div>
               </div>

@@ -5,6 +5,11 @@ and drives install/update/uninstall lifecycle jobs. Installed UI state is a
 projection of receipts, active pointers, engine/process state and product-owned
 readiness; a flag or stale directory is not “installed”.
 
+`legacy-install-evidence.ts` loads its readers with `require()`, so they may only
+reach synchronous modules (`*-install-state.ts`, `cortex-develop-workspace.ts`).
+Anything importing `ws` or `tar` is async under Turbopack and would make an
+installed app read as not installed.
+
 Owners: `lib/appstore/`, `app/api/appstore/`, `components/appstore/`, Electron
 product controllers and app-owned external repositories.
 

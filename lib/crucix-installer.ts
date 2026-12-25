@@ -11,6 +11,7 @@ import {
   CRUCIX_RUN_DIR,
   CRUCIX_SKILLS_DIR,
 } from './paths';
+import { CRUCIX_REVISION, crucixInstalled, crucixServerEntry, getCrucixInstallRecord, type CrucixInstallRecord } from './crucix-install-state';
 import { appendInstallLog, appendInstallLogOutput } from './install-log';
 import { configuredCrucixPort } from './crucix-env';
 import { installWindowsCrucix, windowsCrucixPreflight } from './crucix-windows-install';
@@ -18,6 +19,9 @@ import { findNodeBin } from './paths';
 import { appStoreNodeEnvironment, appStoreShellPrelude } from './appstore/node-runtime';
 import { removeAppRoot } from './appstore/engine/removal';
 import { stopCrucixService } from './crucix-runtime';
+
+export { CRUCIX_REVISION, crucixInstalled, crucixServerEntry, getCrucixInstallRecord };
+export type { CrucixInstallRecord };
 
 // Bootstrap installer for the Crucix App Store add-on
 // (https://github.com/calesthio/Crucix, AGPL-3.0).
@@ -34,9 +38,6 @@ import { stopCrucixService } from './crucix-runtime';
 // internal shape, so an unattended `git pull` could silently change the events
 // that drive a user's skill. Bumping the pin is a deliberate, reviewable act.
 const CRUCIX_REPO_URL = 'https://github.com/calesthio/Crucix.git';
-/** calesthio/Crucix@master, 2026-05-20 ("Merge pull request #99 …"). */
-export const CRUCIX_REVISION = '3db7068817e0c815df353fa0f19657c85142789d';
-
 /** Upstream declares `"node": ">=22"` in its engines field. */
 const MIN_NODE_MAJOR = 22;
 
@@ -122,39 +123,6 @@ export function checkCrucixPrerequisites(): string | null {
 // Install record
 // ---------------------------------------------------------------------------
 
-export interface CrucixInstallRecord {
-  version: 1;
-  /** The commit actually checked out, so a stale pin is detectable. */
-  revision: string | null;
-  installedAt: string | null;
-  updatedAt: string | null;
-  /** `node -v` of the runtime the supervisor will use. */
-  nodeVersion: string | null;
-  dependenciesInstalled: boolean;
-  lastError: string | null;
-}
-
-function defaultRecord(): CrucixInstallRecord {
-  return {
-    version: 1,
-    revision: null,
-    installedAt: null,
-    updatedAt: null,
-    nodeVersion: null,
-    dependenciesInstalled: false,
-    lastError: null,
-  };
-}
-
-export function getCrucixInstallRecord(): CrucixInstallRecord {
-  try {
-    const parsed = JSON.parse(fs.readFileSync(CRUCIX_INSTALL_STATE_FILE, 'utf8')) as Partial<CrucixInstallRecord>;
-    return { ...defaultRecord(), ...parsed, version: 1 };
-  } catch {
-    return defaultRecord();
-  }
-}
-
 function writeRecord(record: CrucixInstallRecord): void {
   fs.mkdirSync(CRUCIX_DIR, { recursive: true, mode: 0o700 });
   try { fs.chmodSync(CRUCIX_DIR, 0o700); } catch {}
@@ -162,26 +130,6 @@ function writeRecord(record: CrucixInstallRecord): void {
   fs.writeFileSync(tmp, `${JSON.stringify(record, null, 2)}\n`, { mode: 0o600 });
   try { fs.chmodSync(tmp, 0o600); } catch {}
   fs.renameSync(tmp, CRUCIX_INSTALL_STATE_FILE);
-}
-
-/**
- * True only when the checkout, its dependencies, and a matching install record
- * all exist. Everything downstream (the supervisor, the SSE bridge, dispatch)
- * gates on this, so a partial install can never start dispatching turns.
- */
-export function crucixInstalled(): boolean {
-  const record = getCrucixInstallRecord();
-  if (!record.dependenciesInstalled || record.revision !== CRUCIX_REVISION) return false;
-  try {
-    return fs.existsSync(crucixServerEntry()) && fs.existsSync(`${CRUCIX_REPO_DIR}/node_modules`);
-  } catch {
-    return false;
-  }
-}
-
-/** Absolute path to upstream's server entry point. */
-export function crucixServerEntry(): string {
-  return `${CRUCIX_REPO_DIR}/server.mjs`;
 }
 
 // ---------------------------------------------------------------------------

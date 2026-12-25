@@ -15,32 +15,19 @@ import {
   DOPAMINE_EXECUTION_ENV_FILE,
   DOPAMINE_INSTALL_STATE_FILE,
 } from './paths';
+import { getDopamineInstallRecord, type DopamineInstallRecord, type ProviderInstallState } from './dopamine-install-state';
 import { findClaudeBin, findCodexBin, findNodeBin } from './paths';
 import { appendInstallLog, appendInstallLogOutput } from './install-log';
 import { scrubLocalConciergeProviderEnvironment } from './local-concierge/mcp';
+
+export { getDopamineInstallRecord };
+export type { DopamineInstallRecord, ProviderInstallState };
 
 const MARKETPLACE_NAME = 'dopamine-trading';
 const PLUGIN_ID = `dopamine-hyperliquid@${MARKETPLACE_NAME}`;
 const MAX_LOG_LINES = 240;
 export type DopamineOp = 'install' | 'uninstall';
 export type DopamineOpState = 'idle' | 'running' | 'success' | 'error';
-export type ProviderInstallState = 'installed' | 'missing' | 'error' | 'removed';
-
-export interface DopamineInstallRecord {
-  installed: boolean;
-  version: string | null;
-  tradingViewMcpRevision: string | null;
-  pluginTemplateDigests?: Record<string, string>;
-  source: string;
-  installedAt: string | null;
-  updatedAt: string;
-  providers: {
-    codex: { state: ProviderInstallState; detail: string };
-    claude: { state: ProviderInstallState; detail: string };
-  };
-  lastError: string | null;
-}
-
 interface DopamineOpStore {
   op: DopamineOp | null;
   state: DopamineOpState;
@@ -71,31 +58,6 @@ function store(): DopamineOpStore {
     };
   }
   return global.__dopamineOp;
-}
-
-function defaultRecord(): DopamineInstallRecord {
-  return {
-    installed: false,
-    version: null,
-    tradingViewMcpRevision: null,
-    source: 'unknown',
-    installedAt: null,
-    updatedAt: new Date(0).toISOString(),
-    providers: {
-      codex: { state: 'missing', detail: 'Not checked' },
-      claude: { state: 'missing', detail: 'Not checked' },
-    },
-    lastError: null,
-  };
-}
-
-export function getDopamineInstallRecord(): DopamineInstallRecord {
-  try {
-    const value = JSON.parse(fs.readFileSync(DOPAMINE_INSTALL_STATE_FILE, 'utf8'));
-    return { ...defaultRecord(), ...value, providers: { ...defaultRecord().providers, ...value.providers } };
-  } catch {
-    return defaultRecord();
-  }
 }
 
 function writeRecord(record: DopamineInstallRecord): void {

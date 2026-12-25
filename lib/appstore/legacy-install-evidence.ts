@@ -27,17 +27,16 @@ const DEFAULT_READERS: LegacyInstallEvidenceReaders = {
   // cold-scanned by antivirus even when none of these legacy products is
   // enabled, turning the first renderer request into a long black screen.
   builder: () => {
-    const source = require('../cortex-develop-source') as typeof import('../cortex-develop-source');
+    const source = require('../cortex-develop-workspace') as typeof import('../cortex-develop-workspace');
     return source.cortexDevelopWorkspaceIfReady() !== null;
   },
   dopamine: () => {
-    const config = require('../dopamine-config') as typeof import('../dopamine-config');
-    const installer = require('../dopamine-installer') as typeof import('../dopamine-installer');
-    return installer.getDopamineInstallRecord().installed === true && config.dopamineRuntimeInstalled();
+    const state = require('../dopamine-install-state') as typeof import('../dopamine-install-state');
+    return state.getDopamineInstallRecord().installed === true && state.dopamineRuntimeInstalled();
   },
   crucix: () => {
-    const installer = require('../crucix-installer') as typeof import('../crucix-installer');
-    return installer.crucixInstalled();
+    const state = require('../crucix-install-state') as typeof import('../crucix-install-state');
+    return state.crucixInstalled();
   },
   callAssistant: () => {
     const grant = require('../call-assistant/grant') as typeof import('../call-assistant/grant');

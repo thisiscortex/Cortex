@@ -1,69 +1,86 @@
 name: W3I Windows Release
 
-# Attach Windows assets to an existing public W3I release.
+# The Windows half of a W3I release, on a GitHub runner instead of a Windows PC.
+# It runs release-windows-local.ps1 from the tag, so CI and local releases
+# build, verify and publish the same way: the script joins (or opens) the release
+# candidate on the public W3I distribution repository and uploads the Windows
+# assets (docs/RELEASE.md §14). x64, w3i tags only.
 #
-# The branded double-clickable installer (.exe) is NOT built here — mirroring
-# the macOS split, where CI builds the .app and the DMG is produced separately.
-# The .exe embeds reviewed installer scripts but downloads the app, so
-# it has its own manually-triggered workflow: build-windows-installer.yml.
+# Manual only:
+#   gh workflow run release-windows.yml --ref w3i-main -f tag=w3i-vX.Y.Z
+# Push the tag first. The script waits for both platforms, so when Windows is
+# part of the release run the macOS step with
+# CORTEX_RELEASE_REQUIRE=macos,windows.
 #
-# Manual only: pushing a w3i-v* tag does not run this. Dispatch it with the
-# tag once the macOS release for that tag exists.
+# Repository secrets:
+#   DIST_REPO_TOKEN           write access to the W3I distribution repository
+#   SENTRY_AUTH_TOKEN_W3I     source map upload, required to publish
+#   WINDOWS_SIGN_PFX_BASE64   optional: sign the installer .exe
+#   WINDOWS_SIGN_PFX_PASS     optional
 on:
   workflow_dispatch:
     inputs:
       tag:
-        description: >-
-          Existing dist release tag to attach the Windows assets to (e.g.
-          w3i-vX.Y.Z). Only the public dist release is touched.
+        description: Existing release tag to build (w3i-vX.Y.Z)
         required: true
         type: string
+      build_only:
+        description: Build and verify only; do not touch any release
+        required: false
+        default: false
+        type: boolean
 
 permissions:
   contents: read
 
+concurrency:
+  group: windows-release-${{ inputs.tag }}
+  cancel-in-progress: false
+
 jobs:
   build:
     runs-on: windows-latest
+    timeout-minutes: 90
     env:
-      RELEASE_TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
+      TAG: ${{ inputs.tag }}
       APP_PRODUCT_ID: w3i
     steps:
+      - name: Check the tag name
+        shell: pwsh
+        run: |
+          if ($env:TAG -cnotmatch '^w3i-v\d+\.\d+\.\d+$') { throw "tag must look like w3i-vX.Y.Z, got '$env:TAG'" }
+
+      # The release script requires HEAD to be exactly the tagged commit.
       - uses: actions/checkout@v4
         with:
-          ref: ${{ env.RELEASE_TAG }}
-
-      - name: Validate W3I release tag
-        shell: pwsh
-        run: |
-          if ($env:RELEASE_TAG -notmatch '^w3i-v\d+\.\d+\.\d+$') {
-            throw 'Release tag must match w3i-vX.Y.Z.'
-          }
-
-      - name: Resolve public W3I distribution
-        shell: pwsh
-        env:
-          GH_TOKEN: ${{ secrets.DIST_REPO_TOKEN }}
-        run: |
-          $repo = node scripts/release-repository.mjs --check-public
-          if ($LASTEXITCODE -ne 0) { throw 'Invalid distribution repository' }
-          gh release view $env:RELEASE_TAG --repo $repo --json tagName
-          if ($LASTEXITCODE -ne 0) { throw 'Expected an existing W3I release' }
-          "DIST_REPO=$repo" >> $env:GITHUB_ENV
+          ref: refs/tags/${{ inputs.tag }}
+          fetch-depth: 0
 
       - uses: actions/setup-node@v4
         with:
           node-version: 22.20.0
-          cache: npm
 
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
           architecture: x64
 
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version: 1.3.14
+
+      - name: Check the public W3I distribution
+        if: ${{ !inputs.build_only }}
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.DIST_REPO_TOKEN }}
+        run: |
+          node scripts/release-repository.mjs --check-public
+          if ($LASTEXITCODE -ne 0) { throw 'Invalid distribution repository' }
 
       - name: Install dependencies
         run: bun install --frozen-lockfile
@@ -73,121 +90,55 @@ jobs:
         run: bun install --frozen-lockfile
 
       - name: Verify W3I release and packaged-runtime boundaries
+        shell: pwsh
         run: |
           bun scripts/verify-w3i-release.ts
+          if ($LASTEXITCODE -ne 0) { throw 'W3I release boundary failed' }
           bun scripts/verify-w3i-app-update.ts
+          if ($LASTEXITCODE -ne 0) { throw 'W3I app update verification failed' }
           ./scripts/verify-windows-release-selection.ps1
           bun run verify:w3i-hedge-fund-appstore
-
-      # Fail closed if a merge reintroduced Cortex identity. The script is
-      # intentionally idempotent for this branch's canonical W3I manifest.
-      - name: Assert W3I distribution identity
-        run: bun scripts/configure-w3i-release-identity.ts
+          if ($LASTEXITCODE -ne 0) { throw 'W3I Hedge Fund verification failed' }
 
       - name: Qualify native compiler libraries
         shell: pwsh
         run: .\scripts\ensure-windows-native-build-tools.ps1 -Install
 
-      # Bake the release tag into version.json so the in-app About screen shows
-      # the GitHub tag. Mirrors release.yml's step, in PowerShell.
-      - name: Write build version
+      - name: Prepare the signing certificate (optional)
         shell: pwsh
         env:
-          INPUT_TAG: ${{ inputs.tag }}
+          SIGN_PFX_BASE64: ${{ secrets.WINDOWS_SIGN_PFX_BASE64 }}
         run: |
-          $tag = $env:RELEASE_TAG -replace '^w3i-', ''
-          $v = @{
-            tag = $tag
-            commit = (git rev-parse HEAD)
-            builtAt = (Get-Date).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ')
-            publishRepo = $env:DIST_REPO
-          }
-          $v | ConvertTo-Json | Set-Content version.json -Encoding UTF8
-          Get-Content version.json
+          if (-not $env:SIGN_PFX_BASE64) { Write-Host 'No signing certificate: the installer will be unsigned.'; exit 0 }
+          $pfx = Join-Path $env:RUNNER_TEMP 'w3i-sign.pfx'
+          [IO.File]::WriteAllBytes($pfx, [Convert]::FromBase64String($env:SIGN_PFX_BASE64))
+          Add-Content -Path $env:GITHUB_ENV -Value "SIGN_PFX=$pfx"
 
-      # Build the Next.js standalone server. `output: 'standalone'` makes Next
-      # run @vercel/nft file tracing, which statically evaluates the
-      # os.homedir()-based paths in the server code (e.g. lib/sessions.ts reads
-      # ~/.claude/projects). On the Windows runner that walks C:\Users\runneradmin
-      # and dies on the deny-ACL `Application Data` junction (EPERM, not ENOENT).
-      # Point HOME/USERPROFILE at a clean empty dir so those evaluated paths
-      # resolve under an empty tree — no reparse-point junction, no EPERM. Build
-      # outputs still go to the project dir; this only moves os.homedir().
-      - name: Build standalone server (Next.js)
+      - name: Build, verify and publish
         shell: pwsh
         env:
-          CORTEX_WINDOWS_BUILD_PROFILE: ${{ runner.temp }}\build-home
-          NODE_OPTIONS: --max-old-space-size=6144
+          BUILD_ONLY: ${{ inputs.build_only }}
+          GITHUB_TOKEN: ${{ secrets.DIST_REPO_TOKEN }}
+          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN_W3I }}
+          SIGN_PFX_PASS: ${{ secrets.WINDOWS_SIGN_PFX_PASS }}
         run: |
-          $env:USERPROFILE = $env:CORTEX_WINDOWS_BUILD_PROFILE
-          New-Item -ItemType Directory -Force -Path $env:CORTEX_WINDOWS_BUILD_PROFILE | Out-Null
-          bun run build:standalone
+          $buildOnly = $env:BUILD_ONLY -eq 'true'
+          # A build-only run publishes nothing, source maps included.
+          if ($buildOnly) { Remove-Item Env:SENTRY_AUTH_TOKEN -ErrorAction SilentlyContinue }
+          .\release-windows-local.ps1 $env:TAG -TargetArch x64 -BuildOnly:$buildOnly
 
-      - name: Upload immutable Sentry source maps
-        run: bun run sentry:upload-sourcemaps --required
-        env:
-          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
-          SENTRY_LOG_LEVEL: error
-
-      - name: Package Electron app (unpacked)
-        run: |
-          node electron/write-app-manifest.mjs
-          bunx electron-builder --config electron-builder.config.cjs --win --dir --publish never
-
-      # Back-filling an old tag builds that tag's code, whose smoke verifier may
-      # not know this product's executable name. Use the verifier from the
-      # workflow's own ref instead.
-      - name: Use current unpacked smoke verifier
-        if: ${{ github.event_name == 'workflow_dispatch' }}
-        run: |
-          git fetch --depth 1 origin ${{ github.sha }}
-          git checkout FETCH_HEAD -- scripts/verify-windows-unpacked.mjs
-
-      - name: Gate release on unpacked application smoke
-        shell: pwsh
-        run: |
-          bun run verify:windows-unpacked
-          if ($LASTEXITCODE -ne 0) { throw 'Windows unpacked smoke failed.' }
-          $unpacked = Get-ChildItem -Path dist-electron -Directory -Filter '*win-unpacked*' -Recurse | Select-Object -First 1
-          if (-not $unpacked) { throw 'no win-unpacked dir produced by electron-builder' }
-          node scripts/verify-trading-safety-packaged.mjs $unpacked.FullName
-          if ($LASTEXITCODE -ne 0) { throw 'Packaged TradingView safety failed.' }
-
-      - name: Package app zip
-        shell: pwsh
-        run: |
-          $unpacked = Get-ChildItem -Path dist-electron -Directory -Filter '*win-unpacked*' -Recurse | Select-Object -First 1
-          if (-not $unpacked) { throw 'no win-unpacked dir produced by electron-builder' }
-          if (-not (Test-Path (Join-Path $unpacked.FullName 'W3I.exe'))) { throw 'packaged W3I.exe is missing' }
-          Compress-Archive -Path (Join-Path $unpacked.FullName '*') -DestinationPath 'W3I-win-x64.zip' -Force
-
-      - name: Package support bundle
-        shell: pwsh
-        run: |
-          bun run verify:support-bundle
-          if ($LASTEXITCODE -ne 0) { throw 'support bundle verification failed' }
-          node scripts/build-support-bundle.mjs support.tar.gz
-          if ($LASTEXITCODE -ne 0) { throw 'support bundle build failed' }
-
-      - name: Declare installer checksums for local/offline installation
-        shell: pwsh
-        run: |
-          # Tags cut before this declaration existed have no generator script;
-          # a back-fill of such a tag publishes without it.
-          if (-not (Test-Path ./scripts/write-installer-artifacts.ps1)) {
-            Write-Host 'No installer checksum generator in this tag; skipping.'
-            exit 0
-          }
-          ./scripts/write-installer-artifacts.ps1 -Directory . -ProductId $env:APP_PRODUCT_ID -Arch x64
-
-      - name: Attach Windows assets to the public W3I release
-        uses: softprops/action-gh-release@v2
+      # A build-only run hands over its output here; a failed publish keeps it
+      # for inspection.
+      - name: Upload build output
+        if: ${{ !cancelled() && (inputs.build_only || failure()) }}
+        uses: actions/upload-artifact@v4
         with:
-          repository: ${{ env.DIST_REPO }}
-          token: ${{ secrets.DIST_REPO_TOKEN }}
-          tag_name: ${{ env.RELEASE_TAG }}
-          files: |
+          name: windows-${{ inputs.tag }}
+          path: |
             W3I-win-x64.zip
             support.tar.gz
             install.ps1
             installer-artifacts.json
+            dist-win/*.exe
+            dist-win/*.exe.build.json
+          if-no-files-found: warn

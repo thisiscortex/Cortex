@@ -29,7 +29,7 @@ jobs:
       - name: Upload this exact build's maps
         run: bun run sentry:upload-sourcemaps --required
         env:
-          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN_CORTEX }}
           SENTRY_LOG_LEVEL: error
       - run: node scripts/verify-bundle-budget.mjs dist-electron/mac-arm64/Cortex.app --arch arm64
       - name: Exercise filtered staging faults and opt-out

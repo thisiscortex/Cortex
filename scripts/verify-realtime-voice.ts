@@ -1083,7 +1083,8 @@ function verifyAssetsAndContracts(): void {
   assert.ok(!fs.existsSync(path.join(root, 'scripts/voice-assets/jarvis-reference.wav')));
   assert.ok(!fs.existsSync(path.join(root, 'scripts/voice-assets/jarvis-reference.txt')));
   requireText('.github/workflows/release.yml', 'node scripts/build-support-bundle.mjs support.tar.gz');
-  requireText('.github/workflows/release-windows.yml', 'node scripts/build-support-bundle.mjs support.tar.gz');
+  requireText('.github/workflows/release-windows.yml', '.\\release-windows-local.ps1');
+  requireText('release-windows-local.ps1', 'node scripts/build-support-bundle.mjs $SupportPath');
   requireText('scripts/build-support-bundle.mjs', "'setup.command', 'start.command', 'codex-email.sh'");
   requireText('scripts/build-support-bundle.mjs', "'setup.ps1', 'start.cmd'");
   requireText('scripts/build-support-bundle.mjs', 'policy.shouldCopyScriptAsset');

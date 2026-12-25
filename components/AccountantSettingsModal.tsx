@@ -5,7 +5,6 @@ import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react
 import {
   Building2,
   Check,
-  Clock,
   CloudUpload,
   ExternalLink,
   FileText,
@@ -20,6 +19,8 @@ import {
   X,
 } from 'lucide-react';
 import { AppOverlay } from './NativeViewOcclusion';
+import AccountantReminderSchedule, { REMINDER_OPTIONS } from './accountant/AccountantReminderSchedule';
+import { useAccountantProviders } from './accountant/hooks/useAccountantProviders';
 import AccountantPhoneChips from './accountant/AccountantPhoneChips';
 import GoogleAccountSection from './google-account/GoogleAccountSection';
 import WhatsAppProgressBar from './messengers/WhatsAppProgressBar';
@@ -83,6 +84,9 @@ type GoogleDriveReceiptStatus = {
   connectorConnected: boolean;
   connectorError: string | null;
   uploadedReceipts: number;
+  synced: number;
+  pending: number;
+  failed: number;
   lastAttemptAt: string | null;
   lastSyncedAt: string | null;
   lastError: string | null;
@@ -141,6 +145,7 @@ const EMPTY_GOOGLE_DRIVE_STATUS: GoogleDriveReceiptStatus = {
   connectorConnected: false,
   connectorError: null,
   uploadedReceipts: 0,
+  synced: 0, pending: 0, failed: 0,
   lastAttemptAt: null,
   lastSyncedAt: null,
   lastError: null,
@@ -154,13 +159,6 @@ const EMPTY_SNAPSHOT: AccountantSnapshot = {
   googleDrive: EMPTY_GOOGLE_DRIVE_STATUS,
   googleReports: [],
 };
-
-const REMINDER_OPTIONS = [
-  { value: '0 9 * * 1-5', label: 'Weekdays at 09:00' },
-  { value: '0 9 * * *', label: 'Every day at 09:00' },
-  { value: '0 9 * * 1', label: 'Mondays at 09:00' },
-  { value: '0 17 * * 5', label: 'Fridays at 17:00' },
-];
 
 const LANGUAGE_OPTIONS = [
   { value: 'en', label: 'English' },
@@ -176,7 +174,7 @@ function draftForGroup(group?: ObservedGroup): CompanyDraft {
     groupId: group?.groupId || '',
     slug: slugify(companyName),
     companyName,
-    language: 'vi',
+    language: 'en',
     employeePhones: [],
     employeeText: '',
     reminderCron: REMINDER_OPTIONS[0].value,
@@ -236,6 +234,13 @@ export default function AccountantSettingsModal({
   const [snapshot, setSnapshot] = useState<AccountantSnapshot>(EMPTY_SNAPSHOT);
   const [activeView, setActiveView] = useState<'companies' | 'google' | 'skill'>('companies');
   const [draft, setDraft] = useState<CompanyDraft>(() => draftForGroup());
+  const languageOptions = useMemo(() => {
+    const options = [...LANGUAGE_OPTIONS];
+    if (!options.some(({ value }) => value === draft.language)) {
+      options.push({ value: draft.language, label: draft.language });
+    }
+    return options.sort((a, b) => a.label.localeCompare(b.label, 'en'));
+  }, [draft.language]);
   const [selectedKey, setSelectedKey] = useState('');
   const [originalGroupId, setOriginalGroupId] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
@@ -392,7 +397,17 @@ export default function AccountantSettingsModal({
   }, [onClose, open]);
 
   const configured = originalGroupId !== null;
-  const scheduleIsPreset = REMINDER_OPTIONS.some((option) => option.value === draft.reminderCron);
+  const providers = useAccountantProviders(open && activeView === 'companies');
+  const savedCompany = snapshot.companies.find((item) => item.groupId === originalGroupId);
+  const savedProvider = savedCompany && draftForCompany(savedCompany, snapshot.companySessions?.[savedCompany.slug]?.provider).provider;
+  const providerChanged = draft.provider !== savedProvider;
+  const providerReady = providers.active.includes(draft.provider);
+  const needsProvider = !configured && !providerReady;
+  const canSaveProvider = !providerChanged || providerReady;
+  const providerHint = providers.status === 'checking' ? ui('checkingAgentProviders')
+    : providers.status === 'unavailable' ? ui('agentProvidersUnavailable')
+    : !providers.active.length ? ui('agentProviderLoginRequired')
+    : !providerReady ? ui('chooseSignedInProvider') : null;
   const groupOptions = useMemo(() => {
     const groups = snapshot.groups.slice();
     if (draft.groupId && !groups.some((group) => group.groupId === draft.groupId)) {
@@ -462,10 +477,12 @@ export default function AccountantSettingsModal({
 
   const save = async (event: FormEvent) => {
     event.preventDefault();
+    if (!canSaveProvider || saving || loading) return;
     setSaving(true);
     setError(null);
     setSaved(false);
     try {
+      if (providerChanged && !(await providers.refresh()).includes(draft.provider)) return;
       const response = await fetch('/api/accountant', {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
@@ -474,6 +491,7 @@ export default function AccountantSettingsModal({
           originalGroupId,
           company: {
             ...draft,
+            provider: providerChanged ? draft.provider : savedCompany?.provider,
             employeePhones: employeePhonesFromText(draft.employeeText),
           },
         }),
@@ -523,10 +541,6 @@ export default function AccountantSettingsModal({
     setSnapshot((current) => ({ ...current, googleSheets: status }));
     setSheetUrl(status.spreadsheetUrl);
     setSheetName(status.sheetName || 'Cortex Config');
-  };
-
-  const updateGoogleDriveStatus = (status: GoogleDriveReceiptStatus) => {
-    setSnapshot((current) => ({ ...current, googleDrive: status }));
   };
 
   const connectGoogleSheets = async (event: FormEvent) => {
@@ -599,14 +613,17 @@ export default function AccountantSettingsModal({
         body: JSON.stringify({ accountId }),
       });
       const data = await response.json().catch(() => ({}));
+      if (data.googleDrive) setSnapshot(current => ({
+        ...current, googleDrive: data.googleDrive, googleReports: data.googleReports ?? current.googleReports,
+      }));
+      if (data.googleDrive?.lastError && data.error === data.googleDrive.lastError) return;
       if (!response.ok || data.error) throw new Error(data.error || 'Could not sync recorded receipts.');
-      updateGoogleDriveStatus(data.googleDrive as GoogleDriveReceiptStatus);
       setSheetMessageTone('success');
       setSheetMessage(
         data.synced
-          ? `${data.synced} recorded receipt${data.synced === 1 ? '' : 's'} uploaded to Google Drive.`
+          ? `${data.synced} recorded receipt${data.synced === 1 ? '' : 's'} synced to Drive and Sheets.`
           : data.alreadySynced
-            ? 'All recorded receipts are already in Google Drive.'
+            ? 'All recorded receipts are already synced to Drive and Sheets.'
             : 'No recorded receipts are waiting to sync.',
       );
     } catch (syncError) {
@@ -841,6 +858,11 @@ export default function AccountantSettingsModal({
                 <div>
                   <strong>Receipt storage</strong>
                   <span>
+                    {ui('receiptsSynced', { count: snapshot.googleDrive.synced })} · {ui('receiptsWaiting', {
+                      pending: snapshot.googleDrive.pending, failed: snapshot.googleDrive.failed,
+                    })}
+                  </span>
+                  <span>
                     {snapshot.googleDrive.lastError
                       ? snapshot.googleDrive.lastError
                       : snapshot.googleDrive.rootFolderUrl
@@ -924,17 +946,17 @@ export default function AccountantSettingsModal({
                       <RefreshCw size={14} strokeWidth={2.2} aria-hidden="true" />
                       {sheetSyncing ? ui('syncing') : ui('syncNow')}
                     </button>
-                    <button
-                      type="button"
-                      className="accountant-secondary-btn"
-                      onClick={() => void syncRecordedReceipts()}
-                      disabled={receiptSyncing || sheetSaving || sheetSyncing || sheetDisconnecting}
-                    >
-                      <CloudUpload size={14} strokeWidth={2.2} aria-hidden="true" />
-                      {receiptSyncing ? ui('uploading') : ui('syncReceipts')}
-                    </button>
                   </>
                 )}
+                <button
+                  type="button"
+                  className="accountant-secondary-btn"
+                  onClick={() => void syncRecordedReceipts()}
+                  disabled={receiptSyncing || sheetSaving || sheetSyncing || sheetDisconnecting}
+                >
+                  <CloudUpload size={14} strokeWidth={2.2} aria-hidden="true" />
+                  {receiptSyncing ? ui('uploading') : ui('syncReceipts')}
+                </button>
                 <button
                   type="submit"
                   className="accountant-save-btn"
@@ -1046,13 +1068,22 @@ export default function AccountantSettingsModal({
               <label className="accountant-field">
                 <span>{ui('agentProvider')}</span>
                 <select
-                  value={draft.provider}
-                  onChange={(event) => setDraft((current) => ({ ...current, provider: event.target.value as CompanyProvider }))}
+                  aria-label={ui('agentProvider')}
+                  value={needsProvider ? '' : draft.provider}
+                  disabled={!providers.active.length || saving || loading}
+                  onChange={(event) => {
+                    const provider = event.target.value as CompanyProvider;
+                    if (providers.active.includes(provider)) setDraft((current) => ({ ...current, provider }));
+                  }}
                 >
-                  {PROVIDER_OPTIONS.map((option) => (
-                    <option key={option.value} value={option.value}>{option.label}</option>
+                  {needsProvider && <option value="" disabled hidden>{ui('selectAgentProvider')}</option>}
+                  {PROVIDER_OPTIONS.map(({ value, label }) => (
+                    <option key={value} value={value} disabled={!providers.active.includes(value)}>
+                      {label}{Array.isArray(providers.status) && !providers.active.includes(value) ? ` — ${ui('agentProviderSignedOut')}` : ''}
+                    </option>
                   ))}
                 </select>
+                {providerHint && <small role="status">{providerHint}</small>}
               </label>
 
               <label className="accountant-field">
@@ -1061,44 +1092,19 @@ export default function AccountantSettingsModal({
                   value={draft.language}
                   onChange={(event) => setDraft((current) => ({ ...current, language: event.target.value }))}
                 >
-                  {!LANGUAGE_OPTIONS.some((option) => option.value === draft.language) && (
-                    <option value={draft.language}>{draft.language}</option>
-                  )}
-                  {LANGUAGE_OPTIONS.map((option) => (
+                  {languageOptions.map((option) => (
                     <option key={option.value} value={option.value}>{option.label}</option>
                   ))}
                 </select>
               </label>
 
-              <label className="accountant-field">
-                <span>{ui('reminderSchedule')}</span>
-                <span className="accountant-select-with-icon">
-                  <Clock size={14} strokeWidth={2.1} aria-hidden="true" />
-                  <select
-                    value={scheduleIsPreset ? draft.reminderCron : '__custom__'}
-                    onChange={(event) => setDraft((current) => ({
-                      ...current,
-                      reminderCron: event.target.value === '__custom__' ? '' : event.target.value,
-                    }))}
-                  >
-                    {REMINDER_OPTIONS.map((option) => (
-                      <option key={option.value} value={option.value}>{option.label}</option>
-                    ))}
-                    <option value="__custom__">{ui('customCron')}</option>
-                  </select>
-                </span>
-              </label>
-
-              {!scheduleIsPreset && (
-                <label className="accountant-field wide">
-                  <span>{ui('customCron')}</span>
-                  <input
-                    value={draft.reminderCron}
-                    onChange={(event) => setDraft((current) => ({ ...current, reminderCron: event.target.value }))}
-                    placeholder="0 9 * * 1-5"
-                    spellCheck={false}
-                  />
-                </label>
+              {selectedKey && !loading && (
+                <AccountantReminderSchedule
+                  value={draft.reminderCron}
+                  message={draft.reminderPrompt}
+                  onMessageChange={(reminderPrompt) => setDraft((current) => ({ ...current, reminderPrompt }))}
+                  onChange={(reminderCron) => setDraft((current) => ({ ...current, reminderCron }))}
+                />
               )}
 
               {selectedGroup?.members.length ? (
@@ -1169,15 +1175,6 @@ export default function AccountantSettingsModal({
                   autoComplete="url"
                 />
               </label>
-
-              <label className="accountant-field wide">
-                <span>{ui('reminderMessage')}</span>
-                <textarea
-                  value={draft.reminderPrompt}
-                  onChange={(event) => setDraft((current) => ({ ...current, reminderPrompt: event.target.value }))}
-                  rows={2}
-                />
-              </label>
             </div>
 
             {(error || snapshot.errors[0]) && (
@@ -1201,7 +1198,7 @@ export default function AccountantSettingsModal({
                   {deleting ? ui('removing') : ui('remove')}
                 </button>
               )}
-              <button type="submit" className="accountant-save-btn" disabled={saving || deleting}>
+              <button type="submit" className="accountant-save-btn" disabled={saving || deleting || loading || !canSaveProvider}>
                 <Save size={15} strokeWidth={2.3} aria-hidden="true" />
                 {saving ? ui('saving') : ui('saveCompany')}
               </button>
