@@ -81,7 +81,8 @@ type AccountantSnapshot = {
     connectorConnected: boolean;
     uploadedReceipts: number;
     synced: number;
-    pending: number;
+    needsReview?: number;
+  pending: number;
     failed: number;
     lastError: string | null;
     lastSyncedAt: string | null;
@@ -412,7 +413,7 @@ export default function AccountantApp({ initialAccountId = 'legacy-default' }: {
           <div>
             <span>{t("receiptSync")}</span>
             <strong>{ui('receiptsSynced', { count: snapshot.googleDrive?.synced ?? 0 })}</strong>
-            <small>{ui('receiptsWaiting', { pending: snapshot.googleDrive?.pending ?? 0, failed: snapshot.googleDrive?.failed ?? 0 })}</small>
+            <small>{ui('receiptsWaiting', { review: snapshot.googleDrive?.needsReview ?? 0, pending: snapshot.googleDrive?.pending ?? 0, failed: snapshot.googleDrive?.failed ?? 0 })}</small>
           </div>
         </article>
         <article>

@@ -27,5 +27,35 @@ verification pass; Core Telegram, sidecar and Accountant aggregates pass. Core's
 cross-runtime `verify:messenger-runtime` fails on the WhatsApp ownership mismatch.
 Real linked-account proof remains separate.
 
+## WhatsApp inbound replay protection
+
+The bundled WhatsApp worker shares `bot/shared/inbound.js` between direct
+messages and Accountant. It hashes the account, conversation and WhatsApp
+stanza ID. It accepts the structured ID and both serialized ID spellings.
+Different IDs remain separate even with identical body and timestamp. An
+unidentified message keeps its normal behavior and logs `inbound_missing_id`.
+This does not coordinate separate linked accounts or independent machines.
+
+Within a worker, reserve before inserting a DM into its quiet-period batch or
+a group message into its company queue. Duplicates cannot extend the quiet
+period. At dispatch, each message competes for an exclusive file under the
+account run directory's `.inbound-v1`. Only winners go into the prompt.
+Claim files hold phase markers and a worker PID. A daily sweep on activity
+removes claims older than 30 days. Storage failure skips processing.
+
+Preflight errors release the claim for redelivery. A new worker can recover
+a preparing claim after the old PID disappears. Seal the claim before any
+provider call or reply. A crash or uncertain result after that point needs
+review and will not automatically repeat the action. A failed provider call
+can produce a fallback reply. A failed WhatsApp send never triggers a second
+send. Messages queued only in memory require redelivery after a crash.
+
+Use `messageKey` to correlate `inbound_claimed`, `inbound_finished` and
+`inbound_duplicate` in the account event log. Direct batch events carry
+`messageKeys`. Count duplicate events separately from unique affected IDs
+and from replies. A masked ID only covers the local account and chat.
+Run `node --test bot/shared/inbound.test.js bot/accountant/receipt-sync.test.js`
+for replay, worker races, restart, send uncertainty and receipt checks.
+
 Verify: Telegram/autoreply/sidecar lifecycle suites, the app-owned release
 ladder, Core cross-runtime ownership and real disposable linked accounts.

@@ -1,3 +1,4 @@
+import { guardTemplateChange } from './accountant-template/guard';
 import fs from 'fs';
 import path from 'path';
 import { datedReminder, validateCronExpression } from '../bot/accountant/cron';
@@ -118,6 +119,7 @@ export function upsertAccountantCompany(
   );
   if (duplicateSlug) throw new Error('Company slug must be unique.');
 
+  guardTemplateChange(scope.accountId,current.companies[existingIndex],company);
   if (existingIndex >= 0) next[existingIndex] = company;
   else next.push(company);
 
@@ -130,6 +132,7 @@ export function deleteAccountantCompany(groupId: unknown, accountId = LEGACY_WHA
   const normalizedGroupId = requiredString(groupId, 'Group');
   const current = readAccountantCompanies(scope.configFile);
   assertEditable(current.errors);
+  guardTemplateChange(scope.accountId,current.companies.find(company=>company.groupId===normalizedGroupId));
   const next = current.companies.filter((company) => company.groupId !== normalizedGroupId);
   if (next.length === current.companies.length) throw new Error('Company configuration was not found.');
   writeCompanies(next, scope.configFile);
@@ -422,6 +425,7 @@ function optionalString(value: unknown): string {
 export function optionalSpreadsheetUrl(value: unknown): string {
   const raw = optionalString(value);
   if (!raw) return '';
+  if (/^local:[a-f0-9]{64}$/.test(raw)) return raw;
   const spreadsheetId = raw.match(/\/spreadsheets\/d\/([a-zA-Z0-9_-]+)/)?.[1]
     || (/^[a-zA-Z0-9_-]{20,}$/.test(raw) ? raw : '');
   if (!spreadsheetId) throw new Error('Report format link must be a Google Sheets URL.');

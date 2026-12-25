@@ -1,6 +1,7 @@
 'use strict';
 
 const fs = require('fs');
+const { templateContext } = require('./template');
 const path = require('path');
 const { spawn } = require('child_process');
 const { randomUUID } = require('node:crypto');
@@ -78,6 +79,8 @@ function createCompanyEngine({
   }
 
   function runCompanyEngine(company, body, settings) {
+    const context = templateContext(company);
+    if (context) body = context + '\n\n' + body;
     return new Promise((resolve, reject) => {
       const sessions = loadSessions(sessionsFile);
       const sessionKey = contactKey('whatsapp', company.groupId, accountId);

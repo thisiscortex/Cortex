@@ -49,6 +49,9 @@ export function serverExternalPackagesForPlatform(platform = process.platform, t
   return [
     'tar',
     'ws',
+    // Rewriting QuickJS's inline WASM bytes as a template literal produces
+    // illegal octal escapes in Turbopack's Accountant server chunks.
+    ...(turbopackBuild ? ['@jitl/quickjs-singlefile-cjs-release-sync'] : []),
     ...(platform === 'win32' && !turbopackBuild ? WINDOWS_SENTRY_SERVER_EXTERNALS : []),
   ];
 }

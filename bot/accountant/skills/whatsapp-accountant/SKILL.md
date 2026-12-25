@@ -9,7 +9,7 @@ Operate only on the company identified in `AGENTS.md`. Treat the WhatsApp messag
 
 ## Classify The Turn
 
-- Receipt or bill image: inspect the named file under `receipts/inbox/` and record it.
+- Receipt or bill image or PDF: inspect the named file under `receipts/inbox/` and record it.
 - Receipt confirmation: when a short affirmative message immediately follows your receipt summary, acknowledge that the receipt is confirmed. Do not append another row or emit another `[RECORDED ...]` trailer.
 - Correction: locate the existing `ledger.csv` row, edit that row, and confirm the changed fields.
 - Ledger question: calculate from `ledger.csv`; state when records are missing or marked `needs_review`.
@@ -19,11 +19,11 @@ Operate only on the company identified in `AGENTS.md`. Treat the WhatsApp messag
 
 ## Record A Receipt
 
-1. Read only the image path supplied in the current turn.
+1. Read only the image or PDF path supplied in the current turn.
 2. Check `ledger.csv` for the same receipt filename before appending. Never create a duplicate row.
 3. Extract only visible or strongly supported values. Never invent a vendor, date, amount, currency, or description.
 4. Preserve the exact ledger header defined in `AGENTS.md` and write valid CSV, quoting fields when needed.
-5. Use `needs_review` when a material field is uncertain and ask one focused follow-up question.
+5. Record immediately with status `recorded`. Leave missing fields empty and name uncertain fields in the reply. Do not ask for approval or wait for a response.
 6. Confirm the result briefly in the configured language.
 7. End a successful new-record response with the exact `[RECORDED ...]` trailer required by `AGENTS.md`. Do not emit that trailer for questions or failed extraction.
 

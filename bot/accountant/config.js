@@ -231,7 +231,12 @@ function bootstrapCompanyWorkspace(company, accountantSkillSource = ACCOUNTANT_S
   fs.mkdirSync(company.backupsDir, { recursive: true });
   fs.rmSync(company.accountantSkillDir, { recursive: true, force: true });
   fs.mkdirSync(path.dirname(company.accountantSkillDir), { recursive: true });
-  fs.cpSync(accountantSkillSource, company.accountantSkillDir, { recursive: true });
+  if (fs.statSync(accountantSkillSource).isFile()) {
+    fs.mkdirSync(company.accountantSkillDir, { recursive: true });
+    fs.copyFileSync(accountantSkillSource, path.join(company.accountantSkillDir, 'SKILL.md'));
+  } else {
+    fs.cpSync(accountantSkillSource, company.accountantSkillDir, { recursive: true });
+  }
   fs.writeFileSync(company.agentsPath, `${buildAgentsPrompt(company).trim()}\n`);
   if (!fs.existsSync(company.ledgerPath)) {
     fs.writeFileSync(company.ledgerPath, `${LEDGER_HEADER}\n`);
@@ -255,7 +260,9 @@ function normalizeSpreadsheetUrl(value) {
   if (!raw) return '';
   const spreadsheetId = raw.match(/\/spreadsheets\/d\/([a-zA-Z0-9_-]+)/)?.[1]
     || (/^[a-zA-Z0-9_-]{20,}$/.test(raw) ? raw : '');
-  return spreadsheetId ? `https://docs.google.com/spreadsheets/d/${spreadsheetId}/edit` : '';
+  if (/^local:[a-f0-9]{64}$/.test(raw)) return raw;
+  const gid = raw.match(/(?:[?&#])gid=(\d+)/)?.[1];
+  return spreadsheetId ? `https://docs.google.com/spreadsheets/d/${spreadsheetId}/edit${gid ? '#gid='+gid : ''}` : '';
 }
 
 function parseCsv(text) {

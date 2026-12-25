@@ -1,3 +1,4 @@
+import { withTemplateProgress, type ReportProgress } from '@/lib/accountant-template/progress';
 import { NextResponse } from 'next/server';
 import {
   deleteAccountantCompany,
@@ -117,6 +118,10 @@ export async function PATCH(req: Request) {
 }
 
 export async function PUT(req: Request) {
+  return withTemplateProgress(req, report => runWithProgress(req, report));
+}
+
+async function runWithProgress(req: Request, report: ReportProgress) {
   let body: Record<string, unknown>;
   try {
     body = await req.json();
@@ -141,11 +146,12 @@ export async function PUT(req: Request) {
     let reportTemplateError: string | null = null;
     if (company?.reportTemplateUrl) {
       try {
-        await configureCompanyReportTemplate(company, accountId);
+        await configureCompanyReportTemplate(company, accountId, report);
       } catch (error) {
         reportTemplateError = error instanceof Error ? error.message : String(error);
       }
     }
+    report({stage:'sync'});
     const googleSheets = await syncAccountantConfigToGoogleSheets(snapshot.companies, accountId);
     return NextResponse.json({
       ...snapshot,

@@ -1,6 +1,8 @@
 'use strict';
 
 const fs = require('fs');
+const { storeReceipt } = require('./receipt-index');
+const { createInboundGuard } = require('../shared/inbound');
 const path = require('path');
 const { NO_REPLY } = require('./prompt');
 const { normalizePhone, parseCsv } = require('./config');
@@ -8,30 +10,57 @@ const { downloadMessageMedia } = require('../shared/media-download');
 
 const MAX_MEDIA_BYTES = 10 * 1024 * 1024;
 
+// A clarification can complete an existing receipt with no new attachment.
+function receiptStates(company) {
+  const states = new Map();
+  try {
+    const [header, ...rows] = parseCsv(fs.readFileSync(company.ledgerPath, 'utf8'));
+    const file = header.indexOf('receipt_file');
+    for (const row of rows) {
+      const name = row[file];
+      if (name && name === 'receipts/recorded/' + path.basename(name)) {
+        const posting = path.join(company.workdir, path.basename(name) + '.posting.json');
+        const modified = company.reportTemplateUrl ? fs.statSync(posting, { throwIfNoEntry: false })?.mtimeMs : null;
+        states.set(name, JSON.stringify([row, modified]));
+      }
+    }
+  } catch { return null; }
+  return states;
+}
+
 function createCompanyMessageHandler({
   askCompanyEngine,
   loadSettings,
   blacklist,
   logEvent = () => {},
   syncRecordedReceipt = null,
+  inbound,
 }) {
   const queues = new Map();
+  const localGuards = new Map();
   const pendingConfirmations = new Map();
 
   function handleCompanyMessage(company, chat, message, options = {}) {
+    if (!inbound && !localGuards.has(company.workdir)) {
+      localGuards.set(company.workdir, createInboundGuard({ root: company.workdir, logEvent }));
+    }
+    const guard = inbound || localGuards.get(company.workdir);
+    const ticket = guard.reserve(message, company.groupId || message.from || company.slug, 'accountant');
+    if (!ticket) return Promise.resolve();
     const previous = queues.get(company.slug) || Promise.resolve();
-    const run = previous.catch(() => {}).then(() => processCompanyMessage({
-      company,
-      chat,
-      message,
-      askCompanyEngine,
-      loadSettings,
-      blacklist,
-      logEvent,
-      syncRecordedReceipt,
-      pendingConfirmations,
-      isMentioned: options.isMentioned === true,
-    }));
+    const run = previous.catch(() => {}).then(async () => {
+      let outcome = 'failed';
+      try {
+        if (!ticket.begin()) return;
+        outcome = await processCompanyMessage({
+          company, chat, message, askCompanyEngine, loadSettings, blacklist,
+          logEvent: ticket.log, ticket, syncRecordedReceipt, pendingConfirmations,
+          isMentioned: options.isMentioned === true,
+        }) || 'done';
+      } finally {
+        ticket.finish(outcome);
+      }
+    });
     queues.set(company.slug, run);
     run.finally(() => {
       if (queues.get(company.slug) === run) queues.delete(company.slug);
@@ -52,6 +81,7 @@ async function processCompanyMessage({
   logEvent,
   syncRecordedReceipt,
   pendingConfirmations,
+  ticket,
   isMentioned,
 }) {
   let sender;
@@ -59,7 +89,7 @@ async function processCompanyMessage({
     sender = await getSenderInfo(message);
   } catch (err) {
     logEvent('company_message_failed', { company_slug: company.slug, groupId: company.groupId, error: err.message });
-    return;
+    return 'failed';
   }
 
   if (blacklist?.has(sender.contactId)) {
@@ -97,6 +127,7 @@ async function processCompanyMessage({
     isReceiptConfirmationAcknowledgment(message.body)
   ) {
     const acknowledgment = receiptConfirmationReply(company.language);
+    ticket.seal();
     try {
       await message.reply(acknowledgment);
       pendingConfirmations.delete(company.slug);
@@ -115,12 +146,13 @@ async function processCompanyMessage({
         sender: sender.contactId,
         error: err.message,
       });
+      return 'send_unknown';
     }
-    return;
+    return 'acknowledged';
   }
 
-  const mediaInfo = await handleMedia(company, message, sender, logEvent);
-  if (mediaInfo.ignored && !String(message.body || '').trim()) {
+  const mediaInfo = await handleMedia(company, message, sender, logEvent, ticket);
+  if (mediaInfo.ignored && (mediaInfo.repeated || !String(message.body || '').trim())) {
     logEvent('no_reply', {
       company_slug: company.slug,
       groupId: company.groupId,
@@ -131,10 +163,13 @@ async function processCompanyMessage({
 
   ensureDailyLedgerBackup(company, logEvent);
 
+  const before = receiptStates(company);
   const prompt = buildMessagePrompt({ company, message, sender, employeeStatus, mediaInfo, isMentioned });
+  const settings = loadSettings();
+  ticket.seal();
   let reply;
   try {
-    reply = await askCompanyEngine(company, prompt, loadSettings());
+    reply = await askCompanyEngine(company, prompt, settings);
   } catch (err) {
     logEvent('company_engine_failed', {
       company_slug: company.slug,
@@ -162,7 +197,7 @@ async function processCompanyMessage({
         });
       }
     }
-    return;
+    return 'engine_failed';
   }
 
   const { text, trailers } = extractRecordedTrailers(reply || '');
@@ -176,9 +211,20 @@ async function processCompanyMessage({
       if (column >= 0 && rows.some(row => row[column] === target)) trailers.push({ file: mediaInfo.relativePath });
     } catch { /* a partial ledger will be reconciled on the next scan */ }
   }
+  const after = receiptStates(company);
+  const ready = new Map();
   for (const trailer of trailers) {
     const recorded = moveRecordedReceipt(company, trailer, logEvent);
-    if (recorded && typeof syncRecordedReceipt === 'function') {
+    if (recorded) ready.set(recorded.recordedFile, recorded);
+  }
+  if (before && after) {
+    for (const [recordedFile, row] of before) {
+      if (!after.has(recordedFile) || after.get(recordedFile) === row) continue;
+      ready.set(recordedFile, { recordedFile, absolutePath: path.join(company.workdir, recordedFile) });
+    }
+  }
+  for (const recorded of ready.values()) {
+    if (typeof syncRecordedReceipt === 'function') {
       void syncRecordedReceipt(company, recorded)
         .then((result) => {
           logEvent('receipt_drive_sync_completed', {
@@ -235,7 +281,9 @@ async function processCompanyMessage({
       sender: sender.contactId,
       error: err.message,
     });
+    return 'send_unknown';
   }
+  return 'sent';
 }
 
 function mentionFailureReply(_language) {
@@ -256,7 +304,7 @@ async function getSenderInfo(message) {
   return { contact, contactId, phone, name };
 }
 
-async function handleMedia(company, message, sender, logEvent) {
+async function handleMedia(company, message, sender, logEvent, ticket) {
   if (!message.hasMedia) return { promptLines: [] };
 
   let media;
@@ -283,7 +331,7 @@ async function handleMedia(company, message, sender, logEvent) {
     return { promptLines: ['[Attachment download failed. Ask the sender to resend the receipt photo if accounting action is needed.]'] };
   }
 
-  if (!mimetype.startsWith('image/')) {
+  if (!mimetype.startsWith('image/') && mimetype !== 'application/pdf') {
     const isAudioOrVideo = mimetype.startsWith('audio/') || mimetype.startsWith('video/');
     logEvent('media_ignored', {
       company_slug: company.slug,
@@ -293,7 +341,7 @@ async function handleMedia(company, message, sender, logEvent) {
       reason: isAudioOrVideo ? 'audio_or_video' : 'unsupported_mimetype',
     });
     if (isAudioOrVideo) return { ignored: true, reason: 'audio_or_video', promptLines: [] };
-    return { promptLines: [`[Unsupported attachment type ${mimetype || 'unknown'} received. Only receipt photos are supported in this group.]`] };
+    return { promptLines: [`[Unsupported attachment type ${mimetype || 'unknown'} received. Only receipt photos and PDFs are supported in this group.]`] };
   }
 
   const buffer = Buffer.from(media.data, 'base64');
@@ -309,12 +357,16 @@ async function handleMedia(company, message, sender, logEvent) {
     return { promptLines: ['[Receipt photo was larger than the 10 MB limit. Ask the sender to resend a smaller image if accounting action is needed.]'] };
   }
 
+  if (mimetype === 'application/pdf' && buffer.subarray(0,5).toString() !== '%PDF-') {
+    return { promptLines: ['[Invalid PDF. Request another copy.]'] };
+  }
   const ext = extensionForMedia(mimetype, media.filename);
   const timestamp = message.timestamp ? new Date(message.timestamp * 1000) : new Date();
   const base = `${formatFileTimestamp(timestamp)}-${sender.phone || 'unknown'}`;
   const absolutePath = uniquePath(company.receiptsInboxDir, base, ext, company.receiptsRecordedDir);
   const relativePath = toPosix(path.relative(company.workdir, absolutePath));
-  fs.writeFileSync(absolutePath, buffer, { flag: 'wx' });
+  const existing = storeReceipt({ company, ticket, message, buffer, absolutePath, logEvent });
+  if (existing) return existing;
   logEvent('receipt_saved', {
     company_slug: company.slug,
     groupId: company.groupId,
@@ -324,7 +376,7 @@ async function handleMedia(company, message, sender, logEvent) {
     bytes: buffer.length,
   });
 
-  return { relativePath, promptLines: [`[Attached image saved at ${relativePath}]`] };
+  return { relativePath, promptLines: [`[Attached ${ext === "pdf" ? "PDF" : "image"} saved at ${relativePath}]`] };
 }
 
 function buildMessagePrompt({ message, sender, employeeStatus, mediaInfo, isMentioned }) {
@@ -453,6 +505,7 @@ function rotateBackups(backupsDir, keep) {
 }
 
 function extensionForMedia(mimetype, filename = '') {
+  if (mimetype === 'application/pdf') return 'pdf';
   const fromName = path.extname(filename || '').replace(/^\./, '').toLowerCase();
   if (/^[a-z0-9]{1,8}$/.test(fromName)) return fromName;
   const map = {

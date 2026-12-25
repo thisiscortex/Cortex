@@ -24,6 +24,7 @@ export async function runCodexStructured(options: {
   schema: unknown;
   attachments?: AiTraderStructuredAttachment[];
   systemPrompt?: string;
+  timeoutMs?: number;
   signal: AbortSignal;
 }): Promise<unknown> {
   return withPrivateTempDir(async (cwd) => {
@@ -43,7 +44,7 @@ export async function runCodexStructured(options: {
     }
     args.push('-');
     const result = await runBoundedProcess({
-      command: findCodexBin(), args, cwd, input: options.prompt, signal: options.signal, timeoutMs: 180_000,
+      command: findCodexBin(), args, cwd, input: options.prompt, signal: options.signal, timeoutMs: Math.min(options.timeoutMs ?? 180_000, 360_000),
       // This adapter disables every model-reachable tool and MCP above. Keep
       // the process-only key out of the shared Codex auth store and its rollouts.
       env: {
