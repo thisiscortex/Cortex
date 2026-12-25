@@ -7,6 +7,7 @@ import { mutateSessionMetadata, queueSessionRenameIfCurrent } from '@/lib/cortex
 import { controlStorage } from '@/lib/cortex-tools/storage';
 import { controlSidebar } from '@/lib/cortex-tools/sidebar';
 import { controlFontSize } from '@/lib/cortex-tools/font-size';
+import { openJarvisLiveTool } from '@/lib/cortex-tools/jarvis-live';
 import { mutateProjectTags } from '@/lib/cortex-tools/project-tags';
 import { openSessionDraft } from '@/lib/cortex-tools/session-draft';
 import { cancelCouncil, previewCouncil, readCouncilOperation, startCouncil } from '@/lib/cortex-tools/council';
@@ -68,6 +69,7 @@ export async function POST(request: Request) {
             : ['project_tag_list', 'project_tag_create', 'project_tag_update', 'project_tag_delete', 'project_appearance_set'].includes(tool) ? await mutateProjectTags(tool, args)
             : ['folder_list', 'folder_create', 'folder_rename', 'folder_remove', 'session_move'].includes(tool) ? await controlSidebar(tool, args, isActive)
             : tool === 'session_draft_open' ? await openSessionDraft(args)
+              : tool === 'jarvis_live_open' ? await openJarvisLiveTool()
               : tool === 'council_preview' ? await previewCouncil(args, authority.provider)
               : tool === 'council_run' ? startCouncil(authority, args)
                 : tool === 'council_operation_status' ? await readCouncilOperation(authority, args)

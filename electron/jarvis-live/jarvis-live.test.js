@@ -790,6 +790,16 @@ test('switch_to_turbo hands over and ends the call, only with computer control o
   }
 });
 
+test('switch_to_normal hands over to the chat voice on any plan', async () => {
+  const { createOwnWindows } = require('./own-windows');
+  const done = [];
+  await createOwnWindows({
+    hud: () => ({ requestJarvisNormal: () => { done.push('normal'); return true; } }),
+    showCortex: async () => { done.push('cortex'); },
+  })('switch_to_normal', {});
+  assert.deepEqual(done, ['cortex', 'normal']);
+});
+
 test('switch_to_turbo keeps the call when Turbo cannot be used', async () => {
   const { createOwnWindows } = require('./own-windows');
   const done = [];

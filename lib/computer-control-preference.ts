@@ -1,6 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 import { COMPUTER_CONTROL_STOP_FILE } from './paths';
+import type { ComputerBackend } from './computer-backend';
 import { loadSettings, saveSettings } from './settings';
 
 /**
@@ -27,4 +28,9 @@ export function setComputerControlPreference(enabled: boolean): void {
   const settings = loadSettings();
   if (settings.computerControl !== enabled) saveSettings({ ...settings, computerControl: enabled });
   if (enabled) clearToggleOffStopFiles();
+}
+
+export function setComputerBackendPreference(backend: ComputerBackend | undefined): void {
+  const settings = loadSettings();
+  if (settings.computerBackend !== backend) saveSettings({ ...settings, computerBackend: backend });
 }

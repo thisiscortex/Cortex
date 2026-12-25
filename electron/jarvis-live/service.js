@@ -97,10 +97,10 @@ function createJarvisLive({ storeFile, api = createApi(), execute, ownWindows = 
       throw new Error('Refused: computer control is off for this call, so nothing was done. Tell the user to turn on "Run without asking" and start again.');
     }
     // Hands the computer to another agent, so it needs control like any action.
-    if (name === 'switch_to_turbo') {
+    if (name === 'switch_to_turbo' || name === 'switch_to_normal') {
       await ownWindows(name, valid);
       closeSoon(current);
-      return 'Switching to Jarvis Turbo. Say so in a few words.';
+      return `Switching to ${name === 'switch_to_turbo' ? 'Jarvis Turbo' : 'normal Jarvis'}. Say so in a few words.`;
     }
     // One action at a time: three pollers can deliver commands together.
     const result = current.chain.then(async () => {

@@ -25,6 +25,11 @@ function createOwnWindows({ hud, showCortex, turboAccess }) {
       need(hud().requestJarvisTurbo());
       return '';
     }
+    if (name === 'switch_to_normal') {
+      await showCortex();
+      need(hud().requestJarvisNormal());
+      return '';
+    }
     throw new Error(`Unknown tool: ${name}`);
   };
 }

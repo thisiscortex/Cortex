@@ -1,5 +1,6 @@
 import type { EngineKind } from '@/lib/engines/types';
 import { EMPTY_FOLDER_STATE, parseSidebarFolderStore } from './sidebarFolders';
+import { getChatHudMainBridge } from '@/lib/chat-hud';
 import { refreshProjectTags } from '../project-tags/useProjectTags';
 import { registerSidebarFolder, renameSidebarFolder, removeSidebarFolder, moveSidebarSession, sidebarFolderForSession } from './hooks/useSidebarFolders';
 
@@ -13,6 +14,13 @@ export function handleSidebarAgentCommand(command: Record<string, unknown>): Rec
   if (command.action === 'apply_font_scale') {
     if (typeof command.fontScale !== 'number') throw new Error('Invalid font scale.');
     window.dispatchEvent(new CustomEvent('cortex:font-scale', { detail: command.fontScale }));
+    return { ok: true };
+  }
+  if (command.action === 'open_jarvis_live') {
+    const open = getChatHudMainBridge()?.openJarvisLive;
+    if (!open) throw new Error('Jarvis Live needs the Cortex desktop app window.');
+    // No chat voice to return to, so it opens as it does from the shortcut.
+    void open(null).catch((error) => console.error('[jarvis-live] open failed:', error));
     return { ok: true };
   }
   if (command.action === 'refresh_tags') { refreshProjectTags(); return { ok: true }; }
