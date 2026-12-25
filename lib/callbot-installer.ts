@@ -83,11 +83,11 @@ function setInstalledFlag(installed: boolean) {
 type Phase = { match: string; progress: number; label: string };
 
 const INSTALL_PHASES: Phase[] = [
-  { match: 'Requesting administrator access', progress: 5, label: 'Requesting admin access' },
   { match: 'Resolving verified release', progress: 12, label: 'Resolving release' },
   { match: 'Downloading release manifest', progress: 20, label: 'Downloading manifest' },
   { match: 'Downloading prebuilt CallBot', progress: 40, label: 'Downloading prebuilt app' },
   { match: 'Verifying release', progress: 62, label: 'Verifying release' },
+  { match: 'Requesting administrator access', progress: 70, label: 'Waiting for administrator approval' },
   { match: 'Installing prebuilt WA Audio Bridge driver', progress: 76, label: 'Installing audio driver' },
   { match: 'Installing prebuilt CallBot.app', progress: 88, label: 'Installing to Applications' },
   { match: 'Installing VB-CABLE audio driver', progress: 70, label: 'Installing VB-CABLE driver' },
@@ -96,8 +96,8 @@ const INSTALL_PHASES: Phase[] = [
 ];
 
 const UNINSTALL_PHASES: Phase[] = [
-  { match: 'Requesting administrator access', progress: 6, label: 'Requesting admin access' },
   { match: 'Quitting Callbot', progress: 18, label: 'Quitting app' },
+  { match: 'Requesting administrator access', progress: 60, label: 'Waiting for administrator approval' },
   { match: 'Removing the selected development bundle', progress: 55, label: 'Removing app bundle' },
   { match: 'Removing the official CallBot application', progress: 55, label: 'Removing app bundle' },
   { match: 'Removing the prebuilt WA Audio Bridge driver', progress: 82, label: 'Removing audio driver' },
@@ -261,62 +261,45 @@ export function getCallbotOpStatus(): CallbotOpStatus {
   };
 }
 
-// Wraps an inner shell command with the sudo-askpass elevation preamble: it points
-// SUDO_ASKPASS at a helper that shows a native macOS auth dialog and pre-authorizes
-// once with `sudo -A -v` to cache the credential, keeping it warm for the duration.
-//
-// Cortex's bundled release installer later makes plain `sudo` calls with no
-// `-A` flag. There is no controlling tty in this spawned process, so a bare
-// `sudo` refuses to reuse the cached credential. Shimming `sudo` on PATH to
-// always add `-A` lets those fixed install/uninstall steps use the single
-// native authorization dialog without passing a password through arguments,
-// environment, or logs.
-function buildElevatedScript(actionLabel: string, inner: string): { script: string; askpass: string; cleanup: () => void } {
-  const workDir = fs.mkdtempSync(path.join(os.tmpdir(), 'cortex-callbot-'));
-  const askpass = path.join(workDir, 'askpass.sh');
-  fs.writeFileSync(
-    askpass,
-    [
-      '#!/bin/bash',
-      // Native password dialog. The typed value is hidden and goes straight to
-      // sudo via this program's stdout — it is never written to our logs.
-      "/usr/bin/osascript \\",
-      `  -e 'display dialog "Cortex needs administrator access to ${actionLabel} the Callbot audio driver (CoreAudio HAL)." with title "Callbot" default answer "" with hidden answer with icon caution' \\`,
-      "  -e 'text returned of result'",
-      '',
-    ].join('\n'),
-    { mode: 0o700 },
-  );
-
-  const shimDir = path.join(workDir, 'bin');
-  fs.mkdirSync(shimDir);
-  fs.writeFileSync(
-    path.join(shimDir, 'sudo'),
-    ['#!/bin/bash', 'exec /usr/bin/sudo -A "$@"', ''].join('\n'),
-    { mode: 0o700 },
-  );
-
-  const script = [
-    `export PATH=${JSON.stringify(shimDir)}:"$PATH"`,
-    `export SUDO_ASKPASS=${JSON.stringify(askpass)}`,
-    'set -o pipefail',
-    'echo "[Cortex] Requesting administrator access (approve the macOS dialog)."',
-    'if ! sudo -A -v; then echo "[Cortex] Administrator authorization was cancelled." >&2; exit 87; fi',
-    '( while true; do sudo -n -v >/dev/null 2>&1 || exit; sleep 50; done ) &',
-    'CORTEX_SUDO_KEEPALIVE=$!',
-    inner,
-    'CORTEX_OP_STATUS=$?',
-    'kill "$CORTEX_SUDO_KEEPALIVE" >/dev/null 2>&1 || true',
-    'exit $CORTEX_OP_STATUS',
-  ].join('\n');
-
-  const cleanup = () => { try { fs.rmSync(workDir, { recursive: true, force: true }); } catch { /* ignore */ } };
-  return { script, askpass, cleanup };
+function shellQuote(value: string): string {
+  return `'${value.replaceAll("'", `'\\''`)}'`;
 }
+
+// Removes what needs root behind one standard macOS administrator prompt, then,
+// as the user, replaces the audio helpers that Chromium-based apps (Chrome,
+// Slack, Electron) can leave silent after CoreAudio restarts. The bracketed
+// pattern stops `pkill -f` from matching the shell that is running this script.
+function removeAsAdmin(rootLines: string[]): string[] {
+  const osascript = [
+    '/usr/bin/osascript',
+    `-e 'on run argv'`,
+    `-e 'do shell script (item 1 of argv) with prompt (item 2 of argv) with administrator privileges'`,
+    `-e 'end run'`,
+    shellQuote(rootLines.join('\n')),
+    shellQuote('Cortex needs administrator access to remove CallBot and its audio driver.'),
+  ].join(' ');
+  return [
+    'echo "[Cortex] Requesting administrator access (approve the macOS dialog)."',
+    'audio_pid="$(pgrep -x coreaudiod || true)"',
+    `if ! admin_error="$(${osascript} 2>&1 >/dev/null)"; then`,
+    '  case "$admin_error" in *"(-128)"*) exit 87 ;; esac',
+    '  echo "$admin_error" >&2',
+    '  exit 1',
+    'fi',
+    'if [ "$(pgrep -x coreaudiod || true)" != "$audio_pid" ]; then',
+    '  sleep 2',
+    `  pkill -u "$(id -u)" -f 'utility-sub-type=audio[.]mojom[.]AudioService' >/dev/null 2>&1 || true`,
+    'fi',
+  ];
+}
+
+const REMOVE_AUDIO_DRIVER_LINES = [
+  'rm -rf /Library/Audio/Plug-Ins/HAL/WAAudioBridge.driver',
+  'killall coreaudiod >/dev/null 2>&1 || true',
+];
 
 function runOp(
   op: CallbotOp,
-  actionLabel: string,
   inner: string,
   env: NodeJS.ProcessEnv,
   onSuccess: () => void,
@@ -335,11 +318,9 @@ function runOp(
 
   appendInstallLog(CALLBOT_PRODUCT_ID, op, 'started');
 
-  const { script, askpass, cleanup } = buildElevatedScript(actionLabel, inner);
-
-  const child = spawn('bash', ['-lc', script], {
+  const child = spawn('bash', ['-lc', inner], {
     cwd: process.env.CORTEX_PROJECT_DIR || process.cwd(),
-    env: { ...env, SUDO_ASKPASS: askpass },
+    env,
     stdio: ['ignore', 'pipe', 'pipe'],
   });
   s.proc = child;
@@ -360,14 +341,12 @@ function runOp(
     s.error = err.message;
     s.finishedAt = Date.now();
     s.proc = undefined;
-    cleanup();
     appendInstallLog(CALLBOT_PRODUCT_ID, op, `failed to start: ${err.message}`);
   });
 
   child.on('close', (code) => {
     s.proc = undefined;
     s.finishedAt = Date.now();
-    cleanup();
     if (code === 0) {
       try {
         onSuccess();
@@ -537,7 +516,6 @@ export async function startCallbotInstall(op: 'install' | 'update' = 'install'):
   if (ownBuild) {
     return runOp(
       op,
-      op,
       ownBuild.command,
       {
         ...process.env,
@@ -576,7 +554,6 @@ export async function startCallbotInstall(op: 'install' | 'update' = 'install'):
     + `/bin/bash ${JSON.stringify(installer)}`;
   return runOp(
     op,
-    op,
     inner,
     {
       ...process.env,
@@ -610,18 +587,17 @@ export function startCallbotUninstall(): { ok: boolean; error?: string; state: C
       'sleep 1',
       `pkill -x ${JSON.stringify(selectedApp.name)} >/dev/null 2>&1 || true`,
       'echo "[Cortex] Removing the selected development bundle and its private runtime data."',
-      `sudo rm -rf ${JSON.stringify(selectedApp.path)}`,
+      ...removeAsAdmin([
+        `rm -rf ${shellQuote(selectedApp.path)}`,
+        'if [ ! -d "/Applications/CallBot.app" ]; then',
+        ...REMOVE_AUDIO_DRIVER_LINES,
+        'fi',
+      ]),
       `rm -rf ${JSON.stringify(dataDir)}`,
-      'if [ ! -d "/Applications/CallBot.app" ]; then',
-      '  echo "[Cortex] Removing the prebuilt WA Audio Bridge driver."',
-      '  sudo rm -rf /Library/Audio/Plug-Ins/HAL/WAAudioBridge.driver',
-      '  sudo killall coreaudiod >/dev/null 2>&1 || true',
-      'fi',
       'echo "[Cortex] Callbot removed."',
     ].join('\n');
     return runOp(
       'uninstall',
-      'remove',
       inner,
       { ...process.env },
       () => recordRemovedBundle(selectedApp.path),
@@ -641,15 +617,13 @@ export function startCallbotUninstall(): { ok: boolean; error?: string; state: C
     'sleep 1',
     'pkill -x CallBot >/dev/null 2>&1 || true',
     'echo "[Cortex] Removing the official CallBot application bundle."',
-    'sudo rm -rf /Applications/CallBot.app',
-    'if [ ! -d "/Applications/CallBot Development.app" ]; then',
-    '  echo "[Cortex] Removing the prebuilt WA Audio Bridge driver."',
-    '  sudo rm -rf /Library/Audio/Plug-Ins/HAL/WAAudioBridge.driver',
-    '  sudo killall coreaudiod >/dev/null 2>&1 || true',
-    'else',
-    '  echo "[Cortex] Keeping the shared audio driver for CallBot Development."',
-    'fi',
+    ...removeAsAdmin([
+      'rm -rf /Applications/CallBot.app',
+      'if [ ! -d "/Applications/CallBot Development.app" ]; then',
+      ...REMOVE_AUDIO_DRIVER_LINES,
+      'fi',
+    ]),
     'echo "[Cortex] Callbot removed."',
   ].join('\n');
-  return runOp('uninstall', 'remove', inner, { ...process.env }, () => recordRemovedBundle(CALLBOT_APP_PATH));
+  return runOp('uninstall', inner, { ...process.env }, () => recordRemovedBundle(CALLBOT_APP_PATH));
 }
