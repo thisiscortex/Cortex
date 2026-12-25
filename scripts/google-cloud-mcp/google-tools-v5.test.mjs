@@ -85,6 +85,13 @@ const mockFetch = async (input, init = {}) => {
   }
   if (url.hostname === 'www.googleapis.com' && url.pathname.startsWith('/upload/drive/v3/files')) return json({ id: 'uploaded1', name: 'upload.txt' });
 
+  if (url.hostname === 'www.googleapis.com' && url.pathname.startsWith('/calendar/v3')) {
+    if (url.pathname.endsWith('/calendarList')) return json({ items: [{ id: 'owner@example.com', primary: true }] });
+    if (method === 'DELETE') return new Response(null, { status: 204 });
+    if (url.pathname.endsWith('/events') && method === 'GET') return json({ items: [{ id: 'evt1', summary: 'Standup' }] });
+    return json({ id: 'evt1', summary: 'Standup' });
+  }
+
   if (url.hostname === 'docs.googleapis.com') {
     if (url.pathname.endsWith(':batchUpdate')) return json({ documentId: 'doc1', replies: [] });
     return json({ documentId: 'doc1', title: 'Fixture Doc', body: { content: [
@@ -178,3 +185,29 @@ test('tool policy table keeps external/destructive actions mandatory', () => {
 });
 
 test.after(() => fs.rmSync(root, { recursive: true, force: true }));
+
+test('Calendar tools read and change events without the mandatory approval dialog', async () => {
+  for (const name of ['calendar_create', 'calendar_update', 'calendar_delete']) assert.equal(TOOL_APPROVALS[name], 'write', name);
+  assert.equal((await call('calendar_list')).json.data.items[0].primary, true);
+  assert.equal((await call('calendar_events', { query: 'standup', timeMin: '2026-01-01' })).json.data.items[0].id, 'evt1');
+  assert.equal((await call('calendar_get', { eventId: 'evt1' })).json.data.id, 'evt1');
+
+  const event = { summary: 'Standup', start: '2026-01-02T09:00', end: '2026-01-02T09:30', timeZone: 'Asia/Ho_Chi_Minh' };
+  assert.equal((await call('calendar_create', event)).json.id, 'evt1');
+  const created = writes.at(-1);
+  assert.match(created.url, /\/calendars\/primary\/events\?sendUpdates=none$/);
+  assert.equal(JSON.parse(created.body).start.dateTime, '2026-01-02T09:00:00');
+
+  await call('calendar_update', { calendarId: 'team#x@group.calendar.google.com', eventId: 'evt1', start: '2026-01-03', end: '2026-01-04', notify: true });
+  const updated = writes.at(-1);
+  assert.equal(updated.method, 'PATCH');
+  assert.match(updated.url, /team%23x%40group\.calendar\.google\.com\/events\/evt1\?sendUpdates=all$/);
+  assert.deepEqual(JSON.parse(updated.body).start, { date: '2026-01-03', dateTime: null, timeZone: null });
+
+  assert.equal((await call('calendar_delete', { eventId: 'evt1' })).json.deleted, true);
+  const before = writes.length;
+  assert.equal((await call('calendar_create', { ...event, timeZone: undefined })).json.error, 'invalid_event_time');
+  assert.equal((await call('calendar_delete', { calendarId: '..', eventId: 'evt1' })).json.error, 'invalid_google_id');
+  assert.equal((await call('calendar_delete', { eventId: 'evt1' }, deny)).json.error, 'approval_required');
+  assert.equal(writes.length, before);
+});

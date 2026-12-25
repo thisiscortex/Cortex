@@ -623,14 +623,14 @@ function createChatHudController({
 
   // Set while a Jarvis HUD that a chat opened by voice is up.
   let jarvisReturn = null;
-  // Jarvis Live asked to carry on as Jarvis Turbo; acted on once its HUD closes.
-  let turboRequested = false;
+  // The Computer backend of the chat voice Jarvis Live asked to carry on as (Turbo or normal); acted on once its HUD closes.
+  let switchRequested = null;
 
   ipcMain.handle('chat-hud:open-jarvis-live', async (event, returnTo) => {
     assertTopFrame(event);
     assertMainWindowSender(event);
     jarvisReturn = validReturnTo(returnTo);
-    turboRequested = false;
+    switchRequested = null;
     const running = !!hudWindow && !hudWindow.isDestroyed() && currentTarget?.jarvis === true;
     const result = await open({ jarvis: true });
     // A new HUD starts its own call; one already on screen has to be asked.
@@ -656,17 +656,24 @@ function createChatHudController({
     if (messages.length || actions.length) win.webContents.send('chat-hud:jarvis-transcript', { returnTo, conversation, messages, actions });
   }
 
-  /** The Turbo voice starts in the Codex chat that opened Jarvis, or in a new one. */
-  function handoffTurbo(value) {
+  /** The chat voice starts in the chat that opened Jarvis, or in a new one. */
+  function handoffVoice(value) {
     const returnTo = jarvisReturn;
+    const backend = switchRequested;
     jarvisReturn = null;
-    turboRequested = false;
+    switchRequested = null;
     const win = getMainWindow?.();
     if (!win || win.isDestroyed()) return;
     if (win.isMinimized?.()) win.restore?.();
     win.show();
     win.focus?.();
-    win.webContents.send('chat-hud:jarvis-turbo', { returnTo, messages: transcriptMessages(value), actions: transcriptActions(value) });
+    win.webContents.send('chat-hud:jarvis-turbo', { returnTo, backend, messages: transcriptMessages(value), actions: transcriptActions(value) });
+  }
+
+  function requestSwitch(backend) {
+    const running = !!hudWindow && !hudWindow.isDestroyed() && currentTarget?.jarvis === true;
+    switchRequested = running ? backend : null;
+    return running;
   }
 
   /** A line of the running conversation, for the chat whose voice opened Jarvis. */
@@ -685,7 +692,7 @@ function createChatHudController({
     const wasJarvis = currentTarget?.jarvis === true;
     const result = await closeHud();
     if (fromHud && wasJarvis) {
-      if (turboRequested) handoffTurbo(options?.openConversation);
+      if (switchRequested) handoffVoice(options?.openConversation);
       else returnTranscript(options?.openConversation);
     }
     return result;
@@ -779,10 +786,8 @@ function createChatHudController({
     close: closeHud,
     setJarvisCollapsed: (collapsed) => jarvisWindow.setCollapsed(collapsed),
     raiseJarvis: () => jarvisWindow.raise(),
-    requestJarvisTurbo() {
-      turboRequested = !!hudWindow && !hudWindow.isDestroyed() && currentTarget?.jarvis === true;
-      return turboRequested;
-    },
+    requestJarvisTurbo: () => requestSwitch('skydive-reverse'),
+    requestJarvisNormal: () => requestSwitch('cua'),
     moveJarvis: (position, screenNumber) => jarvisWindow.moveTo(position, screenNumber),
     isMainWindowHiddenForHud: () => hidMainWindowForHud,
     // Screen-capture and input arbitration (03-target-architecture.md §9),
@@ -798,7 +803,7 @@ function createChatHudController({
       }
       // Opened by the shortcut, so no chat is waiting for the transcript.
       jarvisReturn = null;
-      turboRequested = false;
+      switchRequested = null;
       return open({ jarvis: true });
     },
     restoreCapture,

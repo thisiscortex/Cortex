@@ -1,6 +1,6 @@
 ---
 name: session-tools
-description: Check/read/open/organize/search sessions, side chat, fork/import/merge, usage, AI Council.
+description: Read/open/search sessions, side chat, fork/import/merge, usage, AI Council, Jarvis Live.
 ---
 
 ## Always
@@ -206,6 +206,9 @@ Use them only on an explicit user request.
 
 `font_size_get()` / `font_size_set({size:"small"|"large"|"larger"})` read and change the
 app-wide font size from Settings (large is the default); explicit user request only.
+
+`jarvis_live_open()` opens Jarvis Live and starts its call when the user asks for it.
+The `cortex-jarvis-live` connector cannot do this: it answers only during a live call.
 
 `session_rename`, `session_pin`, and `project_rename` are explicit user-request
 display mutations. For this active Cortex-window chat, call

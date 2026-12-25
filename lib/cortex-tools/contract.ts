@@ -28,6 +28,7 @@ const FIELDS: Record<string, readonly string[]> = {
   folder_remove: ['provider', 'folderId'],
   font_size_get: [],
   font_size_set: ['size'],
+  jarvis_live_open: [],
   project_tag_list: ['provider', 'slug'],
   project_tag_create: ['name', 'color'],
   project_tag_update: ['tagId', 'name', 'color'],

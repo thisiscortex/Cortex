@@ -632,6 +632,7 @@ function scanCrmOauthConsole(provider, actionAttempts, setup) {
         { service: 'drive.googleapis.com', label: 'Drive API', key: 'google-drive-api' },
         { service: 'sheets.googleapis.com', label: 'Sheets API', key: 'google-sheets-api' },
         { service: 'docs.googleapis.com', label: 'Docs API', key: 'google-docs-api' },
+        { service: 'calendar-json.googleapis.com', label: 'Google Calendar API', key: 'google-calendar-api' },
       ] : [
         { service: 'gmail.googleapis.com', label: 'Gmail API', key: 'google-gmail-api' },
         { service: 'calendar-json.googleapis.com', label: 'Google Calendar API', key: 'google-calendar-api' },

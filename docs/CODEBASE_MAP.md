@@ -851,7 +851,7 @@ Changes here are protocol changes as well as implementation changes. Read `INTER
 - Gmail uses `scripts/google-cloud-mcp/gmail.mjs` (Gmail API, text extraction,
   reply threading), `gmail-auth.mjs` (shared Google consent),
   `gmail-tools.mjs` (phase 1 chat tools), `drive-tools.mjs`, `docs-tools.mjs`,
-  `sheets-tools.mjs`, and `google-api.mjs` (bounded API/workspace helper).
+  `sheets-tools.mjs`, `calendar-tools.mjs`, and `google-api.mjs` (bounded API/workspace helper).
   `tools.mjs` owns schemas, aliases, policy and dispatch.
 - Google Account uses `components/google-account/`, `app/api/google-account/`,
   `lib/google-account/` and `electron/google-cloud-credential-host.js`.

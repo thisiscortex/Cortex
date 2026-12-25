@@ -432,6 +432,7 @@ try {
     ['folder_rename', { provider: 'codex', folderId: 'sidebar-folder:fixture', name: 'Renamed' }],
     ['folder_remove', { provider: 'codex', folderId: 'sidebar-folder:fixture' }],
     ['session_move', { provider: 'codex', slug: 'project', conversationId: 'session', folderId: 'other' }],
+    ['jarvis_live_open', {}],
     ['font_size_get', {}],
     ['font_size_set', { size: 'larger' }],
     ['project_tag_list', { provider: 'codex', slug: 'project' }],

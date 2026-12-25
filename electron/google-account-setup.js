@@ -171,7 +171,7 @@ function createGoogleAccountSetup({ BrowserWindow, ipcMain, electronSession, get
   }
 
   function progressFor(attempts) {
-    const apis = ['gmail', 'drive', 'sheets', 'docs'].filter(service => attempts.has('google-' + service + '-api-ready')).length;
+    const apis = ['gmail', 'drive', 'sheets', 'docs', 'calendar'].filter(service => attempts.has('google-' + service + '-api-ready')).length;
     if (attempts.has('google-production-audience-ready') || attempts.has('google-internal-audience-ready')
       || [...attempts].some(key => key.startsWith('google-test-user-ready:'))) return 88;
     if (attempts.has('google-open-overview')) return 68;

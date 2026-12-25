@@ -40,7 +40,7 @@ export async function POST(req: Request) {
         const decision = await requestApproval(approvalTurn, {
           kind: 'tool',
           title: 'Set up Google in the Internal Browser',
-          command: 'Cortex will create or reuse a Google Cloud project, enable the Gmail, Drive, Sheets and Docs APIs and create a sign-in client. Allowing this also accepts the Google API Services User Data Policy.',
+          command: 'Cortex will create or reuse a Google Cloud project, enable the Gmail, Drive, Sheets, Docs and Calendar APIs and create a sign-in client. Allowing this also accepts the Google API Services User Data Policy.',
           signature: 'google-setup',
           source: 'provider-mcp',
         }, { signal: req.signal });
