@@ -1,6 +1,6 @@
 'use client';
 
-import { AlertTriangle, CheckCircle2, FileSpreadsheet, FileText, HardDrive, KeyRound, Lock, Mail } from 'lucide-react';
+import { AlertTriangle, Calendar, CheckCircle2, FileSpreadsheet, FileText, HardDrive, KeyRound, Lock, Mail } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useEffect, useRef, type ReactNode } from 'react';
 import GoogleProjectPicker from './GoogleProjectPicker';
@@ -13,6 +13,7 @@ const SERVICES: { key: GoogleService; icon: ReactNode }[] = [
   { key: 'drive', icon: <HardDrive size={13} aria-hidden="true" /> },
   { key: 'sheets', icon: <FileSpreadsheet size={13} aria-hidden="true" /> },
   { key: 'docs', icon: <FileText size={13} aria-hidden="true" /> },
+  { key: 'calendar', icon: <Calendar size={13} aria-hidden="true" /> },
 ];
 
 /** Says which step the wizard handed to the user (a scanner step label). */

@@ -15,6 +15,7 @@ const scopeGroups = {
   drive: ['drive'],
   sheets: ['sheets'],
   docs: ['docs'],
+  calendar: ['calendar'],
 } as const;
 const services = Object.keys(scopeGroups) as Array<keyof typeof scopeGroups>;
 const scopeUrls = Object.fromEntries(services.map(service => [
