@@ -9,7 +9,7 @@ import type { RealtimeVoiceFilterState } from '@/lib/voice/codex-realtime-client
 import { JarvisVoiceOrb, LiveVoiceAudioControls, JARVIS_ORB_INLINE_SIZE } from '../primitives/JarvisVoiceOrb';
 import { Keyboard, Square } from 'lucide-react';
 import { VoiceReplyModelControl } from '@/components/voice-model/VoiceReplyModelControl';
-import { JarvisModeBadge } from './JarvisModeBadge';
+import { JARVIS_MODE_TINT, JarvisModeBadge } from './JarvisModeBadge';
 
 export function jarvisVoiceStatus(
   state: VoiceConversationState,
@@ -96,7 +96,7 @@ export function JarvisVoiceStage({
     >
       <div className="jarvis-voice-stage">
         <div className="jarvis-voice-glow" aria-hidden="true" />
-        <JarvisVoiceOrb state={state} size={JARVIS_ORB_INLINE_SIZE} />
+        <JarvisVoiceOrb state={state} size={JARVIS_ORB_INLINE_SIZE} tint={dive ? undefined : JARVIS_MODE_TINT[turbo ? 'turbo' : 'voice']} />
       </div>
       <div className="jarvis-voice-copy">
         <div className="jarvis-voice-kicker">{dive ? t('dive') : <JarvisModeBadge mode={turbo ? 'turbo' : 'voice'} />}{computerOn && <span className="jarvis-voice-computer-badge">{t('computerOn')}</span>}</div>

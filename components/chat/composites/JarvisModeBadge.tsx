@@ -9,6 +9,12 @@ const MODES = {
   turbo: { label: 'Jarvis Turbo', Icon: Zap },
 } as const;
 
+/** The badge's colours, for the orb that sits beside it. */
+export const JARVIS_MODE_TINT = {
+  voice: ['#4f46e5', '#0284c7'],
+  turbo: ['#ea580c', '#db2777'],
+} as const;
+
 /** Which Jarvis is on: product names, so they are not translated. */
 export function JarvisModeBadge({ mode }: { mode: JarvisMode }) {
   const { label, Icon } = MODES[mode];

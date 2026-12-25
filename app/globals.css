@@ -15721,6 +15721,23 @@ code {
   background-image: radial-gradient(circle at 22% 50%, rgba(91, 140, 255, 0.1), transparent 58%);
 }
 
+/* The mode's badge colour, washed faintly behind the voice panel. */
+.composer-shell.voice-active:has([data-jarvis-mode='voice']) {
+  background-image:
+    radial-gradient(ellipse at 22% 35%, rgba(79, 70, 229, 0.17), transparent 62%),
+    radial-gradient(ellipse at 72% 100%, rgba(2, 132, 199, 0.12), transparent 62%);
+}
+
+.composer-shell.voice-active:has([data-jarvis-mode='turbo']) {
+  background-image:
+    radial-gradient(ellipse at 22% 35%, rgba(249, 115, 22, 0.19), transparent 62%),
+    radial-gradient(ellipse at 72% 100%, rgba(219, 39, 119, 0.12), transparent 62%);
+}
+
+.jarvis-voice-inline.armed:has([data-jarvis-mode='turbo']) .jarvis-voice-glow {
+  background: rgba(249, 115, 22, 0.3);
+}
+
 .composer-shell {
   transition: border-color 320ms ease, background-color 320ms ease;
 }
