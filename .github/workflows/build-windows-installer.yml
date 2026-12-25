@@ -6,8 +6,8 @@ name: Build Windows Installer (manual)
 # WPF front-end that embeds the reviewed install/setup scripts and product
 # profile. It downloads verified app assets and does not need a Next.js or
 # Electron build. Changes to scripts require rebuilding this installer.
-# Building it separately
-# keeps the per-tag release workflow fast (no .NET SDK, no WPF compile).
+# A full Windows release (release-windows.yml) already includes it; use this one
+# to rebuild only the installer, or for w3i.
 #
 # Run it from the Actions tab → "Build Windows Installer (manual)" → Run workflow.
 # The .exe is always uploaded as a workflow artifact. If you pass a release tag,

@@ -342,11 +342,14 @@ waiting for <platform>"), at §9, and on any failure.
 
 ## §11 How a release works
 
-- Builds run on the owner's machines, never in GitHub Actions (no credits; do
-  not wait on it). Pushing a `cortex-v*` tag matches
-  `.github/workflows/release.yml`; with no credits it does not run. If credits
-  return, check `gh run list --workflow release.yml --limit 3` and ask the
-  owner whether to cancel it.
+- macOS builds run on the owner's machines. Pushing a tag starts no GitHub
+  Actions build: every build workflow is manual.
+- Windows can also run on GitHub Actions when the owner asks for it, in place
+  of the §5b handoff: `gh workflow run release-windows.yml -f tag=cortex-vX.Y.Z`
+  runs `release-windows-local.ps1` from the tag and joins the same draft. Add
+  `-f build_only=true` to build and verify without touching any release; the
+  output is attached to the run. Source maps upload only when the repository
+  has a `SENTRY_AUTH_TOKEN` secret.
 - The dist repository holds only installers and built assets, so GitHub's
   automatic "Source code" archives contain no Cortex source.
 - **The tag is the version.** There is no version file to bump or commit:

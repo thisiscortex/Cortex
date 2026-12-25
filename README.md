@@ -122,12 +122,11 @@ Pin a Windows version by setting `$env:CORTEX_VERSION = 'cortex-vX.Y.Z'` before
 the final command and by fetching `install.ps1` with the same tag in place of
 `main` in the URL.
 
-> Pushing a `cortex-v*` tag triggers `.github/workflows/release.yml`, which
-> builds release artifacts into this source repository. Windows app and
-> branded-installer builds use the manual
-> `.github/workflows/release-windows.yml` and
-> `.github/workflows/build-windows-installer.yml` workflows. For example:
-> `git tag cortex-v1.0.0 && git push origin cortex-v1.0.0`. Pin an installer to
+> Release workflows are started manually. `.github/workflows/release-windows.yml`
+> builds and publishes the Windows app and installer for an existing tag
+> (`gh workflow run release-windows.yml -f tag=cortex-v1.0.0`);
+> `.github/workflows/build-windows-installer.yml` builds only the branded
+> installer. Pin an installer to
 > a tag for a direct PowerShell script invocation with
 > `CORTEX_VERSION=cortex-v1.0.0`; graphical Windows installers always use latest.
 

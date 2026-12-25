@@ -1,180 +1,122 @@
 name: Windows Release
 
-# Windows counterpart of release.yml. Builds the Windows Electron app + the
-# support bundle and publishes them to the GitHub Release (and mirrors to the
-# public dist repo). A Windows app can only be built on Windows, so this runs
-# on a windows runner. x64 only.
+# The Windows half of a Cortex release, on a GitHub runner instead of a Windows
+# PC. It runs release-windows-local.ps1 from the tag, so CI and local releases
+# build, verify and publish the same way: the script joins (or opens) the draft
+# release candidate on THIS repository, uploads the Windows assets, and publishes
+# once macOS and Windows are both complete (docs/RELEASE.md §11). x64, cortex
+# tags only.
 #
-# The branded double-clickable installer (.exe) is NOT built here — mirroring
-# the macOS split, where CI builds the .app and the DMG is produced separately.
-# The .exe embeds reviewed installer scripts but downloads the app, so
-# it has its own manually-triggered workflow: build-windows-installer.yml.
+# Manual only: Actions → "Windows Release" → Run workflow, or
+#   gh workflow run release-windows.yml -f tag=cortex-vX.Y.Z
+# Push the tag first. Run it before, during or after the macOS build.
 #
-# Manual only: pushing a cortex-v* tag does not run this. Dispatch it with the
-# tag once the macOS release for that tag exists.
+# The workflow file name and the `tag` input are part of Cortex Builder's
+# contract (lib/builder/windows-cloud.ts).
+#
+# Optional repository secrets:
+#   SENTRY_AUTH_TOKEN         upload source maps (skipped when absent)
+#   WINDOWS_SIGN_PFX_BASE64   sign the installer .exe (unsigned when absent)
+#   WINDOWS_SIGN_PFX_PASS
 on:
   workflow_dispatch:
     inputs:
       tag:
-        description: >-
-          Existing dist release tag to attach the Windows assets to (e.g.
-          cortex-v1.0.156). Only the public dist release is touched.
+        description: Existing release tag to build (cortex-vX.Y.Z)
         required: true
         type: string
+      build_only:
+        description: Build and verify only; do not touch any release
+        required: false
+        default: false
+        type: boolean
 
 permissions:
   contents: write
 
+concurrency:
+  group: windows-release-${{ inputs.tag }}
+  cancel-in-progress: false
+
 jobs:
   build:
     runs-on: windows-latest
+    timeout-minutes: 90
+    env:
+      TAG: ${{ inputs.tag }}
     steps:
-      - uses: actions/checkout@v4
-
-      # Release assets alone do not update the raw bootstrap URL used by the
-      # app updater and legacy script instructions. Gate on exact sync.
-      - name: Verify public raw installer sync
+      - name: Check the tag name
         shell: pwsh
         run: |
-          $repo = 'thisiscortex/cortex-ai-sessions-dist'
-          $matched = $false
-          foreach ($attempt in 1..12) {
-            $matched = $true
-            foreach ($file in @('install.sh', 'install.ps1')) {
-              $remote = Join-Path $env:RUNNER_TEMP "$file.$attempt"
-              try {
-                Invoke-WebRequest -Uri "https://raw.githubusercontent.com/$repo/main/$file" -OutFile $remote
-                $localHash = (Get-FileHash -Algorithm SHA256 -LiteralPath $file).Hash
-                $remoteHash = (Get-FileHash -Algorithm SHA256 -LiteralPath $remote).Hash
-                if ($localHash -ne $remoteHash) {
-                  Write-Host "$file mismatch: local=$localHash remote=$remoteHash"
-                  $matched = $false
-                }
-              } catch {
-                Write-Host "$file check failed: $_"
-                $matched = $false
-              } finally {
-                Remove-Item -LiteralPath $remote -Force -ErrorAction SilentlyContinue
-              }
-            }
-            if ($matched) { break }
-            Write-Host "Waiting for installer sync ($attempt/12)..."
-            Start-Sleep -Seconds 5
-          }
-          if (-not $matched) { throw 'Public raw installer sync is stale. Run Sync installers to dist repo before releasing.' }
+          if ($env:TAG -cnotmatch '^cortex-v\d+\.\d+\.\d+$') { throw "tag must look like cortex-vX.Y.Z, got '$env:TAG'" }
+
+      # The release script requires HEAD to be exactly the tagged commit.
+      - uses: actions/checkout@v4
+        with:
+          ref: refs/tags/${{ inputs.tag }}
+          fetch-depth: 0
 
       - uses: actions/setup-node@v4
         with:
           node-version: 22.20.0
-          cache: npm
 
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
           architecture: x64
 
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version: 1.3.14
-
-      - name: Install dependencies
-        run: bun install --frozen-lockfile
 
       - name: Qualify native compiler libraries
         shell: pwsh
         run: .\scripts\ensure-windows-native-build-tools.ps1 -Install
 
-      # Bake the release tag into version.json so the in-app About screen shows
-      # the GitHub tag. Mirrors release.yml's step, in PowerShell.
-      - name: Write build version
+      - name: Prepare the signing certificate (optional)
         shell: pwsh
         env:
-          INPUT_TAG: ${{ inputs.tag }}
-          PUBLISH_REPO: ${{ github.repository_owner }}/cortex-ai-sessions-dist
+          SIGN_PFX_BASE64: ${{ secrets.WINDOWS_SIGN_PFX_BASE64 }}
         run: |
-          $tag = ''
-          if ($env:INPUT_TAG) { $tag = $env:INPUT_TAG -replace '^cortex-', '' }
-          if ($env:GITHUB_REF -like 'refs/tags/*') { $tag = $env:GITHUB_REF_NAME -replace '^cortex-', '' }
-          $v = @{ tag = $tag; commit = $env:GITHUB_SHA; builtAt = (Get-Date).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ'); publishRepo = $env:PUBLISH_REPO }
-          $v | ConvertTo-Json | Set-Content version.json -Encoding UTF8
-          Get-Content version.json
+          if (-not $env:SIGN_PFX_BASE64) { Write-Host 'No signing certificate: the installer will be unsigned.'; exit 0 }
+          $pfx = Join-Path $env:RUNNER_TEMP 'cortex-sign.pfx'
+          [IO.File]::WriteAllBytes($pfx, [Convert]::FromBase64String($env:SIGN_PFX_BASE64))
+          Add-Content -Path $env:GITHUB_ENV -Value "SIGN_PFX=$pfx"
 
-      # Build the Next.js standalone server. `output: 'standalone'` makes Next
-      # run @vercel/nft file tracing, which statically evaluates the
-      # os.homedir()-based paths in the server code (e.g. lib/sessions.ts reads
-      # ~/.claude/projects). On the Windows runner that walks C:\Users\runneradmin
-      # and dies on the deny-ACL `Application Data` junction (EPERM, not ENOENT).
-      # Point HOME/USERPROFILE at a clean empty dir so those evaluated paths
-      # resolve under an empty tree — no reparse-point junction, no EPERM. Build
-      # outputs still go to the project dir; this only moves os.homedir().
-      - name: Build standalone server (Next.js)
+      - name: Build, verify and publish
         shell: pwsh
         env:
-          CORTEX_WINDOWS_BUILD_PROFILE: ${{ runner.temp }}\build-home
-        run: |
-          $env:USERPROFILE = $env:CORTEX_WINDOWS_BUILD_PROFILE
-          New-Item -ItemType Directory -Force -Path $env:CORTEX_WINDOWS_BUILD_PROFILE | Out-Null
-          bun run build:standalone
-
-      - name: Upload immutable Sentry source maps
-        run: bun run sentry:upload-sourcemaps --required
-        env:
+          BUILD_ONLY: ${{ inputs.build_only }}
+          PUBLISH_REPO: ${{ github.repository }}
+          GITHUB_TOKEN: ${{ github.token }}
           SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
-          SENTRY_LOG_LEVEL: error
-
-      - name: Package Electron app (unpacked)
+          SIGN_PFX_PASS: ${{ secrets.WINDOWS_SIGN_PFX_PASS }}
         run: |
-          node electron/write-app-manifest.mjs
-          bunx electron-builder --config electron-builder.config.cjs --win --dir --publish never
+          $buildOnly = $env:BUILD_ONLY -eq 'true'
+          # A build-only run publishes nothing, source maps included.
+          if ($buildOnly -or -not $env:SENTRY_AUTH_TOKEN) {
+            Remove-Item Env:SENTRY_AUTH_TOKEN -ErrorAction SilentlyContinue
+            $env:CORTEX_RELEASE_SKIP_SENTRY = '1'
+            if (-not $buildOnly) { Write-Host '::warning::SENTRY_AUTH_TOKEN is not set: source maps are not uploaded for this release.' }
+          }
+          .\release-windows-local.ps1 $env:TAG -TargetArch x64 -BuildOnly:$buildOnly
 
-      - name: Gate release on unpacked application smoke
-        shell: pwsh
-        run: |
-          bun run verify:windows-unpacked
-          if ($LASTEXITCODE -ne 0) { throw 'Windows unpacked smoke failed.' }
-          $unpacked = Get-ChildItem -Path dist-electron -Directory -Filter '*win-unpacked*' -Recurse | Select-Object -First 1
-          if (-not $unpacked) { throw 'no win-unpacked dir produced by electron-builder' }
-          node scripts/verify-trading-safety-packaged.mjs $unpacked.FullName
-          if ($LASTEXITCODE -ne 0) { throw 'Packaged TradingView safety failed.' }
-
-      - name: Package app zip
-        shell: pwsh
-        run: |
-          $unpacked = Get-ChildItem -Path dist-electron -Directory -Filter '*win-unpacked*' -Recurse | Select-Object -First 1
-          if (-not $unpacked) { throw 'no win-unpacked dir produced by electron-builder' }
-          Compress-Archive -Path (Join-Path $unpacked.FullName '*') -DestinationPath 'Cortex-win-x64.zip' -Force
-
-      - name: Package support bundle
-        shell: pwsh
-        run: |
-          bun run verify:support-bundle
-          if ($LASTEXITCODE -ne 0) { throw 'support bundle verification failed' }
-          node scripts/build-support-bundle.mjs support.tar.gz
-          if ($LASTEXITCODE -ne 0) { throw 'support bundle build failed' }
-
-      - name: Declare installer checksums for local/offline installation
-        shell: pwsh
-        run: pwsh ./scripts/write-installer-artifacts.ps1 -Directory . -ProductId cortex -Arch x64
-
-      - name: Publish to release (private source repo)
-        if: ${{ github.ref_type == 'tag' }}
-        uses: softprops/action-gh-release@v2
+      # A build-only run hands over its output here; a failed publish keeps it
+      # for inspection.
+      - name: Upload build output
+        if: ${{ !cancelled() && (inputs.build_only || failure()) }}
+        uses: actions/upload-artifact@v4
         with:
-          files: |
+          name: windows-${{ inputs.tag }}
+          path: |
             Cortex-win-x64.zip
             support.tar.gz
             install.ps1
             installer-artifacts.json
-
-      # Mirror to the PUBLIC dist repo so the app installs with no GitHub token.
-      - name: Publish to PUBLIC dist release (tokenless downloads)
-        uses: softprops/action-gh-release@v2
-        with:
-          repository: thisiscortex/cortex-ai-sessions-dist
-          token: ${{ secrets.DIST_REPO_TOKEN }}
-          tag_name: ${{ inputs.tag || github.ref_name }}
-          files: |
-            Cortex-win-x64.zip
-            support.tar.gz
-            install.ps1
-            installer-artifacts.json
+            dist-win/*.exe
+            dist-win/*.exe.build.json
+          if-no-files-found: warn
