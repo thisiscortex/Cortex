@@ -38,16 +38,18 @@ jobs:
 
       - name: Verify product and W3I boundaries
         run: |
-          bun run verify:product-platform
+          # These tests cover how the product is detected when nothing selects it.
+          env -u APP_PRODUCT_ID bun run verify:product-platform
           bun scripts/verify-w3i-release.ts
           bun run verify:w3i-hedge-fund-appstore
           bun run verify:sweet-wallet-dashboard
           bun run verify:report-web
 
+      - name: Production build
+        run: bun run build
+
+      # After the build: it writes next-env.d.ts, which tsc needs for image imports.
       - name: Typecheck and whitespace
         run: |
           bunx tsc --noEmit
           git diff --check
-
-      - name: Production build
-        run: bun run build

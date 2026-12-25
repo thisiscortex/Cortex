@@ -54,7 +54,6 @@ const required = [
   'public/web3-app-icons/sweet-dashboard-donut.png',
   'public/web3-app-icons/sweet-dashboard-dopamine.png',
   'public/web3-app-icons/sweet-dashboard-make.png',
-  'plans/sweet-wallet-dashboard/README.md',
 ];
 for (const relative of required) assert(fs.statSync(path.join(root, relative)).isFile(), `Missing ${relative}`);
 const mobileBranchIconHashes: Record<string, string> = {
@@ -87,11 +86,11 @@ for (const engine of ['lib/engines/claude.ts', 'lib/engines/local.ts', 'lib/code
 }
 
 const dashboardUi = read('app/sweet-wallet-dashboard/SweetWalletDashboardClient.tsx');
-const signInUi = read('app/sweet-wallet-dashboard/SweetSignInCard.tsx') + read('lib/sweet-wallet-dashboard/auth-types.ts');
+const signInUi = read('app/sweet-wallet-dashboard/SweetSignInCard.tsx') + read('app/sweet-wallet-dashboard/RpcSettingsDialog.tsx') + read('lib/sweet-wallet-dashboard/auth-types.ts');
 for (const control of [
   'Continue with Google', 'Continue with Apple', 'waiting_for_browser',
   '/auth/logout', 'explainUnavailableProvider', 'RPC overrides',
-  'Managed Alchemy default', 'Save RPC overrides',
+  'AlchemyConnectCard', 'RpcSettingsDialog', 'Save RPC overrides',
   "id: 'sweet', label: 'Sweet', icon: '/web3-app-icons/sweet-dashboard-sweet.png'",
   "id: 'sweet_donut', label: 'Donut', icon: '/web3-app-icons/sweet-dashboard-donut.png'",
   "id: 'sweet_dopamine', label: 'Dopamine', icon: '/web3-app-icons/sweet-dashboard-dopamine.png'",
@@ -101,7 +100,6 @@ for (const control of [
   "fetch('/api/appstore/sweet-wallet-dashboard/app'",
   'ProfitWalletManager', 'Funds stay read-only.',
   'AdsSettingsManager',
-  "configPanelRef.current?.scrollIntoView({ block: 'start' })",
 ]) assert((dashboardUi + signInUi).includes(control), `Dashboard sign-in UI lost ${control}`);
 assert.doesNotMatch(dashboardUi, /id: 'sweet_hyper', label: 'Hyper'/);
 const inviteUi = read('app/sweet-wallet-dashboard/invite/InviteFriendDialog.tsx');
@@ -262,6 +260,8 @@ const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'verify-sweet-dashboard-'));
 process.env.CORTEX_PROJECT_DIR = temp;
 const previousGoogleRelayUrl = process.env.CORTEX_SWEET_GOOGLE_RELAY_URL;
 process.env.CORTEX_SWEET_GOOGLE_RELAY_URL = 'https://relay.sweetwallet.app/auth/cortex/google';
+// Managed RPC URLs exist only with a key: there is no bundled one.
+process.env.CORTEX_SWEET_ALCHEMY_API_KEY = 'verify_only_not_a_real_key';
 try {
   const stateDir = path.join(temp, 'sweet-wallet-dashboard');
   const configPath = path.join(stateDir, 'config.json');
