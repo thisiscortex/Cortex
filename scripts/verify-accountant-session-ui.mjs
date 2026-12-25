@@ -197,15 +197,33 @@ try {
   await page.getByRole('button', { name: 'Open previous conversation' }).click();
   assert.deepEqual(await page.evaluate(() => window.fixtureOpened), [newSession, oldSession]);
 
+  let active = ['antigravity', 'meta'];
+  await page.route('**/api/bot/auto-reply-default', (route) => route.fulfill({ json: { active } }));
   await page.getByRole('button', { name: 'Edit', exact: true }).click();
   const providerSelect = page.getByLabel('Agent provider');
-  await providerSelect.waitFor();
-  const providerOptions = await providerSelect.locator('option').allTextContents();
-  assert.deepEqual(providerOptions, ['Claude', 'Codex', 'Grok', 'Antigravity', 'Muse']);
+  await providerSelect.locator('option[value="grok"]:checked:disabled').waitFor({ state: 'attached' });
+  await providerSelect.locator('option[value="meta"]:enabled').waitFor({ state: 'attached' });
+  assert.deepEqual(await providerSelect.locator('option:disabled').evaluateAll((options) => options.map((o) => o.value)),
+    ['claude', 'codex', 'grok']);
+  assert.equal(await providerSelect.inputValue(), 'grok', 'preserve the configured provider after sign-out');
   await providerSelect.selectOption('antigravity');
   assert.equal(await providerSelect.inputValue(), 'antigravity');
   await providerSelect.selectOption('meta');
   assert.equal(await providerSelect.inputValue(), 'meta');
+
+  active = [];
+  await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+  await page.getByText('Sign in to a provider in Cortex first.').waitFor();
+  assert(await providerSelect.isDisabled());
+  const saveCompany = page.getByRole('button', { name: 'Save company', exact: true });
+  assert(await saveCompany.isDisabled(), 'do not save a provider that signed out');
+  await page.getByRole('button', { name: 'Add company', exact: true }).click();
+  assert.equal(await providerSelect.inputValue(), '');
+  assert(await saveCompany.isDisabled());
+  active = ['codex'];
+  await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+  await providerSelect.selectOption('codex');
+  assert(await saveCompany.isEnabled());
 
   console.log('Accountant session UI verified: same-project conversation picker, real selection/reset, responsive dialogs, provider picker and current/previous open.');
 } finally {

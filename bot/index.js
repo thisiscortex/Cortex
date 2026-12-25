@@ -193,7 +193,7 @@ const { askCompanyEngine, withCompanyTurn } = createCompanyEngine({
   hostProvider,
 });
 
-const ACCOUNTANT_API_BASE_URL = (process.env.CORTEX_API_URL
+const ACCOUNTANT_API_BASE_URL = (process.env.CORTEX_APP_URL || process.env.CORTEX_API_URL
   || `http://127.0.0.1:${process.env.PORT || 3000}`).replace(/\/$/, '');
 
 async function syncRecordedReceiptToGoogleDrive(company, recorded) {

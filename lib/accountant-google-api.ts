@@ -190,8 +190,9 @@ export async function findDriveFile(google: AccountantGoogle, options: { key?: s
     && (!options.key || file.appProperties?.cortexAccountant === options.key));
 }
 
-export async function createDriveFile(google: AccountantGoogle, input: { name: string; mimeType: string; parent?: string; key: string }, bytes?: Uint8Array<ArrayBuffer>): Promise<DriveFile> {
+export async function createDriveFile(google: AccountantGoogle, input: { name: string; mimeType: string; parent?: string; key: string; id?: string }, bytes?: Uint8Array<ArrayBuffer>): Promise<DriveFile> {
   const metadata = {
+    id: input.id,
     name: input.name,
     mimeType: input.mimeType,
     ...(input.parent ? { parents: [input.parent] } : {}),
@@ -210,7 +211,9 @@ export async function createDriveFile(google: AccountantGoogle, input: { name: s
   return google.driveUpload<DriveFile>(`/files?${query}`, { method: 'POST', headers: { 'content-type': `multipart/related; boundary=${boundary}` }, body });
 }
 
-const reportSheetQueues = new Map<string, Promise<unknown>>();
+// Next route modules and the startup worker can be bundled separately.
+const shared = globalThis as typeof globalThis & { accountantSheets?: Map<string, Promise<unknown>> };
+const reportSheetQueues = shared.accountantSheets ??= new Map();
 
 export async function withAccountantSheetLock<T>(id: string, run: () => Promise<T>): Promise<T> {
   const prior = reportSheetQueues.get(id) ?? Promise.resolve();

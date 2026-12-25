@@ -166,6 +166,79 @@ test('Accountant uses the local Google grant, verifies values, and skips duplica
     });
     assert.equal((await getGoogleDriveConnectorState()).connected, true);
     assert.ok((await openAccountantGoogle('drive')).accountKey, 'the full Drive scope is accepted in place of drive.file');
+
+    // Exercise actual disk state and the complete retry path, including two
+    // lost acknowledgements (Drive create and Sheets batchUpdate).
+    const { upsertAccountantCompany } = await import('./accountant-config');
+    const { syncRecordedReceiptToGoogleDrive, syncAllRecordedReceiptsToGoogleDrive, getGoogleDriveReceiptStatus } =
+      await import('./accountant-google-drive');
+    const { companies } = upsertAccountantCompany({
+      groupId: '123@g.us', slug: 'demo', companyName: 'Demo', language: 'en', employeePhones: [],
+      reminderCron: 'off', reminderPrompt: 'Demo', respondToMentions: true, provider: 'codex',
+    });
+    const workspace = path.join(root, 'whatsapp-autoreply/companies/demo');
+    const inbox = path.join(workspace, 'receipts/inbox');
+    fs.mkdirSync(inbox, { recursive: true });
+    fs.mkdirSync(path.join(workspace, 'receipts/recorded'), { recursive: true });
+    fs.writeFileSync(path.join(workspace, 'ledger.csv'), 'recorded_at,receipt_file,vendor\n,receipts/recorded/a.png,Demo\n');
+    fs.writeFileSync(path.join(inbox, 'a.png'), 'same receipt');
+    fs.writeFileSync(path.join(inbox, 'ignored.png'), 'not recorded');
+    const files = new Map<string, any>();
+    const rows: string[][] = [];
+    let reservations = 0, uploads = 0, writes = 0;
+    globalThis.fetch = (async (input: string | URL, init?: RequestInit) => {
+      const url = new URL(input);
+      const route = decodeURIComponent(url.pathname);
+      if (url.hostname === 'oauth2.googleapis.com') return Response.json({ access_token: 'test' });
+      if (route.endsWith('/generateIds')) return Response.json({ ids: ['reserved-' + ++reservations] });
+      if (route.startsWith('/upload/drive/')) {
+        const payload = await (init?.body as Blob).text();
+        const metadata = JSON.parse(payload.split('\r\n\r\n')[1].split('\r\n')[0]);
+        files.set(metadata.id, metadata);
+        uploads++;
+        return new Response(null, { status: 503 });
+      }
+      if (route === '/drive/v3/files') {
+        if (init?.method !== 'POST') return Response.json({ files: [] });
+        const file = { id: 'test-file-' + files.size, ...JSON.parse(String(init.body)) };
+        files.set(file.id, file);
+        return Response.json(file);
+      }
+      if (route.startsWith('/drive/v3/files/')) return Response.json(files.get(route.split('/').pop()!));
+      const id = route.split('/')[3].split(':')[0];
+      if (route.endsWith(':batchUpdate')) {
+        const update = JSON.parse(String(init?.body)).requests[0].updateCells;
+        rows[update.start.rowIndex] = update.rows[0].values.map((cell: any) => cell.userEnteredValue.stringValue);
+        writes++;
+        return new Response(null, { status: 503 });
+      }
+      if (route.includes('/values/')) {
+        if (init?.method === 'PUT') rows[0] = JSON.parse(String(init.body)).values[0];
+        return Response.json({ values: rows });
+      }
+      return Response.json({ spreadsheetId: id, sheets: [{ properties: {
+        title: 'Report', sheetId: 1, gridProperties: { rowCount: 30, columnCount: 20 },
+      } }] });
+    }) as typeof fetch;
+    const scan = () => syncAllRecordedReceiptsToGoogleDrive(companies);
+    const statusNow = () => getGoogleDriveReceiptStatus({ connected: true, error: null });
+    assert.equal((await statusNow()).pending, 1);
+    assert.equal((await scan())[0].ok, false, 'lost Drive acknowledgement');
+    assert.equal(uploads, 1);
+    assert.equal((await scan())[0].ok, false, 'lost Sheets acknowledgement');
+    assert.equal((await statusNow()).failed, 1);
+    assert.equal(writes, 1);
+    fs.appendFileSync(path.join(workspace, 'ledger.csv'), ',receipts/recorded/b.png,Demo\n');
+    fs.writeFileSync(path.join(inbox, 'b.png'), 'same receipt');
+    const [, , direct] = await Promise.all([scan(), scan(), syncRecordedReceiptToGoogleDrive(companies, {
+      companySlug: 'demo', receiptFile: 'receipts/recorded/b.png',
+    })]);
+    assert.equal(direct.ok, true, direct.error ?? '');
+    assert.deepEqual(fs.readdirSync(inbox), ['ignored.png']);
+    assert.equal((await scan()).length, 1);
+    const final = await statusNow();
+    assert.deepEqual([final.pending, final.synced, final.failed], [0, 1, 0]);
+    assert.deepEqual([reservations, uploads, writes, rows.length], [1, 1, 1, 2]);
   } finally {
     const vaultState: { key: Buffer | null } | undefined = Reflect.get(globalThis, Symbol.for('cortex.googleAccount.credentialVault'));
     if (vaultState) {

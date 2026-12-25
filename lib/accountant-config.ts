@@ -1,6 +1,6 @@
 import fs from 'fs';
 import path from 'path';
-import { CronExpressionParser } from 'cron-parser';
+import { datedReminder, validateCronExpression } from '../bot/accountant/cron';
 import { accountantScope } from './accountant-scope';
 import { LEGACY_WHATSAPP_ACCOUNT_ID } from './messengers/whatsapp-accounts';
 import { isWhatsAppAgentProvider, type WhatsAppAgentProvider } from './messengers/providers';
@@ -102,6 +102,10 @@ export function upsertAccountantCompany(
   const company = normalizeCompany(input);
   const original = typeof originalGroupId === 'string' ? originalGroupId.trim() : company.groupId;
   const existingIndex = current.companies.findIndex((item) => item.groupId === original);
+  const dated = datedReminder(company.reminderCron);
+  if (dated && company.reminderCron !== current.companies[existingIndex]?.reminderCron && dated.start <= new Date()) {
+    throw new Error('Choose a future start date and time for the reminder.');
+  }
   const next = current.companies.slice();
 
   const duplicateGroup = next.find(
@@ -132,7 +136,7 @@ export function deleteAccountantCompany(groupId: unknown, accountId = LEGACY_WHA
   return getAccountantConfigSnapshot(scope.accountId);
 }
 
-function readAccountantCompanies(configFile: string): ReadResult {
+export function readAccountantCompanies(configFile: string): ReadResult {
   let text: string;
   try {
     text = fs.readFileSync(configFile, 'utf8');
@@ -228,10 +232,8 @@ function normalizeCompany(input: AccountantCompanyInput): AccountantCompany {
   }
 
   const reminderCron = requiredString(input.reminderCron, 'Reminder schedule');
-  try {
-    CronExpressionParser.parse(reminderCron, { currentDate: new Date() });
-  } catch {
-    throw new Error('Reminder schedule is not a valid cron expression.');
+  if (!validateCronExpression(reminderCron).ok) {
+    throw new Error('Invalid reminder date, time or cron expression.');
   }
 
   return {
