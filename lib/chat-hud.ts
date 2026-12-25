@@ -104,6 +104,8 @@ export interface ChatHudMainBridge {
   openJarvisLive?: (returnTo: ChatHudReturnTo | null) => Promise<ChatHudMainBridgeStatus>;
   onJarvisTranscript?: (listener: (transcript: ChatHudTranscript) => void) => () => void;
   onJarvisLine?: (listener: (said: ChatHudLine) => void) => () => void;
+  /** Jarvis Live was asked to carry on as Jarvis Turbo (the voice on Skyreverse). */
+  onJarvisTurbo?: (listener: (handoff: ChatHudTurbo) => void) => () => void;
 }
 
 /** One line of a running Jarvis Live conversation; the same `id` again replaces its text. */
@@ -125,6 +127,13 @@ export interface ChatHudTranscript {
   conversation: ChatHudOpenConversation;
   messages: Array<{ role: 'user' | 'assistant'; text: string }>;
   /** What Jarvis Live did on the computer, oldest first. */
+  actions: string[];
+}
+
+export interface ChatHudTurbo {
+  /** Null when Jarvis Live was not opened from a chat. */
+  returnTo: ChatHudReturnTo | null;
+  messages: ChatHudTranscript['messages'];
   actions: string[];
 }
 

@@ -15805,6 +15805,10 @@ code {
   letter-spacing: 0.22em;
 }
 
+.jarvis-voice-computer-badge {
+  margin-left: 8px;
+}
+
 .jarvis-voice-state {
   color: var(--cortex-text);
   font-size: 19px;

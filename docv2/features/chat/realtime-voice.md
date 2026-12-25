@@ -55,6 +55,24 @@ Business calls never inherit this opt-in. For diagnostics compare the saved
 setting, the executor flag and the `turn.tools` MCP inventory before diagnosing
 an OS permission error.
 
+### Switching computer use by voice or agent
+
+Computer on/off and the provider (CUA, DeskDive, OpenAI, Skyreverse) can be changed two ways. "Jarvis Turbo" or
+"Turbo" means the voice on Skyreverse (`skydive-reverse`).
+
+- Typed agent turns: `cortex.session_settings_set` takes `computerControl` and `computerBackend` (one approval card;
+  applies from the next message). Voice executor turns do not get this tool.
+- Jarvis voice: the relay tool `computer_use_settings` (`lib/voice/voice-computer-settings.ts`) saves through the session
+  PATCH route with no approval card. Screen actions keep the session's permission mode.
+- Jarvis Live: `switch_to_turbo` needs computer control on and an eligible plan. It ends the call and closes the HUD.
+  A Codex chat that opened Jarvis gets Computer on, Skyreverse and its voice back; otherwise a new Codex chat opens
+  with its voice. No request is carried over: Turbo asks what to do.
+
+The voice panel and the Jarvis HUD name the mode with a coloured badge
+(`JarvisModeBadge`): Jarvis Voice, Jarvis Turbo (computer use on Skyreverse) and
+Jarvis Live. The panel follows the backend the server reports for the call, since
+a chat not saved yet can run Skyreverse while its picker still reads CUA.
+
 ## Jarvis Live (experimental, on by default)
 
 A voice call that also sees the screen and calls computer tools itself:

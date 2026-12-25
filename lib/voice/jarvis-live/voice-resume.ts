@@ -2,7 +2,13 @@
  * After Jarvis Live closes, the chat that opened it gets its voice call back.
  * The workspace asks for that here; the composer of that chat takes it up.
  */
-export type VoiceResume = { sessionId: string; prompt: string };
+export type VoiceResume = {
+  /** A chat's session id, or `draft:<provider>` for the new chat about to open. */
+  sessionId: string;
+  prompt: string;
+  /** Run once the call is up, for what needs the call's own draft. */
+  after?: () => void;
+};
 
 const EVENT = 'cortex:jarvis-voice-resume';
 // A request no composer took up in time must not open the microphone later.
@@ -13,7 +19,10 @@ const ACTION_CHARS = 700;
 
 let pending: (VoiceResume & { at: number }) | null = null;
 
-export function voiceResumePrompt(messages: Array<{ role: 'user' | 'assistant'; text: string }>, actions: string[] = []): string {
+type Said = Array<{ role: 'user' | 'assistant'; text: string }>;
+
+/** What was said and done in Jarvis Live, cut to what the voice can be handed. */
+function liveRecord(messages: Said, actions: string[]): string[] {
   const done: string[] = [];
   for (let index = actions.length - 1, room = ACTION_CHARS; index >= 0 && actions[index].length <= room; index -= 1) {
     done.unshift(actions[index]);
@@ -29,12 +38,28 @@ export function voiceResumePrompt(messages: Array<{ role: 'user' | 'assistant'; 
     room -= line.length;
   }
   return [
-    'I just closed Jarvis Live and came back to this chat. Remember this record of it. This is what was said there:',
     ...lines,
     ...(done.length ? ['These are the actions Jarvis Live performed on the computer:', ...done] : []),
+  ];
+}
+
+export function voiceResumePrompt(messages: Said, actions: string[] = []): string {
+  return [
+    'I just closed Jarvis Live and came back to this chat. Remember this record of it. This is what was said there:',
+    ...liveRecord(messages, actions),
     'Now say exactly "Welcome back to Jarvis voice." and nothing else. Do not repeat or summarize the record.',
     'If I ask about it later, answer from this record: what was asked and what was actually done.',
     'Do not call any tool or start any task now.',
+  ].join('\n');
+}
+
+export function turboResumePrompt(messages: Said, actions: string[] = []): string {
+  const record = liveRecord(messages, actions);
+  return [
+    'I switched from Jarvis Live to Jarvis Turbo, which is you with computer use on Skyreverse.',
+    ...(record.length ? ['Remember this record of Jarvis Live. It is history, not a request:', ...record] : []),
+    'Now say exactly "Jarvis Turbo is on." and nothing else.',
+    'Do not call any tool or start any task now; wait for what I ask next.',
   ].join('\n');
 }
 

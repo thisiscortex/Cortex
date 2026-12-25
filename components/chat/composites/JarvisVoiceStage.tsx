@@ -9,6 +9,7 @@ import type { RealtimeVoiceFilterState } from '@/lib/voice/codex-realtime-client
 import { JarvisVoiceOrb, LiveVoiceAudioControls, JARVIS_ORB_INLINE_SIZE } from '../primitives/JarvisVoiceOrb';
 import { Keyboard, Square } from 'lucide-react';
 import { VoiceReplyModelControl } from '@/components/voice-model/VoiceReplyModelControl';
+import { JarvisModeBadge } from './JarvisModeBadge';
 
 export function jarvisVoiceStatus(
   state: VoiceConversationState,
@@ -55,6 +56,7 @@ export function JarvisVoiceStage({
   onBackToText,
   hidden,
   computerOn = false,
+  turbo = false,
   dive = false,
   aside,
 }: {
@@ -71,6 +73,8 @@ export function JarvisVoiceStage({
   onBackToText: () => void;
   hidden: boolean;
   computerOn?: boolean;
+  /** Computer use runs on Skyreverse. */
+  turbo?: boolean;
   /** Dive turn: brand the stage Dive instead of Jarvis. */
   dive?: boolean;
   /** Optional prompt shown under the action row. */
@@ -95,7 +99,7 @@ export function JarvisVoiceStage({
         <JarvisVoiceOrb state={state} size={JARVIS_ORB_INLINE_SIZE} />
       </div>
       <div className="jarvis-voice-copy">
-        <div className="jarvis-voice-kicker">{dive ? t('dive') : t('cortexJarvis')}{computerOn && <span className="jarvis-voice-computer-badge">{t('computerOn')}</span>}</div>
+        <div className="jarvis-voice-kicker">{dive ? t('dive') : <JarvisModeBadge mode={turbo ? 'turbo' : 'voice'} />}{computerOn && <span className="jarvis-voice-computer-badge">{t('computerOn')}</span>}</div>
         <div className="jarvis-voice-state" role="status" aria-live="polite">
           {jarvisVoiceStatus(state, capability, filterState, inputMuted, outputMuted)}
         </div>

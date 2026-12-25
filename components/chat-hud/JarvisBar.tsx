@@ -4,6 +4,7 @@ import type { ReactNode } from 'react';
 import { useTranslations } from 'next-intl';
 import { Mic, MonitorDot, MousePointerClick, Power, Square, X } from 'lucide-react';
 import { getChatHudWindowBridge } from '@/lib/chat-hud';
+import { JarvisModeBadge } from '@/components/chat/composites/JarvisModeBadge';
 import type { JarvisLive } from './useJarvisLive';
 import styles from './JarvisBar.module.css';
 
@@ -35,7 +36,7 @@ export default function JarvisBar({ live, composer, onClose, closing }: {
         : <span className={phase === 'connecting' || phase === 'turningOff' ? styles.spinner : styles.dot} aria-hidden="true" />}
       {composer ?? (
         <span className={styles.title}>
-          <strong>Jarvis Live</strong>
+          <JarvisModeBadge mode="live" />
           {(inCall || phase === 'turningOff') && <span>{status}</span>}
         </span>
       )}

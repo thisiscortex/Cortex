@@ -768,3 +768,39 @@ test('vision only still moves Cortex\'s own windows, and open_app "Cortex" shows
   assert.deepEqual(moved, ['hide_hud', 'show_cortex']);
   await live.stopCall();
 });
+
+test('switch_to_turbo hands over and ends the call, only with computer control on', async () => {
+  for (const autoApprove of [false, true]) {
+    const server = fakeServer();
+    const events = [];
+    const asked = [];
+    const live = createJarvisLive({
+      storeFile: temporaryFile(), api: server.api, closeDelayMs: 5, emit: (event) => events.push(event.kind),
+      ownWindows: async (name) => { asked.push(name); return ''; },
+    });
+    await live.enable({ autoApprove });
+    await live.startCall();
+    live.event(toolCall('t', 'link_1', 'switch_to_turbo', {}));
+    server.commands.push(command(1, 'switch_to_turbo', {}));
+    await until(() => server.responses.length === 1);
+    assert.equal(server.responses[0].resp_json.result.isError, !autoApprove);
+    if (autoApprove) await until(() => events.includes('close-requested'));
+    assert.deepEqual(asked, autoApprove ? ['switch_to_turbo'] : []);
+    await live.stopCall();
+  }
+});
+
+test('switch_to_turbo keeps the call when Turbo cannot be used', async () => {
+  const { createOwnWindows } = require('./own-windows');
+  const done = [];
+  const make = (access) => createOwnWindows({
+    hud: () => ({ requestJarvisTurbo: () => { done.push('turbo'); return true; } }),
+    showCortex: async () => { done.push('cortex'); },
+    turboAccess: async () => access,
+  });
+  await assert.rejects(make({ eligible: false, plan: 'plus' })('switch_to_turbo', {}), /plus ChatGPT plan/);
+  await assert.rejects(make(null)('switch_to_turbo', {}), /not available right now/);
+  assert.deepEqual(done, []);
+  await make({ eligible: true, plan: 'pro' })('switch_to_turbo', {});
+  assert.deepEqual(done, ['cortex', 'turbo']);
+});

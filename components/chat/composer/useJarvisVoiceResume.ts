@@ -44,7 +44,7 @@ export function useJarvisVoiceResume({ sessionId, ready, startVoice, client }: {
       const request = takeVoiceResume(sessionId);
       if (!request) return;
       void call.current.startVoice()
-        .then(() => call.current.client()?.askAloud(request.prompt))
+        .then(() => { request.after?.(); return call.current.client()?.askAloud(request.prompt); })
         .catch((error) => console.error('[jarvis-live] Voice could not report the conversation.', error));
     };
     resume();

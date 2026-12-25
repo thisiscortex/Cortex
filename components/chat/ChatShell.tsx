@@ -198,6 +198,7 @@ export function ChatShell({
   voiceDraftIdRef,
   voiceComputerSaving,
   voiceComputerControl,
+  voiceComputerBackend,
   onEnableComputerControlForVoice,
   diveBlockedReason,
   diveAccessBusy,
@@ -874,6 +875,7 @@ export function ChatShell({
               voiceDraftIdRef={voiceDraftIdRef}
               voiceComputerSaving={voiceComputerSaving}
               voiceComputerControl={voiceComputerControl}
+              voiceComputerBackend={voiceComputerBackend}
               onEnableComputerControlForVoice={onEnableComputerControlForVoice}
               diveBlockedReason={diveBlockedReason}
               diveAccessBusy={diveAccessBusy}

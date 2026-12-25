@@ -2470,6 +2470,10 @@ function startJarvisLive() {
     isTrustedSender: (event) => isTrustedRenderer(event?.senderFrame?.url || '', APP_URL),
     hud: () => chatHudController,
     showCortex: bringCortexToFront,
+    turboAccess: async () => {
+      const response = await fetch(`${APP_URL}/api/computer-backend/skyreverse`, { method: 'POST' });
+      return response.ok ? response.json() : null;
+    },
     onLine: (line) => chatHudController?.addTranscriptLine(line),
   });
   // The HUD is Jarvis: one shortcut opens or closes it over any app.

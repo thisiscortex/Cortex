@@ -130,6 +130,8 @@ import { JarvisVoiceStage } from '../composites/JarvisVoiceStage';
 import { openJarvisLiveFromVoice } from '@/lib/voice/jarvis-live/handoff';
 import { answerDive } from '@/lib/voice/dive-menu';
 import { useJarvisVoiceResume, useYieldToJarvisLive } from './useJarvisVoiceResume';
+import { isComputerBackend, type ComputerBackend } from '@/lib/computer-backend';
+import { useVoiceComputerMode } from './useVoiceComputerMode';
 import { VoiceSetupDialog } from '@/components/voice-setup/VoiceSetupDialog';
 import { useLocalVoiceInstall } from '@/components/voice-setup/useLocalVoiceInstall';
 import { useVoiceModelGateTrigger } from '@/components/voice-model-gate/useVoiceModelGateTrigger';
@@ -291,6 +293,7 @@ export function ChatInput({
   voiceDraftIdRef,
   voiceComputerSaving,
   voiceComputerControl = false,
+  voiceComputerBackend,
   onEnableComputerControlForVoice,
   diveBlockedReason = null,
   diveAccessBusy = false,
@@ -370,6 +373,7 @@ export function ChatInput({
   voiceFilter?: VoiceFilterPreset;
   voicePersona?: RealtimePersonaId;
   voiceComputerControl?: boolean;
+  voiceComputerBackend?: ComputerBackend;
   voiceDraftIdRef?: { current: string | null };
   voiceComputerSaving?: boolean;
   onEnableComputerControlForVoice?: () => Promise<boolean>;
@@ -535,6 +539,9 @@ export function ChatInput({
   // (mic prompt, draft not minted), so the start must read the latest value.
   const voiceComputerControlRef = useRef(voiceComputerControl);
   voiceComputerControlRef.current = voiceComputerControl;
+  const {
+    computerOn: voiceComputerOn, turbo: voiceTurbo, started: voiceCallStarted, changed: voiceComputerChanged,
+  } = useVoiceComputerMode(voiceComputerControl, voiceComputerBackend);
   // A draft edits the app-wide default, which applies to the next call rather
   // than retargeting one already in progress. Existing sessions remain live-
   // editable because their PATCH updates the speech model before this prop is
@@ -1929,6 +1936,15 @@ export function ChatInput({
             }
             return;
           }
+          if (event.type === 'computer_settings') {
+            voiceComputerChanged({
+              computerControl: typeof event.computerControl === 'boolean' ? event.computerControl : undefined,
+              computerBackend: isComputerBackend(event.computerBackend) ? event.computerBackend : undefined,
+            });
+            // Reloads the session, so the Computer toggle and provider picker follow the voice.
+            onRealtimeVoiceTurnCompletedRef.current?.();
+            return;
+          }
           if (event.type === 'open_jarvis_live') {
             const returnTo = (voiceExecutor === 'codex' || voiceExecutor === 'claude') && voiceSlug?.trim() && voiceSessionId?.trim()
               ? { provider: voiceExecutor, slug: voiceSlug.trim(), sessionId: voiceSessionId.trim(), title: '' }
@@ -2121,6 +2137,7 @@ export function ChatInput({
         return;
       }
       codexRealtimeRef.current = realtime;
+      voiceCallStarted(realtime.computerBackend);
       onRealtimeVoiceUiInputRef.current?.({ kind: 'call_identified', historyCallId: realtime.historyCallId });
       if (realtimeRecoveryNoticeRef.current) {
         realtimeRecoveryNoticeRef.current = false;
@@ -2599,7 +2616,8 @@ export function ChatInput({
 
   useYieldToJarvisLive(liveCallActive, stopJarvisVoice);
   useJarvisVoiceResume({
-    sessionId: voiceSessionId?.trim(),
+    // A new chat has no id yet, so it is addressed by its provider.
+    sessionId: voiceSessionId?.trim() || `draft:${voiceExecutor}`,
     ready: liveVoiceEnabled && liveVoiceSupported && !busy && !liveCallActive,
     startVoice: () => startLiveVoice(),
     client: () => codexRealtimeRef.current,
@@ -3390,7 +3408,8 @@ export function ChatInput({
               onStop={stopJarvisVoice}
               onBackToText={closeJarvisVoice}
               hidden={voiceMorph === 'to-text'}
-              computerOn={voiceComputerControl}
+              computerOn={voiceComputerOn}
+              turbo={voiceTurbo}
               dive={isDiveVoiceTurn(diveComputerRef.current)}
               aside={computerNudge}
             />

@@ -1,7 +1,7 @@
 'use strict';
 
 // What the window tools do, and the few words the voice model gets back.
-function createOwnWindows({ hud, showCortex }) {
+function createOwnWindows({ hud, showCortex, turboAccess }) {
   const need = (ok) => { if (!ok) throw new Error('The Jarvis HUD is not open.'); };
   return async function ownWindows(name, args) {
     if (name === 'hide_hud') { need(hud().setJarvisCollapsed(true)); return 'The HUD is now a red dot.'; }
@@ -15,6 +15,16 @@ function createOwnWindows({ hud, showCortex }) {
     // Cortex never takes input from the model, so its window is resized from here.
     if (name === 'cortex_full_screen') { (await showCortex()).setFullScreen(true); return 'Cortex is full screen.'; }
     if (name === 'cortex_exit_full_screen') { (await showCortex()).setFullScreen(false); return 'Cortex is no longer full screen.'; }
+    if (name === 'switch_to_turbo') {
+      // Asked before anything closes, so a plan that cannot use it keeps this call.
+      const access = await turboAccess?.().catch(() => null);
+      if (access?.eligible !== true) {
+        throw new Error(access?.plan ? `Jarvis Turbo is not available on the ${access.plan} ChatGPT plan here. Tell the user.` : 'Jarvis Turbo is not available right now. Tell the user.');
+      }
+      await showCortex();
+      need(hud().requestJarvisTurbo());
+      return '';
+    }
     throw new Error(`Unknown tool: ${name}`);
   };
 }

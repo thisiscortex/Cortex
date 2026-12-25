@@ -623,11 +623,14 @@ function createChatHudController({
 
   // Set while a Jarvis HUD that a chat opened by voice is up.
   let jarvisReturn = null;
+  // Jarvis Live asked to carry on as Jarvis Turbo; acted on once its HUD closes.
+  let turboRequested = false;
 
   ipcMain.handle('chat-hud:open-jarvis-live', async (event, returnTo) => {
     assertTopFrame(event);
     assertMainWindowSender(event);
     jarvisReturn = validReturnTo(returnTo);
+    turboRequested = false;
     const running = !!hudWindow && !hudWindow.isDestroyed() && currentTarget?.jarvis === true;
     const result = await open({ jarvis: true });
     // A new HUD starts its own call; one already on screen has to be asked.
@@ -653,6 +656,19 @@ function createChatHudController({
     if (messages.length || actions.length) win.webContents.send('chat-hud:jarvis-transcript', { returnTo, conversation, messages, actions });
   }
 
+  /** The Turbo voice starts in the Codex chat that opened Jarvis, or in a new one. */
+  function handoffTurbo(value) {
+    const returnTo = jarvisReturn;
+    jarvisReturn = null;
+    turboRequested = false;
+    const win = getMainWindow?.();
+    if (!win || win.isDestroyed()) return;
+    if (win.isMinimized?.()) win.restore?.();
+    win.show();
+    win.focus?.();
+    win.webContents.send('chat-hud:jarvis-turbo', { returnTo, messages: transcriptMessages(value), actions: transcriptActions(value) });
+  }
+
   /** A line of the running conversation, for the chat whose voice opened Jarvis. */
   function addTranscriptLine(line) {
     const win = getMainWindow?.();
@@ -668,7 +684,10 @@ function createChatHudController({
     const fromHud = !!hudWindow && !hudWindow.isDestroyed() && event.sender.id === hudWindow.webContents.id;
     const wasJarvis = currentTarget?.jarvis === true;
     const result = await closeHud();
-    if (fromHud && wasJarvis) returnTranscript(options?.openConversation);
+    if (fromHud && wasJarvis) {
+      if (turboRequested) handoffTurbo(options?.openConversation);
+      else returnTranscript(options?.openConversation);
+    }
     return result;
   });
 
@@ -760,6 +779,10 @@ function createChatHudController({
     close: closeHud,
     setJarvisCollapsed: (collapsed) => jarvisWindow.setCollapsed(collapsed),
     raiseJarvis: () => jarvisWindow.raise(),
+    requestJarvisTurbo() {
+      turboRequested = !!hudWindow && !hudWindow.isDestroyed() && currentTarget?.jarvis === true;
+      return turboRequested;
+    },
     moveJarvis: (position, screenNumber) => jarvisWindow.moveTo(position, screenNumber),
     isMainWindowHiddenForHud: () => hidMainWindowForHud,
     // Screen-capture and input arbitration (03-target-architecture.md §9),
@@ -775,6 +798,7 @@ function createChatHudController({
       }
       // Opened by the shortcut, so no chat is waiting for the transcript.
       jarvisReturn = null;
+      turboRequested = false;
       return open({ jarvis: true });
     },
     restoreCapture,

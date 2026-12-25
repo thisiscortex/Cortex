@@ -6526,7 +6526,16 @@ export default function SessionsApp({ initialSettings }: { initialSettings: AppS
   // path — this is not a new fetch mechanism.
   const openChatRef = useRef(openChat);
   openChatRef.current = openChat;
-  useOpenHudConversation(openConversationFromRef);
+  useOpenHudConversation(openConversationFromRef, async () => {
+    // Computer control is app-wide, so the new chat opens with it on.
+    await apiClient.fetch('/api/settings', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ computerControl: true }) });
+    computerPreferenceRef.current = true;
+    openAgentDraft('codex');
+    return () => {
+      const draftId = voiceDraftIdRef.current;
+      if (draftId) changeComputerBackend('skydive-reverse', { provider: 'codex', url: `/api/session/draft/${encodeURIComponent(draftId)}?provider=codex` });
+    };
+  });
   useEffect(() => window.claudeSessions?.chatHud?.onChanged?.((status) => {
     if (status.open) return;
     const target = status.target as { provider: Provider; slug: string; sessionId: string } | null;
@@ -8529,6 +8538,7 @@ export default function SessionsApp({ initialSettings }: { initialSettings: AppS
             voiceDraftIdRef={voiceDraftIdRef}
             voiceComputerSaving={savingComputerControl}
             voiceComputerControl={isAgentCliSource(chat.source) ? computerControlEnabled : false}
+            voiceComputerBackend={computerBackend}
             onEnableComputerControlForVoice={isAgentCliSource(chat.source) ? () => setComputerControlSetting(true) : undefined}
             diveBlockedReason={divePreflight.block}
             diveAccessBusy={diveAccessBusy}
