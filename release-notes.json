@@ -2,6 +2,52 @@
   "schema": 1,
   "releases": [
     {
+      "tag": "1.1.12",
+      "date": "2026-12-25",
+      "items": [
+        {
+          "kind": "new",
+          "text": {
+            "en": "WhatsApp Accountant learns your template and posts receipts to a separate Sheet and CSV with Drive links. It flags uncertain fields in chat.",
+            "vi": "WhatsApp Accountant học mẫu của bạn và tự ghi hóa đơn vào Sheet và CSV riêng, kèm liên kết ảnh trên Drive. Bot báo các trường chưa chắc ngay trong chat.",
+            "fr": "WhatsApp Accountant apprend votre modèle et enregistre les reçus dans une feuille et un CSV distincts avec des liens Drive. Il signale les champs incertains dans le chat."
+          }
+        },
+        {
+          "kind": "fixed",
+          "text": {
+            "en": "WhatsApp Auto-Reply and Accountant now detect repeat deliveries of the same message.",
+            "vi": "WhatsApp Auto-Reply và Accountant nhận diện tin nhắn được gửi lại để tránh xử lý trùng.",
+            "fr": "WhatsApp Auto-Reply et Accountant détectent les livraisons répétées du même message."
+          }
+        },
+        {
+          "kind": "improved",
+          "text": {
+            "en": "Switch computer control providers by voice or in chat. Jarvis shows the active mode.",
+            "vi": "Chuyển công cụ điều khiển máy tính bằng giọng nói hoặc qua chat. Jarvis hiển thị chế độ đang dùng.",
+            "fr": "Changez de fournisseur de contrôle de l’ordinateur à la voix ou dans le chat. Jarvis affiche le mode actif."
+          }
+        },
+        {
+          "kind": "improved",
+          "text": {
+            "en": "Local Concierge understands direct call requests in Vietnamese that include an international number and a question.",
+            "vi": "Local Concierge hiểu yêu cầu gọi bằng tiếng Việt có số điện thoại quốc tế và câu hỏi.",
+            "fr": "Local Concierge comprend les demandes d’appel en vietnamien qui précisent un numéro international et une question."
+          }
+        },
+        {
+          "kind": "fixed",
+          "text": {
+            "en": "The App Store recognizes installed apps more reliably.",
+            "vi": "App Store nhận diện ứng dụng đã cài chính xác hơn.",
+            "fr": "L’App Store reconnaît mieux les applications installées."
+          }
+        }
+      ]
+    },
+    {
       "tag": "1.1.11",
       "date": "2026-12-24",
       "items": [
