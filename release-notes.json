@@ -2,6 +2,60 @@
   "schema": 1,
   "releases": [
     {
+      "tag": "1.1.13",
+      "date": "2026-12-25",
+      "items": [
+        {
+          "kind": "new",
+          "text": {
+            "en": "Jarvis can read and manage Google Calendar. Reconnect your Google account to grant Calendar access.",
+            "vi": "Jarvis đọc và quản lý được Google Calendar. Hãy kết nối lại tài khoản Google để cấp quyền Lịch.",
+            "fr": "Jarvis peut consulter et gérer Google Agenda. Reconnectez votre compte Google pour autoriser l’accès à l’agenda."
+          }
+        },
+        {
+          "kind": "new",
+          "text": {
+            "en": "Choose Auto-Reply and Accountant separately for each WhatsApp account. New accounts start with both off.",
+            "vi": "Bật Auto-Reply và Accountant riêng cho từng tài khoản WhatsApp. Tài khoản mới mặc định tắt cả hai.",
+            "fr": "Choisissez Auto-Reply et Accountant séparément pour chaque compte WhatsApp. Les nouveaux comptes démarrent avec les deux désactivés."
+          }
+        },
+        {
+          "kind": "new",
+          "text": {
+            "en": "Open Jarvis Live from a typed chat and switch back to normal Jarvis.",
+            "vi": "Mở Jarvis Live từ chat gõ chữ và chuyển về Jarvis thường.",
+            "fr": "Ouvrez Jarvis Live depuis un chat écrit et revenez au Jarvis normal."
+          }
+        },
+        {
+          "kind": "improved",
+          "text": {
+            "en": "Approve all now also covers Gmail sends and Drive sharing and trash for the rest of the conversation, including public link sharing.",
+            "vi": "Approve all nay áp dụng cả cho việc gửi Gmail, chia sẻ và bỏ tệp Drive vào thùng rác trong phần còn lại của cuộc trò chuyện, kể cả chia sẻ link công khai.",
+            "fr": "Approve all couvre aussi les envois Gmail, le partage et la mise à la corbeille dans Drive pour le reste de la conversation, y compris les liens publics."
+          }
+        },
+        {
+          "kind": "fixed",
+          "text": {
+            "en": "Installing CallBot asks for the admin password once and keeps app audio working.",
+            "vi": "Cài CallBot chỉ hỏi mật khẩu quản trị một lần và âm thanh các ứng dụng vẫn hoạt động.",
+            "fr": "L’installation de CallBot demande le mot de passe administrateur une seule fois et préserve le son des applications."
+          }
+        },
+        {
+          "kind": "fixed",
+          "text": {
+            "en": "The Accountant window now scrolls.",
+            "vi": "Cửa sổ Accountant đã cuộn được.",
+            "fr": "La fenêtre Accountant peut désormais défiler."
+          }
+        }
+      ]
+    },
+    {
       "tag": "1.1.12",
       "date": "2026-12-25",
       "items": [
