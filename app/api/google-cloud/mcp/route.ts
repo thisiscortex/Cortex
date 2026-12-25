@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import path from 'node:path';
 import { NextResponse } from 'next/server';
-import { requestApproval, requestMandatoryApproval } from '@/lib/approval-registry';
+import { requestApproval } from '@/lib/approval-registry';
 import { isCodexAppApprovalReference, resolveCodexAppApprovalReference } from '@/lib/codex-session-leases';
 import { normalizeCortexCapabilityOrigin } from '@/lib/cortex-context-mcp';
 import { createLocalGoogleCloud } from '@/lib/google-account/google-cloud-host';
@@ -62,7 +62,7 @@ export async function POST(req: Request) {
       const approvalTurn = turn === 'read-only' ? null : isCodexAppApprovalReference(turn) ? resolveCodexAppApprovalReference(turn) : turn;
       const command = JSON.stringify(operation, null, 2);
       if (!approvalTurn || command.length > 8_000) return false;
-      const decision = await requestMandatoryApproval(approvalTurn, {
+      const decision = await requestApproval(approvalTurn, {
         kind: 'tool',
         title: tool.name.includes('reply') ? 'Send Gmail reply'
           : tool.name.includes('send') || tool.name.includes('forward') ? 'Send Gmail message'
@@ -70,10 +70,12 @@ export async function POST(req: Request) {
               : tool.name.includes('delete') || tool.name.includes('trash') ? 'Move Google data to trash'
                 : 'Change Google data',
         command,
+        // Never remembered per action: the only lasting grant is Approve all.
         signature: 'google:' + randomUUID(),
         source: 'provider-mcp',
+        availableDecisions: ['allow', 'approve_all', 'deny'],
       }, { signal: req.signal });
-      return decision === 'allow' && !req.signal.aborted;
+      return (decision === 'allow' || decision === 'allow_always') && !req.signal.aborted;
     };
     const result = await cloud.call(tool.name, args, { approve, signal: req.signal, workspaceRoot: workspaceFromRequest(req) });
     return NextResponse.json(result, { headers: { 'cache-control': 'no-store' } });

@@ -72,7 +72,7 @@ try {
   let grant: 'allow' | 'deny' = 'deny';
   let cards = 0;
   registerApprovalTurn({
-    turnId: 'fixture-turn', sessionId: 'fixture-session', permissionMode: 'full',
+    turnId: 'fixture-turn', sessionId: 'fixture-session',
     send(message) {
       const prompt = message as { type: string; command: string; id: string };
       if (prompt.type !== 'approval') return;
@@ -92,11 +92,17 @@ try {
   assert.equal(cards, 2);
   assert.equal(sent, 1);
   unregisterApprovalTurn('fixture-turn');
+  // Full mode skips the card for the rest of the conversation.
+  registerApprovalTurn({ turnId: 'full-turn', sessionId: 'full-session', permissionMode: 'full', send: () => { cards++; } });
+  assert.equal((await (await post('mail_send_reply', 'full-turn')).json()).json.id, 'fixture-sent');
+  assert.equal(cards, 2);
+  assert.equal(sent, 2);
+  unregisterApprovalTurn('full-turn');
   await revokeLocalGoogleGrant();
   assert.equal(revoked, 1);
   assert.equal(fs.existsSync(paths.adc), false);
   assert.equal(fs.existsSync(paths.client), true);
-  console.log('Google relay: turn-bound mandatory approval, exact reply, denial and revocation passed.');
+  console.log('Google relay: turn-bound approval, Full mode skip, exact reply, denial and revocation passed.');
 } finally {
   globalThis.fetch = originalFetch;
   fs.rmSync(root, { recursive: true, force: true });

@@ -12,6 +12,12 @@ Credentials and tokens never enter model prompts, logs, releases or support
 archives. Seven-day qualification and provider console setup are external-state
 gates, not fixture outcomes.
 
+Send, reply, forward, draft-send, Drive share and trash show the resolved
+operation on a Cortex card with Deny, Allow once and Approve all. Approve all
+(and Full mode) skips these cards for the rest of the conversation, including
+public link sharing. No per-action "always allow" is offered. Read-only turns
+still refuse them.
+
 Verify: Google Cloud MCP/relay, worker/vault and Gmail verifiers, typecheck and
 dedicated-account consent/send/revoke evidence.
 
