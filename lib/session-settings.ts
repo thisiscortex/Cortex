@@ -192,6 +192,8 @@ export function getSessionSettings(sessionId: string): SessionSettings {
  */
 export function findRawSessionBackend(provider: EngineKind, sessionId: string): ComputerBackend | undefined {
   if (!sessionId) return undefined;
+  const shared = loadSettings().computerBackend;
+  if (shared) return shared;
   const all = loadAllSessionSettings();
   const scoped = Object.keys(all).filter((key) => scopedKeyForSessionId(key, sessionId) && key.split(':')[1] === provider);
   const row = scoped.length === 1 ? all[scoped[0]] : scoped.length > 1 ? undefined : all[sessionId];
@@ -622,8 +624,9 @@ function publicSessionSettings(value: unknown): SessionSettings {
     _brainOperationId: _brainOperationId,
     ...settings
   } = normalized;
-  // Computer control is app-wide: whatever a row once stored, the one preference wins.
-  return { ...settings, computerControl: loadSettings().computerControl === true };
+  // Computer control and its backend are app-wide: whatever a row once stored, the one preference wins.
+  const { computerControl, computerBackend } = loadSettings();
+  return { ...settings, computerControl: computerControl === true, ...(computerBackend ? { computerBackend } : {}) };
 }
 
 function needsVoiceFilterMigration(all: Record<string, unknown>): boolean {

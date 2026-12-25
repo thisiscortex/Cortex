@@ -214,6 +214,7 @@ for (const name of [
   'drive_create', 'drive_copy', 'drive_update', 'drive_share', 'drive_delete',
   'docs_get', 'docs_edit', 'docs_batch_update',
   'sheets_metadata', 'sheets_read', 'sheets_search_rows', 'sheets_write', 'sheets_append', 'sheets_batch_update',
+  'calendar_list', 'calendar_events', 'calendar_get', 'calendar_create', 'calendar_update', 'calendar_delete',
 ]) {
   assert.ok(cloud.listTools().some((tool: { name: string }) => tool.name === name));
 }

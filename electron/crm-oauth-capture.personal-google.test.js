@@ -289,6 +289,7 @@ test('an existing client secret copy control is used even when Google omits the 
     'google-drive-api-ready',
     'google-sheets-api-ready',
     'google-docs-api-ready',
+    'google-calendar-api-ready',
     'google-open-overview',
     'google-production-audience-ready',
     `google-open-existing-client:${clientPath}`,
@@ -316,7 +317,7 @@ const clientPath = '/auth/clients/123456789';
 const secretProject = 'daring-tracer-515210-n2';
 const secretAttempts = [
   `google-create-project:${secretProject}`, 'google-gmail-api-ready', 'google-drive-api-ready', 'google-sheets-api-ready',
-  'google-docs-api-ready', 'google-open-overview', 'google-production-audience-ready',
+  'google-docs-api-ready', 'google-calendar-api-ready', 'google-open-overview', 'google-production-audience-ready',
   `google-open-existing-client:${clientPath}`, 'google-add-personal-secret',
 ];
 // Before the wizard has added any secret of its own.
@@ -421,7 +422,7 @@ test('with a managed Google Group also offered, the signed-in account is picked 
   const { result } = runStep(`https://console.cloud.google.com/auth/overview/create?hl=en&project=${project}`, {
     controls: [picker], supportList,
     attempts: [`google-create-project:${project}`, 'google-gmail-api-ready', 'google-drive-api-ready',
-      'google-sheets-api-ready', 'google-docs-api-ready', 'google-open-overview'],
+      'google-sheets-api-ready', 'google-docs-api-ready', 'google-calendar-api-ready', 'google-open-overview'],
   });
   assert.equal(result.actionAttempted, 'google-select-support-email-row:owner@example.com:1');
   assert.deepEqual(picked, ['owner@example.com']);

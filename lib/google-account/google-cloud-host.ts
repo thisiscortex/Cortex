@@ -8,7 +8,7 @@ import { initializeGoogleCloudCredentialVault } from '../../scripts/google-cloud
 import { cancelAuthorization } from '../../scripts/google-cloud-mcp/authorization.mjs';
 import { atomicWriteJson, googleCloudPaths, readJson, removeFile } from '../../scripts/google-cloud-mcp/paths.mjs';
 
-export const GOOGLE_ACCOUNT_SCOPES = ['gmail.modify', 'gmail.compose', 'drive', 'sheets', 'docs'] as const;
+export const GOOGLE_ACCOUNT_SCOPES = ['gmail.modify', 'gmail.compose', 'drive', 'sheets', 'docs', 'calendar'] as const;
 const paths = googleCloudPaths(GOOGLE_CLOUD_DIR);
 let connection: {
   paths: typeof paths;

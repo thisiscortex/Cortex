@@ -58,7 +58,8 @@ an OS permission error.
 ### Switching computer use by voice or agent
 
 Computer on/off and the provider (CUA, DeskDive, OpenAI, Skyreverse) can be changed two ways. "Jarvis Turbo" or
-"Turbo" means the voice on Skyreverse (`skydive-reverse`).
+"Turbo" means the voice on Skyreverse (`skydive-reverse`); "Jarvis normal" means CUA. The provider is one app-wide
+choice (`settings.computerBackend`), like Computer on/off; a session row only matters until the first pick.
 
 - Typed agent turns: `cortex.session_settings_set` takes `computerControl` and `computerBackend` (one approval card;
   applies from the next message). Voice executor turns do not get this tool.
@@ -67,6 +68,8 @@ Computer on/off and the provider (CUA, DeskDive, OpenAI, Skyreverse) can be chan
 - Jarvis Live: `switch_to_turbo` needs computer control on and an eligible plan. It ends the call and closes the HUD.
   A Codex chat that opened Jarvis gets Computer on, Skyreverse and its voice back; otherwise a new Codex chat opens
   with its voice. No request is carried over: Turbo asks what to do.
+  `switch_to_normal` hands over the same way to Jarvis voice on CUA, on any plan. When Live was not opened by a
+  chat's voice, both hand over to the chat on screen, and to a new Codex chat only when there is none.
 
 The voice panel and the Jarvis HUD name the mode with a coloured badge
 (`JarvisModeBadge`): Jarvis Voice, Jarvis Turbo (computer use on Skyreverse) and
@@ -218,6 +221,10 @@ call.
   the source.
 - ChatGPT may ask to approve a tool call (seen for `type_text`). Cortex cannot
   answer it; the action does not run.
+
+A typed chat request opens it through the `cortex` MCP tool `jarvis_live_open`
+(the `cortex-jarvis-live` connector answers only during a live call). No chat is
+waiting for that transcript, as with the shortcut.
 
 Verify: `bun run verify:jarvis-live`.
 

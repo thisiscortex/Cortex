@@ -104,7 +104,7 @@ export interface ChatHudMainBridge {
   openJarvisLive?: (returnTo: ChatHudReturnTo | null) => Promise<ChatHudMainBridgeStatus>;
   onJarvisTranscript?: (listener: (transcript: ChatHudTranscript) => void) => () => void;
   onJarvisLine?: (listener: (said: ChatHudLine) => void) => () => void;
-  /** Jarvis Live was asked to carry on as Jarvis Turbo (the voice on Skyreverse). */
+  /** Jarvis Live was asked to carry on as the chat voice: Jarvis Turbo or normal Jarvis. */
   onJarvisTurbo?: (listener: (handoff: ChatHudTurbo) => void) => () => void;
 }
 
@@ -133,6 +133,8 @@ export interface ChatHudTranscript {
 export interface ChatHudTurbo {
   /** Null when Jarvis Live was not opened from a chat. */
   returnTo: ChatHudReturnTo | null;
+  /** Skyreverse is Turbo; CUA is normal Jarvis. */
+  backend: 'skydive-reverse' | 'cua';
   messages: ChatHudTranscript['messages'];
   actions: string[];
 }

@@ -1,19 +1,19 @@
 'use client';
 
 import { useEffect, useRef } from 'react';
-import { getChatHudMainBridge, type ChatHudTranscript } from '@/lib/chat-hud';
+import { getChatHudMainBridge, type ChatHudReturnTo, type ChatHudTranscript } from '@/lib/chat-hud';
 import type { EntityReference } from '@/lib/knowledge-graph/types';
-import { requestVoiceResume, turboResumePrompt, voiceResumePrompt } from '@/lib/voice/jarvis-live/voice-resume';
+import { requestVoiceResume, switchResumePrompt, voiceResumePrompt } from '@/lib/voice/jarvis-live/voice-resume';
 import { createLiveLineWriter } from '@/lib/voice/jarvis-live/live-lines';
 
 type OpenSession = (ref: EntityReference) => void;
 /** Opens a new Codex chat with computer use on; returns what finishes its setup once a call is up. */
-type OpenTurboDraft = () => Promise<() => void>;
+type OpenVoiceDraft = (backend: 'skydive-reverse' | 'cua') => Promise<() => void>;
 
-const patchTurbo = (url: string) => fetch(url, {
+const patchComputer = (url: string, computerBackend: 'skydive-reverse' | 'cua') => fetch(url, {
   method: 'PATCH',
   headers: { 'content-type': 'application/json' },
-  body: JSON.stringify({ settings: { computerControl: true, computerBackend: 'skydive-reverse' } }),
+  body: JSON.stringify({ settings: { computerControl: true, computerBackend } }),
 });
 
 async function addTranscript({ returnTo, messages, actions }: ChatHudTranscript): Promise<boolean> {
@@ -36,11 +36,13 @@ async function addTranscript({ returnTo, messages, actions }: ChatHudTranscript)
  * Jarvis turned on from a chat by voice: what is said shows in that chat as it is
  * said, and once the HUD closes the chat's voice call comes back.
  */
-export function useOpenHudConversation(openSession: OpenSession, openTurboDraft: OpenTurboDraft) {
+export function useOpenHudConversation(openSession: OpenSession, openVoiceDraft: OpenVoiceDraft, openChat: () => ChatHudReturnTo | null) {
+  const currentChat = useRef(openChat);
+  currentChat.current = openChat;
   const showSession = useRef(openSession);
   showSession.current = openSession;
-  const newTurboChat = useRef(openTurboDraft);
-  newTurboChat.current = openTurboDraft;
+  const newVoiceChat = useRef(openVoiceDraft);
+  newVoiceChat.current = openVoiceDraft;
 
   useEffect(() => {
     const bridge = getChatHudMainBridge();
@@ -55,22 +57,25 @@ export function useOpenHudConversation(openSession: OpenSession, openTurboDraft:
         showSession.current({ docId: `conversation:${returnTo.provider}:${returnTo.slug}/${returnTo.sessionId}`, kind: 'conversation', title: returnTo.title || (returnTo.provider === 'claude' ? 'Claude' : 'Codex'), snippet: '' });
       });
     });
-    const stopTurbo = bridge?.onJarvisTurbo?.(({ returnTo, messages, actions }) => {
+    const stopTurbo = bridge?.onJarvisTurbo?.(({ returnTo: openedFrom, backend, messages, actions }) => {
+      // Live opened by typing or by the shortcut names no chat: carry on in the one on screen.
+      const returnTo = openedFrom ?? currentChat.current();
       void lines.flush().then(async () => {
-        const prompt = turboResumePrompt(messages, actions);
+        const prompt = switchResumePrompt(messages, actions, backend);
         if (returnTo && (messages.length || actions.length)) {
           await addTranscript({ returnTo, messages, actions, conversation: { source: 'chatgpt', id: '', title: '' } });
         }
-        // Skyreverse is Codex's only, so anything else carries on in a new Codex chat.
-        if (returnTo?.provider !== 'codex') {
-          const after = await newTurboChat.current();
+        // Skyreverse is Codex's only, so Turbo from anywhere else carries on in a new Codex chat.
+        if (!returnTo || (backend === 'skydive-reverse' && returnTo.provider !== 'codex')) {
+          const after = await newVoiceChat.current(backend);
           requestVoiceResume({ sessionId: 'draft:codex', prompt, after });
           return;
         }
-        const saved = await patchTurbo(`/api/session/${encodeURIComponent(returnTo.slug)}/${encodeURIComponent(returnTo.sessionId)}?provider=codex`);
-        if (!saved.ok) throw new Error((await saved.json().catch(() => null))?.error || 'Could not switch this chat to Jarvis Turbo.');
+        const { provider } = returnTo;
+        const saved = await patchComputer(`/api/session/${encodeURIComponent(returnTo.slug)}/${encodeURIComponent(returnTo.sessionId)}?provider=${provider}`, backend);
+        if (!saved.ok) throw new Error((await saved.json().catch(() => null))?.error || 'Could not switch this chat to Jarvis voice.');
         requestVoiceResume({ sessionId: returnTo.sessionId, prompt });
-        showSession.current({ docId: `conversation:codex:${returnTo.slug}/${returnTo.sessionId}`, kind: 'conversation', title: returnTo.title || 'Codex', snippet: '' });
+        showSession.current({ docId: `conversation:${provider}:${returnTo.slug}/${returnTo.sessionId}`, kind: 'conversation', title: returnTo.title || (provider === 'claude' ? 'Claude' : 'Codex'), snippet: '' });
       }).catch((error) => window.alert(error instanceof Error ? error.message : String(error)));
     });
     return () => { stopLines?.(); stopTranscript?.(); stopTurbo?.(); void lines.flush(); };
