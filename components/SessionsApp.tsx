@@ -454,7 +454,7 @@ import {attentionPollDelay} from '@/lib/poll-attention';
 import {resumePausedDeskDive} from '@/components/computer-backend/resumePausedDeskDive';
 import {ComputerBackendPicker} from '@/components/computer-backend/ComputerBackendPicker';
 import {useComputerBackend} from '@/components/computer-backend/useComputerBackend';
-import {DEFAULT_COMPUTER_BACKEND, normalizeComputerBackend} from '@/lib/computer-backend';
+import {normalizeComputerBackend} from '@/lib/computer-backend';
 import {
   applySessionStreamEvent,
   createInitialSessionStreamState,
@@ -3558,7 +3558,7 @@ export default function SessionsApp({ initialSettings }: { initialSettings: AppS
     setDraftSendEnabled(false);
     setPonytailMode(DEFAULT_PONYTAIL_MODE);
     setComputerControlEnabled(computerPreferenceRef.current);
-    adoptComputerBackend(DEFAULT_COMPUTER_BACKEND);
+    adoptComputerBackend(null);
     setObsidianEnabled(false);
     setCapforgeEnabled(false);
     setReaEnabled(false);
@@ -4282,7 +4282,7 @@ export default function SessionsApp({ initialSettings }: { initialSettings: AppS
       setContextControl(null);
       setPonytailMode(DEFAULT_PONYTAIL_MODE);
       setComputerControlEnabled(computerPreferenceRef.current);
-      adoptComputerBackend(DEFAULT_COMPUTER_BACKEND);
+      adoptComputerBackend(null);
       setObsidianEnabled(false);
       setCapforgeEnabled(false);
       setReaEnabled(false);
@@ -4563,7 +4563,7 @@ export default function SessionsApp({ initialSettings }: { initialSettings: AppS
       setVoiceApproval(null);
       setPonytailMode(DEFAULT_PONYTAIL_MODE);
       setComputerControlEnabled(computerPreferenceRef.current);
-      adoptComputerBackend(DEFAULT_COMPUTER_BACKEND);
+      adoptComputerBackend(null);
       setObsidianEnabled(false);
       setCapforgeEnabled(false);
       setReaEnabled(false);
@@ -6549,7 +6549,23 @@ export default function SessionsApp({ initialSettings }: { initialSettings: AppS
   // path — this is not a new fetch mechanism.
   const openChatRef = useRef(openChat);
   openChatRef.current = openChat;
-  useOpenHudConversation(openConversationFromRef);
+  useOpenHudConversation(openConversationFromRef, async (backend) => {
+    // Computer control is app-wide, so the new chat opens with it on.
+    await apiClient.fetch('/api/settings', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ computerControl: true }) });
+    computerPreferenceRef.current = true;
+    // Saved before the call starts, which reads the app-wide choice.
+    await apiClient.fetch('/api/computer-backend/preference', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ backend }) });
+    openAgentDraft('codex');
+    return () => {
+      const draftId = voiceDraftIdRef.current;
+      if (draftId) changeComputerBackend(backend, { provider: 'codex', url: `/api/session/draft/${encodeURIComponent(draftId)}?provider=codex` });
+    };
+  }, () => {
+    const focused = chatHudFocusRef.current;
+    return focused && (focused.provider === 'codex' || focused.provider === 'claude')
+      ? { provider: focused.provider, slug: focused.slug, sessionId: focused.sessionId, title: displayedChatTitle }
+      : null;
+  });
   useEffect(() => window.claudeSessions?.chatHud?.onChanged?.((status) => {
     if (status.open) return;
     const target = status.target as { provider: Provider; slug: string; sessionId: string } | null;
@@ -8602,6 +8618,7 @@ export default function SessionsApp({ initialSettings }: { initialSettings: AppS
             voiceDraftIdRef={voiceDraftIdRef}
             voiceComputerSaving={savingComputerControl}
             voiceComputerControl={isAgentCliSource(chat.source) ? computerControlEnabled : false}
+            voiceComputerBackend={computerBackend}
             onEnableComputerControlForVoice={isAgentCliSource(chat.source) ? () => setComputerControlSetting(true) : undefined}
             diveBlockedReason={divePreflight.block}
             diveAccessBusy={diveAccessBusy}

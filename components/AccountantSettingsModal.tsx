@@ -1,5 +1,8 @@
 'use client';
 
+import TemplateProgressPanel from './accountant/TemplateProgressPanel';
+import {progressMime, readTemplateResult, type TemplateProgress} from '@/lib/accountant-template/progress';
+import TemplateReview from './accountant/TemplateReview';
 import { useTranslations } from 'next-intl';
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
 import {
@@ -85,6 +88,7 @@ type GoogleDriveReceiptStatus = {
   connectorError: string | null;
   uploadedReceipts: number;
   synced: number;
+  needsReview?: number;
   pending: number;
   failed: number;
   lastAttemptAt: string | null;
@@ -246,6 +250,8 @@ export default function AccountantSettingsModal({
   const [loading, setLoading] = useState(false);
   const [refreshingGroups, setRefreshingGroups] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [templateBusy, setTemplateBusy] = useState(false);
+  const [saveProgress, setSaveProgress] = useState<TemplateProgress>();
   const [deleting, setDeleting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
@@ -477,15 +483,17 @@ export default function AccountantSettingsModal({
 
   const save = async (event: FormEvent) => {
     event.preventDefault();
-    if (!canSaveProvider || saving || loading) return;
+    if (!canSaveProvider || saving || loading || templateBusy) return;
     setSaving(true);
+    const withTemplate = !!draft.reportTemplateUrl.trim();
+    if (withTemplate) setSaveProgress({stage:'save'});
     setError(null);
     setSaved(false);
     try {
       if (providerChanged && !(await providers.refresh()).includes(draft.provider)) return;
       const response = await fetch('/api/accountant', {
         method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', Accept: withTemplate ? progressMime : 'application/json' },
         body: JSON.stringify({
           accountId,
           originalGroupId,
@@ -496,7 +504,7 @@ export default function AccountantSettingsModal({
           },
         }),
       });
-      const data = await response.json().catch(() => ({}));
+      const data = await readTemplateResult(response, setSaveProgress);
       if (!response.ok || data.error) throw new Error(data.error || 'Could not save company.');
       applySnapshot(data as AccountantSnapshot, draft.groupId);
       if (data.reportTemplateError) {
@@ -510,6 +518,7 @@ export default function AccountantSettingsModal({
     } catch (saveError) {
       setError(errorText(saveError));
     } finally {
+      setSaveProgress(undefined);
       setSaving(false);
     }
   };
@@ -859,7 +868,7 @@ export default function AccountantSettingsModal({
                   <strong>Receipt storage</strong>
                   <span>
                     {ui('receiptsSynced', { count: snapshot.googleDrive.synced })} · {ui('receiptsWaiting', {
-                      pending: snapshot.googleDrive.pending, failed: snapshot.googleDrive.failed,
+                      review: snapshot.googleDrive.needsReview ?? 0, pending: snapshot.googleDrive.pending, failed: snapshot.googleDrive.failed,
                     })}
                   </span>
                   <span>
@@ -1166,15 +1175,19 @@ export default function AccountantSettingsModal({
               </label>
 
               <label className="accountant-field wide">
-                <span>{ui('reportFormatExistingReportLink')}</span>
+                <span>Accounting template</span>
                 <input
-                  type="url"
+                  type="text"
                   value={draft.reportTemplateUrl}
                   onChange={(event) => setDraft((current) => ({ ...current, reportTemplateUrl: event.target.value }))}
                   placeholder="https://docs.google.com/spreadsheets/d/.../edit"
                   autoComplete="url"
                 />
               </label>
+              {saveProgress && <div className="accountant-field wide"><TemplateProgressPanel progress={saveProgress}/></div>}
+              <TemplateReview saving={saving} onBusy={setTemplateBusy} key={JSON.stringify([accountId,draft.provider,draft.groupId,draft.slug,draft.reportTemplateUrl,savedCompany?.reportTemplateUrl])}
+                accountId={accountId} groupId={draft.groupId} slug={draft.slug} needsProvider={needsProvider} provider={draft.provider} url={draft.reportTemplateUrl}
+                onSource={reportTemplateUrl=>setDraft(current=>({...current,reportTemplateUrl}))} />
             </div>
 
             {(error || snapshot.errors[0]) && (
@@ -1192,13 +1205,13 @@ export default function AccountantSettingsModal({
                   type="button"
                   className="accountant-delete-btn"
                   onClick={() => void remove()}
-                  disabled={deleting || saving}
+                  disabled={deleting || saving || templateBusy}
                 >
                   <Trash2 size={14} strokeWidth={2.2} aria-hidden="true" />
                   {deleting ? ui('removing') : ui('remove')}
                 </button>
               )}
-              <button type="submit" className="accountant-save-btn" disabled={saving || deleting || loading || !canSaveProvider}>
+              <button type="submit" className="accountant-save-btn" disabled={saving || deleting || loading || templateBusy || !canSaveProvider}>
                 <Save size={15} strokeWidth={2.3} aria-hidden="true" />
                 {saving ? ui('saving') : ui('saveCompany')}
               </button>

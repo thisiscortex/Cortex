@@ -1,0 +1,49 @@
+.panel {
+  scroll-margin-block: 12px 44px;
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  padding: 12px 14px;
+  border-radius: 10px;
+  border: 1px solid rgba(var(--cortex-line), 0.14);
+  background: var(--cortex-surface);
+  font-size: 13px;
+  line-height: 1.4;
+}
+.line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.line strong {
+  font-size: inherit;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.line time {
+  font-variant-numeric: tabular-nums;
+  margin-left: auto;
+}
+.line time,
+.detail {
+  color: var(--cortex-text-muted);
+  font-size: 12px;
+}
+.detail {
+  padding-left: 24px;
+}
+.spinner {
+  color: var(--cortex-accent);
+  flex: none;
+  animation: spin 1s linear infinite;
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .spinner {
+    animation: none;
+  }
+}

@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { copyTextToClipboard } from '@/lib/browser-actions';
 
-export type GoogleService = 'gmail' | 'drive' | 'sheets' | 'docs';
+export type GoogleService = 'gmail' | 'drive' | 'sheets' | 'docs' | 'calendar';
 type Status = {
   state: 'disconnected' | 'preparing' | 'action-required' | 'connected' | 'error';
   account: string | null;

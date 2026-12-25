@@ -1,3 +1,4 @@
+import { isComputerBackend, type ComputerBackend } from './computer-backend';
 import { normalizeBlacklist, normalizeReplyMode, type ReplyMode } from './messengers/contacts';
 import { DEFAULT_MAX_REPLIES, DEFAULT_REPLY_WINDOW_MINUTES, normalizeReplyLimit } from './messengers/reply-limit';
 import crypto from 'crypto';
@@ -51,6 +52,8 @@ export type VoiceExecutorModelPreference = 'balanced' | 'session';
 export interface Settings {
   /** Computer control opt-in. One app-wide choice that every session follows. */
   computerControl: boolean;
+  /** The Computer backend last picked, shared by every session. Absent until the user picks one. */
+  computerBackend?: ComputerBackend;
   autoReplyEnabled: boolean;
   autoReplyProviders: Record<EngineKind, boolean>;
   /** The persona/system prompt the WhatsApp auto-reply bot answers with. */
@@ -354,6 +357,7 @@ function normalizeStoredSettings(raw: any): Settings {
   });
   return {
     computerControl: raw.computerControl === true,
+    ...(isComputerBackend(raw.computerBackend) ? { computerBackend: raw.computerBackend } : {}),
     autoReplyEnabled: ENGINE_KINDS.some((provider) => autoReplyProviders[provider]),
     autoReplyProviders,
     whatsappSystemPrompt: normalizeWhatsappSystemPrompt(raw.whatsappSystemPrompt),
@@ -413,6 +417,7 @@ export function saveSettings(settings: Settings): Settings {
   const agentModelByProvider = normalizeAgentModelByProvider(settings.agentModelByProvider);
   const next: Settings = {
     computerControl: settings.computerControl === true,
+    ...(isComputerBackend(settings.computerBackend) ? { computerBackend: settings.computerBackend } : {}),
     autoReplyProviders,
     autoReplyEnabled: ENGINE_KINDS.some((provider) => autoReplyProviders[provider]),
     whatsappSystemPrompt: normalizeWhatsappSystemPrompt(settings.whatsappSystemPrompt),

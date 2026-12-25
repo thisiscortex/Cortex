@@ -24,6 +24,7 @@ import { InboundCallAssistantControl } from './local-concierge/LocalConciergeRea
 import MessengerAutoReplySection from './messengers/MessengerAutoReplySection';
 import GmailAutoReplyControl from './gmail-auto-reply/GmailAutoReplyControl';
 import WhatsAppAccountSection from './messengers/WhatsAppAccountSection';
+import WhatsAppAccountRoles from './messengers/WhatsAppAccountRoles';
 import WhatsAppRunControl from './messengers/WhatsAppRunControl';
 import AutoReplySettings from './messengers/AutoReplySettings';
 import SettingsSection from './messengers/SettingsSection';
@@ -486,13 +487,19 @@ export default function BotControl({
     } finally { setActioning(false); }
   };
 
+  // Accountant opens on its own number, which need not be the one selected for auto-reply.
+  const accountantAccount = whatsappAccounts.selected?.accountant
+    ? whatsappAccounts.selected
+    : whatsappAccounts.accounts.find((account) => account.accountant) ?? whatsappAccounts.selected;
+  const accountantAccountId = accountantAccount?.id ?? whatsappAccounts.selectedId;
+
   const openAccountant = () => {
     const openNativeWindow = window.claudeSessions?.accountant?.open;
     if (!openNativeWindow) {
       setAccountantSettingsOpen(true);
       return;
     }
-    void openNativeWindow(whatsappAccounts.selectedId).catch(() => {
+    void openNativeWindow(accountantAccountId).catch(() => {
       // The regular web/dev fallback remains available if Electron cannot open
       // the dedicated surface.
       setAccountantSettingsOpen(true);
@@ -984,6 +991,19 @@ export default function BotControl({
               role="tabpanel"
               aria-labelledby={`whatsapp-account-tab-${whatsappAccounts.selectedId}`}
             >
+            {accountantInstalled ? (
+              <WhatsAppAccountRoles
+                accounts={whatsappAccounts.accounts}
+                selectedId={whatsappAccounts.selectedId}
+                onChanged={async () => {
+                  await whatsappAccounts.refresh().catch(() => {});
+                  // The provider picker below mirrors the same setting.
+                  const next = await whatsappAccounts.refreshSettings().catch(() => null);
+                  if (next) setAutoReplyMode(next.enabled ? next.defaultProvider : 'off');
+                }}
+              />
+            ) : null}
+
             <SettingsSection title={t("connection")} step={1} divided>
               <WhatsAppRunControl
                 state={stateInfo}
@@ -1092,11 +1112,11 @@ export default function BotControl({
       )}
 
       <AccountantSettingsModal
-        key={whatsappAccounts.selectedId}
+        key={accountantAccountId}
         open={accountantSettingsOpen}
         onClose={() => setAccountantSettingsOpen(false)}
-        accountId={whatsappAccounts.selectedId}
-        accountLabel={whatsappAccounts.selected?.label || 'Personal'}
+        accountId={accountantAccountId}
+        accountLabel={accountantAccount?.label || 'Personal'}
       />
 
       <div className="sidebar-controls">

@@ -6,7 +6,7 @@ import { readAppInstallState } from '@/lib/appstore/state';
 import { MessengerToolError, type MessengerToolArguments } from './contract';
 import { approve, internal, type MessengerAuthority } from './host';
 import { redactLoginSecrets } from './redact';
-import { accountIdOf, readBlacklist, readReplyLimit, readReplyScope, sendMessages, setBlacklist, setReplyLimit, setReplyScope } from './messaging';
+import { accountantAccountIdOf, accountIdOf, readBlacklist, readReplyLimit, readReplyScope, sendMessages, setBlacklist, setReplyLimit, setReplyScope } from './messaging';
 import { accountantCompanyDelete, accountantCompanySave, accountantCompanySet, accountantConversationList, accountantConversationNew, accountantConversationSelect, accountantSheetsConnect, accountantSetupApply, accountantSheetsDisconnect, accountantSkillSet, accountantStatus, accountantSync } from './accountant';
 import { whatsappContactAdd, whatsappContactPersonaGet, whatsappContactPersonaSet, whatsappContactsList, whatsappConversationChange, whatsappConversationList } from './contacts';
 import { whatsappAccountAdd, whatsappAccountRemove, whatsappAccountRename, whatsappAccountsList, whatsappAutoReplySet, whatsappLogout, whatsappLogs, whatsappSetRunning, whatsappStatus } from './whatsapp';
@@ -167,7 +167,7 @@ export async function runMessengerTool(authority: MessengerAuthority, tool: stri
     case 'telegram_set_running': if (args.running === true) requireTelegramInstalled(); return setTelegramRunning(authority, args.running === true);
     case 'whatsapp_logout': return whatsappLogout(authority, args);
     case 'whatsapp_refresh_groups': {
-      const accountId = accountIdOf(args);
+      const accountId = accountantAccountIdOf(args);
       return internal(authority, '/api/accountant/groups', { method: 'POST', body: { accountId } }, 30_000);
     }
     case 'whatsapp_auto_reply_set': return whatsappAutoReplySet(authority, args);

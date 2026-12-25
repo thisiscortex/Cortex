@@ -1,14 +1,14 @@
 import { getAccountantConfigSnapshot, validateAccountantCompany, type AccountantCompany } from '@/lib/accountant-config';
 import { getAccountantCompanySessions, listAccountantConversationCandidates } from '@/lib/accountant-company-sessions';
 import { isAccountantEntitled } from '@/lib/messengers/accountant-entitlement';
-import { getWhatsAppAccount, listWhatsAppAccounts } from '@/lib/messengers/whatsapp-accounts';
+import { defaultAccountantAccountId, getWhatsAppAccount, listWhatsAppAccounts } from '@/lib/messengers/whatsapp-accounts';
 import { MessengerToolError, type MessengerToolArguments } from './contract';
 import { approve, internal, type MessengerAuthority } from './host';
-import { accountIdOf } from './messaging';
+import { accountantAccountIdOf } from './messaging';
 
 /**
  * Accountant tools. Everything goes through the routes the Accountant panel
- * calls (`/api/accountant/*`), scoped by `accountId` (omitted = Personal).
+ * calls (`/api/accountant/*`), scoped by `accountId` (omitted = the account used for Accountant).
  * Companies can be addressed by WhatsApp group id, company name or slug, and a
  * group by its observed name, so the agent never needs to guess an `@g.us` id.
  */
@@ -30,18 +30,20 @@ export async function accountantStatus(authority: MessengerAuthority, args: Mess
       nextStep: 'The Accountant is NOT available: it needs the WhatsApp auto-reply add-on installed from the App Store and an active App Store subscription. Tell the user; do not configure anything.',
     };
   }
-  const accountId = accountIdOf(args);
+  const accountId = accountantAccountIdOf(args);
   const account = getWhatsAppAccount(accountId);
   const value = await internal(authority, api('/api/accountant', accountId));
   const { companies, groups, errors, configExists, googleSheets, googleDrive, googleReports, companySessions, companyPreviousSessions } = value;
   return {
     available: true,
-    account: { id: account.id, label: account.label, linkedNumber: account.linkedNumber },
-    availableAccounts: listWhatsAppAccounts().map((item) => ({ id: item.id, label: item.label, linkedNumber: item.linkedNumber })),
+    account: { id: account.id, label: account.label, linkedNumber: account.linkedNumber, usedForAccountant: account.accountant },
+    availableAccounts: listWhatsAppAccounts().map((item) => ({ id: item.id, label: item.label, linkedNumber: item.linkedNumber, usedForAccountant: item.accountant })),
     configExists, errors, companies,
     observedGroups: (groups as any[]).map((group) => ({ groupId: group.groupId, name: group.name, memberCount: group.members?.length ?? 0, configured: group.configured, companySlug: group.companySlug })),
     googleSheets, googleDrive, googleReports, companySessions, companyPreviousSessions,
-    nextStep: !companies.length
+    nextStep: !account.accountant
+      ? 'This WhatsApp account is not used for Accountant, so it answers no company group. Ask the user to turn "Use for Accountant" on for it in the Accountant window or WhatsApp settings, or use an account with usedForAccountant.'
+      : !companies.length
       ? 'No company is configured. Start WhatsApp, let it observe the group, then use accountant_company_set with the group name (or accountant_company_save with the observed groupId ending in @g.us).'
       : 'Accountant is configured. Change one company with accountant_company_set; read or switch its agent conversation with accountant_company_conversation_*.',
   };
@@ -145,7 +147,7 @@ const saveBody = (accountId: string, plan: CompanyPlan) =>
  */
 export async function accountantCompanySet(authority: MessengerAuthority, args: MessengerToolArguments) {
   await requireAccountant();
-  const accountId = accountIdOf(args);
+  const accountId = accountantAccountIdOf(args);
   const plan = planCompany(accountId, args);
   if (plan.existing && !plan.changes.length) {
     return { accountId, changed: false, company: plan.existing, nextStep: 'Already the way you asked: nothing changed.' };
@@ -171,7 +173,7 @@ const APPLY_BUDGET_MS = 45_000;
 export async function accountantSetupApply(authority: MessengerAuthority, args: MessengerToolArguments) {
   await requireAccountant();
   const startedAt = Date.now();
-  const accountId = accountIdOf(args);
+  const accountId = accountantAccountIdOf(args);
   const items = (args.companies ?? []) as MessengerToolArguments[];
   if (!items.length && !args.googleSheets) throw new MessengerToolError('invalid_arguments', 'Give companies and/or googleSheets.');
   if (items.length > MAX_BATCH) throw new MessengerToolError('too_many_companies', `At most ${MAX_BATCH} companies per call; split the request. Nothing changed.`, 400);
@@ -231,7 +233,7 @@ export async function accountantSetupApply(authority: MessengerAuthority, args: 
 
 export async function accountantCompanySave(authority: MessengerAuthority, args: MessengerToolArguments) {
   await requireAccountant();
-  const accountId = accountIdOf(args);
+  const accountId = accountantAccountIdOf(args);
   const company = args.company as Record<string, unknown>;
   await approve(authority, 'Save Accountant company?', 'cortex.accountant_company_save',
     'The Accountant answers this WhatsApp group and sends its reminders on the schedule below.',
@@ -241,7 +243,7 @@ export async function accountantCompanySave(authority: MessengerAuthority, args:
 
 export async function accountantCompanyDelete(authority: MessengerAuthority, args: MessengerToolArguments) {
   await requireAccountant();
-  const accountId = accountIdOf(args);
+  const accountId = accountantAccountIdOf(args);
   await approve(authority, 'Delete Accountant company?', 'cortex.accountant_company_delete',
     'The company configuration is removed; WhatsApp history and receipts stay on disk.', `${cardLine(accountId)}\nGroup: ${String(args.groupId)}`);
   return internal(authority, '/api/accountant/agent', { method: 'POST', body: { action: 'delete_company', accountId, groupId: args.groupId, confirm: true } }, 40_000);
@@ -249,7 +251,7 @@ export async function accountantCompanyDelete(authority: MessengerAuthority, arg
 
 export async function accountantSheetsConnect(authority: MessengerAuthority, args: MessengerToolArguments) {
   await requireAccountant();
-  const accountId = accountIdOf(args);
+  const accountId = accountantAccountIdOf(args);
   await approve(authority, 'Connect Google Sheets?', 'cortex.accountant_google_sheets_connect',
     'Accountant will write company configuration rows to this spreadsheet through your Cortex Google Account.',
     `${cardLine(accountId)}\nSpreadsheet: ${String(args.spreadsheetUrl)}\nSheet: ${String(args.sheetName)}`);
@@ -258,12 +260,12 @@ export async function accountantSheetsConnect(authority: MessengerAuthority, arg
 
 export async function accountantSheetsDisconnect(authority: MessengerAuthority, args: MessengerToolArguments) {
   await requireAccountant();
-  return internal(authority, api('/api/accountant/google-sheets', accountIdOf(args)), { method: 'DELETE' });
+  return internal(authority, api('/api/accountant/google-sheets', accountantAccountIdOf(args)), { method: 'DELETE' });
 }
 
 export async function accountantSync(authority: MessengerAuthority, args: MessengerToolArguments) {
   await requireAccountant();
-  const accountId = accountIdOf(args);
+  const accountId = accountantAccountIdOf(args);
   await approve(authority, `Sync Accountant ${String(args.target)}?`, `cortex.accountant_sync ${String(args.target)}`,
     args.target === 'receipts' ? 'Recorded receipts are uploaded to Google Drive.' : 'Company configuration is written to the connected spreadsheet.',
     `${cardLine(accountId)}\nTarget: ${String(args.target)}`);
@@ -282,7 +284,7 @@ const currentSession = (accountId: string, company: AccountantCompany) => getAcc
 
 export async function accountantConversationList(authority: MessengerAuthority, args: MessengerToolArguments) {
   await requireAccountant();
-  const accountId = accountIdOf(args);
+  const accountId = accountantAccountIdOf(args);
   const company = companyOrThrow(accountId, args.company);
   const active = currentSession(accountId, company);
   const previous = getAccountantCompanySessions([company], accountId, true)[company.slug] ?? null;
@@ -298,7 +300,7 @@ export async function accountantConversationList(authority: MessengerAuthority, 
 
 export async function accountantConversationNew(authority: MessengerAuthority, args: MessengerToolArguments) {
   await requireAccountant();
-  const accountId = accountIdOf(args);
+  const accountId = accountantAccountIdOf(args);
   const company = companyOrThrow(accountId, args.company);
   const active = currentSession(accountId, company);
   if (!active) return { accountId, changed: false, nextStep: 'This company has no active conversation, so the next message already opens a fresh one.' };
@@ -311,7 +313,7 @@ export async function accountantConversationNew(authority: MessengerAuthority, a
 
 export async function accountantConversationSelect(authority: MessengerAuthority, args: MessengerToolArguments) {
   await requireAccountant();
-  const accountId = accountIdOf(args);
+  const accountId = accountantAccountIdOf(args);
   const company = companyOrThrow(accountId, args.company);
   // The fence is read before the approval wait, so a change made meanwhile is caught.
   const expected = args.expectedSessionId !== undefined ? String(args.expectedSessionId) : currentSession(accountId, company)?.sessionId ?? null;

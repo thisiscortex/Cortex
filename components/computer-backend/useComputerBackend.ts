@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { DEFAULT_COMPUTER_BACKEND, normalizeComputerBackend, type ComputerBackend } from '@/lib/computer-backend';
 
@@ -10,18 +10,38 @@ import { DEFAULT_COMPUTER_BACKEND, normalizeComputerBackend, type ComputerBacken
  * a settings row (a new draft) the choice stays local and travels with the first
  * turn. `adopt` seeds it from a loaded session without a round trip.
  * Skyreverse is checked against the ChatGPT plan first, drafts included.
+ * `adopt(null)` (a new chat) follows the app-wide choice.
  */
 export function useComputerBackend(
   target: { provider: string } | null,
   sessionUrl: string | null,
   onError: (message: string) => void,
 ) {
-  const [backend, setBackend] = useState<ComputerBackend>(DEFAULT_COMPUTER_BACKEND);
+  const [chosen, setBackend] = useState<ComputerBackend | null>(null);
+  const [shared, setShared] = useState<ComputerBackend>(DEFAULT_COMPUTER_BACKEND);
+  const backend = chosen ?? shared;
   const t = useTranslations('sessionWorkspace');
   // A newer choice or a session switch makes an in-flight answer stale.
   const requestRef = useRef(0);
 
-  const adopt = useCallback((next: ComputerBackend) => {
+  // Read again on focus: another window can change it.
+  useEffect(() => {
+    let active = true;
+    const read = () => {
+      fetch('/api/computer-backend/preference', { cache: 'no-store' })
+        .then((res) => (res.ok ? res.json() : null))
+        .then((data) => { if (active && data) setShared(normalizeComputerBackend(data.backend)); })
+        .catch(() => { /* Keep the last known choice. */ });
+    };
+    read();
+    window.addEventListener('focus', read);
+    return () => {
+      active = false;
+      window.removeEventListener('focus', read);
+    };
+  }, []);
+
+  const adopt = useCallback((next: ComputerBackend | null) => {
     requestRef.current += 1;
     setBackend(next);
   }, []);
@@ -43,7 +63,15 @@ export function useComputerBackend(
       }
     }
     setBackend(next);
-    if (!destination) return;
+    setShared(next);
+    if (!destination) {
+      fetch('/api/computer-backend/preference', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ backend: next }),
+      }).catch(() => onError('Could not remember the Computer backend.'));
+      return;
+    }
     fetch(destination.url, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
@@ -58,6 +86,7 @@ export function useComputerBackend(
       .catch(() => {
         if (request !== requestRef.current) return;
         setBackend(previous);
+        setShared(previous);
         onError('Could not change the Computer backend for this session.');
       });
   }, [backend, target, sessionUrl, onError, t]);

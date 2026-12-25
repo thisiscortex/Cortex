@@ -14,7 +14,9 @@ import {
   clearWhatsAppLinkedNumber,
   getWhatsAppAccount,
   listWhatsAppAccounts,
+  readWhatsAppAccountSettings,
   removeWhatsAppAccountRecord,
+  setWhatsAppAccountantRole,
   updateWhatsAppLinkedNumber,
   whatsappAccountPaths,
   type WhatsAppAccount,
@@ -113,6 +115,7 @@ export interface BotStatus {
 
 export interface WhatsAppAccountStatus extends WhatsAppAccount, BotStatus {
   linked: boolean;
+  autoReply: boolean;
 }
 
 export type BotGroupRefreshResult = { groupCount: number };
@@ -239,6 +242,7 @@ export function getAllBotStatuses(): WhatsAppAccountStatus[] {
     ...account,
     ...getBotStatus(account.id),
     linked: isWhatsAppLinked(account.id),
+    autoReply: readWhatsAppAccountSettings(account.id).enabled,
   }));
 }
 
@@ -263,7 +267,10 @@ export async function sendWhatsAppMessage(digits: string, text: string, accountI
 
 export function startBot(options: { accountantEnabled?: boolean; accountId?: string } = {}): { ok: boolean; error?: string } {
   const accountId = options.accountId ?? LEGACY_WHATSAPP_ACCOUNT_ID;
-  getWhatsAppAccount(accountId);
+  const account = getWhatsAppAccount(accountId);
+  // The entitlement says Accountant may run at all; the account role says
+  // whether this number is one that runs it.
+  const accountantEnabled = options.accountantEnabled === true && account.accountant;
   const process = getProc(accountId);
   if (isStopping(accountId, process)) return { ok: false, error: 'The messenger is still stopping. Please wait.' };
   if (process && process.exitCode === null) return { ok: false, error: 'Bot is already running' };
@@ -302,11 +309,12 @@ export function startBot(options: { accountantEnabled?: boolean; accountId?: str
       CORTEX_WHATSAPP_EVENT_LOG_FILE: paths.eventLogFile,
       CORTEX_WHATSAPP_OUTBOUND_ROOT: paths.outboundRoot,
       CORTEX_ACCOUNTANT_SKILL_FILE: ACCOUNTANT_SKILL_FILE,
-      ...(options.accountantEnabled ? { CORTEX_ACCOUNTANT_ENABLED: '1' } : {}),
+      // Always set, so a host environment value cannot turn the role back on.
+      CORTEX_ACCOUNTANT_ENABLED: accountantEnabled ? '1' : '0',
     },
   });
 
-  if (options.accountantEnabled) accountantEnabledAccounts().add(accountId);
+  if (accountantEnabled) accountantEnabledAccounts().add(accountId);
   else accountantEnabledAccounts().delete(accountId);
 
   writeSidecarPidFile(paths.pidFile, child, runtime.script);
@@ -380,6 +388,9 @@ export function stopAllBots(): void {
 
 export async function refreshBotGroups(accountId = LEGACY_WHATSAPP_ACCOUNT_ID): Promise<BotGroupRefreshResult> {
   getWhatsAppAccount(accountId);
+  if (!getWhatsAppAccount(accountId).accountant) {
+    throw new BotGroupRefreshError('This WhatsApp account is not used for Accountant. Turn that on for it first.', 409);
+  }
   const process = getProc(accountId);
   const status = getBotStatus(accountId);
   if (!process || !status.running) throw new BotGroupRefreshError('Start WhatsApp before fetching groups.', 409);
@@ -490,6 +501,32 @@ async function waitForBotGone(accountId: string, timeoutMs: number): Promise<boo
     await new Promise((resolve) => setTimeout(resolve, 200));
   }
   return !getProc(accountId);
+}
+
+/**
+ * The worker reads the role only at start, so a running account is restarted.
+ * Its linked session lives in the auth directory and is reused.
+ */
+export async function setAccountantRole(
+  accountId: string,
+  accountant: boolean,
+  entitled: boolean,
+): Promise<{ ok: boolean; restarted: boolean; error?: string }> {
+  const account = getWhatsAppAccount(accountId);
+  const child = getProc(accountId);
+  const live = !!child && child.exitCode === null && !isStopping(accountId, child);
+  const restart = live && accountantEnabledAccounts().has(accountId) !== (accountant && entitled);
+  if (restart && contactSet(accountId).size) {
+    return { ok: false, restarted: false, error: 'A reply is in progress on this account. Try again in a moment.' };
+  }
+  if (account.accountant !== accountant) setWhatsAppAccountantRole(accountId, accountant);
+  if (!restart) return { ok: true, restarted: false };
+  stopBot(accountId);
+  if (!(await waitForBotGone(accountId, 20_000))) {
+    return { ok: false, restarted: false, error: 'Saved, but WhatsApp is still stopping. Start it again to apply.' };
+  }
+  const started = startBot({ accountId, accountantEnabled: entitled });
+  return started.ok ? { ok: true, restarted: true } : { ok: false, restarted: false, error: started.error };
 }
 
 export interface BotLogoutResult {

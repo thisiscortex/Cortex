@@ -1,3 +1,4 @@
+import { assertSeparate } from './accountant-template/guard';
 import fs from 'fs';
 import path from 'path';
 import { accountantScope } from './accountant-scope';
@@ -143,6 +144,7 @@ export async function getGoogleDriveConnectorState(_refresh = false): Promise<Go
 }
 
 async function writeAndVerifyConfig(config: StoredGoogleSheetsConfig, companies: AccountantCompany[]): Promise<void> {
+  assertSeparate(config.spreadsheetId,companies);
   const google = await openAccountantGoogle('sheets');
   const values = companyRows(companies);
   if (values.length > 5_000) throw new Error('The Accountant configuration has too many rows to sync.');

@@ -148,6 +148,7 @@ export const CORE_TOOLS = [
   tool('font_size_set', 'Set the app-wide font size, the same setting as in the Cortex Settings popup: small, large (default) or larger. Applies to the open workspace immediately. Only use for the user\'s explicit request.', {
     size: { type: 'string', enum: ['small', 'large', 'larger'] },
   }, ['size'], true),
+  tool('jarvis_live_open', 'Open Jarvis Live (the Jarvis HUD) on this computer and start its call. Use when the user asks to open, start or turn on Jarvis Live. This is the only way to open it: any cortex-jarvis-live connector tool works only inside a Jarvis Live call that is already running, and reports offline otherwise. Only use for the user\'s explicit request.', {}, [], true),
   tool('tooling_inventory', 'Read a bounded inventory of configured MCP servers, native/app skills, and installed/available plugins for one provider. Commands, URLs, credentials, and skill paths are omitted.', {
     provider: { type: 'string', enum: ['claude', 'codex', 'meta', 'local', 'antigravity', 'grok', 'kimi'] },
     refresh: { type: 'boolean' },

@@ -21,6 +21,11 @@ identity before child processes, sets state/support roots, owns Chromium
 partitions and loads only packaged assets. Missing copied scripts/native
 artifacts can pass source tests but fail here.
 
+Desktop Turbopack builds load `@jitl/quickjs-singlefile-cjs-release-sync`
+as a server external. Its embedded WebAssembly bytes must survive unchanged
+for Accountant template execution. Verify the dependency resolves inside
+the packaged standalone directory and the Accountant routes load.
+
 The standalone server keeps Next's `experimental.preloadEntriesOnStart`
 disabled. A desktop process has one local renderer and hundreds of App Router
 API entries; eagerly requiring every entry before the first workspace request

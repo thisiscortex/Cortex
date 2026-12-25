@@ -33,6 +33,9 @@ export interface WhatsAppAccount {
   id: string;
   label: string;
   linkedNumber: string | null;
+  /** Whether this number handles Accountant company groups. Auto-reply to
+   *  direct messages is separate: it follows the account's own provider setting. */
+  accountant: boolean;
 }
 interface WhatsAppAccountRegistry {
   version: 1;
@@ -66,7 +69,7 @@ export interface WhatsAppAccountPaths {
 }
 
 function defaultAccount(): WhatsAppAccount {
-  return { id: LEGACY_WHATSAPP_ACCOUNT_ID, label: 'Personal', linkedNumber: null };
+  return { id: LEGACY_WHATSAPP_ACCOUNT_ID, label: 'Personal', linkedNumber: null, accountant: true };
 }
 
 function normalizeLabel(value: unknown, fallback: string): string {
@@ -100,6 +103,8 @@ function readRegistry(): WhatsAppAccountRegistry {
       id: value.id,
       label: normalizeLabel(value.label, value.id === LEGACY_WHATSAPP_ACCOUNT_ID ? 'Personal' : 'WhatsApp'),
       linkedNumber: normalizeLinkedNumber(value.linkedNumber),
+      // Entries saved before roles existed handled Accountant groups.
+      accountant: value.accountant !== false,
     });
   }
   if (!accounts.some((entry) => entry.id === LEGACY_WHATSAPP_ACCOUNT_ID)) accounts.unshift(defaultAccount());
@@ -147,13 +152,15 @@ export function createWhatsAppAccount(label?: unknown): WhatsAppAccount {
     id,
     label: normalizeLabel(label, nextAccountLabel(registry.accounts)),
     linkedNumber: null,
+    accountant: false,
   };
   registry.accounts.push(account);
   const paths = whatsappAccountPaths(id);
   fs.mkdirSync(paths.authDir, { recursive: true, mode: 0o700 });
   fs.mkdirSync(path.join(paths.runDir, 'contacts'), { recursive: true, mode: 0o700 });
   fs.mkdirSync(path.join(paths.runDir, 'knowledge'), { recursive: true, mode: 0o700 });
-  writeWhatsAppAccountSettings(id, readWhatsAppAccountSettings(LEGACY_WHATSAPP_ACCOUNT_ID));
+  // A new number takes on no job until the owner picks one for it.
+  writeWhatsAppAccountSettings(id, { ...readWhatsAppAccountSettings(LEGACY_WHATSAPP_ACCOUNT_ID), enabled: false });
   writeRegistry(registry);
   return { ...account };
 }
@@ -168,6 +175,24 @@ export function renameWhatsAppAccount(accountId: unknown, label: unknown): Whats
   account.label = normalized;
   writeRegistry(registry);
   return { ...account };
+}
+
+export function setWhatsAppAccountantRole(accountId: unknown, accountant: boolean): WhatsAppAccount {
+  if (!isWhatsAppAccountId(accountId)) throw new Error('Invalid WhatsApp account.');
+  const registry = readRegistry();
+  const account = registry.accounts.find((entry) => entry.id === accountId);
+  if (!account) throw new Error('WhatsApp account was not found.');
+  account.accountant = accountant;
+  writeRegistry(registry);
+  return { ...account };
+}
+
+/** The account Accountant work goes to when the caller names none. */
+export function defaultAccountantAccountId(): string {
+  const accounts = readRegistry().accounts;
+  const chosen = accounts.find((entry) => entry.id === LEGACY_WHATSAPP_ACCOUNT_ID && entry.accountant)
+    ?? accounts.find((entry) => entry.accountant);
+  return chosen?.id ?? LEGACY_WHATSAPP_ACCOUNT_ID;
 }
 
 export function updateWhatsAppLinkedNumber(accountId: unknown, linkedNumber: unknown): WhatsAppAccount {

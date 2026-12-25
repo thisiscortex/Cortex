@@ -18,7 +18,7 @@ import {
   Users,
 } from 'lucide-react';
 import AccountantSettingsModal from '@/components/AccountantSettingsModal';
-import { WhatsAppAccountTabs } from '@/components/messengers/WhatsAppAccountTabs';
+import WhatsAppAccountRoles from '@/components/messengers/WhatsAppAccountRoles';
 import { useWhatsAppAccounts } from '@/components/messengers/hooks/useWhatsAppAccounts';
 import WhatsAppProgressBar from '@/components/messengers/WhatsAppProgressBar';
 import styles from './accountant-polish.module.css';
@@ -81,7 +81,8 @@ type AccountantSnapshot = {
     connectorConnected: boolean;
     uploadedReceipts: number;
     synced: number;
-    pending: number;
+    needsReview?: number;
+  pending: number;
     failed: number;
     lastError: string | null;
     lastSyncedAt: string | null;
@@ -125,6 +126,7 @@ export default function AccountantApp({ initialAccountId = 'legacy-default' }: {
   const locale = useLocale();
   const ui = useTranslations('interfaceLabels');
   const t = useTranslations('accountant');
+  const roles = useTranslations('whatsappRoles');
   const whatsappAccounts = useWhatsAppAccounts(initialAccountId);
   const [snapshot, setSnapshot] = useState<AccountantSnapshot>(EMPTY_SNAPSHOT);
   const [bot, setBot] = useState<BotStatus>({ running: false, state: 'stopped', linked: false });
@@ -147,6 +149,17 @@ export default function AccountantApp({ initialAccountId = 'legacy-default' }: {
     setError(null);
     setSettingsOpen(false);
   }, [whatsappAccounts.selectedId]);
+
+  // Opened on a number that does not do accounting: show the one that does.
+  const roleChecked = useRef(false);
+  const { accounts, select } = whatsappAccounts;
+  useEffect(() => {
+    if (roleChecked.current || !accounts.length) return;
+    roleChecked.current = true;
+    if (accounts.find((account) => account.id === initialAccountId)?.accountant !== false) return;
+    const used = accounts.find((account) => account.accountant);
+    if (used) select(used.id);
+  }, [accounts, initialAccountId, select]);
 
   // A reconnect or reopening Accountant need not wait for the background scan.
   const connected = snapshot.accountId === whatsappAccounts.selectedId && snapshot.googleDrive?.connectorConnected;
@@ -305,8 +318,11 @@ export default function AccountantApp({ initialAccountId = 'legacy-default' }: {
     () => selectedCompany ? snapshot.groups.find((group) => group.groupId === selectedCompany.groupId) || null : null,
     [selectedCompany, snapshot.groups],
   );
+  const notUsed = whatsappAccounts.selected?.accountant === false;
   const stateCopy = loading
     ? { title: ui('loadingWhatsAppAccount'), detail: 'Reading its linked and connection state.', tone: 'idle' as const }
+    : notUsed && (bot.state === 'ready' || !bot.running)
+    ? { title: roles('notUsedTitle'), detail: roles('notUsedDetail'), tone: 'idle' as const }
     : bot.state === 'ready' && bot.accountantEnabled === false
     ? { title: ui('whatsAppConnectedAccountantUnavailable'), detail: 'Stop and start this account after confirming the App Store subscription.', tone: 'attention' as const }
     : !bot.running && bot.linked && (bot.state === 'stopped' || bot.state === 'disconnected')
@@ -353,19 +369,14 @@ export default function AccountantApp({ initialAccountId = 'legacy-default' }: {
         </div>
       </header>
 
-      <WhatsAppAccountTabs
+      <WhatsAppAccountRoles
         accounts={whatsappAccounts.accounts}
         selectedId={whatsappAccounts.selectedId}
-        busy={actioning}
         onSelect={whatsappAccounts.select}
-        panelId="accountant-account-panel"
+        onChanged={async () => { await whatsappAccounts.refresh().catch(() => {}); await refresh({ background: true }); }}
       />
 
-      <div
-        id="accountant-account-panel"
-        role="tabpanel"
-        aria-labelledby={`whatsapp-account-tab-${whatsappAccounts.selectedId}`}
-      >
+      <div>
       <section className={`accountant-connection-card ${stateCopy.tone}`} aria-live="polite">
         <span className="accountant-connection-icon">
           {stateCopy.tone === 'ready' ? <CheckCircle2 size={22} /> : bot.state === 'qr' ? <QrCode size={22} /> : <AlertTriangle size={22} />}
@@ -412,7 +423,7 @@ export default function AccountantApp({ initialAccountId = 'legacy-default' }: {
           <div>
             <span>{t("receiptSync")}</span>
             <strong>{ui('receiptsSynced', { count: snapshot.googleDrive?.synced ?? 0 })}</strong>
-            <small>{ui('receiptsWaiting', { pending: snapshot.googleDrive?.pending ?? 0, failed: snapshot.googleDrive?.failed ?? 0 })}</small>
+            <small>{ui('receiptsWaiting', { review: snapshot.googleDrive?.needsReview ?? 0, pending: snapshot.googleDrive?.pending ?? 0, failed: snapshot.googleDrive?.failed ?? 0 })}</small>
           </div>
         </article>
         <article>
@@ -428,7 +439,7 @@ export default function AccountantApp({ initialAccountId = 'legacy-default' }: {
         </article>
       </section>
 
-      <section className="accountant-workspace-grid">
+      <section className={`accountant-workspace-grid${snapshot.companies.length ? '' : ` ${styles.emptyWorkspace}`}`}>
         <aside className="accountant-company-panel">
           <div className="accountant-panel-heading">
             <div><h2>{t("companies")}</h2><span>{t("configuredGroupWorkspaces")}</span></div>
@@ -439,7 +450,7 @@ export default function AccountantApp({ initialAccountId = 'legacy-default' }: {
             <div className="accountant-panel-empty">
               <Building2 size={22} />
               <strong>{t("noCompanyConfigured")}</strong>
-              <span>{bot.state === 'ready' && bot.accountantEnabled === false ? t('accountantUnavailableForGroups') : canFetchGroups ? t('fetchGroupsToConfigure') : bot.running ? t('connectingToDiscoverGroups') : bot.linked ? t('startToDiscoverGroups') : t('loginToConfigure')}</span>
+              <span>{notUsed ? roles('notUsedDetail') : bot.state === 'ready' && bot.accountantEnabled === false ? t('accountantUnavailableForGroups') : canFetchGroups ? t('fetchGroupsToConfigure') : bot.running ? t('connectingToDiscoverGroups') : bot.linked ? t('startToDiscoverGroups') : t('loginToConfigure')}</span>
               <button
                 type="button"
                 className={`accountant-app-button ${canFetchGroups ? 'primary' : 'subtle'}`}
@@ -499,10 +510,12 @@ export default function AccountantApp({ initialAccountId = 'legacy-default' }: {
         </section>
       </section>
 
+      {snapshot.companies.length > 0 && (
       <section className="accountant-next-step">
-        <div><strong>{bot.state === 'ready' ? t('readyForGroupAccounting') : t('recommendedSetupPath')}</strong><span>{bot.state === 'ready' ? t('readyDescription') : bot.linked ? t('startSetupDescription') : t('setupDescription')}</span></div>
+        <div><strong>{notUsed ? roles('notUsedTitle') : bot.state === 'ready' ? t('readyForGroupAccounting') : t('recommendedSetupPath')}</strong><span>{notUsed ? roles('notUsedDetail') : bot.state === 'ready' ? t('readyDescription') : bot.linked ? t('startSetupDescription') : t('setupDescription')}</span></div>
         <button type="button" className="accountant-app-button subtle" onClick={() => { setSettingsView('companies'); setSettingsOpen(true); }}>{snapshot.companies.length ? t('reviewSettings') : t('configureAccountantBtn')}</button>
       </section>
+      )}
       </div>
 
       <AccountantSettingsModal

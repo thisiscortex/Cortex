@@ -1,4 +1,6 @@
 import { ensureSharedCuaDriverProvisioned } from '@/lib/cua-driver/provision';
+import { resolveBackendWithPriority } from '@/lib/computer-backend';
+import { availableBackend, prefersSkyreverse } from '@/lib/skyreverse-runtime';
 import { REALTIME_APPROVAL_TURN_PREFIX } from '@/lib/cortex-turn-authority';
 import { randomUUID } from 'node:crypto';
 import { NextResponse } from 'next/server';
@@ -505,6 +507,9 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: 'The selected realtime voice is unavailable for the current session' }, { status: 400 });
     }
 
+    // Read before the call starts: a fresh draft's row moves once it gets its thread.
+    const computerBackend = availableBackend(resolveBackendWithPriority(provider, findRawSessionBackend(provider, sessionId), prefersSkyreverse()));
+
     let executorModel: string | undefined;
     let executorReasoning: ReasoningLevel | undefined;
     let executorFullModel: string | undefined;
@@ -779,6 +784,7 @@ export async function POST(req: Request) {
     if (timelineSummary) publishRealtimeTimeline(started.handle, timelineSummary);
     return NextResponse.json({
       ...started,
+      computerBackend,
       ...(started.threadId
         ? { slug: freshDraft && usesNativeRealtimeExecutor(provider) ? codexProjectForCwd(cwd).slug : slug }
         : {}),

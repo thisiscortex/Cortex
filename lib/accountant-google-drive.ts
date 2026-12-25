@@ -1,3 +1,4 @@
+import { activateInitialDraft } from './accountant-template/activation';
 import fs from 'fs';
 import { createHash } from 'node:crypto';
 import { ledgerFiles, receiptInventory, recoverInboxReceipt } from './accountant-receipt-inventory';
@@ -67,6 +68,7 @@ export type GoogleDriveReceiptStatus = {
   connectorError: string | null;
   uploadedReceipts: number;
   pending: number;
+  needsReview: number;
   synced: number;
   failed: number;
   lastAttemptAt: string | null;
@@ -93,9 +95,10 @@ export async function getGoogleDriveReceiptStatus(
   const scope = accountantScope(accountId);
   const inventory = receiptInventory(scope.companiesDir, readAccountantCompanies(scope.configFile).companies);
   const reported = reportedReceipts(accountId);
-  let pending = 0, synced = 0, failed = 0;
+  let needsReview = 0, pending = 0, synced = 0, failed = 0;
   let lastError: string | null = null;
-  for (const { company, file, key } of inventory) {
+  for (const { company, file, key, needsReview: question } of inventory) {
+    if (question) needsReview++;
     const job = stored.jobs[key];
     if (job?.canonicalFile && job.canonicalFile !== file) continue;
     const upload = stored.uploads[key];
@@ -110,7 +113,7 @@ export async function getGoogleDriveReceiptStatus(
     connectorConnected: connector.connected,
     connectorError: connector.error,
     uploadedReceipts: Object.keys(stored.uploads).length,
-    pending, synced, failed,
+    pending, synced, failed, needsReview,
     lastAttemptAt: stored.lastAttemptAt,
     lastSyncedAt: stored.lastSyncedAt,
     lastError,
@@ -122,6 +125,12 @@ export async function syncRecordedReceiptToGoogleDrive(
   request: ReceiptSyncRequest,
   accountId = LEGACY_WHATSAPP_ACCOUNT_ID,
 ): Promise<ReceiptDriveSyncResult> {
+  const company = companies.find(item => item.slug === request.companySlug);
+  if (company?.reportTemplateUrl) await activateInitialDraft(accountId, company);
+  return withDriveState(accountId,()=>syncOneRecordedReceiptToGoogleDrive(companies, request, accountId));
+}
+
+export async function withDriveState<T>(accountId:string,run:()=>Promise<T>):Promise<T>{
   const current = (receiptSyncQueues.get(accountId) ?? Promise.resolve()).catch(() => {})
     .then(async () => {
       const file = accountantScope(accountId).googleDriveFile;
@@ -129,7 +138,7 @@ export async function syncRecordedReceiptToGoogleDrive(
       const release = await lockfile.lock(file, {
         realpath: false, stale: 120_000, retries: { retries: 40, minTimeout: 150, maxTimeout: 1500 },
       });
-      try { return await syncOneRecordedReceiptToGoogleDrive(companies, request, accountId); }
+      try { return await run(); }
       finally { await release(); }
     });
   receiptSyncQueues.set(accountId, current);
@@ -160,7 +169,7 @@ async function syncOneRecordedReceiptToGoogleDrive(
     const absolutePath = resolveRecordedReceiptPath(company.slug, receiptFile, accountId);
     const stat = fs.lstatSync(absolutePath);
     if (!stat.isFile() || stat.nlink !== 1 || !stat.size || stat.size > MAX_RECEIPT_BYTES) {
-      throw new Error('Expected a local receipt image up to 20 MB.');
+      throw new Error('Expected a local receipt image or PDF up to 20 MB.');
     }
     const bytes = readRecordedReceiptBytes(absolutePath);
     const digest = createHash('sha256').update(bytes).digest('hex');
@@ -305,6 +314,20 @@ async function readDriveFile(google: AccountantGoogle, id: string): Promise<Driv
     if (error instanceof AccountantGoogleError && [403, 404].includes(error.status ?? 0)) return undefined;
     throw error;
   }
+}
+
+// Called inside withDriveState, before acquiring the report queue.
+export async function ensureAccountantCompanyFolder(google:AccountantGoogle,accountId:string,company:AccountantCompany){
+ const stored=readStoredConfig(accountId);
+ const account='account:'+accountId;
+ let parent='root';
+ for(const [key,name] of [['root',ROOT_FOLDER_NAME],[account,accountantScope(accountId).accountLabel],[account+'/company:'+company.slug,company.companyName]]){
+  const folder=await ensureGoogleFolder(google,key,name,parent,stored.folders[key]);
+  stored.folders[key]=folder;
+  parent=folder.id;
+ }
+ writeStoredConfig(stored,accountId);
+ return parent;
 }
 
 async function ensureGoogleFolder(google: AccountantGoogle, folderKey: string, name: string, parent: string, cached?: StoredFolder): Promise<StoredFolder> {
@@ -488,6 +511,7 @@ function folder(id: string, accountKey: string): StoredFolder {
 
 function mimeTypeForFile(filePath: string): string {
   switch (path.extname(filePath).toLowerCase()) {
+    case '.pdf': return 'application/pdf';
     case '.png': return 'image/png';
     case '.webp': return 'image/webp';
     case '.gif': return 'image/gif';

@@ -6,7 +6,7 @@ import path from 'node:path';
 // @ts-expect-error Bun supplies this module only to the fixture runner.
 import { test } from 'bun:test';
 
-test('Accountant uses the local Google grant, verifies values, and skips duplicate report rows', async () => {
+test('Accountant uses the local Google grant, verifies values, and never writes into the template', async () => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'cortex-accountant-google-'));
   const previousData = process.env.CORTEX_DATA_DIR;
   const previousProject = process.env.CORTEX_PROJECT_DIR;
@@ -23,7 +23,7 @@ test('Accountant uses the local Google grant, verifies values, and skips duplica
     installGoogleCloudCredentialKey(randomBytes(32));
     const vault = googleCloudPaths(path.join(root, 'google-cloud'));
     const { getGoogleDriveConnectorState, saveGoogleSheetsConnection, syncAccountantConfigToGoogleSheets } = await import('./accountant-google-sheets');
-    const { learnReportFormat, appendLedgerRowUsingLearnedFormat } = await import('./accountant-report-template');
+    const { readSheet } = await import('./accountant-report-template');
     const { accountantDriveKey, createDriveFile, findDriveFile, openAccountantGoogle, sheetRange } = await import('./accountant-google-api');
 
     // A disconnected Account must be detected without attempting network.
@@ -32,9 +32,8 @@ test('Accountant uses the local Google grant, verifies values, and skips duplica
     const reportId = 'fixture_report_spreadsheet_id';
     const configHeader = ['group_id', 'company_slug', 'company_name', 'language', 'employees', 'reminder_cron', 'reminder_prompt', 'respond_to_mentions', 'report_template_url'];
     const reportHeader = ['Receipt file', 'Vendor', 'Amount', 'Description', 'Helper Formula'];
-    const receiptFile = 'receipts/recorded/fixture.png';
     let configValues: string[][] = [];
-    let reportValues: unknown[][] = [reportHeader, ['existing.png', 'Old vendor', 50, 'Older data', '=C2']];
+    const reportValues: unknown[][] = [reportHeader, ['existing.png', 'Old vendor', 50, 'Older data', '=C2']];
     let configWrites = 0;
     let reportWrites = 0;
     let uploaded: Record<string, unknown> | null = null;
@@ -83,25 +82,14 @@ test('Accountant uses the local Google grant, verifies values, and skips duplica
           assert.equal(operations.find(item => item.updateSheetProperties).updateSheetProperties.properties.gridProperties.frozenRowCount, 1);
         } else {
           reportWrites++;
-          assert.deepEqual(operations.filter(item => item.copyPaste).map(item => item.copyPaste.pasteType), [
-            'PASTE_FORMAT', 'PASTE_DATA_VALIDATION', 'PASTE_FORMULA',
-          ]);
-          assert.ok(operations.filter(item => item.copyPaste).every(item => item.copyPaste.destination.startRowIndex === 2));
-          const row: unknown[] = [];
-          for (const item of operations.filter(item => item.updateCells)) {
-            const update = item.updateCells;
-            assert.equal(update.start.rowIndex, 2);
-            const value = update.rows[0].values[0].userEnteredValue;
-            row[update.start.columnIndex] = value.stringValue ?? value.numberValue;
-          }
-          assert.deepEqual(row, [receiptFile, 'Fixture vendor', 123.45, 'Fixture receipt']);
-          reportValues = [...reportValues, row];
+          assert.fail('The template is read-only.');
         }
         requests.push({ id, operations });
         return Response.json({ spreadsheetId: id });
       }
       if (segments.length === 4) {
-        return Response.json({ spreadsheetId: id, sheets: [{ properties: { title: name, sheetId: 17, gridProperties: { rowCount: 20, columnCount: 26 } } }] });
+        const data = !isConfig && target.searchParams.has('ranges') ? [{rowData:reportValues.map(row=>({values:row.map(value=>({userEnteredValue:typeof value==='number'?{numberValue:value}:String(value).startsWith('=')?{formulaValue:value}:{stringValue:value}}))}))}] : [];
+        return Response.json({ spreadsheetId: id, properties:{locale:'en_US'}, sheets: [{ data, properties: { title: name, sheetId: 17, gridProperties: { rowCount: 20, columnCount: 26 } } }] });
       }
       const range = segments[5];
       if (isConfig) {
@@ -109,11 +97,6 @@ test('Accountant uses the local Google grant, verifies values, and skips duplica
         assert.equal(range, sheetRange(name, 'A1:I2'));
         return Response.json({ values: configValues });
       }
-      if (range === sheetRange(name, 'A1:Z20')) return Response.json({ values: reportValues });
-      if (range === sheetRange(name, 'A1:E1')) return Response.json({ values: [reportHeader] });
-      if (range === sheetRange(name, 'A1:A20')) return Response.json({ values: reportValues.map(row => [row[0]]) });
-      if (range === sheetRange(name, 'A2:E20')) return Response.json({ values: reportValues.slice(1) });
-      if (range === sheetRange(name, 'A3')) return Response.json({ values: [[reportValues[2][0]]] });
       assert.fail('Unexpected Google Sheets URI.');
     }) as typeof fetch;
 
@@ -139,19 +122,11 @@ test('Accountant uses the local Google grant, verifies values, and skips duplica
     assert.deepEqual(configValues[0], configHeader);
     assert.equal(configValues[1][6], '=literal text');
 
-    const format = await learnReportFormat(`https://docs.google.com/spreadsheets/d/${reportId}/edit#gid=17`);
-    assert.equal(format.sheetName, "Report's tab");
-    assert.equal(format.identifierField, 'receipt_file');
-    assert.equal(format.referenceRow, 2);
-    const row = {
-      recordedAt: '', receiptFile, receiptUrl: 'https://drive.google.com/file/d/fixture/view',
-      vendor: 'Fixture vendor', description: 'Fixture receipt', amount: '123.45', currency: 'USD',
-      billDate: '', submittedBy: '', status: '',
-    };
-    assert.equal((await appendLedgerRowUsingLearnedFormat(format, row)).appended, true);
-    assert.equal((await appendLedgerRowUsingLearnedFormat(format, row)).appended, false);
-    assert.equal(reportWrites, 1);
-    assert.equal(requests.length, 2);
+    const layout = await readSheet(`https://docs.google.com/spreadsheets/d/${reportId}/edit#gid=17`);
+    assert.deepEqual(layout.header,reportHeader);
+    assert.equal(layout.styles[1][4].formula,'=C2');
+    assert.equal(reportWrites,0);
+    assert.equal(requests.length,1);
 
     const drive = await openAccountantGoogle('drive');
     const lookup = { key: driveKey, mimeType: 'image/png', parent: 'day-folder' };

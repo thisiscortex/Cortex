@@ -81,7 +81,7 @@
 }
 
 .title strong { letter-spacing: 0.03em; }
-.title span { overflow: hidden; text-overflow: ellipsis; font-size: 12px; opacity: 0.65; }
+.title > span:not([data-jarvis-mode]) { overflow: hidden; text-overflow: ellipsis; font-size: 12px; opacity: 0.65; }
 
 .bar > button {
   display: inline-flex;

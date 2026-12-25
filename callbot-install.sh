@@ -224,58 +224,114 @@ ok "size, checksum, identity, driver, and $MACHO_ARCH native payload verified"
 APP_PATH="/Applications/${APP_NAME}.app"
 DRIVER_DEST="/Library/Audio/Plug-Ins/HAL/WAAudioBridge.driver"
 
-# Stage on the destination volumes before touching the installed app/driver.
-# A failed replacement restores both; runtime data lives outside these bundles.
-APP_STAGE="${APP_PATH}.cortex-new-$$"
-APP_BACKUP="${APP_PATH}.cortex-backup-$$"
-DRIVER_STAGE="${DRIVER_DEST}.cortex-new-$$"
-DRIVER_BACKUP="${DRIVER_DEST}.cortex-backup-$$"
-APP_SWAPPED=false
-DRIVER_SWAPPED=false
-INSTALL_COMMITTED=false
-for destination in "$APP_STAGE" "$APP_BACKUP" "$DRIVER_STAGE" "$DRIVER_BACKUP"; do
-  [[ ! -e "$destination" && ! -L "$destination" ]] || die "a staging or recovery bundle already exists: $destination"
-done
+# Everything that needs root runs as one block behind the standard macOS
+# administrator prompt, so the user is asked exactly once. The block travels as
+# an argument, never as a file another process could rewrite before it runs.
+run_as_admin() {
+  /usr/bin/osascript \
+    -e 'on run argv' \
+    -e 'do shell script "/bin/bash -c " & quoted form of (item 1 of argv) with prompt (item 2 of argv) with administrator privileges without altering line endings' \
+    -e 'end run' "$1" "$2"
+}
+# Identical files that CoreAudio has already loaded need no swap and no restart.
+driver_is_current() {
+  [[ -d "$DRIVER_DEST" ]] || return 1
+  /usr/bin/diff -rq "$DRIVER_SOURCE" "$DRIVER_DEST" >/dev/null 2>&1 || return 1
+  [[ "$(system_profiler SPAudioDataType 2>/dev/null)" == *"WA Bot Mic 2ch"* ]]
+}
+# Chromium-based apps (Chrome/Meet, Slack, Electron) keep audio in a helper
+# process that can stay silent after a CoreAudio restart; ending it, as the
+# user, makes the app start a new one.
+refresh_app_audio() {
+  sleep 2
+  pkill -u "$(id -u)" -f 'utility-sub-type=audio[.]mojom[.]AudioService' >/dev/null 2>&1 || true
+}
 finish_install() {
   local status=$?
   if [[ "$INSTALL_COMMITTED" != true ]]; then
-    if [[ "$APP_SWAPPED" == true ]]; then sudo rm -rf "$APP_PATH"; fi
-    if [[ -d "$APP_BACKUP" ]]; then sudo mv "$APP_BACKUP" "$APP_PATH"; fi
-    if [[ "$DRIVER_SWAPPED" == true ]]; then sudo rm -rf "$DRIVER_DEST"; fi
-    if [[ -d "$DRIVER_BACKUP" ]]; then sudo mv "$DRIVER_BACKUP" "$DRIVER_DEST"; fi
-    if [[ "$DRIVER_SWAPPED" == true ]]; then sudo /usr/bin/killall coreaudiod >/dev/null 2>&1 || true; fi
+    if [[ "$APP_SWAPPED" == true ]]; then rm -rf "$APP_PATH"; fi
+    if [[ -d "$APP_BACKUP" ]]; then mv "$APP_BACKUP" "$APP_PATH"; fi
+    if [[ "$DRIVER_SWAPPED" == true ]]; then rm -rf "$DRIVER_DEST"; fi
+    if [[ -d "$DRIVER_BACKUP" ]]; then mv "$DRIVER_BACKUP" "$DRIVER_DEST"; fi
+    if [[ "$DRIVER_SWAPPED" == true ]]; then killall coreaudiod >/dev/null 2>&1 || true; fi
   else
-    sudo rm -rf "$APP_BACKUP" "$DRIVER_BACKUP"
+    rm -rf "$APP_BACKUP" "$DRIVER_BACKUP"
   fi
-  sudo rm -rf "$APP_STAGE" "$DRIVER_STAGE"
-  rm -rf "$WORK"
+  rm -rf "$APP_STAGE" "$DRIVER_STAGE"
   return "$status"
 }
-trap finish_install EXIT
-sudo /usr/bin/ditto "$SOURCE_APP" "$APP_STAGE" || die "could not stage the CallBot application"
-sudo /usr/bin/ditto "$DRIVER_SOURCE" "$DRIVER_STAGE" || die "could not stage the audio driver"
-sudo /usr/sbin/chown -R root:wheel "$DRIVER_STAGE" || die "could not set audio driver ownership"
-sudo /bin/chmod -R go-w "$DRIVER_STAGE" || die "could not protect the audio driver"
-# This credential-free release channel removes quarantine only after verification.
-sudo /usr/bin/xattr -dr com.apple.quarantine "$APP_STAGE" 2>/dev/null || true
+# Runs as root. Stage on the destination volumes before touching the installed
+# app/driver. A failed replacement restores both; runtime data lives outside.
+install_as_root() {
+  set -euo pipefail
+  APP_STAGE="${APP_PATH}.cortex-new-$$"
+  APP_BACKUP="${APP_PATH}.cortex-backup-$$"
+  DRIVER_STAGE="${DRIVER_DEST}.cortex-new-$$"
+  DRIVER_BACKUP="${DRIVER_DEST}.cortex-backup-$$"
+  APP_SWAPPED=false
+  DRIVER_SWAPPED=false
+  INSTALL_COMMITTED=false
+  for destination in "$APP_STAGE" "$APP_BACKUP" "$DRIVER_STAGE" "$DRIVER_BACKUP"; do
+    [[ ! -e "$destination" && ! -L "$destination" ]] || die "a staging or recovery bundle already exists: $destination"
+  done
+  trap finish_install EXIT
+  ditto "$SOURCE_APP" "$APP_STAGE" || die "could not stage the CallBot application"
+  if [[ "$DRIVER_CURRENT" != true ]]; then
+    ditto "$DRIVER_SOURCE" "$DRIVER_STAGE" || die "could not stage the audio driver"
+    chown -R root:wheel "$DRIVER_STAGE" || die "could not set audio driver ownership"
+    chmod -R go-w "$DRIVER_STAGE" || die "could not protect the audio driver"
+  fi
+  # This credential-free release channel removes quarantine only after verification.
+  xattr -dr com.apple.quarantine "$APP_STAGE" 2>/dev/null || true
 
-step "Installing prebuilt ${APP_NAME}.app"
+  step "Installing prebuilt ${APP_NAME}.app"
+  if [[ -e "$APP_PATH" ]]; then mv "$APP_PATH" "$APP_BACKUP" || die "could not preserve the installed CallBot app"; fi
+  mv "$APP_STAGE" "$APP_PATH" || die "could not replace the CallBot app"
+  APP_SWAPPED=true
+  ok "installed $APP_PATH"
+
+  step "Installing prebuilt WA Audio Bridge driver"
+  if [[ "$DRIVER_CURRENT" == true ]]; then
+    INSTALL_COMMITTED=true
+    ok "audio driver is already up to date; CoreAudio was not restarted"
+  else
+    if [[ -e "$DRIVER_DEST" ]]; then mv "$DRIVER_DEST" "$DRIVER_BACKUP" || die "could not preserve the audio driver"; fi
+    mv "$DRIVER_STAGE" "$DRIVER_DEST" || die "could not replace the audio driver"
+    DRIVER_SWAPPED=true
+    killall coreaudiod >/dev/null 2>&1 || true
+    [[ -d "$DRIVER_DEST" ]] || die "the WA Audio Bridge driver was not installed"
+    INSTALL_COMMITTED=true
+    ok "installed $DRIVER_DEST"
+    ok "CoreAudio restarted; if an app has no sound, quit and reopen it"
+  fi
+}
+
+DRIVER_CURRENT=false
+if driver_is_current; then DRIVER_CURRENT=true; fi
 /usr/bin/osascript -e "tell application \"${APP_NAME}\" to quit" >/dev/null 2>&1 || true
 sleep 1
 pkill -x "$APP_NAME" >/dev/null 2>&1 || true
-if [[ -e "$APP_PATH" ]]; then sudo mv "$APP_PATH" "$APP_BACKUP" || die "could not preserve the installed CallBot app"; fi
-sudo mv "$APP_STAGE" "$APP_PATH" || die "could not replace the CallBot app"
-APP_SWAPPED=true
-ok "installed $APP_PATH"
 
-step "Installing prebuilt WA Audio Bridge driver"
-if [[ -e "$DRIVER_DEST" ]]; then sudo mv "$DRIVER_DEST" "$DRIVER_BACKUP" || die "could not preserve the audio driver"; fi
-sudo mv "$DRIVER_STAGE" "$DRIVER_DEST" || die "could not replace the audio driver"
-DRIVER_SWAPPED=true
-sudo /usr/bin/killall coreaudiod >/dev/null 2>&1 || true
-[[ -d "$DRIVER_DEST" ]] || die "the WA Audio Bridge driver was not installed"
-INSTALL_COMMITTED=true
-ok "installed $DRIVER_DEST"
+ROOT_SCRIPT="$(
+  declare -p APP_NAME APP_PATH DRIVER_DEST SOURCE_APP DRIVER_SOURCE DRIVER_CURRENT LOG_FILE
+  declare -f step ok die finish_install install_as_root
+  echo install_as_root
+)"
+step "Requesting administrator access (approve the macOS dialog)"
+AUDIO_PID="$(pgrep -x coreaudiod || true)"
+ADMIN_STATUS=0
+run_as_admin "$ROOT_SCRIPT" "Cortex needs administrator access to install CallBot and its audio driver." \
+  2>"$WORK/admin.err" || ADMIN_STATUS=$?
+# A rollback restarts CoreAudio too, so check what happened rather than the plan.
+if [[ "$(pgrep -x coreaudiod || true)" != "$AUDIO_PID" ]]; then refresh_app_audio; fi
+if [[ "$ADMIN_STATUS" != 0 ]]; then
+  if grep -q -- '(-128)' "$WORK/admin.err"; then
+    echo "Administrator authorization was cancelled." >&2
+    exit 87
+  fi
+  cat "$WORK/admin.err" >&2
+  die "the CallBot installation failed; the previous version was left in place"
+fi
 
 step "CallBot installation complete"
 cat <<EOF

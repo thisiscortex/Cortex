@@ -12,7 +12,7 @@ export const JARVIS_ORB_INLINE_SIZE = 168;
  * the mouth opens with the voice and the particles swell with it. Without it the
  * orb animates from the state alone, as in the chat view.
  */
-export function JarvisVoiceOrb({ state, size = JARVIS_ORB_RENDER_SIZE, level }: { state: VoiceConversationState; size?: number; level?: { current: number } }) {
+export function JarvisVoiceOrb({ state, size = JARVIS_ORB_RENDER_SIZE, level, tint }: { state: VoiceConversationState; size?: number; level?: { current: number }; tint?: readonly [string, string] }) {
   const t = useTranslations('chat');
 
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -20,6 +20,7 @@ export function JarvisVoiceOrb({ state, size = JARVIS_ORB_RENDER_SIZE, level }: 
   stateRef.current = state;
   const levelRef = useRef(level);
   levelRef.current = level;
+  const [tintFrom, tintTo] = tint ?? [];
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -228,6 +229,15 @@ export function JarvisVoiceOrb({ state, size = JARVIS_ORB_RENDER_SIZE, level }: 
         }
       }
       context.globalAlpha = 1;
+      if (tintFrom && tintTo) {
+        // Recolours the particles only; their alpha keeps the depth and the face.
+        const wash = context.createLinearGradient(40, 40, renderSize - 40, renderSize - 40);
+        wash.addColorStop(0, tintFrom);
+        wash.addColorStop(1, tintTo);
+        context.globalCompositeOperation = 'source-atop';
+        context.fillStyle = wash;
+        context.fillRect(0, 0, renderSize, renderSize);
+      }
       context.globalCompositeOperation = 'source-over';
       if (!reducedMotion) frameId = window.requestAnimationFrame(draw);
     };
@@ -235,7 +245,7 @@ export function JarvisVoiceOrb({ state, size = JARVIS_ORB_RENDER_SIZE, level }: 
     return () => {
       if (frameId) window.cancelAnimationFrame(frameId);
     };
-  }, []);
+  }, [tintFrom, tintTo]);
 
   return (
     <canvas

@@ -3,6 +3,7 @@ import { normalizeChromeDevToolsTarget, type ChromeDevToolsTarget } from '@/lib/
 import { reaSupportedForProvider } from '@/lib/rea';
 import type { EngineKind } from '@/lib/engines/types';
 import type { SessionSettings } from '@/lib/session-settings';
+import { effectiveComputerBackend, isComputerBackend, type ComputerBackend } from '@/lib/computer-backend';
 
 /**
  * Settings an agent may change on its own session through the `cortex` MCP.
@@ -12,12 +13,13 @@ import type { SessionSettings } from '@/lib/session-settings';
  * and persona settings are absent because they have no meaning for a text turn.
  */
 export const AGENT_SETTABLE_KEYS = [
-  'computerControl', 'obsidian', 'capforge', 'rea', 'ponytailMode', 'chromeDevToolsTarget',
+  'computerControl', 'computerBackend', 'obsidian', 'capforge', 'rea', 'ponytailMode', 'chromeDevToolsTarget',
 ] as const;
 export type AgentSettableKey = (typeof AGENT_SETTABLE_KEYS)[number];
 
 export type AgentSettingsPatch = Partial<{
   computerControl: boolean;
+  computerBackend: ComputerBackend;
   obsidian: boolean;
   capforge: boolean;
   rea: boolean;
@@ -51,6 +53,15 @@ export function parseSettingsPatch(raw: unknown, provider: EngineKind): AgentSet
     if (input[key] === undefined) continue;
     if (typeof input[key] !== 'boolean') throw new SessionSettingsToolError('invalid_arguments', `${key} must be a boolean.`);
     patch[key] = input[key] as boolean;
+  }
+  if (input.computerBackend !== undefined) {
+    if (!isComputerBackend(input.computerBackend)) {
+      throw new SessionSettingsToolError('invalid_arguments', 'computerBackend must be cua, deskdive, openai, or skydive-reverse.');
+    }
+    if (effectiveComputerBackend(provider, input.computerBackend) !== input.computerBackend) {
+      throw new SessionSettingsToolError('unsupported_provider', `${input.computerBackend} is not available in a ${provider} session.`);
+    }
+    patch.computerBackend = input.computerBackend;
   }
   if (input.ponytailMode !== undefined) {
     if (!isPonytailMode(input.ponytailMode)) {
@@ -89,6 +100,7 @@ export function describeChanges(
 export function pickAgentSettings(settings: SessionSettings): Pick<SessionSettings, AgentSettableKey> {
   return {
     computerControl: settings.computerControl,
+    computerBackend: settings.computerBackend,
     obsidian: settings.obsidian,
     capforge: settings.capforge,
     rea: settings.rea,

@@ -15,6 +15,7 @@ export interface HeadlessStructuredInferenceInput {
   systemPrompt: string;
   schema: unknown;
   signal: AbortSignal;
+  codexTimeoutMs?: number;
 }
 
 /**
@@ -36,7 +37,7 @@ export function runHeadlessStructuredInference(input: HeadlessStructuredInferenc
     signal: input.signal,
   };
   if (input.provider === 'claude') return runClaudeStructured(options);
-  if (input.provider === 'codex') return runCodexStructured(options);
+  if (input.provider === 'codex') return runCodexStructured({ ...options, timeoutMs: input.codexTimeoutMs });
   if (input.provider === 'grok') return runGrokStructured(options);
   if (input.provider === 'meta') return runMuseStructured(options);
   return runAntigravityStructured(options);

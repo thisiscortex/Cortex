@@ -5,7 +5,7 @@ import type { AccountantCompany } from './accountant-config';
 
 // Reconcile only paths recorded by the company's ledger. Never sweep a raw
 // attachment into Google just because it was received in a group.
-export function ledgerFiles(workspace: string): Set<string> {
+export function ledgerFiles(workspace: string, questions?: Set<string>): Set<string> {
   const ledger = path.join(workspace, 'ledger.csv');
   const files = new Set<string>();
   if (!fs.existsSync(ledger)) return files;
@@ -13,21 +13,26 @@ export function ledgerFiles(workspace: string): Set<string> {
   const [header, ...rows] = parseCsv(fs.readFileSync(ledger, 'utf8'));
   const column = header?.indexOf('receipt_file') ?? -1;
   if (column < 0) return files;
+  const status = header.indexOf('status');
   for (const row of rows) {
     const file = row[column];
-    if (file && /^receipts\/recorded\/[^/\\\x00-\x1f]+\.(png|jpe?g|gif|webp|heic|heif|avif)$/i.test(file)) files.add(file);
+    if (file && /^receipts\/recorded\/[^/\\\x00-\x1f]+\.(png|jpe?g|gif|webp|heic|heif|avif|pdf)$/i.test(file)) {
+      files.add(file);
+      if (row[status]?.trim() === 'needs_review') questions?.add(file);
+    }
   }
   return files;
 }
 
 export function receiptInventory(companiesDir: string, companies: AccountantCompany[]) {
-  const items: { company: AccountantCompany; file: string; key: string }[] = [];
+  const items: { company: AccountantCompany; file: string; key: string; needsReview: boolean }[] = [];
   for (const company of companies) {
     const workspace = path.join(companiesDir, company.slug);
     try {
       if (!fs.existsSync(workspace) || !fs.lstatSync(workspace).isDirectory()) continue;
-      for (const file of ledgerFiles(workspace)) {
-        items.push({ company, file, key: company.slug + ':' + file });
+      const questions = new Set<string>();
+      for (const file of ledgerFiles(workspace, questions)) {
+        items.push({ company, file, needsReview: questions.has(file), key: company.slug + ':' + file });
       }
     } catch { /* A ledger can be mid-write. Recheck it on the next pass. */ }
   }

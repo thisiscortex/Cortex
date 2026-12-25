@@ -10,7 +10,7 @@ process.env.GROK_HOME = path.join(root, 'grok-home');
 try {
   const accounts = await import('../lib/messengers/whatsapp-accounts');
   const legacy = accounts.listWhatsAppAccounts();
-  assert.deepEqual(legacy, [{ id: 'legacy-default', label: 'Personal', linkedNumber: null }]);
+  assert.deepEqual(legacy, [{ id: 'legacy-default', label: 'Personal', linkedNumber: null, accountant: true }]);
   assert.equal(accounts.whatsappAccountPaths('legacy-default').authDir, path.join(root, '.wwebjs_auth'));
 
   const shop = accounts.createWhatsAppAccount('Shop');

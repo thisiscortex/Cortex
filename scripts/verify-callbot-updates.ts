@@ -117,20 +117,51 @@ try {
   // Execute the actual macOS swap/rollback block against disposable folders.
   // The injected failure occurs after the app moved but before driver replacement.
   const installer = fs.readFileSync('callbot-install.sh', 'utf8');
-  let block = installer.slice(installer.indexOf('# Stage on the destination'), installer.indexOf('step "CallBot installation complete"'));
-  block = block.replace(/^\/usr\/bin\/osascript .*$/m, 'true').replace(/^sleep 1$/m, 'true').replace(/^pkill .*$/m, 'true');
-  for (const failure of process.platform === 'win32' ? [] : [false, true]) {
-    const root = path.join(scratch, failure ? 'rollback' : 'success');
+  let block = installer.slice(installer.indexOf('# Everything that needs root'), installer.indexOf('step "CallBot installation complete"'));
+  block = block.replace(/^\/usr\/bin\/osascript .*$/m, 'true');
+  const scenarios = [
+    { name: 'success', failure: false, sameDriver: false, cancel: false },
+    { name: 'rollback', failure: true, sameDriver: false, cancel: false },
+    { name: 'same-driver', failure: false, sameDriver: true, cancel: false },
+    { name: 'cancelled', failure: false, sameDriver: false, cancel: true },
+  ];
+  for (const { name, failure, sameDriver, cancel } of process.platform === 'win32' ? [] : scenarios) {
+    const root = path.join(scratch, name);
     fs.mkdirSync(root);
-    for (const [dir, value] of [['installed', 'old-app'], ['driver', 'old-driver'], ['source', 'new-app'], ['source-driver', 'new-driver']] as const) {
+    for (const [dir, value] of [['installed', 'old-app'], ['driver', 'old-driver'], ['source', 'new-app'], ['source-driver', sameDriver ? 'old-driver' : 'new-driver']] as const) {
       fs.mkdirSync(path.join(root, dir)); fs.writeFileSync(path.join(root, dir, 'proof'), value);
     }
-    const preamble = `set -e\nAPP_PATH='${root}/installed'\nDRIVER_DEST='${root}/driver'\nSOURCE_APP='${root}/source'\nDRIVER_SOURCE='${root}/source-driver'\nAPP_NAME=CallBotFixture\nWORK='${root}/work'\nmkdir -p "$WORK"\nstep() { :; }\nok() { :; }\ndie() { echo "$*" >&2; exit 1; }\nsudo() {\n if [[ "$1" == /usr/bin/killall || "$1" == /usr/sbin/chown ]]; then return 0; fi\n if [[ "$1" == mv && "$2" == "$DRIVER_STAGE" && '${failure}' == true ]]; then return 1; fi\n "$@"\n}\n`;
-    const result = spawnSync('/bin/bash', ['-c', preamble + block], { encoding: 'utf8' });
-    assert.equal(result.status, failure ? 1 : 0, result.stderr);
-    assert.equal(fs.readFileSync(path.join(root, 'installed/proof'), 'utf8'), failure ? 'old-app' : 'new-app');
-    assert.equal(fs.readFileSync(path.join(root, 'driver/proof'), 'utf8'), failure ? 'old-driver' : 'new-driver');
-    assert.equal(fs.readdirSync(root).some(name => name.includes('cortex-')), false);
+    // Stand-ins for the root-only commands, loaded ahead of the privileged block.
+    fs.writeFileSync(path.join(root, 'root-stubs.sh'), [
+      'chown() { :; }',
+      `killall() { echo restart >> '${root}/audio.log'; echo restarted > '${root}/audio.pid'; }`,
+      `mv() { if [[ '${failure}' == true && "$1" == "$DRIVER_STAGE" ]]; then return 1; fi; command mv "$@"; }`,
+    ].join('\n'));
+    const preamble = [
+      'set -e',
+      `APP_PATH='${root}/installed'; DRIVER_DEST='${root}/driver'; SOURCE_APP='${root}/source'; DRIVER_SOURCE='${root}/source-driver'`,
+      `APP_NAME=CallBotFixture; LOG_FILE='${root}/install.log'; WORK='${root}/work'; mkdir -p "$WORK"`,
+      'step() { echo "$*"; }; ok() { echo "$*"; }; die() { echo "$*" >&2; exit 1; }',
+      'sleep() { :; }',
+      'system_profiler() { echo "WA Bot Mic 2ch:"; }',
+      `pgrep() { cat '${root}/audio.pid' 2>/dev/null || echo original; }`,
+      `pkill() { if [[ "$*" == *AudioService* ]]; then echo refresh >> '${root}/audio.log'; fi; }`,
+      '',
+    ].join('\n');
+    const elevate = cancel
+      ? 'run_as_admin() { echo "execution error: User canceled. (-128)" >&2; return 1; }'
+      : `run_as_admin() { /bin/bash -c "source '${root}/root-stubs.sh'; $1"; }`;
+    const script = block.replace('DRIVER_CURRENT=false\nif driver_is_current', `${elevate}\nDRIVER_CURRENT=false\nif driver_is_current`);
+    assert.notEqual(script, block, 'the administrator prompt must be replaced before the block runs');
+    const result = spawnSync('/bin/bash', ['-c', preamble + script], { encoding: 'utf8' });
+    assert.equal(result.status, cancel ? 87 : failure ? 1 : 0, result.stderr);
+    const unchanged = failure || cancel;
+    assert.equal(fs.readFileSync(path.join(root, 'installed/proof'), 'utf8'), unchanged ? 'old-app' : 'new-app');
+    assert.equal(fs.readFileSync(path.join(root, 'driver/proof'), 'utf8'), unchanged || sameDriver ? 'old-driver' : 'new-driver');
+    // Only a driver that was actually swapped may interrupt the Mac's audio.
+    const audioLog = path.join(root, 'audio.log');
+    assert.equal(fs.existsSync(audioLog) ? fs.readFileSync(audioLog, 'utf8') : '', unchanged || sameDriver ? '' : 'restart\nrefresh\n');
+    assert.equal(fs.readdirSync(root).some(entry => entry.includes('cortex-')), false);
   }
   console.log('CallBot update checks, platform selection, cache, readback and lifecycle routes verified.');
   console.log(process.platform === 'win32'

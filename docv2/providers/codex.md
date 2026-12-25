@@ -17,8 +17,10 @@ surface blocks are injected separately as user-role context when possible, with
 an exact inline fallback if the method is rejected.
 
 `lib/codex-harness-capabilities.ts` is the shared attachment point for Codex and
-Meta API. Fresh threads can receive host dynamic tools; resumed threads use MCP
-equivalents where app-server cannot register new dynamic tools on resume.
+Meta API. Only `thread/start` registers dynamic tool schemas. A thread can keep
+calling those tools across turns. Every turn binds a new handler with its own
+working directory and current Concierge capability. Resumed sessions retain MCP
+for tools that were never registered on the thread.
 
 Interactive history is parsed in a descriptor-bound worker. Plain JSONL source
 files may be up to 1 GiB so screenshot/tool-heavy threads remain openable; the

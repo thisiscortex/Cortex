@@ -63,6 +63,16 @@ interface DirectCallLanguageProfile {
 
 const DIRECT_CALL_LANGUAGE_PROFILES: readonly DirectCallLanguageProfile[] = Object.freeze([
   Object.freeze({
+    // Require the imperative and target up front, including mixed "Call … và hỏi".
+    languageTag: 'vi',
+    positiveCall: /^\s*(?:call|gọi)\s+\+[1-9]\d{7,14}\s+và\s+hỏi\s+\p{L}/iu,
+    purposeMarker: /(?:^|\s)và\s+hỏi\s+/iu,
+    purposeLeading: /^\s*và\s+hỏi\s+/iu,
+    negation: /(?:^|[^\p{L}\p{M}])(?:đừng|không|chưa|chớ|khoan)(?![\p{L}\p{M}])/iu,
+    decline: /(?:^|[^\p{L}\p{M}])(?:hủy|huỷ|thôi|dừng|từ\s+chối)(?![\p{L}\p{M}])/iu,
+    broadScope: /(?:^|\s)(?:tất\s+cả|mọi\s+số|bất\s+kỳ|gọi\s+thêm)(?![\p{L}\p{M}])/iu,
+  }),
+  Object.freeze({
     // Preserve the established English parser output. An explicit BCP-47 tag or
     // language wording remains the speech-language selection for these lanes.
     languageTag: null,

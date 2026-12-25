@@ -10,7 +10,8 @@ const { createStateWriter, ts } = require('./shared/state');
 const { createSettingsReader, contactKey } = require('./shared/settings');
 const { recordOutbound, withOutboundNote } = require('./shared/outbound');
 const { createEngine, findBin } = require('./shared/engine');
-const { createReplyLimiter, createMessageBatcher } = require('./shared/reply-guard');
+const { createReplyLimiter } = require('./shared/reply-guard');
+const { createDirectInbox, createInboundGuard } = require('./shared/inbound');
 const { guardAgainstOrphaning } = require('./shared/orphan-guard');
 const { ensureChromeReady, ChromeSetupError } = require('./shared/chrome-health');
 const { watchLoginPage } = require('./shared/login-page');
@@ -213,7 +214,9 @@ async function syncRecordedReceiptToGoogleDrive(company, recorded) {
   return payload.result;
 }
 
+const inbound = createInboundGuard({ root: WHATSAPP_CWD, account: WHATSAPP_ACCOUNT_ID, logEvent });
 const { handleCompanyMessage } = createCompanyMessageHandler({
+  inbound,
   askCompanyEngine,
   loadSettings,
   logEvent,
@@ -588,9 +591,6 @@ client.on('message', async (message) => {
       return;
     }
 
-    console.log(`[${ts()}] 📩 Message from ${name} (${contactId}): "${message.body}"`);
-    logEvent('received', { contactId, name, body: message.body });
-
     if (!message.body || !message.body.trim()) {
       console.log(`[${ts()}]    Auto-reply skipped for an empty message.`);
       logEvent('skipped', { reason: 'empty_message', contactId, name });
@@ -630,29 +630,31 @@ async function answerBatch(contactId, items) {
     return;
   }
 
-  if (items.length > 1) logEvent('batched', { contactId, name, count: items.length });
+  const messageKeys = items.map(item => item.ticket.key).filter(Boolean);
+  if (items.length > 1) logEvent('batched', { contactId, name, count: items.length, messageKeys });
+  const phone = items.map((item) => item.phone).find(Boolean) || '';
+  for (const item of items) item.ticket.seal();
+  let reply, fallback = false;
   try {
-    // The phone names the contact's folder; an `@lid` id alone does not show it.
-    const phone = items.map((item) => item.phone).find(Boolean) || '';
-    const reply = await askEngine(contactId, name, withOutboundNote(OUTBOUND_ROOT, contactId, body), settings, provider, { phone });
-    console.log(`[${ts()}]    ↩️  Sending: "${reply.slice(0, 80)}${reply.length > 80 ? '…' : ''}"`);
-    await last.message.reply(reply);
-    logEvent('reply_sent', { contactId, name, body, reply });
+    reply = await askEngine(contactId, name, withOutboundNote(OUTBOUND_ROOT, contactId, body), settings, provider, { phone });
   } catch (err) {
-    console.error(`[${ts()}]    ⚠️  Failed to get an auto-reply:`, err.message);
-    try {
-      await last.message.reply('Sorry, I could not process your message right now.');
-    } catch (sendErr) {
-      console.error(`[${ts()}]    ⚠️  Could not send the fallback reply:`, sendErr.message);
-    }
-    logEvent('reply_failed', { contactId, name, body, error: err.message });
+    logEvent('reply_failed', { contactId, name, body, messageKeys, stage: 'engine', error: err.message });
+    fallback = true;
+    reply = 'Sorry, I could not process your message right now.';
   }
+  // A rejected send can mean a lost acknowledgement. Never send a second
+  // message (including the provider fallback) in response to that failure.
+  try {
+    await last.message.reply(reply);
+  } catch (err) {
+    logEvent('reply_failed', { contactId, name, messageKeys, stage: 'send_unknown', error: err.message });
+    return 'send_unknown';
+  }
+  logEvent('reply_sent', { contactId, name, body, reply, messageKeys, fallback });
+  return fallback ? 'fallback' : 'sent';
 }
 
-const replyBatcher = createMessageBatcher({
-  delayMs: AUTO_REPLY_BATCH_MS,
-  onFlush: answerBatch,
-});
+const replyBatcher = createDirectInbox({ guard: inbound, delayMs: AUTO_REPLY_BATCH_MS, answerBatch });
 
 async function messageMentionsLinkedAccount(message) {
   const botId = client.info?.wid?._serialized || '';

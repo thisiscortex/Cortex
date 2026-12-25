@@ -2,7 +2,9 @@ import { NextResponse } from 'next/server';
 import { internalBrowserCapabilitySessionId } from '@/lib/internal-browser-capability';
 import { activeTurnSnapshot } from '@/lib/turn-control-registry';
 import { handoffWindowForTurn, requestMandatoryApproval, sendTurnHandoffEvent } from '@/lib/approval-registry';
-import { getScopedSessionSettings } from '@/lib/session-settings';
+import { findRawSessionBackend, getScopedSessionSettings, type SessionSettings } from '@/lib/session-settings';
+import { computerBackendsFor, resolveBackendWithPriority } from '@/lib/computer-backend';
+import { availableBackend, prefersSkyreverse } from '@/lib/skyreverse-runtime';
 import { sessionCatalogHomeIdentity } from '@/lib/session-catalog/service';
 import { readMacPermissions, revealMacPermission } from '@/lib/cua/permission-bridge';
 import {
@@ -53,10 +55,17 @@ export async function POST(request: Request) {
     const { provider, slug, sessionId } = snapshot;
     const identity = { provider, providerHomeKey: sessionCatalogHomeIdentity(provider), sessionId } as const;
     const { tool, args } = await readEnvelope(request);
-    const current = pickAgentSettings(getScopedSessionSettings(identity));
+    // The backend the next turn would really run, not the default-filled row.
+    const agentView = (settings: SessionSettings) => pickAgentSettings({
+      ...settings,
+      computerBackend: availableBackend(resolveBackendWithPriority(provider, findRawSessionBackend(provider, sessionId), prefersSkyreverse())),
+    });
+    const current = agentView(getScopedSessionSettings(identity));
 
     if (tool === 'session_settings_read') {
-      return NextResponse.json({ ok: true, settings: current, settable: AGENT_SETTABLE_KEYS }, { headers });
+      return NextResponse.json({
+        ok: true, settings: current, settable: AGENT_SETTABLE_KEYS, computerBackends: computerBackendsFor(provider),
+      }, { headers });
     }
 
     if (tool === 'computer_permissions_read' || tool === 'computer_permissions_open') {
@@ -163,7 +172,7 @@ export async function POST(request: Request) {
     if (!patchResponse.ok) {
       throw new SessionSettingsToolError('settings_update_failed', data.error || 'Could not update session settings.', patchResponse.status);
     }
-    const after = pickAgentSettings(getScopedSessionSettings(identity));
+    const after = agentView(getScopedSessionSettings(identity));
     return NextResponse.json({ ok: true, changed: true, changes, settings: after, note: NEXT_TURN_NOTE }, { headers });
   } catch (error) {
     if (error instanceof SessionSettingsToolError) {

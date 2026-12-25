@@ -1,5 +1,6 @@
 'use client';
 
+import { isComputerBackend, type ComputerBackend } from '@/lib/computer-backend';
 import { shouldReplaceMicrophoneForDeviceChange } from './realtime-input-device';
 import { RealtimeTurnHealth, isVoiceTurnStall, type VoiceTurnStall } from './realtime-turn-health';
 
@@ -93,6 +94,7 @@ interface StartResponse {
   threadId?: unknown;
   slug?: unknown;
   code?: unknown;
+  computerBackend?: unknown;
 }
 
 const EVENT_RECONNECT_DELAY_MS = 250;
@@ -569,6 +571,8 @@ export class CodexRealtimeClient {
   private readonly diagnosticStartedAt = performance.now();
   private voiceFilter: VoiceFilterPreset;
   private sessionHandle: string;
+  /** The Computer backend the server started this call with. */
+  computerBackend: ComputerBackend | undefined;
   private inputStream: MediaStream;
   private readonly pendingInputTracks = new Set<MediaStreamTrack>();
   private remoteOutputStream: MediaStream | null = null;
@@ -830,6 +834,7 @@ export class CodexRealtimeClient {
       }
       throwIfAborted(options.signal);
       if (typeof payload.handle === 'string' && payload.handle) client.sessionHandle = payload.handle;
+      if (isComputerBackend(payload.computerBackend)) client.computerBackend = payload.computerBackend;
       await peerConnection.setRemoteDescription({ type: 'answer', sdp: payload.answerSdp });
       throwIfAborted(options.signal);
       void client.readEvents();

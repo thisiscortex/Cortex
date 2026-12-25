@@ -9,6 +9,8 @@ export interface WhatsAppAccountView {
   label: string;
   linkedNumber: string | null;
   linked: boolean;
+  autoReply: boolean;
+  accountant: boolean;
   running: boolean;
   state: WhatsAppBotState;
   error?: string;

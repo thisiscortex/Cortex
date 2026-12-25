@@ -110,3 +110,9 @@
   gap: 8px;
   justify-content: flex-end;
 }
+
+/* Before the first company there is nothing to detail: one panel, full width. */
+.emptyWorkspace { grid-template-columns: minmax(0, 1fr) !important; }
+.emptyWorkspace > :not(aside) { display: none; }
+.emptyWorkspace > aside { min-height: 0 !important; }
+.emptyWorkspace > aside > :last-child { min-height: 0; padding-block: 28px; }

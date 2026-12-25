@@ -42,9 +42,8 @@ for (const [file, anchors] of Object.entries({
     'scrubLocalConciergeProviderEnvironment',
   ],
   'lib/codex-harness-capabilities.ts': [
-    'localConciergeMcpSpawnSpec(input.concierge)',
-    'dynamicTools: dynamicConcierge ? dynamicToolsForTurn(input.provider, input.concierge) : undefined',
-    'concierge: dynamicConcierge ? null : localConciergeMcpSpawnSpec(input.concierge)',
+    'dynamicTools: isNewThread ? dynamicToolsForTurn(input.provider, input.concierge) : undefined',
+    'concierge: isNewThread ? null : localConciergeMcpSpawnSpec(input.concierge, lease?.scoped.concierge)',
   ],
   'lib/engines/codex.ts': ["provider: 'codex'", 'concierge,'],
   'lib/engines/meta.ts': ["provider: 'meta'", 'concierge,'],
@@ -84,7 +83,8 @@ for (const [file, anchors] of Object.entries({
   'lib/ai-trader-inference/process.ts': ['scrubLocalConciergeProviderEnvironment'],
   'lib/goal-evaluator.ts': ['scrubLocalConciergeProviderEnvironment'],
   'lib/knowledge-graph/extractor.ts': ['scrubLocalConciergeProviderEnvironment'],
-  'lib/usage/quota.ts': ['scrubLocalConciergeProviderEnvironment'],
+  'lib/usage/quota.ts': ['readCodexAppServerQuota'],
+  'lib/usage/codex-app-server-quota.ts': ['new AppServerClient('],
   'lib/cli-update-manager.ts': ['scrubLocalConciergeProviderEnvironment'],
   'lib/dopamine-config.ts': ['scrubLocalConciergeProviderEnvironment'],
   'lib/dopamine-installer.ts': ['scrubLocalConciergeProviderEnvironment'],
@@ -104,7 +104,7 @@ for (const [file, anchors] of Object.entries({
   }
 }
 const voiceSource = fs.readFileSync(path.join(root, 'lib/voice/codex-realtime-session.ts'), 'utf8');
-assert.ok(!/local[_-]?concierge/i.test(voiceSource), 'speech/realtime relay must never inherit Local Concierge MCP wiring');
+assert.ok(!/local[_-]?concierge/i.test(voiceSource.replace(/^import type .*?;$/gm, '')), 'speech/realtime relay must never inherit Local Concierge MCP wiring');
 
 // The two mutable provider config files are the only injection surfaces that
 // persist metadata even briefly. Require owner-only mode before the write,
@@ -362,9 +362,15 @@ assert.equal(
 
 // The strict host parser is deliberately profile-bounded. Each recognized
 // language needs a positive direct-call verb, one E.164 literal, and a local
-// purpose marker; accepted FR/DE/ES commands also select that call language
+// purpose marker; accepted VI/FR/DE/ES commands also select that call language
 // through host-only canonical BCP-47 data.
 const localizedAutomaticCommands = [
+  ...['Call', 'Gọi'].map((verb) => ({
+    language: 'vi',
+    message: `${verb} +14155550100 và hỏi khi nào về ăn cơm`,
+    phoneNumber: '+14155550100',
+    purpose: 'Requested speaking language (BCP-47): vi. Confirm: khi nào về ăn cơm',
+  })),
   {
     language: 'es',
     message: 'Llama al +34123456789 y pregunta si hay mesa esta noche.',
@@ -441,6 +447,11 @@ for (const command of localizedExplicitLanguageOverrides) {
 }
 
 const rejectedDirectCommands = [
+  { label: 'no purpose', message: 'Call +14155550100 now', consent: false },
+  { label: 'missing question', message: 'Call +14155550100 và hỏi', consent: false },
+  { label: 'negated Vietnamese', message: 'Đừng gọi +14155550100 và hỏi khi nào về', consent: false },
+  { label: 'withdrawn Vietnamese', message: 'Call +14155550100 và hỏi khi nào về, thôi đừng gọi', consent: false },
+  { label: 'two numbers', message: 'Gọi +14155550100 và hỏi khi nào về +14155550101', consent: true },
   {
     label: 'unsupported Italian grammar',
     message: "Chiama il +390212345678 e chiedi se c'è un tavolo disponibile stasera.",
@@ -834,6 +845,32 @@ async function verifyMcpServer(): Promise<void> {
     });
   };
   try {
+    const { codexHarnessCapabilities } = await import('../lib/codex-harness-capabilities');
+    const sessionId = 'codex-dynamic-test';
+    for (const turnId of ['first', 'second', 'third']) {
+      const concierge = mintLocalConciergeMcpTurnCapability({
+        provider: 'codex', sessionId, turnId, origin: `http://127.0.0.1:${port}`, evidenceDigest,
+      });
+      try {
+        const bundle = codexHarnessCapabilities({
+          provider: 'codex', cwd: root, prompt: 'Check my campaign', concierge,
+          sessionId: turnId === 'first' ? undefined : sessionId,
+          computerControl: false, obsidian: false, cortexBuilder: false,
+        });
+        assert.equal(!!bundle.dynamicTools, turnId === 'first');
+        assert.equal(!!bundle.concierge, turnId !== 'first');
+        assert.ok(bundle.onDynamicToolCall);
+        const tool = 'call_direct_number_from_user_message';
+        await bundle.onDynamicToolCall({
+          threadId: sessionId, turnId, callId: 'call-' + turnId, namespace: 'codex_app', tool, arguments: {},
+        });
+        const request = seen.pop();
+        assert.ok(request?.headers['x-cortex-local-concierge-token'] === concierge.token, 'use only the active turn token');
+        assert.deepEqual(request?.body, { tool, arguments: {} });
+      } finally {
+        revokeLocalConciergeMcpTurnCapability(concierge.token);
+      }
+    }
     await call('initialize', { protocolVersion: '2025-03-26', capabilities: {}, clientInfo: { name: 'verify', version: '1' } });
     const listed = await call('tools/list');
     const tools = listed.result.tools as Array<{ name: string; inputSchema: Record<string, unknown> }>;

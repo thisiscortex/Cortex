@@ -3,15 +3,20 @@ const object = (properties, required = []) => ({ type: 'object', additionalPrope
 export const SESSION_SETTINGS_TOOLS = [
   {
     name: 'session_settings_read',
-    description: 'Read this session\'s current tool settings (Computer control, Obsidian, CapForge, REA, Ponytail mode, Chrome DevTools target). Use it before telling the user a tool is off, or before changing one.',
+    description: 'Read this session\'s current tool settings (Computer control, computer-use provider, Obsidian, CapForge, REA, Ponytail mode, Chrome DevTools target). Use it before telling the user a tool is off, or before changing one.',
     inputSchema: object({}),
     annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
   },
   {
     name: 'session_settings_set',
-    description: 'Turn session tools on or off when the user asks (e.g. "active Obsidian", "turn on computer control", "ponytail on"). The user sees one approval card listing the changes. Only the fields you pass change. Permission mode cannot be changed here. Newly enabled tools attach on the next user message, so tell the user to send another message before relying on them; a macro replay needs computerControl enabled first.',
+    description: 'Turn session tools on or off when the user asks (e.g. "active Obsidian", "turn on computer control", "switch computer use to DeskDive", "switch to Jarvis Turbo", "ponytail on"). The user sees one approval card listing the changes. Only the fields you pass change. Permission mode cannot be changed here. Newly enabled tools attach on the next user message, so tell the user to send another message before relying on them; a macro replay needs computerControl enabled first.',
     inputSchema: object({
       computerControl: { type: 'boolean', description: 'Computer control (desktop automation, action macro replay). When the user wants you to see or operate their computer and this is off, turn it on yourself (the user only approves one card) instead of telling them to find the toggle.' },
+      computerBackend: {
+        type: 'string',
+        enum: ['cua', 'deskdive', 'openai', 'skydive-reverse'],
+        description: 'Which computer-use provider drives the computer: cua (Cortex driver, "CUA"), deskdive ("DeskDive"), openai ("OpenAI Computer Use", Codex only), skydive-reverse ("Skyreverse", Codex only). "Jarvis Turbo" or "Turbo" means skydive-reverse. When the user asks to switch provider, also set computerControl true.',
+      },
       obsidian: { type: 'boolean' },
       capforge: { type: 'boolean' },
       rea: { type: 'boolean', description: 'Requires the REA app to be installed.' },

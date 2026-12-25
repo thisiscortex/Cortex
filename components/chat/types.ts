@@ -1,3 +1,4 @@
+import type { ComputerBackend } from '@/lib/computer-backend';
 import type { ReactNode } from 'react';
 import type { SessionTranscriptHistoryLoadProgress } from '@/lib/session-transcripts/history-load';
 import type { SessionFeedbackTarget } from '../session-feedback/types';
@@ -278,6 +279,7 @@ export interface ChatViewProps {
   voicePersona?: RealtimePersonaId;
   liveVoiceRequest?: LiveVoiceRequest | null;
   voiceComputerControl?: boolean;
+  voiceComputerBackend?: ComputerBackend;
   voiceDraftIdRef?: { current: string | null };
   voiceComputerSaving?: boolean;
   onEnableComputerControlForVoice?: () => Promise<boolean>;

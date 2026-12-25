@@ -461,6 +461,11 @@ const claudeSessionsBridge = {
       ipcRenderer.on('chat-hud:jarvis-line', listener);
       return () => ipcRenderer.removeListener('chat-hud:jarvis-line', listener);
     },
+    onJarvisTurbo: (callback) => {
+      const listener = (_event, payload) => callback(payload);
+      ipcRenderer.on('chat-hud:jarvis-turbo', listener);
+      return () => ipcRenderer.removeListener('chat-hud:jarvis-turbo', listener);
+    },
     onJarvisTranscript: (callback) => {
       const listener = (_event, payload) => callback(payload);
       ipcRenderer.on('chat-hud:jarvis-transcript', listener);

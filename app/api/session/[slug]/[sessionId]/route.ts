@@ -1,5 +1,5 @@
 import { recordDebugFailure } from '@/lib/session-debug/store';
-import { setComputerControlPreference } from '@/lib/computer-control-preference';
+import { setComputerBackendPreference, setComputerControlPreference } from '@/lib/computer-control-preference';
 import { deleteProviderSession } from '@/lib/session-delete';
 import { isPointerContextMode } from '@/lib/pointer-context/settings';
 import { conditionalJsonResponse } from '@/lib/http/conditional-json';
@@ -529,6 +529,7 @@ export async function PATCH(
   // a default-filled backend must not materialize into a row that never
   // chose one (that pin is what used to defeat the priority lane).
   const storedBackendBeforePatch = findRawSessionBackend(patchProvider, sessionId);
+  const sharedBackendBeforePatch = loadSettings().computerBackend;
   try {
     // Priority lane: a Codex session that never picked a backend gets Skyreverse
     // instead of CUA when its account is entitled. An explicit choice in this
@@ -567,6 +568,7 @@ export async function PATCH(
       }
     }
     if (typeof patch.computerControl === 'boolean') setComputerControlPreference(patch.computerControl);
+    if (patch.computerBackend !== undefined) setComputerBackendPreference(patch.computerBackend);
     const settings = setScopedSessionSettings(identity, {
       permissionMode: patch.permissionMode,
       ponytailMode: patch.ponytailMode,
@@ -642,6 +644,7 @@ export async function PATCH(
           setScopedSessionSettings(identity, previousSettings);
         }
         if ('computerControl' in patch) setComputerControlPreference(previousSettings.computerControl);
+        if ('computerBackend' in patch) setComputerBackendPreference(sharedBackendBeforePatch);
         if (patch.permissionMode !== undefined) {
           updateRealtimePermissionMode(sessionId, previousSettings.permissionMode);
         }
