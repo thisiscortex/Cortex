@@ -245,12 +245,15 @@ export async function render(skill: Skill, receipt: Invoice, post: Posting, seri
     const chart = skill.chart;
     if (chart) {
       const allowed = new Set(chart.entries.map(([code]) => code));
-      for (const row of rows)
+      for (const row of rows) {
+        if (row.some((v) => v !== null && v !== '') && !String(row[chart.account] ?? '').trim())
+          throw Error('Assign the closest account code to every ledger line.');
         for (const i of [chart.account, chart.counter]) {
           const code = String(row[i] ?? '');
           if (code && !allowed.has(code) && !(i === chart.counter && chart.markers.includes(code)))
             throw Error('Unknown chart code.');
         }
+      }
     }
   } else {
     rows = generate(await isolate(skill.program), skill.program, post.input, serial, post.pattern);

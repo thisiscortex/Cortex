@@ -80,7 +80,7 @@ function slugify(name: string, taken: Set<string>): string {
   return slug;
 }
 
-const FIELDS = ['companyName', 'language', 'employeePhones', 'reminderCron', 'reminderPrompt', 'respondToMentions', 'reportTemplateUrl', 'provider'] as const;
+const FIELDS = ['companyName', 'language', 'employeePhones', 'reminderCron', 'reminderPrompt', 'respondToMentions', 'reportTemplateUrl', 'accountCodesUrl', 'provider', 'currency'] as const;
 const show = (value: unknown) => (Array.isArray(value) ? (value.length ? value.join(', ') : '(none)') : value === '' || value === undefined ? '(empty)' : String(value));
 
 export interface CompanyPlan {

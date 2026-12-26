@@ -61,6 +61,7 @@ approvals.json
 .bot-reminders.json
 .bot-log.txt
 bot.log
+bot.socket.log*
 subscriber.log
 .subscriber-sidecar.json
 claude-cli-login.log

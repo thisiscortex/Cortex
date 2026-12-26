@@ -2,6 +2,7 @@ import { guardTemplateChange } from './accountant-template/guard';
 import fs from 'fs';
 import path from 'path';
 import { datedReminder, validateCronExpression } from '../bot/accountant/cron';
+import { normalizeCurrency } from '../bot/accountant/currencies';
 import { accountantScope } from './accountant-scope';
 import { LEGACY_WHATSAPP_ACCOUNT_ID } from './messengers/whatsapp-accounts';
 import { isWhatsAppAgentProvider, type WhatsAppAgentProvider } from './messengers/providers';
@@ -15,7 +16,7 @@ const REQUIRED_HEADERS = [
   'reminder_cron',
   'reminder_prompt',
 ] as const;
-const HEADERS = [...REQUIRED_HEADERS, 'respond_to_mentions', 'report_template_url', 'provider'] as const;
+const HEADERS = [...REQUIRED_HEADERS, 'respond_to_mentions', 'report_template_url', 'provider', 'currency', 'account_codes_url'] as const;
 
 /** Agent CLI for a company's group conversation; '' keeps the account default. */
 export type AccountantCompanyProvider = '' | WhatsAppAgentProvider;
@@ -33,7 +34,10 @@ export interface AccountantCompany {
   reminderPrompt: string;
   respondToMentions: boolean;
   reportTemplateUrl: string;
+  accountCodesUrl: string;
   provider: AccountantCompanyProvider;
+  /** ISO 4217 code used when a receipt prints none; '' when unset. */
+  currency: string;
 }
 
 export interface ObservedWhatsAppGroup {
@@ -69,7 +73,9 @@ export interface AccountantCompanyInput {
   reminderPrompt?: unknown;
   respondToMentions?: unknown;
   reportTemplateUrl?: unknown;
+  accountCodesUrl?: unknown;
   provider?: unknown;
+  currency?: unknown;
 }
 
 type ReadResult = {
@@ -107,6 +113,8 @@ export function upsertAccountantCompany(
   if (dated && company.reminderCron !== current.companies[existingIndex]?.reminderCron && dated.start <= new Date()) {
     throw new Error('Choose a future start date and time for the reminder.');
   }
+  // A caller that does not know the field must not erase it.
+  if (input.currency === undefined) company.currency = current.companies[existingIndex]?.currency || '';
   const next = current.companies.slice();
 
   const duplicateGroup = next.find(
@@ -184,7 +192,9 @@ export function readAccountantCompanies(configFile: string): ReadResult {
         reminderPrompt: values.reminder_prompt,
         respondToMentions: values.respond_to_mentions,
         reportTemplateUrl: values.report_template_url,
+        accountCodesUrl: values.account_codes_url,
         provider: values.provider,
+        currency: values.currency,
       }));
     } catch (error) {
       errors.push(`Row ${rowNumber}: ${errorMessage(error)}`);
@@ -239,6 +249,15 @@ function normalizeCompany(input: AccountantCompanyInput): AccountantCompany {
     throw new Error('Invalid reminder date, time or cron expression.');
   }
 
+  const currency = normalizeCurrency(input.currency);
+  if (currency === null) throw new Error('Currency must be an ISO 4217 code such as CHF or VND.');
+
+  const reportTemplateUrl = optionalSpreadsheetUrl(input.reportTemplateUrl);
+  const accountCodes = optionalString(input.accountCodesUrl);
+  if (accountCodes.startsWith('local:')) throw new Error('Account code sheet must be a Google Sheets URL.');
+  const accountCodesUrl = optionalSpreadsheetUrl(accountCodes);
+  if (accountCodesUrl && !reportTemplateUrl) throw new Error('An account code sheet needs an accounting template.');
+
   return {
     groupId,
     slug,
@@ -248,8 +267,10 @@ function normalizeCompany(input: AccountantCompanyInput): AccountantCompany {
     reminderCron,
     reminderPrompt: optionalString(input.reminderPrompt) || DEFAULT_REMINDER_PROMPT,
     respondToMentions: booleanValue(input.respondToMentions, true),
-    reportTemplateUrl: optionalSpreadsheetUrl(input.reportTemplateUrl),
+    reportTemplateUrl,
+    accountCodesUrl,
     provider: isWhatsAppAgentProvider(input.provider) ? input.provider : '',
+    currency,
   };
 }
 
@@ -268,6 +289,8 @@ function writeCompanies(companies: AccountantCompany[], configFile: string) {
       String(company.respondToMentions),
       company.reportTemplateUrl,
       company.provider,
+      company.currency,
+      company.accountCodesUrl,
     ]),
   ];
   const contents = `${rows.map((row) => row.map(escapeCsvCell).join(',')).join('\n')}\n`;

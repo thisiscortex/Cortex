@@ -62,11 +62,14 @@ Verify: `bun run verify:whatsapp-multi-account` (includes
 ## WhatsApp inbound replay protection
 
 The bundled WhatsApp worker shares `bot/shared/inbound.js` between direct
-messages and Accountant. It hashes the account, conversation and WhatsApp
-stanza ID. It accepts the structured ID and both serialized ID spellings.
-Different IDs remain separate even with identical body and timestamp. An
-unidentified message keeps its normal behavior and logs `inbound_missing_id`.
-This does not coordinate separate linked accounts or independent machines.
+messages and Accountant. The only delivery identity within one account and
+chat is the WhatsApp stanza ID. Accept the structured ID or its serialized
+forms, including the underlying message data. Skip messages with no usable
+ID and log `inbound_missing_id` before downloading or calling the provider.
+Different IDs remain separate even with identical attachments and text.
+Separate machines do not share claims. New `mid-` claims use hex encoding
+for filesystem safety. Earlier hashed claims age out independently and
+cannot suppress pre-upgrade redeliveries.
 
 Within a worker, reserve before inserting a DM into its quiet-period batch or
 a group message into its company queue. Duplicates cannot extend the quiet
@@ -85,9 +88,41 @@ send. Messages queued only in memory require redelivery after a crash.
 Use `messageKey` to correlate `inbound_claimed`, `inbound_finished` and
 `inbound_duplicate` in the account event log. Direct batch events carry
 `messageKeys`. Count duplicate events separately from unique affected IDs
-and from replies. A masked ID only covers the local account and chat.
+and from replies. Treat the encoded ID as sensitive and alias it before sharing logs.
 Run `node --test bot/shared/inbound.test.js bot/accountant/receipt-sync.test.js`
 for replay, worker races, restart, send uncertainty and receipt checks.
 
 Verify: Telegram/autoreply/sidecar lifecycle suites, the app-owned release
 ladder, Core cross-runtime ownership and real disposable linked accounts.
+
+### Troubleshooting a second Accountant reply
+
+For configured groups, the listener snapshots arrival before chat lookup.
+The guard emits `accountant_inbound` before claim or queue decisions.
+Compare `receivedAt` (local epoch milliseconds), `waTimestamp` (WhatsApp
+epoch seconds), and the claim event's UTC timestamp to distinguish queue
+time from delivery time. Each callback has a unique `deliveryId` propagated
+to later events, including duplicate skips. The worker PID helps identify
+overlapping processes. `idKey`, `serializedKey`, `alternateKey` and `rawKey`
+represent only the stanza parts of the structured ID, serialized ID, $1
+and raw data ID. Optional parent and quote IDs are diagnostic only.
+Shared parents can represent distinct attachments and never block processing.
+JPEG dimensions in `receipt_saved` come from the downloaded frame header.
+Dimensions and HD flags can be absent. Neither implies why two IDs exist.
+
+Use a redacted report for support. Do not share raw bot.log, message keys,
+contact details, links, media credentials or message text. Trace fields
+are available only for new events after the worker update and restart.
+
+Run `bun scripts/wa-accountant.cjs check` from the checkout or the installed
+data directory. A standalone copy works with Node or Bun. Use `--root` for
+a different state directory. By default the timeline shows the last 120
+Accountant events. Add `--at 2026-12-25T17:23:02Z` to select five minutes
+on either side. Compare D (delivery), M (message) and W (worker) within
+one report. A dash means unavailable. Only share the output of `check`.
+The local `list` and `export T1` commands expose company names and private
+skill data respectively.
+
+## Socket log
+
+The WhatsApp worker writes `bot.socket.log` beside each account's `bot.log` (`bot/shared/socket-log.js`; rotates once at 5 MB; override with `CORTEX_WHATSAPP_SOCKET_LOG_FILE`). Layers: `frame` (raw WebSocket frames both ways, time and size), `stanza` (message, receipt and ack nodes the client sends; its receipt for an incoming message carries that message's ID), `store` (live message added, or sent message ack changed). Incoming protocol nodes are not decoded: WhatsApp Web keeps a private reference to its decoder. Entries use the same `messageKey` as `bot.log`, hash chat and sender addresses, and never hold content. `scripts/wa-accountant.cjs check` includes them.

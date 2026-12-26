@@ -16,6 +16,7 @@ export default function TemplateReview({
   saving,
   onBusy,
   url,
+  accountCodesUrl,
   onSource,
 }: {
   accountId: string;
@@ -26,6 +27,7 @@ export default function TemplateReview({
   saving: boolean;
   onBusy: (value: boolean) => void;
   url: string;
+  accountCodesUrl?: string;
   onSource: (url: string) => void;
 }) {
   const [result, setResult] = useState<Review>();
@@ -54,7 +56,7 @@ export default function TemplateReview({
       const response = await fetch('/api/accountant/template', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Accept: progressMime },
-        body: JSON.stringify({ accountId, slug, groupId, provider, url, action, start: Number(start), ...extra }),
+        body: JSON.stringify({ accountId, slug, groupId, provider, url, accountCodesUrl, action, start: Number(start), ...extra }),
       });
       const data = await readTemplateResult(response, setProgress);
       if (!mounted.current) return;

@@ -11,6 +11,8 @@ const { createSettingsReader, contactKey } = require('./shared/settings');
 const { recordOutbound, withOutboundNote } = require('./shared/outbound');
 const { createEngine, findBin } = require('./shared/engine');
 const { createReplyLimiter } = require('./shared/reply-guard');
+const { captureDelivery, messageKey, messageId } = require('./shared/message-trace');
+const { attachSocketLog } = require('./shared/socket-log');
 const { createDirectInbox, createInboundGuard } = require('./shared/inbound');
 const { guardAgainstOrphaning } = require('./shared/orphan-guard');
 const { ensureChromeReady, ChromeSetupError } = require('./shared/chrome-health');
@@ -532,6 +534,7 @@ client.on('message', async (message) => {
 
     if (message.from?.endsWith('@g.us')) {
       if (!ACCOUNTANT_ENABLED) return;
+      const delivery = captureDelivery(message);
       // The id routes the message; the chat only adds a display name. getChat()
       // is an evaluate() into WhatsApp Web that can fail for groups, and that
       // must not drop an accounting message.
@@ -552,7 +555,7 @@ client.on('message', async (message) => {
       // groups. DMs can never enter this path; the legacy DM assistant stays below.
       await withCompanyTurn(company, async () => {
         const isMentioned = company.respondToMentions === true && await messageMentionsLinkedAccount(message);
-        await handleCompanyMessage(company, chat, message, { isMentioned });
+        await handleCompanyMessage(company, chat, message, { isMentioned, delivery });
       });
       return;
     }
@@ -644,13 +647,14 @@ async function answerBatch(contactId, items) {
   }
   // A rejected send can mean a lost acknowledgement. Never send a second
   // message (including the provider fallback) in response to that failure.
+  let sentKey;
   try {
-    await last.message.reply(reply);
+    sentKey = messageKey(messageId((await last.message.reply(reply)) || {})) || undefined;
   } catch (err) {
     logEvent('reply_failed', { contactId, name, messageKeys, stage: 'send_unknown', error: err.message });
     return 'send_unknown';
   }
-  logEvent('reply_sent', { contactId, name, body, reply, messageKeys, fallback });
+  logEvent('reply_sent', { contactId, name, body, reply, messageKeys, fallback, sentKey });
   return fallback ? 'fallback' : 'sent';
 }
 
@@ -793,6 +797,11 @@ function failStartup(message) {
     failStartup(isTransientInitError(err)
       ? 'WhatsApp Web could not connect in time. Check your internet connection, then press Play again.'
       : `WhatsApp could not start: ${String(err?.message || err).slice(0, 200)}`);
+  });
+  // Its own file: stanza traffic would bury the event log the UI tails.
+  attachSocketLog(client, {
+    file: process.env.CORTEX_WHATSAPP_SOCKET_LOG_FILE || LOG_FILE.replace(/(\.log)?$/, '.socket.log'),
+    onError: (err) => console.error(`[${ts()}]    ⚠️  Could not write the socket log:`, err.message),
   });
   initialize(0);
 })();

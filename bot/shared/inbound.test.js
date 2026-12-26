@@ -56,7 +56,7 @@ test('100 direct messages, concurrent duplicates, replay, restart and separate a
   assert.equal(events.filter(([k]) => k === 'inbound_finished').length, 100);
   for (const [name, data] of events)
     if (name.startsWith('inbound_')) {
-      assert.match(data.messageKey, /^[a-f0-9]{64}$/);
+      assert.match(data.messageKey, /^mid-[a-f0-9]+$/);
       assert.equal(data.body, undefined);
     }
   worker('b').push('123', { message: { from: '123@c.us', id: 'id_0' }, body: 'identical' });
@@ -86,7 +86,7 @@ test('DM batch keeps order and identical text under different IDs; queued restar
   current.flush('x');
   old.flush('x');
   await tick();
-  assert.deepEqual(batches, [['ok', 'ok', 'missing', 'missing']]);
+  assert.deepEqual(batches, [['ok', 'ok']]);
 });
 
 test('separate Node processes can only acquire one claim', async (t) => {
@@ -149,7 +149,6 @@ test('100 distinct receipts and repeated events produce one download, turn, send
       loadSettings: () => ({}),
       async askCompanyEngine(_, prompt) {
         stats.turns++;
-        if (prompt.includes('already recorded as')) return 'Existing receipt';
         const file = prompt.match(/receipts\/inbox\/[^\]]+/)[0];
         fs.appendFileSync(company.ledgerPath, file.replace('/inbox/', '/recorded/') + ',Demo\n');
         return 'Done';
@@ -189,13 +188,13 @@ test('100 distinct receipts and repeated events produce one download, turn, send
   assert.deepEqual(stats, { downloads: 100, turns: 100, sends: 100, syncs: 100 });
   await send(restart, 101, 0);
   await send(restart, 102, 0, '');
-  assert.equal(stats.turns, 100);
+  assert.equal(stats.turns, 102);
   await send(restart, 103, 0, 'What was the total?');
-  assert.equal(stats.turns, 101);
-  assert.equal(stats.syncs, 100);
-  assert.equal(fs.readdirSync(company.receiptsRecordedDir).length, 100);
+  await send(restart, 103, 'resized', 'changed caption');
+  assert.deepEqual(stats, { downloads: 103, turns: 103, sends: 103, syncs: 103 });
+  assert.equal(fs.readdirSync(company.receiptsRecordedDir).length, 103);
   assert.equal(fs.readdirSync(company.receiptsInboxDir).length, 0);
-  assert.equal(fs.readFileSync(company.ledgerPath, 'utf8').trim().split('\n').length, 101);
+  assert.equal(fs.readFileSync(company.ledgerPath, 'utf8').trim().split('\n').length, 104);
 });
 
 test('the actual worker never sends a fallback after a lost WhatsApp acknowledgement', (t) => {
@@ -357,4 +356,76 @@ test('an uncertain bill syncs immediately and its correction resyncs the same re
   assert.equal(synced.length, 2);
   assert.equal(synced[0],synced[1]);
   assert.equal(fs.readFileSync(company.ledgerPath, 'utf8'), 'receipt_file,vendor,status\n' + synced[0] + ',Demo,recorded\n');
+});
+
+test('Accountant requires a stanza ID and normalizes participant aliases before download', async (t) => {
+  const workdir = workspace(t);
+  const company = { workdir, slug: 'demo', groupId: '111@g.us', employeeSet: new Set(),
+    ledgerPath: path.join(workdir, 'ledger.csv'), receiptsInboxDir: path.join(workdir, 'receipts/inbox'),
+    receiptsRecordedDir: path.join(workdir, 'receipts/recorded') };
+  const events = [];
+  let downloads = 0, turns = 0, sends = 0;
+  const worker = () => createCompanyMessageHandler({
+    loadSettings: () => ({}),
+    logEvent: event => events.push(event),
+    async askCompanyEngine() { turns++; return 'Done'; },
+  }).handleCompanyMessage;
+  const send = (handler, id, data, rawId) => handler(company, {}, {
+    id, _data: { id: rawId }, timestamp: 1780000000, author: '123@c.us', body: data, hasMedia: true,
+    getContact: async () => ({}), reply: async () => { sends++; },
+    downloadMedia: async () => {
+      downloads++;
+      return { mimetype: 'image/jpeg', data: Buffer.from(data).toString('base64') };
+    },
+  });
+  const handle = worker();
+  await send(handle, undefined, 'no ID');
+  await send(handle, { id: '  ' }, 'empty ID');
+  assert.equal(events.filter(e => e === 'inbound_missing_id').length, 2);
+  assert.equal(downloads, 0);
+  await Promise.all([
+    send(handle, { id: 'Ab_1' }, 'preview'),
+    send(handle, { $1: 'false_111@g.us_Ab_1_123@lid' }, 'full size'),
+  ]);
+  await send(worker(), undefined, 'resized', { _serialized: 'false_111@g.us_Ab_1_123@c.us' });
+  assert.deepEqual([downloads, turns, sends], [1, 1, 1]);
+  await send(handle, { id: 'ab_1' }, 'preview');
+  assert.deepEqual([downloads, turns, sends], [2, 2, 2]);
+  assert.equal(events.filter(e => e === 'inbound_duplicate').length, 2);
+});
+
+test('trace correlates each delivery before claims, without raw WhatsApp addresses or media secrets', (t) => {
+  const { captureDelivery, jpegDimensions } = require('./message-trace');
+  const events = [];
+  const guard = createInboundGuard({root:workspace(t), logEvent:(event, data)=>events.push({event,...data})});
+  const message = {
+    id: { id:'One', _serialized:'false_111@g.us_One_222@lid', $1:'false_111@g.us_One_333@c.us' },
+    hasMedia:true, timestamp:1798202330, body:'PRIVATE', author:'222@lid',
+    _data: { id:{id:'One'}, size:66510, mediaKey:'PRIVATE', directPath:'PRIVATE', caption:'PRIVATE' },
+  };
+  const trace = captureDelivery(message);
+  const first = guard.reserve(message,'111@g.us','accountant',trace);
+  assert.equal(guard.reserve(message,'111@g.us','accountant'),null);
+  assert.ok(first.begin());
+  first.seal();
+  first.finish('sent');
+  assert.deepEqual(events.map(e=>e.event),['accountant_inbound','accountant_inbound','inbound_duplicate','inbound_claimed','inbound_finished']);
+  const [a,b,duplicate,claim,finish] = events;
+  assert.equal(a.deliveryId,trace.deliveryId);
+  assert.notEqual(a.deliveryId,b.deliveryId);
+  assert.equal(b.deliveryId,duplicate.deliveryId);
+  assert.equal(a.deliveryId,claim.deliveryId);
+  assert.equal(a.deliveryId,finish.deliveryId);
+  assert.equal(a.waTimestamp,1798202330);
+  assert.equal(a.mediaBytes,66510);
+  for(const field of ['idKey','serializedKey','alternateKey','rawKey']) assert.equal(a[field],a.messageKey);
+  assert.doesNotMatch(JSON.stringify(events),/PRIVATE|@lid|@c\.us|@g\.us|mediaKey|directPath/);
+  const follow = guard.reserve({id:'Two',_data:{parentMsgId:message.id}},'111@g.us','accountant');
+  assert.ok(follow);
+  assert.equal(events.at(-1).parentKey,a.messageKey);
+  assert.notEqual(follow.key,a.messageKey);
+  follow.finish('failed');
+  const jpeg = Buffer.from('ffd8ffe000040000ffc0000b08063f038301011100','hex');
+  assert.deepEqual(jpegDimensions(jpeg),{width:899,height:1599});
+  for(let i=0;i<jpeg.length;i++)assert.deepEqual(jpegDimensions(jpeg.subarray(0,i)),{});
 });

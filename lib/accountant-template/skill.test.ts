@@ -233,6 +233,11 @@ test('uncertain fields do not gate posting and incomplete rows stay safe', async
     uncertainFields: ['Units'],
   };
   assert.deepEqual(await render(skill, input, incomplete, 8), [['West', null, 8]]);
+  const chart = { account: 0, counter: -1, side: -1, markers: [], entries: [['West', 'sales', '', 1]] };
+  await assert.rejects(
+    render({ ...skill, chart: chart as never }, input, { ...incomplete, partialRows: [[null, null, '$serial']] }, 8),
+    /closest account code/,
+  );
   for (const partialRows of [[['West']], [['=NOW()', null, 1]]])
     await assert.rejects(render(skill, input, { ...incomplete, partialRows }, 8), /safe scalar/);
   assert.deepEqual(

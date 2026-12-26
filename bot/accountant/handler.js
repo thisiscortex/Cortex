@@ -1,11 +1,14 @@
 'use strict';
 
 const fs = require('fs');
-const { storeReceipt } = require('./receipt-index');
+const { previousReceipt, storeReceipt } = require('./receipt-index');
 const { createInboundGuard } = require('../shared/inbound');
 const path = require('path');
 const { NO_REPLY } = require('./prompt');
+const { postingsMissingAccount } = require('./template');
+const fx = require('./fx');
 const { normalizePhone, parseCsv } = require('./config');
+const { jpegDimensions, messageId, messageKey } = require('../shared/message-trace');
 const { downloadMessageMedia } = require('../shared/media-download');
 
 const MAX_MEDIA_BYTES = 10 * 1024 * 1024;
@@ -28,12 +31,59 @@ function receiptStates(company) {
   return states;
 }
 
+// Looks up the official rate for foreign bills and has the agent put the
+// company-currency figure into the posting before anything is synced.
+async function applyExchangeRates({ company, before, askCompanyEngine, settings, logEvent, fetchRates }) {
+  const now = receiptStates(company);
+  if (!before || !now) return [];
+  const changed = new Set([...now].filter(([file, row]) => before.get(file) !== row).map(([file]) => file));
+  const notes = [];
+  for (const row of fx.foreignRows(company, changed)) {
+    const context = { company_slug: company.slug, receiptFile: row.receipt_file };
+    try {
+      const conversion = fx.convert(Number(row.amount), row.currency, company.currency, await fetchRates(row.bill_date));
+      // Already in the posting means there is nothing to ask for.
+      if (company.reportTemplateUrl && !fx.markApplied(company, row.receipt_file, conversion)) {
+        // Its reply is dropped: the host states the conversion itself.
+        await askCompanyEngine(
+          company,
+          'Use $whatsapp-accountant for this turn.\n[Internal correction, not a group message] ' +
+            path.basename(row.receipt_file) + ' is ' + row.currency + ' ' + row.amount + ' and the company books in ' +
+            company.currency + '. At the official rate this is ' + company.currency + ' ' + conversion.value +
+            '. In its posting file, put exactly ' + conversion.value + ' as the company-currency amount on its ledger lines ' +
+            'and keep ' + row.amount + ' as the foreign amount. If the pattern has no foreign amount column, only set the ' +
+            'company-currency amount. In the posting text (the Tx1 column) of every one of its ledger lines, keep the text and append exactly "' +
+            fx.memo(conversion) + '". Drop uncertain fields about the missing converted amount. Do not change ledger.csv and add no rows.',
+          settings,
+        );
+        if (!fx.markApplied(company, row.receipt_file, conversion)) {
+          logEvent('exchange_rate_unapplied', { ...context, value: conversion.value });
+          fx.settle(company, row.receipt_file, 'company-currency amount');
+          notes.push(fx.missing(row, company.currency));
+          continue;
+        }
+      }
+      logEvent('exchange_rate_applied', { ...context, ...conversion });
+      notes.push(fx.note(row, conversion));
+    } catch (err) {
+      logEvent('exchange_rate_failed', { ...context, error: err.message || String(err) });
+      // A currency with no official rate stays that way; an outage does not.
+      fx.settle(company, row.receipt_file, 'company-currency amount',
+        /^No official rate for [A-Z]{3} to /.test(err.message) && { from: row.currency, amount: Number(row.amount), unavailable: true });
+      notes.push(fx.missing(row, company.currency));
+    }
+  }
+  return notes;
+}
+
 function createCompanyMessageHandler({
   askCompanyEngine,
   loadSettings,
   blacklist,
   logEvent = () => {},
   syncRecordedReceipt = null,
+  syncRetryDelays = [15000, 60000],
+  fetchRates = fx.fetchRates,
   inbound,
 }) {
   const queues = new Map();
@@ -45,7 +95,7 @@ function createCompanyMessageHandler({
       localGuards.set(company.workdir, createInboundGuard({ root: company.workdir, logEvent }));
     }
     const guard = inbound || localGuards.get(company.workdir);
-    const ticket = guard.reserve(message, company.groupId || message.from || company.slug, 'accountant');
+    const ticket = guard.reserve(message, company.groupId || message.from || company.slug, 'accountant', options.delivery);
     if (!ticket) return Promise.resolve();
     const previous = queues.get(company.slug) || Promise.resolve();
     const run = previous.catch(() => {}).then(async () => {
@@ -54,7 +104,7 @@ function createCompanyMessageHandler({
         if (!ticket.begin()) return;
         outcome = await processCompanyMessage({
           company, chat, message, askCompanyEngine, loadSettings, blacklist,
-          logEvent: ticket.log, ticket, syncRecordedReceipt, pendingConfirmations,
+          logEvent: ticket.log, ticket, syncRecordedReceipt, syncRetryDelays, fetchRates, pendingConfirmations,
           isMentioned: options.isMentioned === true,
         }) || 'done';
       } finally {
@@ -80,6 +130,8 @@ async function processCompanyMessage({
   blacklist,
   logEvent,
   syncRecordedReceipt,
+  syncRetryDelays,
+  fetchRates,
   pendingConfirmations,
   ticket,
   isMentioned,
@@ -152,7 +204,7 @@ async function processCompanyMessage({
   }
 
   const mediaInfo = await handleMedia(company, message, sender, logEvent, ticket);
-  if (mediaInfo.ignored && (mediaInfo.repeated || !String(message.body || '').trim())) {
+  if (mediaInfo.ignored && !String(message.body || '').trim()) {
     logEvent('no_reply', {
       company_slug: company.slug,
       groupId: company.groupId,
@@ -167,6 +219,8 @@ async function processCompanyMessage({
   const prompt = buildMessagePrompt({ company, message, sender, employeeStatus, mediaInfo, isMentioned });
   const settings = loadSettings();
   ticket.seal();
+  // File times can trail the clock by a little.
+  const turnStarted = Date.now() - 1000;
   let reply;
   try {
     reply = await askCompanyEngine(company, prompt, settings);
@@ -201,6 +255,27 @@ async function processCompanyMessage({
   }
 
   const { text, trailers } = extractRecordedTrailers(reply || '');
+  const blank = postingsMissingAccount(company, turnStarted);
+  if (blank.length) {
+    logEvent('account_code_retry', { company_slug: company.slug, files: blank });
+    try {
+      // Its reply is dropped: the sender already gets this turn's answer.
+      await askCompanyEngine(
+        company,
+        'Use $whatsapp-accountant for this turn.\n[Internal correction, not a group message] These posting files have a ledger line with an empty account: ' +
+          blank.join(', ') +
+          '. Fill each with the closest matching code from the company chart and name it in uncertainFields. Change nothing else and add no rows.',
+        settings,
+      );
+    } catch (err) {
+      logEvent('company_engine_failed', { company_slug: company.slug, groupId: company.groupId, error: err.message });
+    }
+    const still = postingsMissingAccount(company, turnStarted);
+    if (still.length) logEvent('account_code_missing', { company_slug: company.slug, files: still });
+  }
+  const fxNotes = await applyExchangeRates({
+    company, before, askCompanyEngine, settings, logEvent, fetchRates,
+  });
   // A successful ledger write is authoritative even if the model omitted
   // its trailer. Only infer a move for this turn's own attachment.
   if (mediaInfo.relativePath && !trailers.some(item => item.file === mediaInfo.relativePath)) {
@@ -223,9 +298,27 @@ async function processCompanyMessage({
       ready.set(recordedFile, { recordedFile, absolutePath: path.join(company.workdir, recordedFile) });
     }
   }
+  // Google fails now and then. The upload and report keep stable IDs, so
+  // repeating the whole sync cannot book a receipt twice.
+  async function syncWithRetry(company, recorded) {
+    for (let attempt = 0; ; attempt++) {
+      try {
+        return await syncRecordedReceipt(company, recorded);
+      } catch (err) {
+        if (attempt >= syncRetryDelays.length) throw err;
+        logEvent('receipt_drive_sync_retry', {
+          company_slug: company.slug,
+          receiptFile: recorded.recordedFile,
+          attempt: attempt + 1,
+          error: err.message || String(err),
+        });
+        await new Promise((resolve) => setTimeout(resolve, syncRetryDelays[attempt]).unref());
+      }
+    }
+  }
   for (const recorded of ready.values()) {
     if (typeof syncRecordedReceipt === 'function') {
-      void syncRecordedReceipt(company, recorded)
+      void syncWithRetry(company, recorded)
         .then((result) => {
           logEvent('receipt_drive_sync_completed', {
             company_slug: company.slug,
@@ -247,7 +340,8 @@ async function processCompanyMessage({
     }
   }
 
-  const trimmed = text.trim();
+  let trimmed = text.trim();
+  if (fxNotes.length && trimmed && trimmed !== NO_REPLY) trimmed += '\n\n' + fxNotes.join('\n');
   if (!trimmed || trimmed === NO_REPLY) {
     logEvent('no_reply', {
       company_slug: company.slug,
@@ -259,7 +353,8 @@ async function processCompanyMessage({
   }
 
   try {
-    await message.reply(trimmed);
+    // The sent ID ties this reply to its outgoing stanza in the socket log.
+    const sent = await message.reply(trimmed);
     if (trailers.length > 0) {
       pendingConfirmations.set(company.slug, {
         senderPhone: sender.phone,
@@ -273,6 +368,7 @@ async function processCompanyMessage({
       sender: sender.contactId,
       body: message.body || '',
       reply: trimmed,
+      sentKey: messageKey(messageId(sent || {})) || undefined,
     });
   } catch (err) {
     logEvent('reply_failed', {
@@ -306,6 +402,9 @@ async function getSenderInfo(message) {
 
 async function handleMedia(company, message, sender, logEvent, ticket) {
   if (!message.hasMedia) return { promptLines: [] };
+
+  const previous = previousReceipt(company, ticket.receiptPointer);
+  if (previous) return previous;
 
   let media;
   try {
@@ -365,13 +464,13 @@ async function handleMedia(company, message, sender, logEvent, ticket) {
   const base = `${formatFileTimestamp(timestamp)}-${sender.phone || 'unknown'}`;
   const absolutePath = uniquePath(company.receiptsInboxDir, base, ext, company.receiptsRecordedDir);
   const relativePath = toPosix(path.relative(company.workdir, absolutePath));
-  const existing = storeReceipt({ company, ticket, message, buffer, absolutePath, logEvent });
-  if (existing) return existing;
+  storeReceipt(ticket.receiptPointer, absolutePath, buffer);
   logEvent('receipt_saved', {
     company_slug: company.slug,
     groupId: company.groupId,
     sender: sender.contactId,
     file: relativePath,
+    ...jpegDimensions(buffer),
     mimetype,
     bytes: buffer.length,
   });

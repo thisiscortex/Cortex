@@ -1,7 +1,7 @@
 import { activateInitialDraft } from './accountant-template/activation';
 import fs from 'fs';
 import { createHash } from 'node:crypto';
-import { ledgerFiles, receiptInventory, recoverInboxReceipt } from './accountant-receipt-inventory';
+import { billDate, ledgerFiles, receiptInventory, recoverInboxReceipt } from './accountant-receipt-inventory';
 import { readAccountantCompanies } from './accountant-config';
 import path from 'path';
 import { getGoogleDriveConnectorState, type GoogleDriveConnectorState } from './accountant-google-sheets';
@@ -97,14 +97,16 @@ export async function getGoogleDriveReceiptStatus(
   const reported = reportedReceipts(accountId);
   let needsReview = 0, pending = 0, synced = 0, failed = 0;
   let lastError: string | null = null;
-  for (const { company, file, key, needsReview: question } of inventory) {
-    if (question) needsReview++;
+  for (const { company, file, key, needsReview: question, noAmount } of inventory) {
+    // A templated report holds a bill back until its amount is known.
+    const held = noAmount && !!company.reportTemplateUrl;
+    if (question || held) needsReview++;
     const job = stored.jobs[key];
     if (job?.canonicalFile && job.canonicalFile !== file) continue;
     const upload = stored.uploads[key];
     if (job?.error) { failed++; lastError = job.error; }
     else if (upload && reported(company, file, upload.fileUrl)) synced++;
-    else pending++;
+    else if (!held) pending++;
   }
   return {
     rootFolderName: stored.rootFolderName,
@@ -224,7 +226,8 @@ async function syncOneRecordedReceiptToGoogleDrive(
         ok: true, cached: true, error: null, fileId: cached.fileId, fileUrl: cached.fileUrl,
       });
     }
-    const date = receiptFolderDate(stat);
+    // Filed under the bill's own date; the file time only when it prints none.
+    const date = billDate(workspace, receiptFile) ?? receiptFolderDate(stat);
     const scope = accountantScope(accountId);
     const keys = receiptFolderKeys(accountId, company.slug, date);
     const folders = [

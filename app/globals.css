@@ -763,6 +763,12 @@ body.resizing-sidebar * {
   font-size: 9.5px;
 }
 
+.accountant-field>small {
+  font-size: 11px;
+  line-height: 1.5;
+  color: var(--cortex-text-muted);
+}
+
 .accountant-field>span:first-child {
   color: var(--cortex-text-muted);
   font-size: 11px;

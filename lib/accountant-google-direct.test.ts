@@ -114,7 +114,7 @@ test('Accountant uses the local Google grant, verifies values, and never writes 
     saveGoogleSheetsConnection({ spreadsheetUrl: configId, sheetName: 'Cortex Config' });
     const status = await syncAccountantConfigToGoogleSheets([{
       groupId: 'fixture@g.us', slug: 'test', companyName: 'Test Company', language: 'vi',
-      employeePhones: [], reminderCron: '', reminderPrompt: '=literal text', respondToMentions: true, reportTemplateUrl: '', provider: '',
+      employeePhones: [], reminderCron: '', reminderPrompt: '=literal text', respondToMentions: true, reportTemplateUrl: '', provider: '', currency: '', accountCodesUrl: '',
     }]);
     assert.equal(status.lastError, null);
     assert.equal(status.connectorPluginId, 'cortex-google');

@@ -38,15 +38,16 @@ const employeePhones: FieldCheck = (value) => {
   if (!Array.isArray(value) || value.length > 200 || value.some((phone) => typeof phone !== 'string' || phone.length > 32)) fail('employeePhones must be a list of phone numbers.');
 };
 const companyPatch: FieldCheck = (value) => {
-  const allowed = ['group', 'companyName', 'language', 'employeePhones', 'reminderCron', 'reminderPrompt', 'respondToMentions', 'reportTemplateUrl', 'provider'];
+  const allowed = ['group', 'companyName', 'language', 'employeePhones', 'reminderCron', 'reminderPrompt', 'respondToMentions', 'reportTemplateUrl', 'accountCodesUrl', 'provider', 'currency'];
   if (!isObject(value) || Object.keys(value).some((key) => !allowed.includes(key))) fail('companies[] has an unexpected field.');
   const record = value as Record<string, unknown>;
   text(512)(record.group);
   for (const key of ['companyName', 'language']) if (record[key] !== undefined) text(512)(record[key]);
-  for (const key of ['reminderCron', 'reportTemplateUrl']) if (record[key] !== undefined) text(512, 0)(record[key]);
+  for (const key of ['reminderCron', 'reportTemplateUrl', 'accountCodesUrl']) if (record[key] !== undefined) text(512, 0)(record[key]);
   if (record.reminderPrompt !== undefined) text(2000, 0)(record.reminderPrompt);
   if (record.employeePhones !== undefined) employeePhones(record.employeePhones);
   if (record.respondToMentions !== undefined) bool(record.respondToMentions);
+  if (record.currency !== undefined) text(3, 0)(record.currency);
   if (record.provider !== undefined) oneOf('', ...WHATSAPP_PROVIDERS)(record.provider);
 };
 const setupSheets: FieldCheck = (value) => {
@@ -58,11 +59,11 @@ const companyBatch: FieldCheck = (value) => {
   for (const entry of value as unknown[]) companyPatch(entry);
 };
 const company: FieldCheck = (value) => {
-  const allowed = ['groupId', 'slug', 'companyName', 'language', 'employeePhones', 'reminderCron', 'reminderPrompt', 'respondToMentions', 'reportTemplateUrl', 'provider'];
+  const allowed = ['groupId', 'slug', 'companyName', 'language', 'employeePhones', 'reminderCron', 'reminderPrompt', 'respondToMentions', 'reportTemplateUrl', 'accountCodesUrl', 'provider', 'currency'];
   if (!isObject(value) || Object.keys(value).some((key) => !allowed.includes(key))) fail('company has an unexpected field.');
   const record = value as Record<string, unknown>;
   for (const key of ['groupId', 'slug', 'companyName', 'language']) if (record[key] === undefined) fail(`company.${key} is required.`);
-  for (const key of ['groupId', 'slug', 'companyName', 'language', 'reminderCron', 'reminderPrompt', 'reportTemplateUrl']) {
+  for (const key of ['groupId', 'slug', 'companyName', 'language', 'reminderCron', 'reminderPrompt', 'reportTemplateUrl', 'accountCodesUrl', 'currency']) {
     if (record[key] !== undefined) text(key === 'reminderPrompt' ? 2000 : 512, 0)(record[key]);
   }
   if (record.provider !== undefined) oneOf('', ...WHATSAPP_PROVIDERS)(record.provider);
@@ -184,7 +185,7 @@ export const MESSENGER_TOOL_SPECS: Record<string, ToolSpec> = {
   accountant_company_set: {
     fields: {
       accountId: whatsappAccountId, group: text(512), companyName: text(512), language: text(512), employeePhones: employeePhones,
-      reminderCron: text(512, 0), reminderPrompt: text(2000, 0), respondToMentions: bool, reportTemplateUrl: text(512, 0), provider: oneOf('', ...WHATSAPP_PROVIDERS),
+      reminderCron: text(512, 0), reminderPrompt: text(2000, 0), respondToMentions: bool, reportTemplateUrl: text(512, 0), accountCodesUrl: text(512, 0), currency: text(3, 0), provider: oneOf('', ...WHATSAPP_PROVIDERS),
     },
     required: ['group'], write: true,
   },

@@ -11,7 +11,7 @@ export type Chart = {
   counter: number;
   side: number;
   entries: [string, string, string, number][];
-  reference?: Omit<Reference, 'accounts'>;
+  reference?: Omit<Reference, 'accounts'> & { company?: boolean };
   retrieved?: string;
 };
 function clean(value: string, max: number) {

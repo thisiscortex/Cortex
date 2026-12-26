@@ -2,8 +2,9 @@
 
 const fs = require('node:fs');
 const path = require('node:path');
-const { createHash } = require('node:crypto');
 const { createMessageBatcher } = require('./reply-guard');
+
+const { captureDelivery, messageId, messageKey } = require('./message-trace');
 
 const DAY = 86400000;
 const RETENTION = 30 * DAY;
@@ -28,20 +29,6 @@ function abandoned(file) {
   }
   return false;
 }
-const hash = (parts) => createHash('sha256').update(JSON.stringify(parts)).digest('hex');
-
-function inboundKey(account, chat, message) {
-  const id = message.id;
-  const serialized = typeof id === 'string' ? id : id?._serialized || id?.$1;
-  // Prefer the stanza ID. The serialized form can also include a participant
-  // whose phone/LID representation changes when WhatsApp refreshes its cache.
-  const raw =
-    id?.id ||
-    (typeof serialized === 'string' &&
-      serialized.replace(/^(?:true|false)_[^_]+_/, '').replace(/_[^_]+@(?:c\.us|lid)$/, ''));
-  return typeof raw === 'string' && raw.trim() && chat ? hash([account, chat, raw]) : null;
-}
-
 // Files are write-once claims. Never automatically repeat an operation after
 // the provider or WhatsApp may have accepted it, even on timeout or restart.
 function createInboundGuard({ root, account = 'legacy-default', logEvent = () => {} }) {
@@ -63,10 +50,10 @@ function createInboundGuard({ root, account = 'legacy-default', logEvent = () =>
       if (bucket.isFile() && /^sweep-[0-9]+$/.test(bucket.name) && Number(bucket.name.slice(6)) < day) {
         await fs.promises.unlink(path.join(base, bucket.name));
       }
-      if (!bucket.isDirectory() || !/^[a-f0-9]{2}$/.test(bucket.name)) continue;
+      if (!bucket.isDirectory() || !/^(?:[a-f0-9]{2}|chat-[a-f0-9]+)$/.test(bucket.name)) continue;
       const dir = path.join(base, bucket.name);
       for (const name of await fs.promises.readdir(dir)) {
-        if (!/^[a-f0-9]{64}(?:[.]retry)*$/.test(name)) continue;
+        if (!/^(?:[a-f0-9]{64}|mid-[a-f0-9]+)(?:(?:[.]retry)*|[.]receipt)$/.test(name)) continue;
         const file = path.join(dir, name);
         try {
           if ((await fs.promises.lstat(file)).mtimeMs < cutoff) await fs.promises.unlink(file);
@@ -77,18 +64,26 @@ function createInboundGuard({ root, account = 'legacy-default', logEvent = () =>
     }
   }
 
-  function reserve(message, chat, route) {
-    const key = inboundKey(account, chat, message);
+  function reserve(message, chat, route, delivery) {
+    const id = messageId(message);
+    // Hex preserves case on case-insensitive filesystems and keeps paths safe.
+    const key = chat ? messageKey(id) : null;
     const meta = { route, messageKey: key };
     const log = (event, data) => logEvent(event, { ...data, ...meta });
-    if (!key) {
-      // Text and timestamps are not identities. Preserve distinct messages.
-      log('inbound_missing_id');
-      return { log, begin: () => true, seal() {}, finish() {} };
+    if (route === 'accountant') {
+      const trace = delivery || captureDelivery(message);
+      meta.deliveryId = trace.deliveryId;
+      log('accountant_inbound', trace);
     }
-    const dir = path.join(base, key.slice(0, 2));
-    let file = path.join(dir, key);
-    if (waiting.has(key)) {
+    if (!key) {
+      log('inbound_missing_id');
+      return null;
+    }
+    const scope = Buffer.from(JSON.stringify([account, chat])).toString('hex');
+    const dir = path.join(base, 'chat-' + scope);
+    const claim = path.join(dir, key);
+    let file = claim;
+    if (waiting.has(claim)) {
       log('inbound_duplicate', { phase: 'queued' });
       return null;
     }
@@ -103,11 +98,12 @@ function createInboundGuard({ root, account = 'legacy-default', logEvent = () =>
       log('inbound_duplicate', { phase: 'claimed' });
       return null;
     }
-    waiting.add(key);
+    waiting.add(claim);
     let claimed = false,
       sealed = false;
     return {
       key,
+      receiptPointer: claim + '.receipt',
       log,
       begin() {
         try {
@@ -132,7 +128,7 @@ function createInboundGuard({ root, account = 'legacy-default', logEvent = () =>
         sealed = true;
       },
       finish(outcome) {
-        waiting.delete(key);
+        waiting.delete(claim);
         if (!claimed) return;
         try {
           if (!sealed && outcome === 'failed') {

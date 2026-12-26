@@ -1,6 +1,7 @@
 import type { ReportProgress } from './progress';
 import { mergeChart, type Decision } from './chart';
 import { research } from './research';
+import { applyAccountSheet, readAccountSheet, type AccountList } from './account-sheet';
 import { withReportState } from './queue';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -42,7 +43,7 @@ type State = {
   groupId?: string;
   active?: string;
   draft?: string;
-  versions: Record<string, { source: string; skill: Skill }>;
+  versions: Record<string, { source: string; skill: Skill; accounts?: { url: string; digest: string } }>;
   start: number;
   book: Book;
   baseline: string[];
@@ -77,6 +78,7 @@ export async function analyze(
   provider?: AccountantCompany['provider'],
   force = false,
   report?: ReportProgress,
+  sheet?: { url: string; accounts: AccountList },
 ) {
   report?.({ stage: 'reading' });
   let layout;
@@ -87,24 +89,38 @@ export async function analyze(
     if (!Array.isArray(layout.rows)) throw Error('Re-upload the original file to generate a tested skill.');
   } else layout = await readSheet(source);
   const key = digest(['ledger-v1', source, provider || '', layout]);
-  const cache = path.join(dir, 'verified-' + key + '.json');
-  if (!force && fs.existsSync(cache)) {
-    const cached = JSON.parse(fs.readFileSync(cache, 'utf8')) as Skill;
-    if (cached.tests && cached.program && cached.sourceHash === digest(layout)) {
-      report?.({ stage: 'cached' });
-      return cached;
-    }
+  // `learned` is the replayed skill alone; `verified` adds the looked-up chart.
+  const [learned, verified] = ['learned-', 'verified-'].map((name) => path.join(dir, name + key + '.json'));
+  const reuse = (file: string) => {
+    if (force || !fs.existsSync(file)) return;
+    const cached = JSON.parse(fs.readFileSync(file, 'utf8')) as Skill;
+    if (cached.tests && cached.program && cached.sourceHash === digest(layout)) return cached;
+  };
+  const known = sheet ? undefined : reuse(verified);
+  if (known) {
+    report?.({ stage: 'cached' });
+    return known;
   }
-  const skill = await learn(layout, provider, undefined, report);
-  if (skill.chart) {
+  let skill = reuse(learned) ?? (sheet ? reuse(verified) : undefined);
+  if (skill) report?.({ stage: 'cached' });
+  else {
+    skill = await learn(layout, provider, undefined, report);
+    save(learned, skill);
+  }
+  if (!skill.chart) {
+    save(verified, skill);
+    return skill;
+  }
+  let chart;
+  if (sheet) chart = applyAccountSheet(skill.chart, sheet.accounts, sheet.url);
+  else {
     const { country, language } = skill.chart;
     report?.({ stage: 'researching', country });
-    const reference = await research(country, language);
-    skill.chart = mergeChart(skill.chart, reference);
-    skill.version = digest([skill.version, skill.chart]);
+    chart = mergeChart(skill.chart, await research(country, language));
   }
-  save(cache, skill);
-  return skill;
+  const result: Skill = { ...skill, chart, version: digest([skill.version, chart]) };
+  if (!sheet) save(verified, result);
+  return result;
 }
 export async function draft(
   account: string,
@@ -120,11 +136,20 @@ export async function draft(
     throw Error('Choose a template separate from this company report.');
   if (state.groupId && state.groupId !== company.groupId) throw Error('The template belongs to another group.');
   const existing = state.versions[state.draft || state.active || ''];
-  if (!refresh && existing?.source === source && existing.skill.tests) {
+  const url = company.accountCodesUrl;
+  const sheet = url ? { url, accounts: await readAccountSheet(url) } : undefined;
+  const accounts = sheet && { url, digest: digest(sheet.accounts) };
+  if (
+    !refresh &&
+    existing?.source === source &&
+    existing.skill.tests &&
+    existing.accounts?.url === accounts?.url &&
+    existing.accounts?.digest === accounts?.digest
+  ) {
     report?.({ stage: 'cached' });
     return existing.skill;
   }
-  const skill = await analyze(dir, source, company.provider, regenerate, report);
+  const skill = await analyze(dir, source, company.provider, regenerate, report, sheet);
   // Inference can take minutes. Only serialize the final state transition with report writes.
   return withReportState(account, async () => {
     const next = load(dir);
@@ -135,7 +160,7 @@ export async function draft(
     if (!next.active && !next.draft)
       next.baseline = [...ledgerFiles(path.join(accountantScope(account).companiesDir, company.slug))];
     next.groupId = company.groupId;
-    next.versions[version] = { source, skill: { ...skill, version } };
+    next.versions[version] = { source, skill: { ...skill, version }, accounts };
     next.draft = version;
     persist(dir, next);
     return next.versions[version].skill;
@@ -158,6 +183,7 @@ export function activate(
     !selected?.skill.tests ||
     !selected.skill.program ||
     selected.source !== company.reportTemplateUrl ||
+    (selected.accounts?.url || '') !== company.accountCodesUrl ||
     !Number.isSafeInteger(start) ||
     start <= 0 ||
     start > 999999999
@@ -183,6 +209,7 @@ export function activate(
     vendorRules,
     groupId: company.groupId,
     source: selected.source,
+    accountCodesUrl: selected.accounts?.url || '',
     version,
     header,
     roles,

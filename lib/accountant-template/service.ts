@@ -36,7 +36,12 @@ export async function publish(
   const dir = location(account, company.slug);
   const state = load(dir);
   const selected = state.versions[state.active || ''];
-  if (state.groupId !== company.groupId || !selected || selected.source !== company.reportTemplateUrl)
+  if (
+    state.groupId !== company.groupId ||
+    !selected ||
+    selected.source !== company.reportTemplateUrl ||
+    (selected.accounts?.url || '') !== company.accountCodesUrl
+  )
     throw Error('Review and activate the template in Accountant Settings.');
   if (!folder) throw Error('Missing company folder.');
   const { book } = state;

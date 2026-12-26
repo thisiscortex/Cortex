@@ -35,7 +35,9 @@ test('ledger-backed media syncs without markers, same-second filenames stay dist
     },
     async syncRecordedReceipt(_, receipt) { synced.push(receipt.recordedFile); },
   });
+  let sequence = 0;
   const send = () => handleCompanyMessage(company, {}, {
+    id: { id: String(++sequence) },
     hasMedia: true, timestamp: 1760000000, author: '12345@c.us',
     getContact: async () => ({}), reply: async () => {},
     downloadMedia: async () => ({ mimetype: 'image/png', data: Buffer.from('sample').toString('base64') }),
@@ -48,4 +50,47 @@ test('ledger-backed media syncs without markers, same-second filenames stay dist
   assert.equal(new Set(synced).size, 2);
   assert.equal(fs.readdirSync(company.receiptsInboxDir).length, 1);
   assert.equal(fs.readdirSync(company.receiptsRecordedDir).length, 2);
+});
+
+test('a failed receipt sync is retried and then reported', async (t) => {
+  const workdir = fs.mkdtempSync(path.join(os.tmpdir(), 'wa-retry-'));
+  t.after(() => fs.rmSync(workdir, { recursive: true, force: true }));
+  const company = {
+    workdir, slug: 'demo', employeeSet: new Set(), ledgerPath: path.join(workdir, 'ledger.csv'),
+    receiptsInboxDir: path.join(workdir, 'receipts/inbox'), receiptsRecordedDir: path.join(workdir, 'receipts/recorded'),
+    backupsDir: path.join(workdir, 'backups'),
+  };
+  fs.writeFileSync(company.ledgerPath, 'receipt_file,vendor\n');
+  const events = [];
+  let calls = 0;
+  let failures = 1;
+  const { handleCompanyMessage } = createCompanyMessageHandler({
+    loadSettings: () => ({}),
+    syncRetryDelays: [1, 1],
+    logEvent: (event) => events.push(event),
+    async askCompanyEngine(_, prompt) {
+      const name = prompt.match(/receipts\/inbox\/([^\]]+)/)[1];
+      fs.appendFileSync(company.ledgerPath, 'receipts/recorded/' + name + ',Demo\n');
+      return 'Done';
+    },
+    async syncRecordedReceipt() { if (++calls <= failures) throw Error('Google hiccup'); },
+  });
+  let sequence = 0;
+  const send = async () => {
+    await handleCompanyMessage(company, {}, {
+      id: { id: 'r' + ++sequence }, hasMedia: true, timestamp: 1760000000, author: '12345@c.us',
+      getContact: async () => ({}), reply: async () => {},
+      downloadMedia: async () => ({ mimetype: 'image/png', data: Buffer.from('x').toString('base64') }),
+    });
+    await new Promise((resolve) => setTimeout(resolve, 50));
+  };
+  await send();
+  assert.equal(calls, 2);
+  assert(events.includes('receipt_drive_sync_completed'));
+  events.length = 0;
+  calls = 0;
+  failures = 9;
+  await send();
+  assert.equal(calls, 3);
+  assert(events.includes('receipt_drive_sync_failed'));
 });

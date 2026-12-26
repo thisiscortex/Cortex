@@ -146,8 +146,17 @@ export async function configureCompanyReportTemplate(
   if (!company.reportTemplateUrl) return;
   const skill = await draft(accountId, company, false, false, report);
   const state = load(location(accountId, company.slug));
+  const active = state.versions[state.active || ''];
+  const next = state.versions[skill.version];
   if (!state.active) {
     await activateCompanyTemplate(accountId, company, skill.version, state.start, report, true);
+  } else if (
+    // Same template, changed account code sheet: nothing new to review.
+    state.active !== skill.version &&
+    active?.source === next?.source &&
+    (active?.accounts?.digest !== next?.accounts?.digest || active?.accounts?.url !== next?.accounts?.url)
+  ) {
+    await activateCompanyTemplate(accountId, company, skill.version, state.start, report);
   }
 }
 
@@ -172,6 +181,11 @@ async function syncOneReceiptToCompanyReport(
 ): Promise<ReceiptReportSyncResult> {
   const normalizedReceiptFile = normalizeReceiptFile(receiptFile);
   const ledgerReceipt = findLedgerReceipt(company.slug, normalizedReceiptFile, accountId);
+  // Held, not failed: the agent has asked for the amount, and the answer changes
+  // the ledger row, which syncs it again.
+  if (company.reportTemplateUrl && !ledgerReceipt.amount.trim()) {
+    return { ok: true, cached: false, appended: false, error: null, spreadsheetId: null, spreadsheetUrl: null };
+  }
   const stored = readStoredReports(accountId);
   stored.lastAttemptAt = new Date().toISOString();
   stored.lastError = null;

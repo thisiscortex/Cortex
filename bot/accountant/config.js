@@ -3,6 +3,7 @@
 const fs = require('fs');
 const path = require('path');
 const { validateCronExpression } = require('./cron');
+const { normalizeCurrency } = require('./currencies');
 const { LEDGER_HEADER, buildAgentsPrompt } = require('./prompt');
 
 const ACCOUNTANT_SKILL_SOURCE = path.join(__dirname, 'skills', 'whatsapp-accountant');
@@ -142,12 +143,14 @@ function createAccountantConfigLoader({ whatsappCwd, accountantSkillSource = ACC
         companySlug: slug,
         companyName: raw.company_name || slug,
         language: raw.language || 'en',
+        currency: normalizeCurrency(raw.currency) || '',
         employeePhones,
         employeeSet: new Set(employeePhones),
         reminderCron: cron,
         reminderPrompt: raw.reminder_prompt || 'Ask the group if anyone has new bills or receipts to submit',
         respondToMentions: parseBoolean(raw.respond_to_mentions, true),
         reportTemplateUrl: normalizeSpreadsheetUrl(raw.report_template_url),
+        accountCodesUrl: normalizeSpreadsheetUrl(raw.account_codes_url),
         provider: ['claude', 'codex', 'grok', 'antigravity', 'meta'].includes(raw.provider) ? raw.provider : '',
         workdir: path.join(whatsappCwd, 'companies', slug),
       };
