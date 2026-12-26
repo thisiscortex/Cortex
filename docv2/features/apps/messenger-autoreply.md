@@ -126,3 +126,12 @@ skill data respectively.
 ## Socket log
 
 The WhatsApp worker writes `bot.socket.log` beside each account's `bot.log` (`bot/shared/socket-log.js`; rotates once at 5 MB; override with `CORTEX_WHATSAPP_SOCKET_LOG_FILE`). Layers: `frame` (raw WebSocket frames both ways, time and size), `stanza` (message, receipt and ack nodes the client sends; its receipt for an incoming message carries that message's ID), `store` (live message added, or sent message ack changed). Incoming protocol nodes are not decoded: WhatsApp Web keeps a private reference to its decoder. Entries use the same `messageKey` as `bot.log`, hash chat and sender addresses, and never hold content. `scripts/wa-accountant.cjs check` includes them.
+
+## HD photos arrive as two messages
+
+WhatsApp sends an HD photo or video as a standard message followed by a hidden
+HD child (`associationType` ending in `_DUAL_UPLOAD`, `parentMsgKey`). The
+inbound guard claims the child under its parent's ID, so the pair is handled
+once, in standard quality. Album items also name a parent but are separate
+pictures and are not merged. The diagnostics record `association`,
+`contentHash` (receipt bytes) and `sentKey` (the reply's ID).

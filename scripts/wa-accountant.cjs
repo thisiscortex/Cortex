@@ -138,9 +138,13 @@ async function main() {
           }
           if (typeof e.hd === 'boolean') details.push('HD=' + e.hd);
           if (typeof e.history === 'boolean') details.push('history=' + e.history);
+          if (/^[A-Z0-9_]{1,40}$/.test(e.association)) details.push('link=' + e.association);
         }
         if (e.event === 'inbound_duplicate' && ['claimed', 'queued'].includes(e.phase)) details.push(e.phase);
         if (Number.isSafeInteger(e.width) && Number.isSafeInteger(e.height)) details.push(e.width + 'x' + e.height);
+        if (e.dualUpload === true) details.push('hd-copy');
+        if (e.event === 'reply_sent' && e.sentKey) details.push('sent=' + mid(e.sentKey));
+        if (/^[a-f0-9]{16}$/.test(e.contentHash)) details.push('content=' + e.contentHash);
         const bytes = e.bytes ?? e.mediaBytes;
         if (Number.isSafeInteger(bytes)) details.push('bytes=' + bytes);
         row.details = details.join(' ');

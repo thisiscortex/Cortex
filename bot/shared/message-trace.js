@@ -28,6 +28,19 @@ function messageKey(id) {
   return id ? 'mid-' + Buffer.from(id).toString('hex') : null;
 }
 
+// A phone sends an HD photo or video as two messages: the standard one, then a
+// hidden HD child naming it. Both are one delivery. An album item also names a
+// parent, but it is its own picture, so only the dual-upload kinds count.
+const association = (message) => {
+  const type = message._data?.associationType;
+  return typeof type === 'string' && /^[A-Z0-9_]{1,40}$/.test(type) ? type : undefined;
+};
+
+function dualUploadParent(message) {
+  if (!association(message)?.endsWith('_DUAL_UPLOAD')) return null;
+  return messageId({ id: message._data.parentMsgKey ?? message._data.parentMsgId });
+}
+
 const number = (n) => (Number.isSafeInteger(n) && n >= 0 ? n : undefined);
 const related = (id) => messageKey(stanza(messageId({ id })));
 
@@ -47,6 +60,7 @@ function captureDelivery(message) {
     rawKey: related(raw.id),
     parentKey: related(raw.parentMsgId ?? raw.parentMsgKey ?? raw.messageAssociation?.parentMessageKey),
     quotedKey: related(raw.quotedStanzaID),
+    association: association(message),
     hasMedia: message.hasMedia === true,
     mediaBytes: number(raw.size),
     width: number(raw.width),
@@ -74,4 +88,4 @@ function jpegDimensions(bytes) {
   return {};
 }
 
-module.exports = { captureDelivery, jpegDimensions, messageId, messageKey };
+module.exports = { captureDelivery, dualUploadParent, jpegDimensions, messageId, messageKey };

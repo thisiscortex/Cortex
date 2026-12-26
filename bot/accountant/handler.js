@@ -1,6 +1,7 @@
 'use strict';
 
 const fs = require('fs');
+const { createHash } = require('node:crypto');
 const { previousReceipt, storeReceipt } = require('./receipt-index');
 const { createInboundGuard } = require('../shared/inbound');
 const path = require('path');
@@ -473,6 +474,8 @@ async function handleMedia(company, message, sender, logEvent, ticket) {
     ...jpegDimensions(buffer),
     mimetype,
     bytes: buffer.length,
+    // Tells two different message IDs carrying the same file apart from two files.
+    contentHash: createHash('sha256').update(buffer).digest('hex').slice(0, 16),
   });
 
   return { relativePath, promptLines: [`[Attached ${ext === "pdf" ? "PDF" : "image"} saved at ${relativePath}]`] };

@@ -4,7 +4,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { createMessageBatcher } = require('./reply-guard');
 
-const { captureDelivery, messageId, messageKey } = require('./message-trace');
+const { captureDelivery, dualUploadParent, messageId, messageKey } = require('./message-trace');
 
 const DAY = 86400000;
 const RETENTION = 30 * DAY;
@@ -65,10 +65,13 @@ function createInboundGuard({ root, account = 'legacy-default', logEvent = () =>
   }
 
   function reserve(message, chat, route, delivery) {
-    const id = messageId(message);
+    // An HD copy is claimed under its parent's ID, so whichever of the two
+    // arrives first is handled and the other is a duplicate.
+    const parent = dualUploadParent(message);
+    const id = parent || messageId(message);
     // Hex preserves case on case-insensitive filesystems and keeps paths safe.
     const key = chat ? messageKey(id) : null;
-    const meta = { route, messageKey: key };
+    const meta = { route, messageKey: key, ...(parent && { dualUpload: true }) };
     const log = (event, data) => logEvent(event, { ...data, ...meta });
     if (route === 'accountant') {
       const trace = delivery || captureDelivery(message);

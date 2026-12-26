@@ -429,3 +429,23 @@ test('trace correlates each delivery before claims, without raw WhatsApp address
   assert.deepEqual(jpegDimensions(jpeg),{width:899,height:1599});
   for(let i=0;i<jpeg.length;i++)assert.deepEqual(jpegDimensions(jpeg.subarray(0,i)),{});
 });
+
+test('an HD copy and its parent are one delivery; album pictures stay separate', (t) => {
+  const events = [];
+  const guard = createInboundGuard({ root: workspace(t), logEvent: (e, data) => events.push([e, data]) });
+  const message = (id, raw = {}) => ({ id: { id }, _data: raw });
+  const link = (associationType, parent) => ({ associationType, parentMsgKey: { _serialized: 'false_1@g.us_' + parent + '_2@lid' } });
+  const take = (m) => {
+    const ticket = guard.reserve(m, '1@g.us', 'accountant');
+    if (ticket) ticket.begin();
+    return !!ticket;
+  };
+  assert.equal(take(message('PARENT')), true);
+  assert.equal(take(message('CHILD', link('HD_IMAGE_DUAL_UPLOAD', 'PARENT'))), false);
+  // Either order: the child alone is still handled, once.
+  assert.equal(take(message('CHILD2', link('HD_IMAGE_DUAL_UPLOAD', 'PARENT2'))), true);
+  assert.equal(take(message('PARENT2')), false);
+  assert.equal(take(message('ALBUM1', link('MEDIA_ALBUM', 'ALBUM'))), true);
+  assert.equal(take(message('ALBUM2', link('MEDIA_ALBUM', 'ALBUM'))), true);
+  assert.ok(events.some(([e, data]) => e === 'inbound_duplicate' && data.dualUpload === true));
+});
