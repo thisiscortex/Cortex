@@ -2,6 +2,44 @@
   "schema": 1,
   "releases": [
     {
+      "tag": "1.1.15",
+      "date": "2026-12-26",
+      "items": [
+        {
+          "kind": "new",
+          "text": {
+            "en": "Accountant: set each company's currency. Receipts in another currency are converted at the Swiss customs rate for the date on the receipt, and the rate is noted in the report.",
+            "vi": "Accountant: chọn được tiền tệ cho từng công ty. Hoá đơn ngoại tệ được quy đổi theo tỷ giá hải quan Thuỵ Sĩ của ngày in trên hoá đơn, và ghi chú trong báo cáo.",
+            "fr": "Accountant : choisissez la devise de chaque entreprise. Les reçus en devise étrangère sont convertis au taux de la douane suisse à la date du reçu, avec une note dans le rapport."
+          }
+        },
+        {
+          "kind": "new",
+          "text": {
+            "en": "Accountant: add your own Google Sheet of account codes. Every receipt gets the closest matching code. After editing the sheet, save the company settings again.",
+            "vi": "Accountant: thêm được Google Sheet mã tài khoản của riêng bạn. Mỗi hoá đơn được gán mã gần nhất. Sửa sheet xong thì bấm Lưu lại cài đặt công ty.",
+            "fr": "Accountant : ajoutez votre propre feuille Google de comptes. Chaque reçu reçoit le compte le plus proche. Après avoir modifié la feuille, enregistrez à nouveau les réglages de l’entreprise."
+          }
+        },
+        {
+          "kind": "improved",
+          "text": {
+            "en": "Receipt images are filed on Drive by the date printed on the receipt. A receipt with no amount is held until you give it, and failed syncs are retried.",
+            "vi": "Ảnh hoá đơn được xếp vào thư mục Drive theo ngày in trên hoá đơn. Hoá đơn thiếu số tiền được giữ lại cho tới khi bạn trả lời, và đồng bộ lỗi sẽ tự thử lại.",
+            "fr": "Les images des reçus sont classées sur Drive selon la date imprimée. Un reçu sans montant est retenu jusqu’à votre réponse, et une synchronisation échouée est relancée."
+          }
+        },
+        {
+          "kind": "fixed",
+          "text": {
+            "en": "A receipt sent as an HD photo on WhatsApp is processed and answered once.",
+            "vi": "Hoá đơn gửi bằng ảnh HD trên WhatsApp chỉ được xử lý và trả lời một lần.",
+            "fr": "Un reçu envoyé en photo HD sur WhatsApp est traité et reçoit une seule réponse."
+          }
+        }
+      ]
+    },
+    {
       "tag": "1.1.13",
       "date": "2026-12-25",
       "items": [
