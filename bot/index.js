@@ -664,12 +664,17 @@ async function messageMentionsLinkedAccount(message) {
   const botId = client.info?.wid?._serialized || '';
   if (!botId) return false;
   const matchesBot = (value) => normalizeWhatsAppId(value) === normalizeWhatsAppId(botId);
-  const ids = Array.isArray(message.mentionedIds) ? message.mentionedIds : [];
+  const ids = (Array.isArray(message.mentionedIds) ? message.mentionedIds : []).map((id) => String(id?._serialized || id));
   if (ids.some(matchesBot)) return true;
+  // Groups often mention by the anonymous @lid id, which only maps back to the
+  // bot's phone number through WhatsApp Web.
+  for (const id of ids.filter((value) => value.endsWith('@lid'))) {
+    if (matchesBot(await phoneForLid(id))) return true;
+  }
   if (typeof message.getMentions !== 'function') return false;
   try {
     const mentions = await message.getMentions();
-    return mentions.some((contact) => matchesBot(contact?.id?._serialized || contact?.number));
+    return mentions.some((contact) => [contact?.id?._serialized, contact?.number].some((value) => value && matchesBot(value)));
   } catch {
     return false;
   }

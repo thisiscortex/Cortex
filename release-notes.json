@@ -2,6 +2,74 @@
   "schema": 1,
   "releases": [
     {
+      "tag": "1.1.17",
+      "date": "2026-12-28",
+      "items": [
+        {
+          "kind": "new",
+          "text": {
+            "en": "Accountant: the group sees the bot as typing while it works on your message.",
+            "vi": "Accountant: nhóm thấy bot đang gõ trong lúc nó xử lý tin nhắn.",
+            "fr": "Accountant : le groupe voit le bot en train d’écrire pendant qu’il traite votre message."
+          }
+        },
+        {
+          "kind": "improved",
+          "text": {
+            "en": "Accountant: the report template rules are no longer repeated in every turn, so conversations stay shorter and use less quota.",
+            "vi": "Accountant: luật mẫu báo cáo không còn lặp lại ở mỗi lượt, hội thoại gọn hơn và tốn ít hạn mức hơn.",
+            "fr": "Accountant : les règles du modèle de rapport ne sont plus répétées à chaque tour : conversations plus courtes et moins de quota consommé."
+          }
+        }
+      ]
+    },
+    {
+      "tag": "1.1.16",
+      "date": "2026-12-28",
+      "items": [
+        {
+          "kind": "improved",
+          "text": {
+            "en": "Accountant: with “Only handle messages that mention the bot” on (the default), receipts and replies without a mention are no longer processed. Mention the bot, or turn the option off.",
+            "vi": "Accountant: khi bật “Chỉ xử lý tin nhắn có nhắc tên bot” (mặc định bật), hoá đơn và tin trả lời không nhắc tên bot sẽ không được xử lý. Hãy nhắc tên bot, hoặc tắt tuỳ chọn này.",
+            "fr": "Accountant : avec « Traiter uniquement les messages qui mentionnent le bot » (activé par défaut), les reçus et réponses sans mention ne sont plus traités. Mentionnez le bot ou désactivez l’option."
+          }
+        },
+        {
+          "kind": "fixed",
+          "text": {
+            "en": "Accountant: older receipts missing an account or net amount are completed with the next message the bot handles. A Swiss company with no currency set is booked in CHF.",
+            "vi": "Accountant: hoá đơn cũ thiếu mã tài khoản hoặc số tiền netto được bổ sung khi bot xử lý tin nhắn tiếp theo. Công ty Thuỵ Sĩ chưa chọn tiền tệ được tính bằng CHF.",
+            "fr": "Accountant : les anciens reçus sans compte ou montant net sont complétés au prochain message traité. Une entreprise suisse sans devise est comptabilisée en CHF."
+          }
+        },
+        {
+          "kind": "fixed",
+          "text": {
+            "en": "Accountant: the same photo sent again within 10 minutes is not answered twice.",
+            "vi": "Accountant: cùng một ảnh gửi lại trong 10 phút không bị trả lời hai lần.",
+            "fr": "Accountant : la même photo renvoyée dans les 10 minutes ne reçoit pas de deuxième réponse."
+          }
+        },
+        {
+          "kind": "improved",
+          "text": {
+            "en": "Accountant: for HD photos the receipt is read from the HD version.",
+            "vi": "Accountant: với ảnh HD, hoá đơn được đọc từ bản HD.",
+            "fr": "Accountant : pour les photos HD, le reçu est lu dans la version HD."
+          }
+        },
+        {
+          "kind": "fixed",
+          "text": {
+            "en": "The calendar icon in date and time fields is visible on the dark theme.",
+            "vi": "Icon lịch trong ô ngày giờ đã nhìn thấy được trên nền tối.",
+            "fr": "L’icône du calendrier est visible sur le thème sombre."
+          }
+        }
+      ]
+    },
+    {
       "tag": "1.1.15",
       "date": "2026-12-26",
       "items": [
