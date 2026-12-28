@@ -2070,7 +2070,7 @@
     "on": "Activé",
     "off": "Désactivé",
     "replies": "{language} replies · {status}",
-    "respondsToMentions": "responds to mentions",
+    "respondsToMentions": "mentions uniquement",
     "accountingOnlyReplies": "accounting-only replies",
     "start": "Démarrer",
     "stop": "Arrêter"
@@ -6165,7 +6165,7 @@
     "customCron": "Avancé (cron)",
     "fetchGroups": "Charger les groupes",
     "additionalEmployeePhoneNumbers": "Numéros supplémentaires du personnel",
-    "replyWhenBotIsMentioned": "Répondre aux mentions du bot",
+    "replyWhenBotIsMentioned": "Traiter uniquement les messages qui mentionnent le bot",
     "reportFormatExistingReportLink": "Format ou lien du rapport existant",
     "reminderMessage": "Message de rappel",
     "saveCompany": "Enregistrer l’entreprise",

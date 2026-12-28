@@ -257,3 +257,32 @@ A row already in a report before this rule stays there until it is corrected.
 A receipt image goes to the `year/month/day` folder of the date printed on the
 bill (`bill_date` in the ledger), or of the file time when the bill has none.
 Files already uploaded stay where they are.
+
+## Bills recorded by an earlier version
+
+- A company with no currency whose approved chart is Swiss (`country: CH`) is
+  booked in CHF by the bot; a currency chosen in Settings always wins. The
+  Settings field itself stays empty.
+- On each turn the bot asks the agent to complete up to three older postings
+  that lack an account or, on a two-line voucher, the counter account (once per
+  posting and bot run). Exchange rates are then applied as usual. Postings of a
+  replaced template version are left alone.
+
+## The same bill twice within minutes
+
+The agent marks an already-recorded bill with `[DUPLICATE receipt_file=…]`.
+When that receipt arrived at most 10 minutes before and the new message has no
+text, the bot sends nothing (`duplicate_reply_suppressed`). Later resends, and
+photos sent with a question, are answered as before. This does not depend on how
+WhatsApp split the delivery.
+
+## What reaches the agent
+
+- **Only mentions** (`respond_to_mentions`, on by default): every message that
+  does not mention the bot is dropped before the agent, receipts and
+  confirmations included (`unmentioned_ignored`). Off: all group messages are
+  handled.
+- A photo or PDF identical to one answered in the last 10 minutes, with the same
+  text, is dropped (`identical_media_ignored`). Different text goes through.
+- For an HD photo the bot waits up to 5 seconds for the HD child and gives the
+  agent that file (`hd_copy_used`); every photo without one waits those 5 seconds.

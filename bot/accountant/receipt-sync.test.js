@@ -40,7 +40,7 @@ test('ledger-backed media syncs without markers, same-second filenames stay dist
     id: { id: String(++sequence) },
     hasMedia: true, timestamp: 1760000000, author: '12345@c.us',
     getContact: async () => ({}), reply: async () => {},
-    downloadMedia: async () => ({ mimetype: 'image/png', data: Buffer.from('sample').toString('base64') }),
+    downloadMedia: async () => ({ mimetype: 'image/png', data: Buffer.from('sample' + sequence).toString('base64') }),
   });
   await send();
   assert.equal(synced.length, 0);
@@ -80,7 +80,7 @@ test('a failed receipt sync is retried and then reported', async (t) => {
     await handleCompanyMessage(company, {}, {
       id: { id: 'r' + ++sequence }, hasMedia: true, timestamp: 1760000000, author: '12345@c.us',
       getContact: async () => ({}), reply: async () => {},
-      downloadMedia: async () => ({ mimetype: 'image/png', data: Buffer.from('x').toString('base64') }),
+      downloadMedia: async () => ({ mimetype: 'image/png', data: Buffer.from('x' + sequence).toString('base64') }),
     });
     await new Promise((resolve) => setTimeout(resolve, 50));
   };
@@ -93,4 +93,80 @@ test('a failed receipt sync is retried and then reported', async (t) => {
   await send();
   assert.equal(calls, 3);
   assert(events.includes('receipt_drive_sync_failed'));
+});
+
+test('the same bill again within minutes gets no second reply, a later resend does', async (t) => {
+  const workdir = fs.mkdtempSync(path.join(os.tmpdir(), 'wa-dup-'));
+  t.after(() => fs.rmSync(workdir, { recursive: true, force: true }));
+  const company = {
+    workdir, slug: 'demo', employeeSet: new Set(), ledgerPath: path.join(workdir, 'ledger.csv'),
+    receiptsInboxDir: path.join(workdir, 'receipts/inbox'), receiptsRecordedDir: path.join(workdir, 'receipts/recorded'),
+    backupsDir: path.join(workdir, 'backups'),
+  };
+  fs.writeFileSync(company.ledgerPath, 'receipt_file,vendor\n');
+  let original = null;
+  const replies = [], events = [];
+  const { handleCompanyMessage } = createCompanyMessageHandler({
+    loadSettings: () => ({}),
+    logEvent: (event) => events.push(event),
+    async askCompanyEngine(_, prompt) {
+      const name = prompt.match(/receipts\/inbox\/([^\]]+)/)[1];
+      if (original) return 'Already recorded.\n[DUPLICATE receipt_file=receipts/recorded/' + original + ']';
+      original = name;
+      return 'Recorded';
+    },
+  });
+  let sequence = 0;
+  const send = (timestamp) => handleCompanyMessage(company, {}, {
+    id: { id: String(++sequence) }, hasMedia: true, timestamp, author: '12345@c.us',
+    getContact: async () => ({}), reply: async (text) => { replies.push(text); },
+    downloadMedia: async () => ({ mimetype: 'image/png', data: Buffer.from('sample' + sequence).toString('base64') }),
+  });
+  await send(1760000000);
+  await send(1760000025);
+  assert.deepEqual(replies, ['Recorded']);
+  assert.ok(events.includes('duplicate_reply_suppressed'));
+  await send(1760003600);
+  assert.deepEqual(replies, ['Recorded', 'Already recorded.']);
+});
+
+test('mention filter, identical photos and the HD child', async (t) => {
+  const workdir = fs.mkdtempSync(path.join(os.tmpdir(), 'wa-filter-'));
+  t.after(() => fs.rmSync(workdir, { recursive: true, force: true }));
+  const company = {
+    workdir, slug: 'demo', employeeSet: new Set(), respondToMentions: true, ledgerPath: path.join(workdir, 'ledger.csv'),
+    receiptsInboxDir: path.join(workdir, 'receipts/inbox'), receiptsRecordedDir: path.join(workdir, 'receipts/recorded'),
+    backupsDir: path.join(workdir, 'backups'),
+  };
+  fs.writeFileSync(company.ledgerPath, 'receipt_file,vendor\n');
+  const seen = [], events = [];
+  const { handleCompanyMessage } = createCompanyMessageHandler({
+    loadSettings: () => ({}), hdWaitMs: 300, logEvent: (event) => events.push(event),
+    async askCompanyEngine(_, prompt) {
+      const name = prompt.match(/receipts\/inbox\/([^\]]+)/)[1];
+      seen.push(fs.readFileSync(path.join(company.receiptsInboxDir, name), 'utf8'));
+      fs.appendFileSync(company.ledgerPath, 'receipts/recorded/' + name + ',Demo\n');
+      return 'Recorded';
+    },
+  });
+  const message = (id, bytes, extra = {}) => ({
+    id: { id }, type: 'image', hasMedia: true, timestamp: 1760000000, author: '1@c.us', body: '@bot',
+    getContact: async () => ({}), reply: async () => {},
+    downloadMedia: async () => ({ mimetype: 'image/png', data: Buffer.from(bytes).toString('base64') }),
+    ...extra,
+  });
+  const send = (m, isMentioned = true) => handleCompanyMessage(company, {}, m, { isMentioned });
+  await send(message('a', 'one'), false);
+  assert.equal(seen.length, 0);
+  assert.ok(events.includes('unmentioned_ignored'));
+  await send(message('b', 'one'));
+  await send(message('c', 'one'));
+  assert.deepEqual(seen, ['one']);
+  assert.ok(events.includes('identical_media_ignored'));
+  await send(message('d', 'one', { body: '@bot book it to travel' }));
+  assert.deepEqual(seen, ['one', 'one']);
+  const standard = send(message('p', 'small'));
+  await send(message('h', 'large', { _data: { associationType: 'HD_IMAGE_DUAL_UPLOAD', parentMsgKey: { id: 'p' } } }), false);
+  await standard;
+  assert.deepEqual(seen, ['one', 'one', 'large']);
 });

@@ -6,10 +6,10 @@ const { previousReceipt, storeReceipt } = require('./receipt-index');
 const { createInboundGuard } = require('../shared/inbound');
 const path = require('path');
 const { NO_REPLY } = require('./prompt');
-const { postingsMissingAccount } = require('./template');
+const { postingsMissingAccount, withLedgerCurrency } = require('./template');
 const fx = require('./fx');
 const { normalizePhone, parseCsv } = require('./config');
-const { jpegDimensions, messageId, messageKey } = require('../shared/message-trace');
+const { dualUploadParent, jpegDimensions, messageId, messageKey } = require('../shared/message-trace');
 const { downloadMessageMedia } = require('../shared/media-download');
 
 const MAX_MEDIA_BYTES = 10 * 1024 * 1024;
@@ -86,12 +86,38 @@ function createCompanyMessageHandler({
   syncRetryDelays = [15000, 60000],
   fetchRates = fx.fetchRates,
   inbound,
+  hdWaitMs = 5000,
 }) {
   const queues = new Map();
   const localGuards = new Map();
   const pendingConfirmations = new Map();
+  const askedAccounts = new Set();
+  // The HD child of a photo, by company and parent message ID.
+  const hdCopies = new Map();
+
+  // A phone's HD child follows the standard photo within a second or so.
+  async function hdCopy(company, message) {
+    const id = messageId(message);
+    if (!id || message.type !== 'image' || dualUploadParent(message)) return null;
+    const key = company.slug + '/' + id;
+    for (const end = Date.now() + hdWaitMs; !hdCopies.has(key) && Date.now() < end; ) {
+      await new Promise((resolve) => setTimeout(resolve, 100));
+    }
+    return hdCopies.get(key) || null;
+  }
 
   function handleCompanyMessage(company, chat, message, options = {}) {
+    const parent = dualUploadParent(message);
+    if (parent && message.hasMedia) {
+      hdCopies.set(company.slug + '/' + parent, message);
+      if (hdCopies.size > 200) hdCopies.delete(hdCopies.keys().next().value);
+    }
+    // With "only mentions" on, other messages never reach the agent. An HD child
+    // is still kept above: the mention sits on the standard photo.
+    if (company.respondToMentions === true && options.isMentioned !== true) {
+      logEvent('unmentioned_ignored', { company_slug: company.slug, messageKey: messageKey(messageId(message)) });
+      return Promise.resolve();
+    }
     if (!inbound && !localGuards.has(company.workdir)) {
       localGuards.set(company.workdir, createInboundGuard({ root: company.workdir, logEvent }));
     }
@@ -105,8 +131,9 @@ function createCompanyMessageHandler({
         if (!ticket.begin()) return;
         outcome = await processCompanyMessage({
           company, chat, message, askCompanyEngine, loadSettings, blacklist,
-          logEvent: ticket.log, ticket, syncRecordedReceipt, syncRetryDelays, fetchRates, pendingConfirmations,
+          logEvent: ticket.log, ticket, syncRecordedReceipt, syncRetryDelays, fetchRates, pendingConfirmations, askedAccounts,
           isMentioned: options.isMentioned === true,
+          hdCopy,
         }) || 'done';
       } finally {
         ticket.finish(outcome);
@@ -134,6 +161,8 @@ async function processCompanyMessage({
   syncRetryDelays,
   fetchRates,
   pendingConfirmations,
+  askedAccounts,
+  hdCopy,
   ticket,
   isMentioned,
 }) {
@@ -204,7 +233,8 @@ async function processCompanyMessage({
     return 'acknowledged';
   }
 
-  const mediaInfo = await handleMedia(company, message, sender, logEvent, ticket);
+  const mediaInfo = await handleMedia(company, message, sender, logEvent, ticket, hdCopy);
+  if (mediaInfo.duplicate) return;
   if (mediaInfo.ignored && !String(message.body || '').trim()) {
     logEvent('no_reply', {
       company_slug: company.slug,
@@ -214,6 +244,7 @@ async function processCompanyMessage({
     return;
   }
 
+  company = withLedgerCurrency(company);
   ensureDailyLedgerBackup(company, logEvent);
 
   const before = receiptStates(company);
@@ -255,23 +286,31 @@ async function processCompanyMessage({
     return 'engine_failed';
   }
 
-  const { text, trailers } = extractRecordedTrailers(reply || '');
-  const blank = postingsMissingAccount(company, turnStarted);
+  const { text: answered, trailers } = extractRecordedTrailers(reply || '');
+  const { text, duplicateOf } = extractDuplicateMarker(answered);
+  // Bills recorded by an earlier version still lack accounts, so a few of them
+  // are completed on each turn, once each.
+  const fresh = postingsMissingAccount(company, turnStarted);
+  const old = postingsMissingAccount(company, 0)
+    .filter((name) => !fresh.includes(name) && !askedAccounts.has(company.slug + '/' + name))
+    .slice(0, 3);
+  for (const name of old) askedAccounts.add(company.slug + '/' + name);
+  const blank = [...fresh, ...old];
   if (blank.length) {
     logEvent('account_code_retry', { company_slug: company.slug, files: blank });
     try {
       // Its reply is dropped: the sender already gets this turn's answer.
       await askCompanyEngine(
         company,
-        'Use $whatsapp-accountant for this turn.\n[Internal correction, not a group message] These posting files have a ledger line with an empty account: ' +
+        'Use $whatsapp-accountant for this turn.\n[Internal correction, not a group message] These posting files have a ledger line with an empty account or counter account: ' +
           blank.join(', ') +
-          '. Fill each with the closest matching code from the company chart and name it in uncertainFields. Change nothing else and add no rows.',
+          '. Fill each with the closest matching code from the company chart (on a two-line voucher the counter account is the other line\'s account) and name it in uncertainFields. Change nothing else and add no rows.',
         settings,
       );
     } catch (err) {
       logEvent('company_engine_failed', { company_slug: company.slug, groupId: company.groupId, error: err.message });
     }
-    const still = postingsMissingAccount(company, turnStarted);
+    const still = postingsMissingAccount(company, 0).filter((name) => blank.includes(name));
     if (still.length) logEvent('account_code_missing', { company_slug: company.slug, files: still });
   }
   const fxNotes = await applyExchangeRates({
@@ -298,6 +337,10 @@ async function processCompanyMessage({
       if (!after.has(recordedFile) || after.get(recordedFile) === row) continue;
       ready.set(recordedFile, { recordedFile, absolutePath: path.join(company.workdir, recordedFile) });
     }
+  }
+  // Only a recorded bill blocks the same file again, so a failed one can be resent.
+  if (mediaInfo.relativePath && ready.has('receipts/recorded/' + path.basename(mediaInfo.relativePath))) {
+    rememberMedia(company, mediaInfo);
   }
   // Google fails now and then. The upload and report keep stable IDs, so
   // repeating the whole sync cannot book a receipt twice.
@@ -342,6 +385,12 @@ async function processCompanyMessage({
   }
 
   let trimmed = text.trim();
+  // The same bill again within minutes is one delivery as far as the sender is
+  // concerned, however WhatsApp split it: the first answer already covers it.
+  if (duplicateOf && mediaInfo.relativePath && !String(message.body || '').trim() && sentMinutesAfter(duplicateOf, message)) {
+    logEvent('duplicate_reply_suppressed', { company_slug: company.slug, groupId: company.groupId, receiptFile: duplicateOf });
+    trimmed = NO_REPLY;
+  }
   if (fxNotes.length && trimmed && trimmed !== NO_REPLY) trimmed += '\n\n' + fxNotes.join('\n');
   if (!trimmed || trimmed === NO_REPLY) {
     logEvent('no_reply', {
@@ -401,15 +450,46 @@ async function getSenderInfo(message) {
   return { contact, contactId, phone, name };
 }
 
-async function handleMedia(company, message, sender, logEvent, ticket) {
+const IDENTICAL_MEDIA_MS = 10 * 60 * 1000;
+
+function recentMedia(company) {
+  try {
+    const all = JSON.parse(fs.readFileSync(path.join(company.workdir, '.recent-media.json'), 'utf8'));
+    return Object.fromEntries(Object.entries(all).filter(([, seen]) => Date.now() - seen.at < IDENTICAL_MEDIA_MS));
+  } catch {
+    return {};
+  }
+}
+
+function rememberMedia(company, { hash, caption }) {
+  if (!hash) return;
+  fs.writeFileSync(
+    path.join(company.workdir, '.recent-media.json'),
+    JSON.stringify({ ...recentMedia(company), [hash]: { at: Date.now(), caption } }),
+  );
+}
+
+async function handleMedia(company, message, sender, logEvent, ticket, hdCopy) {
   if (!message.hasMedia) return { promptLines: [] };
 
   const previous = previousReceipt(company, ticket.receiptPointer);
   if (previous) return previous;
 
   let media;
+  // Prefer the HD child of a photo: small print is easier to read.
+  const copy = await hdCopy(company, message);
+  if (copy) {
+    try {
+      media = await downloadMessageMedia(copy);
+      if (!media?.data || Buffer.byteLength(media.data, 'base64') > MAX_MEDIA_BYTES) media = null;
+      else logEvent('hd_copy_used', { company_slug: company.slug });
+    } catch (err) {
+      media = null;
+      logEvent('hd_copy_failed', { company_slug: company.slug, error: err.message });
+    }
+  }
   try {
-    media = await downloadMessageMedia(message);
+    media ||= await downloadMessageMedia(message);
   } catch (err) {
     logEvent('media_download_failed', {
       company_slug: company.slug,
@@ -460,6 +540,12 @@ async function handleMedia(company, message, sender, logEvent, ticket) {
   if (mimetype === 'application/pdf' && buffer.subarray(0,5).toString() !== '%PDF-') {
     return { promptLines: ['[Invalid PDF. Request another copy.]'] };
   }
+  const hash = createHash('sha256').update(buffer).digest('hex').slice(0, 16);
+  const caption = String(message.body || '').trim();
+  if (recentMedia(company)[hash]?.caption === caption) {
+    logEvent('identical_media_ignored', { company_slug: company.slug, groupId: company.groupId, contentHash: hash });
+    return { duplicate: true, promptLines: [] };
+  }
   const ext = extensionForMedia(mimetype, media.filename);
   const timestamp = message.timestamp ? new Date(message.timestamp * 1000) : new Date();
   const base = `${formatFileTimestamp(timestamp)}-${sender.phone || 'unknown'}`;
@@ -475,10 +561,10 @@ async function handleMedia(company, message, sender, logEvent, ticket) {
     mimetype,
     bytes: buffer.length,
     // Tells two different message IDs carrying the same file apart from two files.
-    contentHash: createHash('sha256').update(buffer).digest('hex').slice(0, 16),
+    contentHash: hash,
   });
 
-  return { relativePath, promptLines: [`[Attached ${ext === "pdf" ? "PDF" : "image"} saved at ${relativePath}]`] };
+  return { relativePath, hash, caption, promptLines: [`[Attached ${ext === "pdf" ? "PDF" : "image"} saved at ${relativePath}]`] };
 }
 
 function buildMessagePrompt({ message, sender, employeeStatus, mediaInfo, isMentioned }) {
@@ -523,6 +609,24 @@ function receiptConfirmationReply(language) {
   if (normalized.startsWith('fr')) return 'Confirmé. Le reçu a été enregistré.';
   if (normalized.startsWith('es')) return 'Confirmado. El recibo se ha guardado.';
   return 'Confirmed. The receipt has been saved.';
+}
+
+function extractDuplicateMarker(reply) {
+  let duplicateOf = null;
+  const text = String(reply || '').replace(/(?:^|\r?\n)\[DUPLICATE\s+receipt_file=([^\]\r\n]+)\][ \t]*/g, (match, file) => {
+    duplicateOf = file.trim();
+    return '\n';
+  });
+  return { text: duplicateOf ? text.trim() : reply, duplicateOf };
+}
+
+// A receipt file is named after the time of the message that brought it.
+function sentMinutesAfter(receiptFile, message, minutes = 10) {
+  const at = /^(\d{4})(\d{2})(\d{2})-(\d{2})(\d{2})(\d{2})-/.exec(path.basename(receiptFile));
+  if (!at || !message.timestamp) return false;
+  const [, y, mo, d, h, mi, s] = at.map(Number);
+  const gap = message.timestamp * 1000 - new Date(y, mo - 1, d, h, mi, s).getTime();
+  return gap >= 0 && gap <= minutes * 60 * 1000;
 }
 
 function extractRecordedTrailers(reply) {

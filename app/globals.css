@@ -21895,3 +21895,17 @@ html[data-cortex-titlebar="integrated-macos"] body:not(:has(#sidebar, #main[data
 }
 
 .cortex-gate-was { opacity: 0.55; font-weight: 500; margin: 0 2px; }
+
+/* The native picker icon of date and time fields follows color-scheme, which
+   the app does not declare; without it the icon is black on the dark surface. */
+input[type='date'],
+input[type='datetime-local'],
+input[type='time'] {
+  color-scheme: dark;
+}
+
+:root.theme-light input[type='date'],
+:root.theme-light input[type='datetime-local'],
+:root.theme-light input[type='time'] {
+  color-scheme: light;
+}

@@ -132,6 +132,6 @@ The WhatsApp worker writes `bot.socket.log` beside each account's `bot.log` (`bo
 WhatsApp sends an HD photo or video as a standard message followed by a hidden
 HD child (`associationType` ending in `_DUAL_UPLOAD`, `parentMsgKey`). The
 inbound guard claims the child under its parent's ID, so the pair is handled
-once, in standard quality. Album items also name a parent but are separate
+once. Accountant reads the HD file (see the Accountant doc). Album items also name a parent but are separate
 pictures and are not merged. The diagnostics record `association`,
 `contentHash` (receipt bytes) and `sentKey` (the reply's ID).

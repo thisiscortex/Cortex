@@ -186,7 +186,7 @@ test('100 distinct receipts and repeated events produce one download, turn, send
   const restart = worker();
   for (let id = 0; id < 100; id++) await send(restart, id);
   assert.deepEqual(stats, { downloads: 100, turns: 100, sends: 100, syncs: 100 });
-  await send(restart, 101, 0);
+  await send(restart, 101, 0, 'record it again');
   await send(restart, 102, 0, '');
   assert.equal(stats.turns, 102);
   await send(restart, 103, 0, 'What was the total?');

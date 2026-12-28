@@ -2149,7 +2149,7 @@
     "on": "On",
     "off": "Off",
     "replies": "{language} replies · {status}",
-    "respondsToMentions": "responds to mentions",
+    "respondsToMentions": "chỉ khi nhắc tên",
     "accountingOnlyReplies": "accounting-only replies",
     "start": "Start",
     "stop": "Stop"
@@ -6275,7 +6275,7 @@
     "customCron": "Nâng cao (cron)",
     "fetchGroups": "Tải danh sách nhóm",
     "additionalEmployeePhoneNumbers": "Số điện thoại bổ sung của nhân viên",
-    "replyWhenBotIsMentioned": "Trả lời khi được nhắc tên",
+    "replyWhenBotIsMentioned": "Chỉ xử lý tin nhắn có nhắc tên bot",
     "reportFormatExistingReportLink": "Định dạng hoặc liên kết báo cáo hiện có",
     "reminderMessage": "Nội dung nhắc",
     "saveCompany": "Lưu công ty",

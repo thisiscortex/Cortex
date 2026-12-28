@@ -7,7 +7,7 @@ const path = require('node:path');
 const { CURRENCY_CODES, normalizeCurrency } = require('./currencies');
 const { createAccountantConfigLoader } = require('./config');
 const { createCompanyMessageHandler } = require('./handler');
-const { templateContext } = require('./template');
+const { postingsMissingAccount, templateContext, withLedgerCurrency } = require('./template');
 
 function temp(t) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'acct-'));
@@ -66,4 +66,30 @@ test('a posting left without an account is sent back to the agent once, without 
   assert.deepEqual(replies, ['Recorded']);
   assert.ok(events.includes('account_code_retry'));
   assert.ok(!events.includes('account_code_missing'));
+});
+
+test('bills from an earlier version get their accounts, and a Swiss chart books CHF', async (t) => {
+  const root = temp(t);
+  const workdir = path.join(root, 'companies', 'demo');
+  const templates = path.join(root, 'config', 'templates', 'demo');
+  fs.mkdirSync(workdir, { recursive: true });
+  fs.mkdirSync(templates, { recursive: true });
+  fs.writeFileSync(path.join(templates, 'current.json'),
+    JSON.stringify({ version: 'v', chart: { account: 0, counter: 1, country: 'CH' } }));
+  const company = { workdir, slug: 'demo', currency: '', reportTemplateUrl: 'local:x' };
+  assert.equal(withLedgerCurrency(company).currency, 'CHF');
+  assert.equal(withLedgerCurrency({ ...company, currency: 'EUR' }).currency, 'EUR');
+
+  const write = (name, partialRows, version = 'v') => {
+    const file = path.join(workdir, name + '.posting.json');
+    fs.writeFileSync(file, JSON.stringify({ version, partialRows }));
+    fs.utimesSync(file, new Date(0), new Date(0));
+  };
+  write('old-blank', [['6220', ''], ['', '6220']]);
+  write('old-counter', [['6220', '1020'], ['1020', '']]);
+  write('complete', [['6220', '1020'], ['1020', '6220']]);
+  write('unreadable', [[null, null]]);
+  write('replaced-template', [['', '']], 'other');
+  assert.deepEqual(postingsMissingAccount(company, 0).sort(), ['old-blank.posting.json', 'old-counter.posting.json']);
+  assert.deepEqual(postingsMissingAccount(company, Date.now() - 1000), []);
 });
