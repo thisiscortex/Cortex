@@ -529,6 +529,8 @@ export interface LocalConciergeAutomaticRealtimePending {
   dialStartedAt: string;
   /** True only after the host observed this exact native Phone operation connected. */
   nativeConnected: boolean;
+  /** Set when `nativeConnected` is only the development speech assumption. */
+  answerAssumed?: boolean;
   /** Omitted is the established outbound business-call flow. */
   callKind?: 'outbound-business' | 'windows-inbound';
 }

@@ -2078,7 +2078,10 @@ export function createLocalConciergeCoordinator(options: LocalConciergeCoordinat
           transport: dialTransport,
         });
 
-        let nativeStatus = await bridge.dial({ ...operation, dialCapability });
+        const dialRequest = bridge.dial({ ...operation, dialCapability });
+        let dialSettled = false;
+        void dialRequest.catch(() => undefined).finally(() => { dialSettled = true; });
+        let nativeStatus: Awaited<typeof dialRequest>;
         let preanswerReady = false;
         const acceptExactNativeDial = (): void => {
           if (preanswerReady
@@ -2111,6 +2114,20 @@ export function createLocalConciergeCoordinator(options: LocalConciergeCoordinat
           directCallBriefs.set(current.id, target.purpose);
           preanswerReady = true;
         };
+        // Entering the number takes many seconds. Prepare AI media as soon as
+        // the native side reports this exact operation dialing (it holds the
+        // audio route by then), so the greeting is ready when someone answers.
+        for (;;) {
+          await Promise.race([dialRequest.catch(() => undefined), new Promise((resolve) => setTimeout(resolve, 250))]);
+          if (dialSettled) break;
+          const early = await bridge.status().catch(() => null);
+          if (dialSettled) break;
+          if (early?.state === 'dialing') {
+            nativeStatus = early;
+            acceptExactNativeDial();
+          }
+        }
+        nativeStatus = await dialRequest;
         acceptExactNativeDial();
         const deadline = Date.now() + 75_000;
         while (['preparing', 'dialing', 'ringing'].includes(nativeStatus.state) && Date.now() < deadline) {
@@ -2670,6 +2687,9 @@ export function createLocalConciergeCoordinator(options: LocalConciergeCoordinat
             nativeConnected: attempt.status === 'connected'
               || attempt.status === 'conversing'
               || (speechImpliedConnection && attempt.status === 'dialing'),
+            // Media may listen on that development assumption, but nothing may
+            // speak first into a phone that might still be ringing.
+            ...(speechImpliedConnection && attempt.status === 'dialing' ? { answerAssumed: true } : {}),
           });
         } catch {
           // A stale private brief is not renderer-visible and cannot turn a

@@ -674,6 +674,7 @@ declare global {
         ) => () => void;
       };
       callAssistant?: {
+        open(): Promise<void>;
         /**
          * Relaunch Cortex so a fresh install's call gates are read and the
          * native call host is minted. Refused in development, where the

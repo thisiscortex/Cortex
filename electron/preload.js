@@ -403,6 +403,7 @@ const claudeSessionsBridge = {
     // No arguments cross this boundary, and main refuses unless the caller is
     // the live Cortex top frame. Returns { ok } or { ok: false, reason }.
     restart: () => ipcRenderer.invoke('call-assistant:restart'),
+    open: () => ipcRenderer.invoke('call-assistant:open'),
   },
   ...(exposesPackagedMacCallAudio ? {
     localConciergeCallAudio: {
@@ -414,7 +415,8 @@ const claudeSessionsBridge = {
   } : {}),
   showActionMacroPermission: (kind) => ipcRenderer.invoke('show-action-macro-permission', { kind }),
   permissionFlow: {
-    ensure: () => ipcRenderer.invoke('permission-flow:ensure'),
+    ensure: (target) => ipcRenderer.invoke('permission-flow:ensure', target),
+    status: () => ipcRenderer.invoke('permission-flow:status'),
   },
   // Unanswered when the main process runs with CORTEX_JARVIS_LIVE=0.
   jarvisLive: {

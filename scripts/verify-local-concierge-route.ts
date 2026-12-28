@@ -254,7 +254,7 @@ try {
   // Keep the exact coordinator that owns the private target
   // alive in a host background task, return its campaign/cursor promptly, and
   // persist a later failure without leaking the private cause.
-  const directMessage = 'call Alex at phone number +84900000001 and ask what time work starts tomorrow and confirm whether to bring lunch';
+  const directMessage = 'Use Call Assistant: call Alex at phone number +84900000001 and ask what time work starts tomorrow and confirm whether to bring lunch';
   const directCapability = authorization.mintLocalConciergeMcpTurnCapability({
     provider: 'codex',
     sessionId: 'session-route-async-direct',

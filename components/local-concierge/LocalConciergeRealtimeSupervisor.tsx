@@ -1,7 +1,7 @@
 'use client';
 
 import { type ReactNode, useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { AlertTriangle, ExternalLink, FileText, FolderOpen, PhoneCall, X } from 'lucide-react';
+import { PhoneCall, AlertTriangle, ExternalLink, FileText, FolderOpen, X } from 'lucide-react';
 import { CodexRealtimeClient } from '@/lib/voice/codex-realtime-client';
 import {
   LocalConciergeBusinessRealtimeSupervisor,
@@ -15,7 +15,9 @@ import type {
   LocalConciergeAutomaticRealtimePending,
 } from '@/lib/local-concierge/types';
 import { WINDOWS_INBOUND_ENABLE_DISCLOSURE } from '@/lib/local-concierge/inbound/windows/disclosure';
+import setupStyles from './settings/call-assistant-settings.module.css';
 import { useTranslations } from 'next-intl';
+import OutboundCallHistory from './OutboundCallHistory';
 
 const UI_HEADER = 'x-cortex-local-concierge-ui';
 const INBOUND_CALL_ENDED_EVENT = 'cortex-inbound-call-ended';
@@ -177,7 +179,14 @@ const port: LocalConciergeBusinessRealtimeSupervisorPort = {
           throw error;
         }
       },
-      destroy: () => realtime.destroy(),
+      destroy: () => {
+        const destroyed = realtime.destroy();
+        void realtime.callRecording().then((audio) => audio && fetch(
+          `/api/local-concierge/outbound/recording?campaignId=${encodeURIComponent(pending.campaignId)}`,
+          { method: 'POST', headers: { [UI_HEADER]: '1', 'content-type': 'audio/webm' }, body: audio },
+        )).catch(() => {});
+        return destroyed;
+      },
     };
   },
 
@@ -625,7 +634,7 @@ export function InboundCallAssistantControl() {
   }, []);
   if (!state?.installed || !state.enabled) return null;
   const toggle = async () => {
-    if (state.platform === 'windows' && !state.armed && !window.confirm(WINDOWS_INBOUND_ENABLE_DISCLOSURE)) return;
+    if (!state.armed && !window.confirm(state.platform === 'windows' ? WINDOWS_INBOUND_ENABLE_DISCLOSURE : t('macEnableDisclosure'))) return;
     setMutating(true);
     try {
       const path = state.platform === 'windows'
@@ -712,7 +721,15 @@ export function InboundCallAssistantControl() {
             {state.statusLabel}
           </div>
         </div>
-        <PhoneCall size={16} aria-hidden="true" />
+        <button
+          type="button"
+          className={setupStyles.gear}
+          aria-label={t('openCallAssistant')}
+          title={t('openCallAssistant')}
+          onClick={() => void (window as { claudeSessions?: { callAssistant?: { open?(): Promise<void> } } }).claudeSessions?.callAssistant?.open?.()}
+        >
+          <PhoneCall size={16} aria-hidden="true" />
+        </button>
       </div>
       <div className="control-row">
         <span className="control-label">{t('answerIncomingCalls')}</span>
@@ -753,6 +770,7 @@ export function InboundCallAssistantControl() {
         </button>
         {historyOpen && (
           <div className="inbound-call-history-list">
+            <OutboundCallHistory />
             {historyLoading ? <span className="inbound-call-history-empty">{t('loadingSavedCalls')}</span> : historyError ? (
               <span className="inbound-call-history-empty">{t('couldNotLoadSavedCalls')}</span>
             ) : history.length === 0 ? (

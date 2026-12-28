@@ -9,7 +9,7 @@ const sidebar = read('components/local-concierge/LocalConciergeRealtimeSuperviso
 const windowsHistoryRoute = read('app/api/local-concierge/inbound/windows/history/route.ts');
 const windowsHistoryDetailRoute = read('app/api/local-concierge/inbound/windows/history/[fileName]/route.ts');
 const windowsNotes = read('lib/local-concierge/inbound/windows/notes.ts');
-const windowsSettings = read('components/local-concierge/WindowsInboundCallAssistantSettings.tsx');
+const windowsSettings = read('components/local-concierge/settings/useCallAssistantSetup.ts');
 
 assert.equal(sidebar.match(/isTerminalDiscoveryError\(error\)/g)?.length, 2,
   'disabled inbound state and media feeds must both open their polling circuits');
@@ -20,7 +20,7 @@ assert.match(sidebar, /\/api\/local-concierge\/inbound\/windows\/\$\{state\.arme
   'the sidebar switch must use only the fixed Windows enable/disable routes');
 assert.match(sidebar, /WINDOWS_INBOUND_ENABLE_DISCLOSURE/,
   'first enable from the sidebar must retain the Windows answering disclosure');
-assert.match(windowsSettings, /window\.confirm\(WINDOWS_INBOUND_ENABLE_DISCLOSURE\)/,
+assert.match(windowsSettings, /window\.confirm\(windows \? WINDOWS_INBOUND_ENABLE_DISCLOSURE : macDisclosure\)/,
   'Settings and the sidebar must use the same first-enable disclosure');
 assert.match(sidebar, /\/api\/local-concierge\/inbound\/windows\/history/,
   'the sidebar must select the Windows report feed');

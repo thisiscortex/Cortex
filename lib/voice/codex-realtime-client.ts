@@ -1,5 +1,6 @@
 'use client';
 
+import { startCallRecorder, type CallRecorder } from './call-recorder';
 import { isComputerBackend, type ComputerBackend } from '@/lib/computer-backend';
 import { shouldReplaceMicrophoneForDeviceChange } from './realtime-input-device';
 import { RealtimeTurnHealth, isVoiceTurnStall, type VoiceTurnStall } from './realtime-turn-health';
@@ -95,6 +96,7 @@ interface StartResponse {
   slug?: unknown;
   code?: unknown;
   computerBackend?: unknown;
+  recordCall?: unknown;
 }
 
 const EVENT_RECONNECT_DELAY_MS = 250;
@@ -576,6 +578,8 @@ export class CodexRealtimeClient {
   private inputStream: MediaStream;
   private readonly pendingInputTracks = new Set<MediaStreamTrack>();
   private remoteOutputStream: MediaStream | null = null;
+  private recordCall = false;
+  private callRecorder: CallRecorder | null = null;
   private cinematicFilter: CinematicFilter | null;
   private cinematicFilterOwnsOutput = false;
   private cinematicContextFallback = false;
@@ -835,6 +839,7 @@ export class CodexRealtimeClient {
       throwIfAborted(options.signal);
       if (typeof payload.handle === 'string' && payload.handle) client.sessionHandle = payload.handle;
       if (isComputerBackend(payload.computerBackend)) client.computerBackend = payload.computerBackend;
+      client.recordCall = payload.recordCall === true;
       await peerConnection.setRemoteDescription({ type: 'answer', sdp: payload.answerSdp });
       throwIfAborted(options.signal);
       void client.readEvents();
@@ -1203,6 +1208,11 @@ export class CodexRealtimeClient {
     if (!muted && this.audio.srcObject) void this.audio.play().catch(() => {});
   }
 
+  /** The mixed call audio, available once this client is destroyed. */
+  callRecording(): Promise<Blob | null> {
+    return this.callRecorder?.audio ?? Promise.resolve(null);
+  }
+
   /**
    * Ask the server-owned business-call session to begin its first response.
    * The request is bound to this client's one-use start generation; no prompt
@@ -1215,6 +1225,10 @@ export class CodexRealtimeClient {
     }
     if (this.businessCallOpeningRequested) return;
     this.businessCallOpeningRequested = true;
+    // Recording starts with the greeting that announces it, never while ringing.
+    if (this.recordCall && this.remoteOutputStream) {
+      this.callRecorder = startCallRecorder([this.inputStream, this.remoteOutputStream]);
+    }
     this.reportCallMediaDiagnostic('opening-response-requested');
     const response = await fetch('/api/voice/realtime/business-call-opening', {
       method: 'POST',
@@ -1376,6 +1390,7 @@ export class CodexRealtimeClient {
       ? { elapsedMs: this.callInputDiagnosticElapsedMs() }
       : {});
     this.destroyed = true;
+    this.callRecorder?.stop();
     this.destroyPromise = this.destroyNow(keepExecutorTurn);
     return this.destroyPromise;
   }

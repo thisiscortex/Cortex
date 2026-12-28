@@ -1983,3 +1983,33 @@ test('the agent can end a call through the banner or the FaceTime window', async
   assert.deepEqual(stillLive.result, { ok: false, code: 'phone_hangup_unverified' });
   assert.equal(stillLive.clicks, 0);
 });
+
+test('a live call is recognised by the macOS 27 line label as well as a bare timer', async () => {
+  const source = await captureJxaSource('probe');
+  const start = source.indexOf('function isElapsedCallLabel');
+  const end = source.indexOf('function bannerHasLiveCallSignals', start);
+  assert.ok(start > 0 && end > start);
+  const isElapsed = new vm.Script(`${source.slice(start, end)}; isElapsedCallLabel`).runInNewContext({});
+  for (const label of ['0:12', '00:12', '1:02:03', 'From Your iPhone - 0:12', 'Your iPhone – 12:40']) {
+    assert.equal(isElapsed(label), true, label);
+  }
+  for (const label of ['From Your iPhone', 'Your iPhone - Calling…', 'Meeting - 10:30', 'iPhone backup at 10:30']) {
+    assert.equal(isElapsed(label), false, label);
+  }
+});
+
+test('the macOS 27 call line is read by its fixed path without walking the banner', async () => {
+  const source = await captureJxaSource('probe');
+  const start = source.indexOf('function macos27CallLineLabel');
+  const end = source.indexOf('function fastLiveCallBanner', start);
+  assert.ok(start > 0 && end > start);
+  const read = new vm.Script(
+    `const text = (run) => { try { return String(run() ?? ''); } catch (_) { return ''; } };`
+    + `${source.slice(start, end)}; macos27CallLineLabel`,
+  ).runInNewContext({});
+  let window = { uiElements: [null, null, { description: () => ' Your iPhone - 0:07 ' }] };
+  window = { uiElements: [null, null, window] };
+  for (let depth = 0; depth < 11; depth += 1) window = { uiElements: [window] };
+  assert.equal(read(window), 'Your iPhone - 0:07');
+  assert.equal(read({ uiElements: [] }), '', 'another layout falls back to the bounded walk');
+});

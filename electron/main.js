@@ -63,6 +63,7 @@ const observability = createObservability({ app, ipcMain, productId: ACTIVE_PROD
 const { createInternalBrowserController } = require('./internal-browser-main');
 const { createAiTraderController } = require('./ai-trader-main');
 const { createAccountantController } = require('./accountant-main');
+const { createCallAssistantWindow } = require('./call-assistant-window');
 const { createCrucixController } = require('./crucix-main');
 const { createOpenbotController } = require('./openbot-main');
 const { createAppSurfaceController } = require('./app-surface-main');
@@ -467,6 +468,7 @@ let sessionWorkbenchCurrentOwner = null;
 let workspaceCloseConfirmationActive = false;
 let aiTraderController = null;
 let accountantController = null;
+let callAssistantWindow = null;
 let crucixController = null;
 let openbotController = null;
 let appSurfaceController = null;
@@ -2417,13 +2419,13 @@ ipcMain.handle('local-concierge-windows-phone-automation:probe', async () => {
 
 // The drag-into-System-Settings popup, built on first use (needs `ready`).
 let permissionFlow = null;
-async function showPermissionFlow(target) {
+async function showPermissionFlow(target, options) {
   if (process.platform !== 'darwin') return false;
   try {
     permissionFlow ??= createPermissionFlow({
       app, BrowserWindow, ipcMain, screen, shell, systemPreferences, nativeImage, appLocale,
     });
-    return await permissionFlow.show(target);
+    return await permissionFlow.show(target, options);
   } catch (error) {
     console.error('[permission-flow] unavailable', error);
     return false;
@@ -2437,9 +2439,21 @@ async function revealComputerPermission(target, openExternal) {
 
 // Starting Jarvis voice surfaces the popup while a grant is still missing;
 // with everything granted (or off macOS) nothing opens.
-ipcMain.handle('permission-flow:ensure', async (event) => {
+ipcMain.handle('permission-flow:ensure', async (event, target) => {
   if (!isTrustedRenderer(event?.senderFrame?.url || '', APP_URL)) return false;
+  // A named target comes from a setup screen that already lists the steps.
+  if (target === 'accessibility') return showPermissionFlow(target, { helperOnly: true });
   return showPermissionFlow();
+});
+
+// Read-only grant state for setup checklists. Never prompts.
+ipcMain.handle('permission-flow:status', (event) => {
+  if (process.platform !== 'darwin') return null;
+  if (!isTrustedRenderer(event?.senderFrame?.url || '', APP_URL)) return null;
+  return {
+    accessibility: systemPreferences.isTrustedAccessibilityClient(false) === true,
+    microphone: systemPreferences.getMediaAccessStatus('microphone') === 'granted',
+  };
 });
 
 // Experimental voice-with-screen computer control. Off unless opted in; see
@@ -2876,6 +2890,12 @@ app.whenReady().then(async () => {
     monitorSnapshotDir: PROJECT_DIR,
     packageRoot: path.join(process.env.CORTEX_APPS_ROOT || path.join(DATA_DIR, 'appstore'), 'ai-trader'),
     uiToken: process.env.ELECTRON_AI_TRADER_UI_TOKEN,
+  });
+  callAssistantWindow = createCallAssistantWindow({
+    BrowserWindow,
+    ipcMain,
+    getMainWindow: () => mainWindow,
+    getAppUrl: () => APP_URL,
   });
   accountantController = createAccountantController({
     BrowserWindow,
@@ -3810,6 +3830,7 @@ app.on('quit', () => {
   terminalController?.killAll();
   aiTraderController?.dispose();
   accountantController?.dispose();
+  callAssistantWindow?.dispose();
   crucixController?.dispose();
   openbotController?.dispose();
   appSurfaceController?.dispose();

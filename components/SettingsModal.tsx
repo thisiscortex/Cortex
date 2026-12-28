@@ -50,7 +50,6 @@ import {
 } from '@/lib/pets/types';
 import type { VoiceExecutorModelPreference } from '@/lib/settings';
 import type { VoiceFilterPreset, VoiceModePreference } from '@/lib/voice/types';
-import WindowsInboundCallAssistantSettings from './local-concierge/WindowsInboundCallAssistantSettings';
 import {
   CORTEX_REALTIME_PERSONALITY_PROMPT,
   MAX_CORTEX_VOICE_PROMPT_CHARS,
@@ -1092,7 +1091,6 @@ export default function SettingsModal({
           icon: Monitor,
           content: (
             <>
-              <WindowsInboundCallAssistantSettings />
               <DesktopPetSection t={t} />
               <KeepAwakeSettingsSection />
             </>
