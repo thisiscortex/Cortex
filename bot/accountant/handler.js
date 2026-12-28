@@ -8,6 +8,7 @@ const path = require('path');
 const { NO_REPLY } = require('./prompt');
 const { postingsMissingAccount, withLedgerCurrency } = require('./template');
 const fx = require('./fx');
+const { createTypingIndicator } = require('../shared/typing');
 const { normalizePhone, parseCsv } = require('./config');
 const { dualUploadParent, jpegDimensions, messageId, messageKey } = require('../shared/message-trace');
 const { downloadMessageMedia } = require('../shared/media-download');
@@ -127,15 +128,17 @@ function createCompanyMessageHandler({
     const previous = queues.get(company.slug) || Promise.resolve();
     const run = previous.catch(() => {}).then(async () => {
       let outcome = 'failed';
+      const typing = createTypingIndicator(chat);
       try {
         if (!ticket.begin()) return;
         outcome = await processCompanyMessage({
           company, chat, message, askCompanyEngine, loadSettings, blacklist,
           logEvent: ticket.log, ticket, syncRecordedReceipt, syncRetryDelays, fetchRates, pendingConfirmations, askedAccounts,
           isMentioned: options.isMentioned === true,
-          hdCopy,
+          hdCopy, typing,
         }) || 'done';
       } finally {
+        typing.stop();
         ticket.finish(outcome);
       }
     });
@@ -165,6 +168,7 @@ async function processCompanyMessage({
   hdCopy,
   ticket,
   isMentioned,
+  typing,
 }) {
   let sender;
   try {
@@ -254,6 +258,7 @@ async function processCompanyMessage({
   // File times can trail the clock by a little.
   const turnStarted = Date.now() - 1000;
   let reply;
+  typing.start();
   try {
     reply = await askCompanyEngine(company, prompt, settings);
   } catch (err) {

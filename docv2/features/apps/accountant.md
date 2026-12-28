@@ -110,6 +110,12 @@ transactions intact.
 The writer checks the previously observed Sheet values and CSV checksum.
 A retry recognizes a committed write after a lost response. A moved file,
 conflicting manual edit or uncertain creation stays pending for review.
+The template rules are written to `report-template.md` in the company workspace;
+each turn only names the file and its revision, so the agent reads it again only
+when it changes.
+
+While a turn is being worked on, the group sees the bot as typing.
+
 Sync is sequential across the two files. A WhatsApp intake reply is not proof
 of remote sync. Inspect the report links and sync errors in Settings.
 

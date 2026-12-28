@@ -93,3 +93,26 @@ test('bills from an earlier version get their accounts, and a Swiss chart books 
   assert.deepEqual(postingsMissingAccount(company, 0).sort(), ['old-blank.posting.json', 'old-counter.posting.json']);
   assert.deepEqual(postingsMissingAccount(company, Date.now() - 1000), []);
 });
+
+test('the template rules go to a file and the turn only points to it', (t) => {
+  const root = temp(t);
+  const workdir = path.join(root, 'companies', 'demo');
+  const templates = path.join(root, 'config', 'templates', 'demo');
+  fs.mkdirSync(workdir, { recursive: true });
+  fs.mkdirSync(templates, { recursive: true });
+  const company = { workdir, slug: 'demo', groupId: '1@g.us', reportTemplateUrl: 'https://example.test/sheet', currency: 'CHF' };
+  const skill = { version: 'v1', groupId: '1@g.us', source: company.reportTemplateUrl, instructions: 'x'.repeat(5000) };
+  const save = () => fs.writeFileSync(path.join(templates, 'current.json'), JSON.stringify(skill));
+  save();
+  const first = templateContext(company);
+  const file = path.join(workdir, 'report-template.md');
+  assert.ok(first.length < 1000);
+  assert.match(first, /report-template\.md[\s\S]*version v1/);
+  assert.match(fs.readFileSync(file, 'utf8'), /x{5000}/);
+  fs.writeFileSync(file, 'edited by the agent');
+  assert.equal(templateContext(company), first, 'same rules, same revision');
+  assert.match(fs.readFileSync(file, 'utf8'), /x{5000}/, 'the host restores the file');
+  skill.instructions = 'changed';
+  save();
+  assert.notEqual(templateContext(company).match(/revision (\w+)/)[1], first.match(/revision (\w+)/)[1]);
+});
