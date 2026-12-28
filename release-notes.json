@@ -2,6 +2,28 @@
   "schema": 1,
   "releases": [
     {
+      "tag": "1.1.17",
+      "date": "2026-12-28",
+      "items": [
+        {
+          "kind": "new",
+          "text": {
+            "en": "Accountant: the group sees the bot as typing while it works on your message.",
+            "vi": "Accountant: nhóm thấy bot đang gõ trong lúc nó xử lý tin nhắn.",
+            "fr": "Accountant : le groupe voit le bot en train d’écrire pendant qu’il traite votre message."
+          }
+        },
+        {
+          "kind": "improved",
+          "text": {
+            "en": "Accountant: the report template rules are no longer repeated in every turn, so conversations stay shorter and use less quota.",
+            "vi": "Accountant: luật mẫu báo cáo không còn lặp lại ở mỗi lượt, hội thoại gọn hơn và tốn ít hạn mức hơn.",
+            "fr": "Accountant : les règles du modèle de rapport ne sont plus répétées à chaque tour : conversations plus courtes et moins de quota consommé."
+          }
+        }
+      ]
+    },
+    {
       "tag": "1.1.16",
       "date": "2026-12-28",
       "items": [
