@@ -273,6 +273,11 @@ Files already uploaded stay where they are.
   that lack an account or, on a two-line voucher, the counter account (once per
   posting and bot run). Exchange rates are then applied as usual. Postings of a
   replaced template version are left alone.
+- **Auto-correct older records** (`auto_correct_old_records`, on by default;
+  Accountant Settings or the agent tools) turns that off: the bot then completes
+  and converts only the bills the current turn records or changes. A correction
+  asked for in the group still applies. An older line without an account stays
+  refused by sync, and a conversion that failed on an outage is not retried.
 
 ## The same bill twice within minutes
 
@@ -288,6 +293,10 @@ WhatsApp split the delivery.
   does not mention the bot is dropped before the agent, receipts and
   confirmations included (`unmentioned_ignored`). Off: all group messages are
   handled.
+- A forgotten tag: quoting the earlier photo or PDF while mentioning the bot
+  reads that attachment (`quoted_media_used`, `quoted.js`). The receipt keeps
+  the original sender and time. Quoting a bill that is already saved points the
+  agent at that file instead of storing it again (`quoted_receipt_known`).
 - A photo or PDF identical to one answered in the last 10 minutes, with the same
   text, is dropped (`identical_media_ignored`). Different text goes through.
 - For an HD photo the bot waits up to 5 seconds for the HD child and gives the

@@ -6178,6 +6178,7 @@
     "fetchGroups": "Charger les groupes",
     "additionalEmployeePhoneNumbers": "Numéros supplémentaires du personnel",
     "replyWhenBotIsMentioned": "Traiter uniquement les messages qui mentionnent le bot",
+    "autoCorrectOldRecords": "Corriger automatiquement les anciennes écritures",
     "reportFormatExistingReportLink": "Format ou lien du rapport existant",
     "reminderMessage": "Message de rappel",
     "saveCompany": "Enregistrer l’entreprise",

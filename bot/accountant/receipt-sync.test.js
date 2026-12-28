@@ -170,3 +170,41 @@ test('mention filter, identical photos and the HD child', async (t) => {
   await standard;
   assert.deepEqual(seen, ['one', 'one', 'large']);
 });
+
+test('tagging while quoting an untagged photo records it once', async (t) => {
+  const workdir = fs.mkdtempSync(path.join(os.tmpdir(), 'wa-quote-'));
+  t.after(() => fs.rmSync(workdir, { recursive: true, force: true }));
+  const company = {
+    workdir, slug: 'demo', employeeSet: new Set(), respondToMentions: true, ledgerPath: path.join(workdir, 'ledger.csv'),
+    receiptsInboxDir: path.join(workdir, 'receipts/inbox'), receiptsRecordedDir: path.join(workdir, 'receipts/recorded'),
+    backupsDir: path.join(workdir, 'backups'),
+  };
+  fs.writeFileSync(company.ledgerPath, 'receipt_file,vendor\n');
+  const prompts = [];
+  const { handleCompanyMessage } = createCompanyMessageHandler({
+    loadSettings: () => ({}),
+    async askCompanyEngine(_, prompt) {
+      prompts.push(prompt);
+      const name = prompt.match(/receipts\/inbox\/([^\]]+)/)?.[1];
+      if (name) fs.appendFileSync(company.ledgerPath, 'receipts/recorded/' + name + ',Demo\n');
+      return 'Done';
+    },
+    async syncRecordedReceipt() {},
+  });
+  const photo = {
+    id: { _serialized: 'photo' }, type: 'image', hasMedia: true, body: '', author: '1@c.us', timestamp: 1780000000,
+    getContact: async () => ({}), downloadMedia: async () => ({ mimetype: 'image/png', data: Buffer.from('bill').toString('base64') }),
+  };
+  const tag = (id) => ({
+    id: { _serialized: id }, type: 'chat', hasMedia: false, hasQuotedMsg: true, body: '@bot', author: '2@c.us', timestamp: 1780000100,
+    getQuotedMessage: async () => photo, getContact: async () => ({}), reply: async () => {},
+  });
+  await handleCompanyMessage(company, {}, photo, { isMentioned: false });
+  assert.equal(prompts.length, 0);
+  await handleCompanyMessage(company, {}, tag('one'), { isMentioned: true });
+  assert.match(prompts[0], /record it now as a receipt/);
+  await handleCompanyMessage(company, {}, tag('two'), { isMentioned: true });
+  assert.match(prompts[1], /already saved at receipts\/recorded\//);
+  assert.equal(fs.readdirSync(company.receiptsRecordedDir).length, 1);
+  assert.equal(fs.readdirSync(company.receiptsInboxDir).length, 0);
+});

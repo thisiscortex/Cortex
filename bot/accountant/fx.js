@@ -104,6 +104,7 @@ function foreignRows(company, changed) {
       const amount = Number(row.amount);
       if (!row.receipt_file || !/^[A-Z]{3}$/.test(row.currency) || row.currency === company.currency) return false;
       if (!(amount > 0) || !/^\d{4}-\d{2}-\d{2}$/.test(row.bill_date)) return false;
+      if (company.autoCorrectOldRecords === false && !changed.has(row.receipt_file)) return false;
       if (!company.reportTemplateUrl) return changed.has(row.receipt_file);
       const post = readPosting(company, row.receipt_file);
       if (!post) return false;

@@ -116,3 +116,28 @@ test('the template rules go to a file and the turn only points to it', (t) => {
   save();
   assert.notEqual(templateContext(company).match(/revision (\w+)/)[1], first.match(/revision (\w+)/)[1]);
 });
+
+test('with auto-correct off, older bills are left alone', async (t) => {
+  const root = temp(t);
+  const workdir = path.join(root, 'companies', 'demo');
+  const templates = path.join(root, 'config', 'templates', 'demo');
+  fs.mkdirSync(workdir, { recursive: true });
+  fs.mkdirSync(templates, { recursive: true });
+  fs.writeFileSync(path.join(templates, 'current.json'), JSON.stringify({ version: 'v', chart: { account: 1 } }));
+  const posting = path.join(workdir, 'old.jpg.posting.json');
+  fs.writeFileSync(posting, JSON.stringify({ version: 'v', partialRows: [['x', '']] }));
+  fs.utimesSync(posting, new Date(0), new Date(0));
+  const prompts = [];
+  const { handleCompanyMessage } = createCompanyMessageHandler({
+    loadSettings: () => ({}), logEvent: () => {},
+    async askCompanyEngine(_, prompt) { prompts.push(prompt); return 'Hi'; },
+  });
+  const company = { workdir, slug: 'demo', groupId: '1@g.us', employeeSet: new Set(), autoCorrectOldRecords: false,
+    reportTemplateUrl: 'local:x', ledgerPath: path.join(workdir, 'ledger.csv'),
+    receiptsInboxDir: path.join(workdir, 'receipts/inbox'), receiptsRecordedDir: path.join(workdir, 'receipts/recorded') };
+  await handleCompanyMessage(company, {}, {
+    id: { id: 'off' }, body: 'hi', author: '1@c.us', timestamp: 1780000000,
+    getContact: async () => ({}), reply: async () => {},
+  });
+  assert.equal(prompts.length, 1);
+});

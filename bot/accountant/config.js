@@ -149,6 +149,7 @@ function createAccountantConfigLoader({ whatsappCwd, accountantSkillSource = ACC
         reminderCron: cron,
         reminderPrompt: raw.reminder_prompt || 'Ask the group if anyone has new bills or receipts to submit',
         respondToMentions: parseBoolean(raw.respond_to_mentions, true),
+        autoCorrectOldRecords: parseBoolean(raw.auto_correct_old_records, true),
         reportTemplateUrl: normalizeSpreadsheetUrl(raw.report_template_url),
         accountCodesUrl: normalizeSpreadsheetUrl(raw.account_codes_url),
         provider: ['claude', 'codex', 'grok', 'antigravity', 'meta'].includes(raw.provider) ? raw.provider : '',

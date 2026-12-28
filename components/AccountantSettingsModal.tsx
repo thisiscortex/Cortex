@@ -39,6 +39,7 @@ type AccountantCompany = {
   reminderCron: string;
   reminderPrompt: string;
   respondToMentions: boolean;
+  autoCorrectOldRecords: boolean;
   reportTemplateUrl: string;
   accountCodesUrl: string;
   currency: string;
@@ -187,6 +188,7 @@ function draftForGroup(group?: ObservedGroup): CompanyDraft {
     reminderCron: REMINDER_OPTIONS[0].value,
     reminderPrompt: DEFAULT_REMINDER_PROMPT,
     respondToMentions: true,
+    autoCorrectOldRecords: true,
     reportTemplateUrl: '',
     accountCodesUrl: '',
     currency: '',
@@ -1195,6 +1197,15 @@ export default function AccountantSettingsModal({
                   type="checkbox"
                   checked={draft.respondToMentions}
                   onChange={(event) => setDraft((current) => ({ ...current, respondToMentions: event.target.checked }))}
+                />
+              </label>
+
+              <label className="accountant-field wide accountant-mention-toggle">
+                <span>{ui('autoCorrectOldRecords')}</span>
+                <input
+                  type="checkbox"
+                  checked={draft.autoCorrectOldRecords}
+                  onChange={(event) => setDraft((current) => ({ ...current, autoCorrectOldRecords: event.target.checked }))}
                 />
               </label>
 

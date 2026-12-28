@@ -27,6 +27,9 @@ test('a foreign row stays pending until the figure is in its posting', () => {
   const file = path.join(workdir, 'a.jpg.posting.json');
   fs.writeFileSync(file, JSON.stringify({ partialRows: [[null, 31.5]] }));
   assert.deepEqual(foreignRows(company, new Set()).map((r) => r.vendor), ['A']);
+  const off = { ...company, autoCorrectOldRecords: false };
+  assert.deepEqual(foreignRows(off, new Set()), []);
+  assert.deepEqual(foreignRows(off, new Set(['receipts/recorded/a.jpg'])).map((r) => r.vendor), ['A']);
   const conversion = convert(31.5, 'EUR', 'CHF', parseRates(XML));
   assert.equal(markApplied(company, 'receipts/recorded/a.jpg', conversion), false);
   fs.writeFileSync(file, JSON.stringify({ partialRows: [[29.3, 31.5]] }));

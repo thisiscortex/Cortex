@@ -51,7 +51,7 @@ try {
   assert.notEqual(personalAccountant.reminderFile, shopAccountant.reminderFile);
   const company = (groupId: string, slug: string, companyName: string) => ({
     groupId, slug, companyName, language: 'vi', employeePhones: [], reminderCron: '0 9 * * 1-5',
-    reminderPrompt: 'Send receipts', respondToMentions: true, reportTemplateUrl: '',
+    reminderPrompt: 'Send receipts', respondToMentions: true, autoCorrectOldRecords: true, reportTemplateUrl: '',
   });
   accountantConfig.upsertAccountantCompany(company('111@g.us', 'personal-shop', 'Personal Shop'), undefined, 'legacy-default');
   accountantConfig.upsertAccountantCompany(company('111@g.us', 'account-shop', 'Account Shop'), undefined, shop.id);

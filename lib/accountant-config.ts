@@ -16,7 +16,7 @@ const REQUIRED_HEADERS = [
   'reminder_cron',
   'reminder_prompt',
 ] as const;
-const HEADERS = [...REQUIRED_HEADERS, 'respond_to_mentions', 'report_template_url', 'provider', 'currency', 'account_codes_url'] as const;
+const HEADERS = [...REQUIRED_HEADERS, 'respond_to_mentions', 'report_template_url', 'provider', 'currency', 'account_codes_url', 'auto_correct_old_records'] as const;
 
 /** Agent CLI for a company's group conversation; '' keeps the account default. */
 export type AccountantCompanyProvider = '' | WhatsAppAgentProvider;
@@ -33,6 +33,7 @@ export interface AccountantCompany {
   reminderCron: string;
   reminderPrompt: string;
   respondToMentions: boolean;
+  autoCorrectOldRecords: boolean;
   reportTemplateUrl: string;
   accountCodesUrl: string;
   provider: AccountantCompanyProvider;
@@ -72,6 +73,7 @@ export interface AccountantCompanyInput {
   reminderCron?: unknown;
   reminderPrompt?: unknown;
   respondToMentions?: unknown;
+  autoCorrectOldRecords?: unknown;
   reportTemplateUrl?: unknown;
   accountCodesUrl?: unknown;
   provider?: unknown;
@@ -115,6 +117,9 @@ export function upsertAccountantCompany(
   }
   // A caller that does not know the field must not erase it.
   if (input.currency === undefined) company.currency = current.companies[existingIndex]?.currency || '';
+  if (input.autoCorrectOldRecords === undefined) {
+    company.autoCorrectOldRecords = current.companies[existingIndex]?.autoCorrectOldRecords ?? true;
+  }
   const next = current.companies.slice();
 
   const duplicateGroup = next.find(
@@ -191,6 +196,7 @@ export function readAccountantCompanies(configFile: string): ReadResult {
         reminderCron: values.reminder_cron,
         reminderPrompt: values.reminder_prompt,
         respondToMentions: values.respond_to_mentions,
+        autoCorrectOldRecords: values.auto_correct_old_records,
         reportTemplateUrl: values.report_template_url,
         accountCodesUrl: values.account_codes_url,
         provider: values.provider,
@@ -267,6 +273,7 @@ function normalizeCompany(input: AccountantCompanyInput): AccountantCompany {
     reminderCron,
     reminderPrompt: optionalString(input.reminderPrompt) || DEFAULT_REMINDER_PROMPT,
     respondToMentions: booleanValue(input.respondToMentions, true),
+    autoCorrectOldRecords: booleanValue(input.autoCorrectOldRecords, true),
     reportTemplateUrl,
     accountCodesUrl,
     provider: isWhatsAppAgentProvider(input.provider) ? input.provider : '',
@@ -291,6 +298,7 @@ function writeCompanies(companies: AccountantCompany[], configFile: string) {
       company.provider,
       company.currency,
       company.accountCodesUrl,
+      String(company.autoCorrectOldRecords),
     ]),
   ];
   const contents = `${rows.map((row) => row.map(escapeCsvCell).join(',')).join('\n')}\n`;

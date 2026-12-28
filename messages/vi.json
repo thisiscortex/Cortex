@@ -6288,6 +6288,7 @@
     "fetchGroups": "Tải danh sách nhóm",
     "additionalEmployeePhoneNumbers": "Số điện thoại bổ sung của nhân viên",
     "replyWhenBotIsMentioned": "Chỉ xử lý tin nhắn có nhắc tên bot",
+    "autoCorrectOldRecords": "Tự động sửa các bill cũ",
     "reportFormatExistingReportLink": "Định dạng hoặc liên kết báo cáo hiện có",
     "reminderMessage": "Nội dung nhắc",
     "saveCompany": "Lưu công ty",

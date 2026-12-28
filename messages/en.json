@@ -6184,6 +6184,7 @@
     "fetchGroups": "Fetch groups",
     "additionalEmployeePhoneNumbers": "Additional employee phone numbers",
     "replyWhenBotIsMentioned": "Only handle messages that mention the bot",
+    "autoCorrectOldRecords": "Auto-correct older records",
     "reportFormatExistingReportLink": "Report format / existing report link",
     "reminderMessage": "Reminder message",
     "saveCompany": "Save company",

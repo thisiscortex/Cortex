@@ -12,6 +12,7 @@ const { createTypingIndicator } = require('../shared/typing');
 const { normalizePhone, parseCsv } = require('./config');
 const { dualUploadParent, jpegDimensions, messageId, messageKey } = require('../shared/message-trace');
 const { downloadMessageMedia } = require('../shared/media-download');
+const { findSavedReceipt, quotedAttachment, rememberReceiptMessage } = require('./quoted');
 
 const MAX_MEDIA_BYTES = 10 * 1024 * 1024;
 
@@ -237,7 +238,10 @@ async function processCompanyMessage({
     return 'acknowledged';
   }
 
-  const mediaInfo = await handleMedia(company, message, sender, logEvent, ticket, hdCopy);
+  const quoted = await quotedAttachment(message);
+  const mediaInfo = quoted
+    ? await handleQuotedMedia(company, quoted, blacklist, logEvent, ticket, hdCopy)
+    : await handleMedia(company, message, sender, logEvent, ticket, hdCopy);
   if (mediaInfo.duplicate) return;
   if (mediaInfo.ignored && !String(message.body || '').trim()) {
     logEvent('no_reply', {
@@ -294,9 +298,9 @@ async function processCompanyMessage({
   const { text: answered, trailers } = extractRecordedTrailers(reply || '');
   const { text, duplicateOf } = extractDuplicateMarker(answered);
   // Bills recorded by an earlier version still lack accounts, so a few of them
-  // are completed on each turn, once each.
+  // are completed on each turn, once each, unless the company turned that off.
   const fresh = postingsMissingAccount(company, turnStarted);
-  const old = postingsMissingAccount(company, 0)
+  const old = company.autoCorrectOldRecords === false ? [] : postingsMissingAccount(company, 0)
     .filter((name) => !fresh.includes(name) && !askedAccounts.has(company.slug + '/' + name))
     .slice(0, 3);
   for (const name of old) askedAccounts.add(company.slug + '/' + name);
@@ -474,6 +478,25 @@ function rememberMedia(company, { hash, caption }) {
   );
 }
 
+// The receipt keeps the time and sender of the photo, not of the message quoting it.
+async function handleQuotedMedia(company, quoted, blacklist, logEvent, ticket, hdCopy) {
+  const saved = await findSavedReceipt(company, quoted);
+  if (saved) {
+    logEvent('quoted_receipt_known', { company_slug: company.slug, file: saved });
+    return { promptLines: [`[The quoted photo is already saved at ${saved}. Do not add it again; apply any request to that receipt. If ledger.csv has no row for it, record it now.]`] };
+  }
+  const sender = await getSenderInfo(quoted);
+  if (blacklist?.has(sender.contactId)) return { promptLines: [] };
+  const info = await handleMedia(company, quoted, sender, logEvent, ticket, hdCopy);
+  if (info.duplicate || info.ignored) return info;
+  if (info.relativePath) {
+    logEvent('quoted_media_used', { company_slug: company.slug, file: info.relativePath });
+    info.promptLines.push('[This attachment is from an earlier message the sender quoted while mentioning you: record it now as a receipt.]');
+    if (info.caption) info.promptLines.push(`[Its caption: ${info.caption}]`);
+  }
+  return info;
+}
+
 async function handleMedia(company, message, sender, logEvent, ticket, hdCopy) {
   if (!message.hasMedia) return { promptLines: [] };
 
@@ -557,6 +580,7 @@ async function handleMedia(company, message, sender, logEvent, ticket, hdCopy) {
   const absolutePath = uniquePath(company.receiptsInboxDir, base, ext, company.receiptsRecordedDir);
   const relativePath = toPosix(path.relative(company.workdir, absolutePath));
   storeReceipt(ticket.receiptPointer, absolutePath, buffer);
+  rememberReceiptMessage(company, message, relativePath);
   logEvent('receipt_saved', {
     company_slug: company.slug,
     groupId: company.groupId,
