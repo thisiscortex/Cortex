@@ -15,6 +15,8 @@ Per-code-file hashes, static import/export evidence and resolved owners are in
 | `lib/appstore/`, App Store routes/UI, `packages/app-sdk/` | App Store and manifest runtime cards |
 | `lib/builder/`, Builder routes/UI/MCP | Builder card |
 | `lib/installed-apps/`, installed-app Electron/UI/routes | installed apps card |
+| `lib/callbot-mcp.ts`, `scripts/callbot-mcp/` | CallBot MCP card |
+| `lib/callbot-sessions.ts`, `app/api/callbot/sessions/`, `components/callbot/` | CallBot sidebar tab: call list and transcripts |
 | messenger/Google/CRM/Concierge product areas | matching `features/apps/` card |
 | `lib/storage/`, `lib/usage/`, `lib/knowledge-graph/` | matching system card |
 | `electron/observability/`, `lib/observability/` | observability card |

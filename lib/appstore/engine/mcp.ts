@@ -6,6 +6,7 @@ import { readAppInstallState } from '../state';
 import { enginePackageFor } from '../package-source';
 import { chromeDevToolsMcpSpawnSpec, type ChromeDevToolsTarget } from '../../chrome-devtools-mcp';
 import { googleCloudMcpSpawnSpec } from '../../google-cloud-mcp';
+import { callbotMcpSpawnSpec } from '../../callbot-mcp';
 import { normalizeCortexCapabilityOrigin } from '../../cortex-context-mcp';
 import { currentHostGrant, hostBridgeEnv } from '../host-bridge/auth';
 import { mintAppSessionBinding, rememberCortexOrigin, type AppSessionIdentity } from '../session-binding';
@@ -181,7 +182,13 @@ export function installedAppMcpSpecs(options: InstalledAppMcpOptions = {}): AppM
     ? null
     : chromeDevToolsMcpSpawnSpec(options.chromeDevToolsLeaseSeed);
   const googleCloud = googleCloudMcpSpawnSpec({ origin: options.origin, turnId: options.approvalTurnId });
+  // Only a chat the user is in carries a session identity; background and app
+  // LLM runs do not, and must never be able to place phone calls.
+  const callbot = options.sessionIdentity
+    ? callbotMcpSpawnSpec({ readOnly: normalizePermissionMode(options.permissionMode) === 'plan' })
+    : null;
   const builtInSpecs: AppMcpSpec[] = [
+    ...(callbot ? [callbot] : []),
     ...(chromeDevTools ? [chromeDevTools] : []),
     ...(googleCloud ? [googleCloud] : []),
   ];

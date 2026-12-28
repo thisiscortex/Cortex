@@ -6352,5 +6352,12 @@
     "notUsedTitle": "Không dùng cho Accountant",
     "notUsedDetail": "Số này không trả lời nhóm công ty nào. Hãy bật Accountant cho số này hoặc chọn số khác.",
     "signInFirst": "Cần đăng nhập nhà cung cấp AI trước: mở cài đặt của số này và chọn trong mục Auto-reply."
+  },
+  "callbotTab": {
+      "loading": "Đang tải cuộc gọi…",
+      "empty": "Chưa có cuộc gọi nào",
+      "loadFailed": "Không tải được cuộc gọi của CallBot. Bấm để thử lại.",
+      "transcriptFailed": "Không tải được nội dung cuộc gọi này.",
+      "noTranscript": "Không có nội dung hội thoại"
   }
 }

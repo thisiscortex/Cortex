@@ -14,7 +14,7 @@ import type { ConversationViewOwner } from './conversationViewOwner';
 /** `autoreply` is the shared messenger tab: it lists the sessions of every
  *  installed auto-reply sidecar (WhatsApp, Telegram) in one place, because each
  *  sidecar already groups its own transcripts under its own project. */
-export type Tab = 'autoreply' | 'chat' | 'local';
+export type Tab = 'autoreply' | 'callbot' | 'chat' | 'local';
 
 export type Provider = EngineKind;
 
