@@ -38,6 +38,12 @@ const SDDL_TRUSTEE_SIDS = Object.freeze({
 
 function normalizedSddlTrustee(trustee) {
   const normalized = trustee.trim().toUpperCase();
+  // SDDL writes the built-in Administrator (RID 500) as `LA`, so that account
+  // never sees its own SID in a saved DACL.
+  if (normalized === 'LA') {
+    const sid = windowsIdentity().sid.toUpperCase();
+    if (/^S-1-5-21-(\d+-){3}500$/.test(sid)) return sid;
+  }
   return SDDL_TRUSTEE_SIDS[normalized] || normalized;
 }
 
@@ -103,7 +109,10 @@ function repairUnexpectedWindowsAcl(target, kind, acl) {
   if (unexpected.length > 0) {
     run('icacls.exe', [target, '/remove', ...unexpected.map(windowsTrusteeArgument), '/c', '/q'], `remove unexpected Windows trustees from ${target}`);
   }
-  run('icacls.exe', [target, '/remove:d', `*${sid}`, '*S-1-5-18', '/c', '/q'], `remove unexpected Windows deny rules from ${target}`);
+  run('icacls.exe', [target, '/remove:d', `*${sid}`, '/c', '/q'], `remove unexpected Windows deny rules from ${target}`);
+  // `/grant:r` leaves an explicit SYSTEM entry with other inheritance flags in
+  // place, so drop every SYSTEM entry before granting the exact one.
+  run('icacls.exe', [target, '/remove', '*S-1-5-18', '/c', '/q'], `reset the Windows SYSTEM entries on ${target}`);
   const grant = kind === 'directory' ? '(OI)(CI)F' : 'F';
   run('icacls.exe', [target, '/grant:r', `*${sid}:${grant}`, '*S-1-5-18:F', '/c', '/q'], `restore exact private Windows grants on ${target}`);
 }

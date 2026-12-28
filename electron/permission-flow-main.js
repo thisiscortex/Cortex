@@ -99,10 +99,9 @@ function createPermissionFlow({
     if (active && grants()[active]) {
       active = null;
       closeHelper();
-      if (alive(mainWin)) {
-        mainWin.show();
-        mainWin.focus();
-      }
+      if (!alive(mainWin)) return dispose();
+      mainWin.show();
+      mainWin.focus();
     }
     broadcast();
   }
@@ -193,36 +192,41 @@ function createPermissionFlow({
     helperWin.on('closed', () => { helperWin = null; });
   }
 
-  async function begin(target) {
+  async function begin(target, helperOnly = false) {
     if (!TARGETS.includes(target) || grants()[target]) return broadcast();
     active = target;
     broadcast();
     await shell.openExternal(SETTINGS_URLS[target]);
     // The window may have been closed while System Settings was opening.
-    if (active === target && alive(mainWin)) openHelper();
+    if (active === target && (helperOnly || alive(mainWin))) openHelper();
     broadcast();
   }
 
   function cancel() {
     active = null;
     closeHelper();
-    if (alive(mainWin)) mainWin.show();
+    // Helper-only runs have no window to go back to.
+    if (!alive(mainWin)) return dispose();
+    mainWin.show();
     broadcast();
   }
 
   /**
-   * Opens the flow, going straight to `target` when one is given. Resolves true
-   * when the permission is already granted or the user has been shown the way.
+   * Opens the flow, going straight to `target` when one is given. With
+   * `helperOnly`, a caller that has its own setup screen gets just System
+   * Settings and the drag helper. Resolves true when the permission is already
+   * granted or the user has been shown the way.
    */
-  async function show(target) {
+  async function show(target, { helperOnly = false } = {}) {
     if (platform !== 'darwin') return false;
     if (target !== undefined && !TARGETS.includes(target)) return false;
     const current = grants();
     if (target ? current[target] : TARGETS.every((key) => current[key])) return true;
     await loadIcons();
-    openMainWindow();
+    const solo = helperOnly && !!target && !alive(mainWin);
+    if (!solo) openMainWindow();
     poll ??= setInterval(tick, POLL_MS);
-    if (target) await begin(target);
+    if (target) await begin(target, solo);
     return true;
   }
 

@@ -75,7 +75,7 @@ export function MacosCloudCard({ macos, busy, onOpenUrl, onRetry }: {
                 <ExternalLink size={13} aria-hidden /> {ui('viewRunOnGitHub')} </button>
             ) : null}
             {!pending ? (
-              <button type="button" className={styles.linkButton} disabled={busy} onClick={onRetry}>
+              <button type="button" data-user-only className={styles.linkButton} disabled={busy} onClick={onRetry}>
                 <RotateCcw size={13} aria-hidden /> {state === 'quota' ? ui('tryAgain') : state === 'canceled' ? ui('buildMacOSAgain') : macos.built ? ui('addToTheReleaseAgain') : ui('retryMacOSBuild')}
               </button>
             ) : null}

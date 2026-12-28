@@ -542,7 +542,10 @@ function automatedReadiness({ platform, fs, probe, mediaPreflight }) {
     // was actually true. Report one honest "couldn't determine status,
     // retry" blocker for those rows instead when the probe never ran.
     const probeFailedToRun = phoneAppReady && !probe;
-    const automationBlocker = probeFailedToRun
+    // Reading either audio menu item proves Accessibility works, so a missing
+    // Keypad is then a Phone layout problem, not a permission one.
+    const menuWasRead = probe?.inputAvailable === true || probe?.outputAvailable === true;
+    const automationBlocker = probeFailedToRun || menuWasRead
       ? { code: 'native_app_not_ready', action: 'retry_later' }
       : { code: 'accessibility_permission_required', action: 'open_settings' };
     const audioBlocker = probeFailedToRun
@@ -776,10 +779,19 @@ function createMacosContinuityAssistedAdapter({
       abortController: new AbortController(),
       promise: null,
     };
+    let dialingReported = false;
+    const reportDialing = () => {
+      if (dialingReported || dialTask.abortController.signal.aborted) return;
+      dialingReported = true;
+      try {
+        scope.report(Object.freeze({ state: 'dialing', evidenceKind: 'dial_requested' }));
+      } catch { /* controller bookkeeping only */ }
+    };
     dialTask.promise = Promise.resolve().then(async () => {
       if (automatedDialStrategy === 'keypad') {
         return phoneAutomation.dial(payload.phone, {
           signal: dialTask.abortController.signal,
+          onAudioRouteLeased: reportDialing,
         });
       }
 
@@ -827,8 +839,7 @@ function createMacosContinuityAssistedAdapter({
         blocker: { code: 'adapter_dial_failed', action: 'take_over' },
       };
     }
-    const dialing = Object.freeze({ state: 'dialing', evidenceKind: 'dial_requested' });
-    try { scope.report(dialing); } catch { /* controller bookkeeping only */ }
+    reportDialing();
     const monitorTask = {
       abortController: new AbortController(),
       promise: null,
@@ -895,7 +906,7 @@ function createMacosContinuityAssistedAdapter({
         if (activeMonitorTask === monitorTask) activeMonitorTask = null;
       });
     activeMonitorTask = monitorTask;
-    return dialing;
+    return Object.freeze({ state: 'dialing', evidenceKind: 'dial_requested' });
   }
 
   async function watchInbound() {

@@ -64,7 +64,9 @@ function assertExactWindowsPrivateAcl(target: string, kind: 'directory' | 'file'
   assert.match(dacl, /^D:[^()]*(?:P)[^()]*/i, `Windows DACL for ${target} must be protected: ${dacl}`);
   const aces = [...dacl.matchAll(/\(([^)]*)\)/g)].map((match) => {
     const [type = '', flags = '', rights = '', , , rawTrustee = ''] = match[1].split(';');
-    const trustee = rawTrustee.toUpperCase() === 'SY' ? 'S-1-5-18' : rawTrustee.toUpperCase();
+    let trustee = rawTrustee.toUpperCase() === 'SY' ? 'S-1-5-18' : rawTrustee.toUpperCase();
+    // SDDL writes the built-in Administrator (RID 500) as `LA`.
+    if (trustee === 'LA' && windowsIdentity().sid.endsWith('-500')) trustee = windowsIdentity().sid;
     return { type: type.toUpperCase(), flags: flags.toUpperCase(), rights: rights.toUpperCase(), trustee };
   });
   assert.equal(aces.length, 2, `Windows ACL for ${target} must contain exactly current-user and SYSTEM ACEs: ${result.stdout}`);

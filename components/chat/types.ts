@@ -127,9 +127,9 @@ export const BUILTIN_COMMANDS: Record<CliProvider, MenuEntry[]> = {
   kimi: [],
 };
 
-export type Source = 'local' | 'cowork' | 'claude' | 'chatgpt' | 'antigravity' | 'grok' | 'kimi' | 'gemini' | 'grok-web';
+export type Source = 'local' | 'cowork' | 'claude' | 'chatgpt' | 'antigravity' | 'grok' | 'kimi' | 'gemini' | 'grok-web' | 'callbot';
 
-export type AssistantBrand = 'openai' | 'codex' | 'meta' | 'claude' | 'gemini' | 'grok' | 'kimi';
+export type AssistantBrand = 'openai' | 'codex' | 'meta' | 'claude' | 'gemini' | 'grok' | 'kimi' | 'callbot';
 export type SteeringUiState = 'idle' | 'submitting' | 'awaiting_approval' | 'queued' | 'applying';
 
 export const BADGE: Record<Source, { label: string; className: string }> = {
@@ -142,6 +142,7 @@ export const BADGE: Record<Source, { label: string; className: string }> = {
   kimi: { label: 'Kimi', className: 'source-badge local' },
   gemini: { label: 'Gemini', className: 'source-badge antigravity' },
   'grok-web': { label: 'Grok.com', className: 'source-badge grok' },
+  callbot: { label: 'CallBot', className: 'source-badge local' },
 };
 
 export function isCliComposerSource(source: Source): boolean {

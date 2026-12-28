@@ -324,6 +324,7 @@ export function hasExplicitLocalConciergeCallConsent(message: string): boolean {
   // A sentence that contains both a positive verb and a denial (for example,
   // "do not approve this call") is not authority. Reject rather than trying
   // to infer grammatical scope from untrusted natural language.
+  if (directCallIntentFromUserMessage(message)) return true;
   if (containsCallNegation(message) || containsDeclineLanguage(message)) return false;
   const call = ENGLISH_CALL.test(message);
   const intent = ENGLISH_CONTACT_INTENT.test(message);
@@ -342,16 +343,59 @@ export interface LocalConciergeDirectCallIntent {
   purpose: string;
 }
 
+// Naming Call Assistant is what authorises a direct call. Without it nothing
+// dials; with it the user does not have to follow any sentence pattern.
+const CALL_ASSISTANT_NAME = /(?:(?<![\p{L}\p{M}])(dùng|sử\s+dụng|xài|bằng|qua|use|using|with|via|avec)\s+)?(?:call[\s-]*as{1,2}is{0,2}tant|trợ\s+lý\s+(?:gọi(?:\s+điện)?|nghe\s+máy)|assistant\s+d['’]appel)(?:\s+(?:to|để)(?![\p{L}\p{M}]))?(?:\s*[:,])?/giu;
+const CALL_ASSISTANT_VERB = /(?<![\p{L}\p{M}])(?:gọi|call|phone|dial|ring|appel\p{L}*|llam\p{L}*|ruf\p{L}*)(?![\p{L}\p{M}])/iu;
+const CALL_ASSISTANT_REFUSAL = /(?<![\p{L}\p{M}])(?:(?:đừng|chớ|khoan|không\s+cần|không\s+được|chưa\s+cần|thôi\s+khỏi)(?:\s+có)?\s+(?:dùng|gọi|call)|(?:don['’]?t|do\s+not|never)\s+(?:use|call|dial|phone|ring))(?![\p{L}\p{M}])/iu;
+const CALL_ASSISTANT_QUESTION = /(?<![\p{L}\p{M}])(?:làm\s+sao|làm\s+thế\s+nào|tại\s+sao|vì\s+sao|ví\s+dụ|how\s+(?:do|to|can)|why|for\s+example)(?![\p{L}\p{M}])/iu;
+// E.164 with the separators people actually type, or a Vietnamese local number.
+const CALL_ASSISTANT_NUMBER = /(?<![\p{L}\p{N}+])(?:\+[1-9](?:[ .()-]{0,2}\d){7,14}|0\d(?:[ .-]?\d){8})(?![ .-]?\d)/gu;
+const VIETNAMESE_TEXT = /[ăâđêôơư]|[\u1ea0-\u1ef9]|(?<![\p{L}\p{M}])gọi(?![\p{L}\p{M}])/iu;
+const CALL_ASSISTANT_COMMAND_PREFIX = 'User-authored call command (verbatim, number removed): ';
+
 /**
  * Extract the one exact direct-number target from the actual user message.
  * This runs only in the host session route/capability registry. The model sees
  * a no-argument tool and therefore cannot substitute another number or brief.
  */
 export function directCallIntentFromUserMessage(message: string): LocalConciergeDirectCallIntent | null {
-  const source = typeof message === 'string' ? message.trim().normalize('NFC') : '';
-  if (!source || source.length > 32_000 || DIRECT_PRIVATE_CONTROL.test(source)
-    || directCallSafetyBlocked(source)
-    || !hasExplicitLocalConciergeCallConsent(source)) return null;
+  const raw = typeof message === 'string' ? message.trim().normalize('NFC') : '';
+  if (!raw || raw.length > 32_000) return null;
+  const flat = raw.replace(/[\t\n\r]+/g, ' ');
+  if (DIRECT_PRIVATE_CONTROL.test(flat)) return null;
+  const names = [...flat.matchAll(CALL_ASSISTANT_NAME)];
+  if (!names.length) return null;
+  let text = flat.replace(CALL_ASSISTANT_NAME, ' ').replace(/\s+/g, ' ').trim().replace(/^[,.;:!-]+\s*/, '');
+  if (!names.some((name) => name[1]) && !CALL_ASSISTANT_VERB.test(text)) return null;
+  if (CALL_ASSISTANT_REFUSAL.test(flat) || CALL_ASSISTANT_REFUSAL.test(text)
+    || containsCallNegation(text)
+    || DIRECT_CALL_LANGUAGE_PROFILES.some((profile) => profile.languageTag && profile.languageTag !== 'vi'
+      && profile.negation.test(text))) return null;
+  // Two numbers, even the same one twice, is not one unambiguous target.
+  const numbers = [...text.matchAll(CALL_ASSISTANT_NUMBER)];
+  if (numbers.length !== 1) return null;
+  const typed = numbers[0]![0];
+  if (CALL_ASSISTANT_QUESTION.test(text.slice(0, numbers[0]!.index))) return null;
+  if (typed.startsWith('0') && !VIETNAMESE_TEXT.test(flat)) return null;
+  const digits = typed.replace(/\D/g, '');
+  const phoneNumber = typed.startsWith('0') ? `+84${digits.slice(1)}` : `+${digits}`;
+  if (!/^\+[1-9]\d{7,14}$/.test(phoneNumber)) return null;
+  text = text.replace(typed, phoneNumber);
+  return grammarDirectCallIntent(text) ?? looseDirectCallIntent(text, phoneNumber);
+}
+
+/** Any other wording: the user's own sentence, without the number, is the brief. */
+function looseDirectCallIntent(text: string, phoneNumber: string): LocalConciergeDirectCallIntent | null {
+  const command = text.replace(phoneNumber, ' ').replace(/\s+/g, ' ').trim();
+  if (!/\p{L}/u.test(command)) return null;
+  const purpose = `${CALL_ASSISTANT_COMMAND_PREFIX}${command}`;
+  return Array.from(purpose).length <= 280 ? Object.freeze({ phoneNumber, purpose }) : null;
+}
+
+/** The structured sentence patterns, which also pin purpose and spoken language. */
+function grammarDirectCallIntent(source: string): LocalConciergeDirectCallIntent | null {
+  if (directCallSafetyBlocked(source)) return null;
   const profile = directCallLanguageProfileForMessage(source);
   if (!profile) return null;
   // Do not deduplicate: repeating the same E.164 is still a multiple-target

@@ -12820,6 +12820,13 @@ function createInternalBrowserController({
     navigateForWorkspace(workspaceOwner, url, settle) {
       return workspaceOwnerScope.run(normalizeWorkspaceOwner(workspaceOwner), () => navigate(url, settle));
     },
+    // The page shown in that session's dock, and how CSS pixels scale to its view.
+    activeViewForWorkspace(workspaceOwner) {
+      return workspaceOwnerScope.run(normalizeWorkspaceOwner(workspaceOwner), () => {
+        const page = activePage();
+        return page ? { contents: page.webContents, scale: page.viewportOverride?.scale || 1 } : null;
+      });
+    },
     establishAiTraderMonitorSession,
     getAppPluginStatus,
     installBundledAppPlugin,

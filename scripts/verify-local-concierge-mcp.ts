@@ -162,9 +162,12 @@ const {
 } = await import('../lib/local-concierge/mcp-authorization');
 const {
   directCallBriefWithSpeechLanguageContext,
-  directCallIntentFromUserMessage,
+  directCallIntentFromUserMessage: parseUserMessage,
   hasExplicitLocalConciergeCallConsent,
 } = await import('../lib/local-concierge/authority');
+// The sentence patterns below are exercised as a user sends them: naming Call Assistant.
+const named = (message: string): string => `Call Assistant: ${message}`;
+const directCallIntentFromUserMessage = (message: string) => parseUserMessage(named(message));
 const {
   LOCAL_CONCIERGE_MCP_NAME,
   codexLocalConciergeMcpArgs,
@@ -364,6 +367,12 @@ assert.equal(
 // language needs a positive direct-call verb, one E.164 literal, and a local
 // purpose marker; accepted VI/FR/DE/ES commands also select that call language
 // through host-only canonical BCP-47 data.
+assert.equal(parseUserMessage(exactDirectMessage), null, 'a call request that never names Call Assistant must not dial');
+assert.equal(parseUserMessage('Dùng Call Assistant gọi 0901234567 hỏi còn bàn không')?.phoneNumber, '+84901234567',
+  'free wording with a local number must be accepted once Call Assistant is named');
+assert.equal(parseUserMessage('Đừng dùng Call Assistant gọi 0901234567'), null);
+assert.equal(parseUserMessage('Dùng Call Assistant gọi 0901234567 và 0907654321'), null);
+
 const localizedAutomaticCommands = [
   ...['Call', 'Gọi'].map((verb) => ({
     language: 'vi',
@@ -403,7 +412,7 @@ for (const [index, command] of localizedAutomaticCommands.entries()) {
     origin: 'http://127.0.0.1:43123',
     evidenceDigest,
     explicitCallConsent: true,
-    actualUserMessage: command.message,
+    actualUserMessage: named(command.message),
     now: now + index + 10,
   });
   assert.ok(!JSON.stringify(capability).includes(command.phoneNumber));
@@ -520,7 +529,7 @@ const rejectedDirectCommands = [
 ] as const;
 for (const [index, command] of rejectedDirectCommands.entries()) {
   assert.equal(hasExplicitLocalConciergeCallConsent(command.message), command.consent, `${command.label} consent classification must stay fail-closed`);
-  assert.equal(directCallIntentFromUserMessage(command.message), null, `${command.label} must not mint a direct intent`);
+  assert.equal(parseUserMessage(command.message), null, `${command.label} must not mint a direct intent without naming Call Assistant`);
   const capability = mintLocalConciergeMcpTurnCapability({
     provider: 'codex',
     sessionId: `session-direct-rejected-${index}`,
@@ -621,7 +630,7 @@ const directCapability = mintLocalConciergeMcpTurnCapability({
   origin: 'http://127.0.0.1:43123',
   evidenceDigest,
   explicitCallConsent: true,
-  actualUserMessage: exactDirectMessage,
+  actualUserMessage: named(exactDirectMessage),
   now,
 });
 assert.ok(!JSON.stringify(directCapability).includes('+84900000002'));

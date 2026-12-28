@@ -1,3 +1,4 @@
+import { callRecordingEnabled } from '@/lib/voice/call-recording-setting';
 import { refreshRealtimeComputerControl } from './realtime-computer-control';
 import { applyVoiceComputerSettings, voiceComputerPatch } from './voice-computer-settings';
 import { prefersSkyreverse, availableBackend, skyreverseEnvironment } from '@/lib/skyreverse-runtime';
@@ -314,7 +315,7 @@ function businessCallContext(input: BusinessCallRealtimeSessionContext | undefin
  * policy. JSON escaping prevents the brief from closing the surrounding data
  * delimiter, while the policy tells the model it cannot amend capabilities.
  */
-export function businessCallRealtimeSpeechPrompt(callBrief: string): string {
+export function businessCallRealtimeSpeechPrompt(callBrief: string, recorded = false): string {
   const safeBrief = typeof callBrief === 'string'
     && callBrief.length > 0
     && callBrief.length <= BUSINESS_CALL_BRIEF_MAX_CHARS
@@ -330,6 +331,7 @@ export function businessCallRealtimeSpeechPrompt(callBrief: string): string {
     .replace(/&/g, '\\u0026');
   return [
     BUSINESS_CALL_REALTIME_SPEECH_PROMPT,
+    ...(recorded ? ['This call is being recorded. In your first audible response, immediately after saying who you are, you must tell the callee in the selected speaking language that the call is being recorded. If they object to being recorded, apologize, say goodbye, and call cortex_business_call.complete_call.'] : []),
     '<host_call_brief_json>',
     data,
     '</host_call_brief_json>',
@@ -342,10 +344,13 @@ export function inboundCallRealtimeSpeechPrompt(platform: 'macos' | 'windows' = 
     : INBOUND_CALL_REALTIME_SPEECH_PROMPT;
 }
 
-function isolatedCallRealtimeSpeechPrompt(context: BusinessCallRealtimeSessionContext): string {
+const recordsCall = (context: BusinessCallRealtimeSessionContext | null | undefined): boolean =>
+  !!context && context.kind !== 'inbound' && callRecordingEnabled();
+
+function isolatedCallRealtimeSpeechPrompt(context: BusinessCallRealtimeSessionContext, recorded: boolean): string {
   return context.kind === 'inbound'
     ? inboundCallRealtimeSpeechPrompt(context.inboundPlatform)
-    : businessCallRealtimeSpeechPrompt(context.callBrief);
+    : businessCallRealtimeSpeechPrompt(context.callBrief, recorded);
 }
 
 /**
@@ -3464,8 +3469,9 @@ export async function startRealtimeSession(input: {
     cwd: string;
   }) => void;
   timeline?: RealtimeTimeline;
-}): Promise<{ handle: string; answerSdp: string; realtimeSessionId: string | null; threadId?: string; pendingThreadId?: string }> {
+}): Promise<{ handle: string; answerSdp: string; realtimeSessionId: string | null; threadId?: string; pendingThreadId?: string; recordCall?: boolean }> {
   const businessCall = businessCallContext(input.businessCall);
+  const recordCall = recordsCall(businessCall);
   if (
     businessCall
     && (input.provider !== businessCall.owner.provider || input.sessionId !== businessCall.owner.sessionId)
@@ -3777,7 +3783,7 @@ export async function startRealtimeSession(input: {
         approvalPolicy: businessPolicy?.approvalPolicy ?? 'never',
         ...(!businessCall && input.relayModel ? { model: input.relayModel } : {}),
         developerInstructions: businessCall
-          ? isolatedCallRealtimeSpeechPrompt(businessCall)
+          ? isolatedCallRealtimeSpeechPrompt(businessCall, recordCall)
           : directDiveEnabled() ? `${RELAY_INSTRUCTIONS}\n${DIRECT_DIVE_INSTRUCTIONS}` : RELAY_INSTRUCTIONS,
         dynamicTools: businessCall ? [...businessPolicy!.dynamicTools]
           : directDiveEnabled() ? [{ ...RELAY_TOOLS[0], tools: [...RELAY_TOOLS[0].tools, DIRECT_DIVE_TOOL_SPEC] }] : RELAY_TOOLS,
@@ -3820,7 +3826,7 @@ export async function startRealtimeSession(input: {
         // opening route still sends the fixed internal trigger.
         initialItems: [
           ...(businessCall
-            ? [{ role: 'developer' as const, text: isolatedCallRealtimeSpeechPrompt(businessCall) }]
+            ? [{ role: 'developer' as const, text: isolatedCallRealtimeSpeechPrompt(businessCall, recordCall) }]
             : []),
           ...(priorTurns.length ? [{
             role: 'developer' as const,
@@ -3831,7 +3837,7 @@ export async function startRealtimeSession(input: {
         ],
         realtimeSessionId: resumeHandle,
         prompt: businessCall
-          ? isolatedCallRealtimeSpeechPrompt(businessCall)
+          ? isolatedCallRealtimeSpeechPrompt(businessCall, recordCall)
           : input.speechPrompt,
         codexResponseHandoffMode: businessCall
           ? undefined
@@ -3880,6 +3886,9 @@ export async function startRealtimeSession(input: {
       handle: session.id,
       answerSdp,
       realtimeSessionId: session.realtimeSessionId,
+      // Same decision that put the notice in the prompt, so no call is ever
+      // recorded without the callee being told.
+      ...(recordCall ? { recordCall } : {}),
       ...(businessCall
         ? {}
         : nativeExecutor && session.nativeDraftPendingAnnounce

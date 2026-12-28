@@ -70,6 +70,8 @@ rather than loading the legacy omnibus.
 - [`apps/messenger-autoreply.md`](apps/messenger-autoreply.md)
 - [`apps/accountant.md`](apps/accountant.md)
 - [`apps/reflex.md`](apps/reflex.md)
+- [`apps/callbot-mcp.md`](apps/callbot-mcp.md)
+- [`apps/callbot-sessions.md`](apps/callbot-sessions.md)
 - [`apps/local-concierge.md`](apps/local-concierge.md)
 - [`apps/rea.md`](apps/rea.md)
 - [`apps/gpt-x-codex.md`](apps/gpt-x-codex.md)

@@ -6,11 +6,13 @@ const { createJarvisLive } = require('./service');
 const { registerJarvisLiveIpc } = require('./ipc');
 const { createHands } = require('./hands');
 const { createOwnWindows } = require('./own-windows');
+const { createAppUi } = require('./app-ui');
+const { listSurfaces, ownBounds } = require('./windows');
 const { orderedDisplays, videoLayout, movesScreens } = require('./screens');
 
 const STOP_SHORTCUT = 'CommandOrControl+Alt+.';
 
-function setupJarvisLive({ app, ipcMain, screen, globalShortcut, desktopCapturer, session, BrowserWindow, systemPreferences, driver, arbitration, isTrustedSender, hud, showCortex, turboAccess, onLine }) {
+function setupJarvisLive({ app, ipcMain, screen, globalShortcut, desktopCapturer, session, BrowserWindow, systemPreferences, driver, arbitration, isTrustedSender, hud, showCortex, mainWindow, turboAccess, internalBrowser, onLine }) {
   const primary = () => screen.getPrimaryDisplay();
   const displays = () => orderedDisplays(screen);
   // Moves a Chat HUD that covers the point out of the way for this one input.
@@ -35,7 +37,9 @@ function setupJarvisLive({ app, ipcMain, screen, globalShortcut, desktopCapturer
     },
     getCursor: () => screen.getCursorScreenPoint(),
     getFocusedOwnBounds: () => BrowserWindow.getFocusedWindow()?.getBounds() ?? null,
+    getOwnBounds: () => ownBounds(BrowserWindow.getAllWindows()),
   });
+  const otherWindows = () => listSurfaces(BrowserWindow.getAllWindows(), mainWindow());
   const controller = registerJarvisLiveIpc({
     ipcMain,
     isTrustedSender,
@@ -58,6 +62,21 @@ function setupJarvisLive({ app, ipcMain, screen, globalShortcut, desktopCapturer
     createService: (emit) => createJarvisLive({
       storeFile: path.join(app.getPath('userData'), 'jarvis-live.json'),
       execute: hands,
+      appUi: createAppUi({
+        target: async (where, id) => {
+          if (where === 'browser') return internalBrowser.activeView();
+          if (id !== undefined) return otherWindows().find((item) => item.id === id) ?? null;
+          return { contents: (await showCortex()).webContents };
+        },
+        openUrl: (url) => internalBrowser.open(url),
+        front: async (id) => {
+          const other = id !== undefined && otherWindows().find((item) => item.id === id);
+          if (!other) return void await showCortex();
+          other.window.show();
+          other.window.focus();
+        },
+        others: () => otherWindows().map(({ id, title }) => ({ id, title })),
+      }),
       ownWindows: createOwnWindows({ hud, showCortex, turboAccess }),
       emit,
       log: (event, data) => console.log('[jarvis-live]', event, JSON.stringify(data)),

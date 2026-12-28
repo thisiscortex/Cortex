@@ -4,7 +4,6 @@ import {
   LOCAL_CONCIERGE_SUPERVISOR_RETRY_INITIAL_MS,
   LocalConciergeBusinessRealtimeSupervisor,
   LOCAL_CONCIERGE_AUDIO_ENERGY_WATCHDOG_MS,
-  LOCAL_CONCIERGE_OPENING_OUTPUT_RELEASE_MS,
   isBusinessCallUserTurnDone,
   isLocalConciergeCalleeSpeechAcknowledgementValid,
   isTerminalDiscoveryError,
@@ -223,9 +222,7 @@ assert.equal(isBusinessCallUserTurnDone('{'), false);
   await settle();
   const activeHandlers = handlers as LocalConciergeSupervisorStartHandlers | null;
   assert.ok(activeHandlers);
-  assert.deepEqual(log, ['input:false', 'output:true']);
-  const openingTimer = timers.find((timer) => timer.delayMs === LOCAL_CONCIERGE_OPENING_OUTPUT_RELEASE_MS);
-  assert.ok(openingTimer, 'macOS must retain the origin/main output-only resilience timer');
+  assert.deepEqual(log, ['input:false', 'output:false'], 'macOS releases the sink on native connection');
   assert.equal(
     timers.some((timer) => timer.delayMs === LOCAL_CONCIERGE_AUDIO_ENERGY_WATCHDOG_MS),
     false,
@@ -234,7 +231,6 @@ assert.equal(isBusinessCallUserTurnDone('{'), false);
   assert.deepEqual(mediaStates, [], 'macOS must not publish Windows media-state diagnostics');
   activeHandlers.completed();
   await settle();
-  assert.equal(openingTimer!.cleared, true, 'normal completion must clear the macOS opening fallback');
 }
 
 {
@@ -420,21 +416,21 @@ assert.equal(isBusinessCallUserTurnDone('{'), false);
   await supervisor.pollOnce();
   await settle();
   assert.equal(starts, 1);
-  assert.deepEqual(log, ['input:false', 'output:true'], 'macOS must retain the origin/main listen-only sink gate');
-  assert.deepEqual(openings, [], 'macOS must not request the opening before callee speech proves the answer');
+  assert.deepEqual(log, ['input:false', 'output:false'], 'macOS releases the sink on native connection');
+  assert.deepEqual(openings, ['opening'], 'macOS greets on connection without waiting for callee speech');
   assert.equal(supervisor.presentation(pending.owner, pending.campaignId)?.phase, 'listen_only');
   const activeHandlers = handlers as LocalConciergeSupervisorStartHandlers | null;
   assert.ok(activeHandlers);
   await activeHandlers.firstCalleeSpeech();
   assert.deepEqual(
     log,
-    ['input:false', 'output:true', 'callee-speech-observed', 'output:false'],
-    'the macOS first-callee acknowledgement must release the previously muted sink',
+    ['input:false', 'output:false', 'callee-speech-observed'],
+    'the macOS first-callee acknowledgement only records the speech edge',
   );
   assert.deepEqual(
     openings,
     ['opening'],
-    'macOS must request the fixed opening once the sink is released, or a reply spoken while muted is lost',
+    'callee speech must not request a second opening',
   );
   await activeHandlers.firstCalleeSpeech();
   await settle();
@@ -501,15 +497,15 @@ assert.equal(isBusinessCallUserTurnDone('{'), false);
   await settle();
   assert.deepEqual(
     log,
-    ['input:true', 'output:true', 'input:false', 'output:true'],
-    'macOS may open only callee input after exact native connection proof',
+    ['input:true', 'output:true', 'input:false', 'output:false'],
+    'macOS may open both directions only after exact native connection proof',
   );
   assert.equal(supervisor.presentation(preanswerPending.owner, preanswerPending.campaignId)?.phase, 'listen_only');
   await activeHandlers.firstCalleeSpeech();
   assert.equal(acknowledgements, 1);
   assert.deepEqual(log, [
-    'input:true', 'output:true', 'input:false', 'output:true',
-    'callee-speech-observed', 'output:false',
+    'input:true', 'output:true', 'input:false', 'output:false',
+    'callee-speech-observed',
   ]);
 }
 
@@ -658,19 +654,11 @@ assert.equal(isBusinessCallUserTurnDone('{'), false);
   await settle();
   assert.equal(starts, 1, 'Phone dial delay must not consume the renderer media-start window');
   assert.equal(failures, 0);
-  assert.deepEqual(log, ['input:false', 'output:true']);
-  assert.equal(timers.length, 2, 'macOS keeps the startup watchdog and origin/main output-only fallback');
+  assert.deepEqual(log, ['input:false', 'output:false']);
+  assert.equal(timers.length, 1, 'macOS keeps only the startup watchdog');
   assert.equal(timers[0]!.delayMs, 1_000, 'renderer start receives the full watchdog duration');
   assert.equal(timers[0]!.cleared, true, 'successful peer connection clears the renderer-start watchdog');
-  assert.equal(
-    timers[1]!.delayMs,
-    LOCAL_CONCIERGE_OPENING_OUTPUT_RELEASE_MS,
-    'macOS retains the origin/main bounded output-only fallback',
-  );
-  timers[1]!.callback();
-  await settle();
-  assert.deepEqual(log, ['input:false', 'output:true', 'output:false']);
-  assert.equal(acknowledgements, 0, 'the fallback must never acknowledge or persist callee speech');
+  assert.equal(acknowledgements, 0, 'the opening must never acknowledge or persist callee speech');
   assert.equal(supervisor.presentation(delayedDial.owner, delayedDial.campaignId)?.phase, 'listen_only');
 }
 
@@ -727,13 +715,13 @@ assert.equal(isBusinessCallUserTurnDone('{'), false);
   });
   await supervisor.pollOnce();
   await settle();
-  assert.deepEqual(log, ['input:false', 'output:true']);
+  assert.deepEqual(log, ['input:false', 'output:false']);
   feed = [];
   await supervisor.pollOnce();
   await settle();
   assert.deepEqual(
     log,
-    ['input:false', 'output:true', 'input:true', 'output:true', 'destroy', 'stop-for-takeover'],
+    ['input:false', 'output:false', 'input:true', 'output:true', 'destroy', 'stop-for-takeover'],
     'a successful pending-feed omission must hard-mute, destroy, and stop the exact host route',
   );
   assert.equal(supervisor.presentation(pending.owner, pending.campaignId)?.phase, 'failed');
@@ -808,4 +796,27 @@ assert.equal(isBusinessCallUserTurnDone('{'), false);
   assert.equal(supervisor.presentation(pending.owner, pending.campaignId)?.phase, 'completed');
 }
 
-console.log('PASS: Concierge media preserves the macOS origin/main gate and the Windows connected-opening diagnostics.');
+{
+  // While the answer is only assumed (still possibly ringing) nothing is said.
+  const log: string[] = [];
+  const openings: string[] = [];
+  let feed: LocalConciergeAutomaticRealtimePending[] = [{ ...pending, answerAssumed: true }];
+  const supervisor = new LocalConciergeBusinessRealtimeSupervisor({
+    async listPending() { return feed; },
+    async start(_pending, handlers) { handlers.connected(); return client(log, () => openings.push('opening')); },
+    async calleeSpeechObserved() {},
+    async failAndHangup() { return { status: 'failed' as const }; },
+    async completeAndHangup() {},
+    async stopForTakeover() {},
+  }, { now: () => dialStartedAtMs + 10, watchdogMs: 1_000, setTimer: () => 1, clearTimer: () => {} });
+  await supervisor.pollOnce();
+  await settle();
+  assert.deepEqual(log, ['input:false', 'output:true']);
+  assert.deepEqual(openings, [], 'an assumed answer must not be greeted');
+  feed = [pending];
+  await supervisor.pollOnce();
+  await settle();
+  assert.deepEqual(openings, ['opening'], 'the observed connection greets once');
+}
+
+console.log('PASS: Concierge media preserves the macOS greet-on-connect gate and the Windows connected-opening diagnostics.');

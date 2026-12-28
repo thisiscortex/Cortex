@@ -227,11 +227,11 @@ export function BuilderReleaseProgress({ job, windowsHost, busy, onOpenUrl, onSt
           >
             <Square size={12} aria-hidden /> {ui('stop')} </button>
         ) : moved ? (
-          <button type="button" className={result.heroButton} disabled={busy} onClick={onNewRelease} title={ui('retryVersionHint', { value: job.commit.slice(0, 7), other: moved.commit.slice(0, 7) })}>
+          <button type="button" data-user-only className={result.heroButton} disabled={busy} onClick={onNewRelease} title={ui('retryVersionHint', { value: job.commit.slice(0, 7), other: moved.commit.slice(0, 7) })}>
             <Rocket size={14} aria-hidden /> {ui('newReleaseFrom')} {moved.commit.slice(0, 7)}
           </button>
         ) : (
-          <button type="button" className={result.heroButton} disabled={busy} onClick={onRetry}>
+          <button type="button" data-user-only className={result.heroButton} disabled={busy} onClick={onRetry}>
             <RotateCcw size={14} aria-hidden /> {ui('retry')} {job.tag}
           </button>
         )}

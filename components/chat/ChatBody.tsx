@@ -82,6 +82,7 @@ export const WELCOME_SUGGESTIONS: Record<Source, { icon: LucideIcon; textKey: st
     { icon: TestTubeDiagonal, textKey: 'writeTests' },
   ],
   'grok-web': [],
+  callbot: [],
 };
 
 export function greetingForHour(hour: number): string {

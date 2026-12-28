@@ -13,6 +13,8 @@ function describe(name, args) {
     case 'drag': return `drag from ${args.x},${args.y} to ${args.to_x},${args.to_y}`;
     case 'scroll': return `scroll ${args.dy > 0 ? 'down' : 'up'} at ${args.x},${args.y}`;
     case 'wait': return `wait ${args.seconds} seconds`;
+    case 'ui_type': return `ui_type ${args.text.length} characters in ${args.where}${args.submit ? ', then return' : ''}`;
+    case 'ui_click': case 'ui_press': case 'ui_scroll': case 'ui_drag': return `${name} in ${args.where}`;
     default: return name;
   }
 }
@@ -21,9 +23,10 @@ function createActionLog(now = () => new Date()) {
   let lines = [];
   return {
     clear() { lines = []; },
-    add(name, args, error) {
+    /** `note`: which control it was, when the action knows. */
+    add(name, args, error, note) {
       const outcome = error ? `failed: ${String(error.message || error).replace(/\s+/g, ' ').slice(0, 120)}` : 'ok';
-      lines = [...lines, `${now().toTimeString().slice(0, 8)} ${describe(name, args)} - ${outcome}`].slice(-LIMIT);
+      lines = [...lines, `${now().toTimeString().slice(0, 8)} ${describe(name, args)}${note ? ` (${String(note).slice(0, 100)})` : ''} - ${outcome}`].slice(-LIMIT);
     },
     list: () => [...lines],
   };

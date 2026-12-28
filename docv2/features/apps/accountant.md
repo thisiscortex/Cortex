@@ -110,6 +110,12 @@ transactions intact.
 The writer checks the previously observed Sheet values and CSV checksum.
 A retry recognizes a committed write after a lost response. A moved file,
 conflicting manual edit or uncertain creation stays pending for review.
+The template rules are written to `report-template.md` in the company workspace;
+each turn only names the file and its revision, so the agent reads it again only
+when it changes.
+
+While a turn is being worked on, the group sees the bot as typing.
+
 Sync is sequential across the two files. A WhatsApp intake reply is not proof
 of remote sync. Inspect the report links and sync errors in Settings.
 
@@ -165,14 +171,11 @@ updates the existing entry using its original serial. The support bundle
 ships these worker defaults for every account.
 
 Configured groups use the [WhatsApp inbound guard](messenger-autoreply.md#whatsapp-inbound-replay-protection)
-before downloading attachments. For messages with stable IDs, the company
-also indexes new images and PDFs by SHA-256 under `receipts/.fingerprints`.
-An exact resend of an archived file with no caption or the original caption
-is skipped. A different caption can ask a question or request a correction
-against the existing record. If the file is still in the inbox, reuse that
-path. A missing indexed file requires reconciliation. The index covers newly
-received bytes only. Re-encoded images can differ and still need invoice-level
-checks. The ledger and Drive sync retain their independent retry behavior.
+before downloading attachments. A preflight retry reuses the inbox file
+referenced by the message claim. Delivery checks never compare image or
+PDF contents, captions or timestamps. Legacy `receipts/.fingerprints`
+files are ignored. Different IDs can submit identical files. Ledger-level
+invoice checks and Drive synchronization remain independent.
 
 The WhatsApp handler processes every recorded trailer. For the current attachment
 it also checks the final ledger path if the reply omitted the trailer. Only
@@ -204,3 +207,97 @@ must respect active reply ownership.
 
 Verify: Accountant session/UI/config/Google sync verifiers, typecheck and real
 account/group/report readback with a dedicated account.
+
+## Company currency and account codes
+
+Each company may set `currency` (ISO 4217, list in `bot/accountant/currencies.js`) in Accountant Settings or with the Accountant agent tools. It is stored as the optional `currency` column of `companies.csv`, written into the company `AGENTS.md` and into every turn: the agent uses it when a receipt prints no currency and never converts amounts itself (see Foreign currency).
+
+With a template that has a chart of accounts, every ledger line must carry an account code, the closest definition when evidence is weak. The worker re-asks the agent once when a `partialRows` posting leaves it blank (`account_code_retry`, then `account_code_missing`), and the host refuses to sync such a line. A row where nothing is legible is the only exception.
+
+## Company account code sheet
+
+A company with an accounting template can set `accountCodesUrl` (CSV column
+`account_codes_url`; Settings and the agent tools). The sheet holds one account
+code and description per row; a header such as Code/Name, Konto/Bezeichnung or
+Mã TK/Diễn giải is detected, otherwise columns A and B are used. It replaces the
+public chart lookup: its accounts are authoritative for the account column, and
+accounts seen only in the template history (bank, counter accounts) stay usable.
+The sheet is read-only. It is read again when the company is saved or the
+template analyzed; a changed sheet is activated on save without relearning the
+template. Code: `lib/accountant-template/account-sheet.ts`; tests beside it.
+
+A bill already in `ledger.csv` (same vendor, bill date, amount, currency and
+invoice or receipt number) that arrives again as a new message is processed and
+answered, but not booked a second time. This is an instruction to the agent
+(`prompt.js`, `template.js`); message claiming itself stays by message ID only.
+
+A failed receipt sync is retried twice (after 15s and 60s,
+`receipt_drive_sync_retry` in `bot.log`) before `receipt_drive_sync_failed`;
+**Sync receipts** in Settings retries it later by hand.
+
+## Foreign currency
+
+A bill whose printed currency differs from the company currency keeps its
+amount and currency in `ledger.csv`. After the turn the bot (not the agent)
+fetches the Swiss customs (BAZG) rate for the bill date; only the date is sent.
+`bot/accountant/fx.js` computes the company-currency figure, cross-rating
+through CHF when needed. With a report template, an internal agent turn writes
+that figure into the posting as the company-currency amount (the original stays
+the foreign amount) and appends `EUR 31.50 → CHF 29.38` to the posting text
+(`Tx1`) before sync, and the posting remembers it under `fx`. Rows
+still missing it are picked up on later turns, three at a time. The group reply
+gets one `💱` line per conversion, or a `⚠️` line when no rate or figure could
+be applied. A currency BAZG does not quote is warned about once, stays in the
+report with an empty company-currency amount, and is not asked about again. Events: `exchange_rate_applied`, `exchange_rate_failed`,
+`exchange_rate_unapplied`. A receipt with no amount is not converted.
+
+## Receipts without an amount
+
+With a report template, a ledger row with a blank amount is uploaded to Drive
+but held out of the report: it counts as "need details", the agent asks for the
+amount in the group, and the answer (which changes the ledger row) syncs it.
+A row already in a report before this rule stays there until it is corrected.
+
+## Receipt folders on Drive
+
+A receipt image goes to the `year/month/day` folder of the date printed on the
+bill (`bill_date` in the ledger), or of the file time when the bill has none.
+Files already uploaded stay where they are.
+
+## Bills recorded by an earlier version
+
+- A company with no currency whose approved chart is Swiss (`country: CH`) is
+  booked in CHF by the bot; a currency chosen in Settings always wins. The
+  Settings field itself stays empty.
+- On each turn the bot asks the agent to complete up to three older postings
+  that lack an account or, on a two-line voucher, the counter account (once per
+  posting and bot run). Exchange rates are then applied as usual. Postings of a
+  replaced template version are left alone.
+- **Auto-correct older records** (`auto_correct_old_records`, on by default;
+  Accountant Settings or the agent tools) turns that off: the bot then completes
+  and converts only the bills the current turn records or changes. A correction
+  asked for in the group still applies. An older line without an account stays
+  refused by sync, and a conversion that failed on an outage is not retried.
+
+## The same bill twice within minutes
+
+The agent marks an already-recorded bill with `[DUPLICATE receipt_file=…]`.
+When that receipt arrived at most 10 minutes before and the new message has no
+text, the bot sends nothing (`duplicate_reply_suppressed`). Later resends, and
+photos sent with a question, are answered as before. This does not depend on how
+WhatsApp split the delivery.
+
+## What reaches the agent
+
+- **Only mentions** (`respond_to_mentions`, on by default): every message that
+  does not mention the bot is dropped before the agent, receipts and
+  confirmations included (`unmentioned_ignored`). Off: all group messages are
+  handled.
+- A forgotten tag: quoting the earlier photo or PDF while mentioning the bot
+  reads that attachment (`quoted_media_used`, `quoted.js`). The receipt keeps
+  the original sender and time. Quoting a bill that is already saved points the
+  agent at that file instead of storing it again (`quoted_receipt_known`).
+- A photo or PDF identical to one answered in the last 10 minutes, with the same
+  text, is dropped (`identical_media_ignored`). Different text goes through.
+- For an HD photo the bot waits up to 5 seconds for the HD child and gives the
+  agent that file (`hd_copy_used`); every photo without one waits those 5 seconds.

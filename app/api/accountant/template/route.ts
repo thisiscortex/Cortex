@@ -3,6 +3,7 @@ import { activateCompanyTemplate } from '@/lib/accountant-template/activation';
 import { NextResponse } from 'next/server';
 import { accountantAccountIdFromRequest } from '@/lib/accountant-scope';
 import { getAccountantConfigSnapshot, optionalSpreadsheetUrl } from '@/lib/accountant-config';
+import { readAccountSheet } from '@/lib/accountant-template/account-sheet';
 import { analyze, draft, load, location, upload, vendorRule } from '@/lib/accountant-template/store';
 import { csv, receiptLayout } from '@/lib/accountant-template/output';
 import { withReportState } from '@/lib/accountant-template/queue';
@@ -27,7 +28,8 @@ async function runWithProgress(req: Request, report: ReportProgress) {
     }
     const source = optionalSpreadsheetUrl(body.url);
     const dir = location(account, slug);
-    const saved = company && company.reportTemplateUrl === source;
+    const codes = optionalSpreadsheetUrl(body.accountCodesUrl);
+    const saved = company && company.reportTemplateUrl === source && company.accountCodesUrl === codes;
     if (!source) throw Error('Choose a template.');
     const provider = isWhatsAppAgentProvider(body.provider) ? body.provider : company?.provider;
     const regenerate = body.action === 'relearn';
@@ -36,7 +38,14 @@ async function runWithProgress(req: Request, report: ReportProgress) {
     const preview = review
       ? saved && company
         ? await draft(account, company, true, regenerate, report)
-        : await analyze(dir, source, provider, regenerate, report)
+        : await analyze(
+            dir,
+            source,
+            provider,
+            regenerate,
+            report,
+            codes ? { url: codes, accounts: await readAccountSheet(codes) } : undefined,
+          )
       : undefined;
     if (body.action === 'activate') {
       if (!company || !saved) throw Error('Save this company and template first.');

@@ -131,6 +131,9 @@ const BotControl = dynamic(() => import('./BotControl'), {
   loading: () => <div className="sidebar-controls" aria-hidden="true" />,
 });
 import { ConversationReplyControl } from './messengers/ConversationReplyControl';
+import { CallbotChatPane } from './callbot/CallbotChatPane';
+import { CallbotSessionsPanel } from './callbot/CallbotSessionsPanel';
+import { useCallbotSessions } from './callbot/useCallbotSessions';
 import {isCortexBuilderWorkspacePath, isMessengerProject, isTelegramProject, isWhatsAppProject, ProjectGroup} from './session-workspace/ProjectGroup';
 import { localSessionReadOnly } from './session-workspace/localSessionReadOnly';
 import { SessionSideChatHeaderButton } from './session-side-chat';
@@ -677,6 +680,7 @@ declare global {
         ) => () => void;
       };
       callAssistant?: {
+        open(): Promise<void>;
         /**
          * Relaunch Cortex so a fresh install's call gates are read and the
          * native call host is minted. Refused in development, where the
@@ -1421,6 +1425,7 @@ export default function SessionsApp({ initialSettings }: { initialSettings: AppS
   );
   const sidebarSource = SIDEBAR_CHAT_SOURCE[provider];
   const tab = requestedTab === 'chat' && !sidebarSource ? 'local' : requestedTab;
+  const callbot = useCallbotSessions(tab === 'callbot');
   const [conversationView, setConversationView] = useState(() => initialConversationView(INITIAL_CHAT));
   const activeViewOwner = conversationView.owner;
   const activeKey = activeViewOwner.key;
@@ -8349,6 +8354,17 @@ export default function SessionsApp({ initialSettings }: { initialSettings: AppS
                   ? 'Kimi CLI'
                   : ui('localCLI')}
           </button>
+          {callbot.installed && (
+            <button
+              type="button"
+              role="tab"
+              aria-selected={tab === 'callbot'}
+              className={`tab ${providerTabClass(provider)}${tab === 'callbot' ? ' active' : ''}`}
+              onClick={() => setTab('callbot')}
+            >
+              CallBot
+            </button>
+          )}
         </div>
 
         {nativeAutomationsAvailable && (
@@ -8402,6 +8418,10 @@ export default function SessionsApp({ initialSettings }: { initialSettings: AppS
                 onOpenWebConversation={openSideChatConversation}
               />
             </div>
+          )}
+          {tab === 'callbot' && (
+            <CallbotSessionsPanel sessions={callbot.sessions} failed={callbot.failed} onRetry={callbot.reload}
+              openId={callbot.openId} onOpen={callbot.setOpenId} />
           )}
           <div style={{ display: tab === 'local' ? 'block' : 'none' }}>
             <NewLocalSession openAgentDraft={openAgentDraft} provider={provider} onNewFolder={startNewFolder} />
@@ -8508,6 +8528,9 @@ export default function SessionsApp({ initialSettings }: { initialSettings: AppS
           onSnapshot={applyWorkerTranscriptSnapshot}
         />
       )}
+      {callbot.open && <CallbotChatPane session={callbot.open} />}
+      {/* Hidden, not unmounted, so its terminal and browser survive. */}
+      <div style={{ display: callbot.open ? 'none' : 'contents' }}>
       <WorkspaceSplitPane
         workbenchRef={workbenchRef}
         workspaceRef={workspaceRef}
@@ -9349,6 +9372,7 @@ export default function SessionsApp({ initialSettings }: { initialSettings: AppS
             }
           />
       </WorkspaceSplitPane>
+      </div>
       <VoiceModelGateHost />
     </>
   );

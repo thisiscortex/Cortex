@@ -18,7 +18,11 @@ export async function activateCompanyTemplate(
   const dir = location(account, company.slug);
   function check() {
     const current = companies().find((c) => c.groupId === company.groupId);
-    if (current?.slug !== company.slug || current.reportTemplateUrl !== company.reportTemplateUrl)
+    if (
+      current?.slug !== company.slug ||
+      current.reportTemplateUrl !== company.reportTemplateUrl ||
+      current.accountCodesUrl !== company.accountCodesUrl
+    )
       throw Error('Company settings changed.');
     const state = load(dir);
     const selected = state.versions[version];
@@ -26,6 +30,7 @@ export async function activateCompanyTemplate(
       !selected?.skill?.tests ||
       !selected.skill.program ||
       selected.source !== company.reportTemplateUrl ||
+      (selected.accounts?.url || '') !== company.accountCodesUrl ||
       state.groupId !== company.groupId ||
       state.book.pending ||
       !Number.isSafeInteger(start) ||

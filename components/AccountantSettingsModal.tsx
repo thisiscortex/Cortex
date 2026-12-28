@@ -3,7 +3,8 @@
 import TemplateProgressPanel from './accountant/TemplateProgressPanel';
 import {progressMime, readTemplateResult, type TemplateProgress} from '@/lib/accountant-template/progress';
 import TemplateReview from './accountant/TemplateReview';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
+import { CURRENCY_CODES } from '@/bot/accountant/currencies';
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
 import {
   Building2,
@@ -38,7 +39,10 @@ type AccountantCompany = {
   reminderCron: string;
   reminderPrompt: string;
   respondToMentions: boolean;
+  autoCorrectOldRecords: boolean;
   reportTemplateUrl: string;
+  accountCodesUrl: string;
+  currency: string;
   /** '' keeps the account default; set explicitly once saved here. */
   provider?: '' | 'claude' | 'codex' | 'grok' | 'antigravity' | 'meta';
 };
@@ -184,7 +188,10 @@ function draftForGroup(group?: ObservedGroup): CompanyDraft {
     reminderCron: REMINDER_OPTIONS[0].value,
     reminderPrompt: DEFAULT_REMINDER_PROMPT,
     respondToMentions: true,
+    autoCorrectOldRecords: true,
     reportTemplateUrl: '',
+    accountCodesUrl: '',
+    currency: '',
     provider: 'claude',
   };
 }
@@ -235,6 +242,11 @@ export default function AccountantSettingsModal({
   initialView?: 'companies' | 'google' | 'skill';
 }) {
   const ui = useTranslations('interfaceLabels');
+  const locale = useLocale();
+  const currencyOptions = useMemo(() => {
+    const names = new Intl.DisplayNames([locale], { type: 'currency' });
+    return CURRENCY_CODES.map((value) => ({ value, label: `${value} · ${names.of(value) ?? value}` }));
+  }, [locale]);
   const [snapshot, setSnapshot] = useState<AccountantSnapshot>(EMPTY_SNAPSHOT);
   const [activeView, setActiveView] = useState<'companies' | 'google' | 'skill'>('companies');
   const [draft, setDraft] = useState<CompanyDraft>(() => draftForGroup());
@@ -499,6 +511,7 @@ export default function AccountantSettingsModal({
           originalGroupId,
           company: {
             ...draft,
+            accountCodesUrl: withTemplate ? draft.accountCodesUrl : '',
             provider: providerChanged ? draft.provider : savedCompany?.provider,
             employeePhones: employeePhonesFromText(draft.employeeText),
           },
@@ -1107,6 +1120,19 @@ export default function AccountantSettingsModal({
                 </select>
               </label>
 
+              <label className="accountant-field">
+                <span>{ui('companyCurrency')}</span>
+                <select
+                  value={draft.currency}
+                  onChange={(event) => setDraft((current) => ({ ...current, currency: event.target.value }))}
+                >
+                  <option value="">{ui('currencyNotSet')}</option>
+                  {currencyOptions.map((option) => (
+                    <option key={option.value} value={option.value}>{option.label}</option>
+                  ))}
+                </select>
+              </label>
+
               {selectedKey && !loading && (
                 <AccountantReminderSchedule
                   value={draft.reminderCron}
@@ -1174,6 +1200,15 @@ export default function AccountantSettingsModal({
                 />
               </label>
 
+              <label className="accountant-field wide accountant-mention-toggle">
+                <span>{ui('autoCorrectOldRecords')}</span>
+                <input
+                  type="checkbox"
+                  checked={draft.autoCorrectOldRecords}
+                  onChange={(event) => setDraft((current) => ({ ...current, autoCorrectOldRecords: event.target.checked }))}
+                />
+              </label>
+
               <label className="accountant-field wide">
                 <span>Accounting template</span>
                 <input
@@ -1184,9 +1219,22 @@ export default function AccountantSettingsModal({
                   autoComplete="url"
                 />
               </label>
+              {!!draft.reportTemplateUrl.trim() && (
+                <label className="accountant-field wide">
+                  <span>{ui('accountCodesSheet')}</span>
+                  <input
+                    type="text"
+                    value={draft.accountCodesUrl}
+                    onChange={(event) => setDraft((current) => ({ ...current, accountCodesUrl: event.target.value }))}
+                    placeholder="https://docs.google.com/spreadsheets/d/.../edit"
+                    autoComplete="url"
+                  />
+                  <small>{ui('accountCodesSheetHint')}</small>
+                </label>
+              )}
               {saveProgress && <div className="accountant-field wide"><TemplateProgressPanel progress={saveProgress}/></div>}
-              <TemplateReview saving={saving} onBusy={setTemplateBusy} key={JSON.stringify([accountId,draft.provider,draft.groupId,draft.slug,draft.reportTemplateUrl,savedCompany?.reportTemplateUrl])}
-                accountId={accountId} groupId={draft.groupId} slug={draft.slug} needsProvider={needsProvider} provider={draft.provider} url={draft.reportTemplateUrl}
+              <TemplateReview saving={saving} onBusy={setTemplateBusy} key={JSON.stringify([accountId,draft.provider,draft.groupId,draft.slug,draft.reportTemplateUrl,savedCompany?.reportTemplateUrl,draft.accountCodesUrl,savedCompany?.accountCodesUrl])}
+                accountId={accountId} groupId={draft.groupId} slug={draft.slug} needsProvider={needsProvider} provider={draft.provider} url={draft.reportTemplateUrl} accountCodesUrl={draft.reportTemplateUrl.trim() ? draft.accountCodesUrl : ''}
                 onSource={reportTemplateUrl=>setDraft(current=>({...current,reportTemplateUrl}))} />
             </div>
 

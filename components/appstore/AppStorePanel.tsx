@@ -1445,6 +1445,24 @@ export default function AppStorePanel({
     }
   };
 
+  const openCallAssistant = async () => {
+    if (!(await requireOpenAccess(CALL_ASSISTANT_PRODUCT_ID))) return;
+    setError(null);
+    try {
+      const open = window.claudeSessions?.callAssistant?.open;
+      if (!open) throw new Error(t('errCallDesktop'));
+      await open();
+      onAppOpened();
+    } catch (openError) {
+      if (aliveRef.current) {
+        setError({
+          productId: CALL_ASSISTANT_PRODUCT_ID,
+          message: openError instanceof Error ? openError.message : t('errCallDesktop'),
+        });
+      }
+    }
+  };
+
   const openAiTraderMonitor = async () => {
     if (!(await requireOpenAccess(AI_TRADER_PRODUCT_ID))) return;
     const openMonitor = window.claudeSessions?.aiTrader?.openMonitor;
@@ -1703,6 +1721,7 @@ export default function AppStorePanel({
     [DOPAMINE_HYPERLIQUID_PRODUCT_ID]: () => void openDopamineMonitor(DOPAMINE_HYPERLIQUID_PRODUCT_ID),
     [AI_TRADER_PRODUCT_ID]: () => void openAiTrader(),
     [WHATSAPP_AUTOREPLY_PRODUCT_ID]: () => void openAccountant(),
+    [CALL_ASSISTANT_PRODUCT_ID]: () => void openCallAssistant(),
     [POSTIZ_PRODUCT_ID]: () => void openPostiz(),
     [COMP_CRM_PRODUCT_ID]: () => void openCompCrm(),
     [CRUCIX_PRODUCT_ID]: () => void openCrucix(),

@@ -36,7 +36,7 @@ try {
 
   const company = (name: string) => ({
     groupId: '111@g.us', slug: 'same-slug', companyName: name, language: 'vi', employeePhones: [],
-    reminderCron: '0 9 * * 1-5', reminderPrompt: 'Send receipts', respondToMentions: true, reportTemplateUrl: '',
+    reminderCron: '0 9 * * 1-5', reminderPrompt: 'Send receipts', respondToMentions: true, autoCorrectOldRecords: true, reportTemplateUrl: '',
   });
   config.upsertAccountantCompany(company('Personal Company'), undefined, 'legacy-default');
   config.upsertAccountantCompany(company('Shop Company'), undefined, shop.id);

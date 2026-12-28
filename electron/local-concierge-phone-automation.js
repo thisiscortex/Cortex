@@ -7,6 +7,8 @@
 
 const { spawn: spawnDefault, execFile: execFileDefault } = require('node:child_process');
 const fsDefault = require('node:fs');
+// Darwin 27 is macOS 27, whose call banner keeps its status on one known line.
+const CALL_LINE_IS_AUTHORITATIVE = Number(require('node:os').release().split('.')[0]) >= 27;
 const { createMacosSystemAudioRoute } = require('./local-concierge-system-audio-route');
 
 const MAX_OUTPUT_BYTES = 64 * 1024;
@@ -175,6 +177,7 @@ const KEYPAD_DIGIT_SETTLE_WINDOW_MS = ${KEYPAD_DIGIT_SETTLE_WINDOW_MS};
 const ACCEPT_PRESS_ONLY_DIAL = ${acceptPressOnlyDial ? 'true' : 'false'};
 const QUIT_FACETIME_TO_END = ${quitFaceTimeToEnd ? 'true' : 'false'};
 const FRESH_IDLE_PROOF = ${freshIdleProof ? 'true' : 'false'};
+const CALL_LINE_IS_AUTHORITATIVE = ${CALL_LINE_IS_AUTHORITATIVE ? 'true' : 'false'};
 const WATCH_INBOUND_JXA_WINDOW_MS = ${WATCH_INBOUND_JXA_WINDOW_MS};
 const ANSWER_CONNECT_WINDOW_MS = ${ANSWER_CONNECT_WINDOW_MS};
 // The owning NotificationCenter banner follows the system language rather
@@ -242,14 +245,27 @@ function directKeypadControl(process) {
   // search resolution entirely.
   const window = phoneWindow(process);
   if (!window) return null;
-  const control = elementAt(window, [1, 2, 0, 0]);
-  return control
-    && role(control) === 'AXButton'
-    && visible(control)
-    && enabled(control)
-    && hasExactControlLabel(control, 'Keypad')
-    ? control
-    : null;
+  // Phone 26 nests the segment at [1,2,0,0] and calls it "Keypad"; on macOS 27
+  // it is the toolbar child [1,2] itself, described as "keypad".
+  return [[[1, 2, 0, 0], 'Keypad'], [[1, 2], 'keypad']].reduce((found, [path, label]) => {
+    if (found) return found;
+    const control = elementAt(window, path);
+    return control
+      && role(control) === 'AXButton'
+      && visible(control)
+      && enabled(control)
+      && hasExactControlLabel(control, label)
+      ? control
+      : null;
+  }, null);
+}
+// macOS 27 puts a line picker (AXPopUpButton) first in the Keypad popover, which
+// shifts the number field, digit grid and Call button down by one.
+function directKeypadChild(window, index, ...rest) {
+  const base = [5, 0, 0, 0, 0, 0, 0];
+  const first = elementAt(window, [...base, 0]);
+  const offset = first && role(first) === 'AXPopUpButton' ? 1 : 0;
+  return elementAt(window, [...base, index + offset, ...rest]);
 }
 function directKeypadNumberFieldIn(window) {
   // Phone 26's Keypad is an AXPopover at child 5 of the primary window—opened
@@ -257,7 +273,7 @@ function directKeypadNumberFieldIn(window) {
   // field has this fixed path inside it. Do not discover it by scanning the full
   // process: a changed path fails closed before any target is entered.
   if (!window) return null;
-  const field = elementAt(window, [5, 0, 0, 0, 0, 0, 0, 0, 0]);
+  const field = directKeypadChild(window, 0, 0);
   return field
     && role(field) === 'AXTextField'
     && visible(field)
@@ -267,7 +283,7 @@ function directKeypadNumberFieldIn(window) {
 }
 function directKeypadCallControlIn(window) {
   if (!window) return null;
-  const control = elementAt(window, [5, 0, 0, 0, 0, 0, 0, 2]);
+  const control = directKeypadChild(window, 2);
   return control
     && role(control) === 'AXButton'
     && visible(control)
@@ -277,7 +293,7 @@ function directKeypadCallControlIn(window) {
     : null;
 }
 function directKeypadDigitGridIn(window) {
-  return window ? elementAt(window, [5, 0, 0, 0, 0, 0, 0, 1]) : null;
+  return window ? directKeypadChild(window, 1) : null;
 }
 function exactKeypadDigitControl(element, digit) {
   return element
@@ -716,6 +732,14 @@ function dumpCallHosts(tag) {
   }
   if (dump.length) console.log('CORTEX_PHONE_HOSTS:' + JSON.stringify({ tag, hosts: dump }));
 }
+// Phone 26 shows the timer alone ("0:12"); macOS 27 appends it to the line
+// label ("From Your iPhone - 0:12"). The iPhone requirement keeps an ordinary
+// notification that ends in a clock time from reading as a live call. The
+// pattern is built from a string because this script is itself a template.
+function isElapsedCallLabel(label) {
+  return new RegExp('^[0-9]{1,2}:[0-9]{2}(:[0-9]{2})?$').test(label)
+    || new RegExp('iphone.* [-–—] [0-9]{1,2}:[0-9]{2}(:[0-9]{2})?$', 'i').test(label);
+}
 function bannerHasLiveCallSignals(elements) {
   // Require two independent signals in the same banner window — an elapsed
   // time label and a call-kind label — so an ordinary notification that merely
@@ -732,7 +756,7 @@ function bannerHasLiveCallSignals(elements) {
       || text(() => element.description())
       || text(() => element.value());
     const trimmed = label.trim();
-    if (/^[0-9]{1,2}:[0-9]{2}(?::[0-9]{2})?$/.test(trimmed)) elapsed = true;
+    if (isElapsedCallLabel(trimmed)) elapsed = true;
     if (LIVE_CALL_KIND_LABEL.test(trimmed)) callKind = true;
   }
   return elapsed && callKind;
@@ -750,7 +774,7 @@ function staticTextBannerHasLiveCallSignals(elements) {
       || text(() => element.description())
       || text(() => element.value());
     const trimmed = label.trim();
-    if (/^[0-9]{1,2}:[0-9]{2}(?::[0-9]{2})?$/.test(trimmed)) elapsed = true;
+    if (isElapsedCallLabel(trimmed)) elapsed = true;
     if (LIVE_CALL_KIND_LABEL.test(trimmed)) callKind = true;
   }
   return elapsed && callKind;
@@ -761,6 +785,15 @@ function primaryWindowStaticTexts(window, maxNodes) {
   const result = [];
   for (let index = 0; index < limit; index += 1) result.push(staticTexts[index]);
   return result;
+}
+// macOS 27: eleven single-child wrappers, then the text group's third child.
+// The chained specifier is only resolved when description() is read.
+function macos27CallLineLabel(window) {
+  return text(() => {
+    let node = window;
+    for (let depth = 0; depth < 11; depth += 1) node = node.uiElements[0];
+    return node.uiElements[2].uiElements[2].description();
+  }).trim();
 }
 function fastLiveCallBanner() {
   // The current Phone 26 Continuity banner is the primary NotificationCenter
@@ -775,8 +808,14 @@ function fastLiveCallBanner() {
   const windows = safe(() => host.windows(), []);
   const window = windows[0];
   if (!window) return false;
+  // Reading the line label by its fixed path costs one Apple event; walking to
+  // it took seconds, during which the person who answered heard nothing.
+  const line = macos27CallLineLabel(window);
+  // While ringing that line has no timer. Falling through to the walk then cost
+  // about seven seconds per poll, which delayed noticing the answer.
+  if (line && (CALL_LINE_IS_AUTHORITATIVE || new RegExp('iphone', 'i').test(line))) return isElapsedCallLabel(line);
   if (staticTextBannerHasLiveCallSignals(primaryWindowStaticTexts(window, 8))) return true;
-  return bannerHasLiveCallSignals(boundedWindowElements(window, 20));
+  return bannerHasLiveCallSignals(boundedWindowElements(window, 32));
 }
 function deepLiveCallBanner() {
   // Cold-path compatibility proof for readiness/preflight and an unexpected
@@ -1095,12 +1134,13 @@ function videoMenu(process) {
   const bar = safe(() => process.menuBars[0], null);
   if (!bar) throw new Error('video_menu_missing');
   // Escape any menu left open by an interrupted prior probe before toggling
-  // the fixed Phone 26.0 Video item. Otherwise a second click closes it and a
+  // the fixed Video/Audio item. Otherwise a second click closes it and a
   // subsequent menus() lookup can block on a menu that is no longer visible.
   closeMenu();
   sleep(0.1);
   const item = safe(() => bar.menuBarItems()[3], null);
-  if (!item || name(item) !== 'Video') throw new Error('video_menu_missing');
+  // Phone 26 titles this menu "Video"; macOS 27 renamed it to "Audio".
+  if (!item || !['Video', 'Audio'].includes(name(item))) throw new Error('video_menu_missing');
   press(item);
   sleep(0.25);
   const menus = safe(() => item.menus(), []);
@@ -1922,17 +1962,20 @@ function createMacosPhoneAutomationRunner({
     });
   }
 
-  function reserveJxaAdmission(signal) {
+  function reserveJxaAdmission(signal, command) {
     // Setting the reservation before returning control is deliberate: two
     // callers that arrive in adjacent microtasks cannot both observe an idle
     // runner and spawn concurrent osascript children.
     if (signal?.aborted) return Promise.reject(cancellationError());
     const previous = activeJxaAdmission;
     if (previous) {
+      // A passive inbound scan runs for twenty seconds and is re-armed at once.
+      // Waiting for it would fail every outgoing call while answering is on.
+      if (command !== 'watch_inbound') previous.preempt?.();
       // Recheck after the prior child is physically gone. Another caller may
       // have reserved the slot in the intervening microtask, in which case the
       // recursive admission waits again instead of permitting a second spawn.
-      return waitForJxaAdmission(previous, signal).then(() => reserveJxaAdmission(signal));
+      return waitForJxaAdmission(previous, signal).then(() => reserveJxaAdmission(signal, command));
     }
     let resolveExited;
     const admission = {
@@ -2046,6 +2089,12 @@ function createMacosPhoneAutomationRunner({
         if (signal && abortListener) signal.removeEventListener('abort', abortListener);
         callback();
       };
+      if (request.command === 'watch_inbound') {
+        admission.preempt = () => {
+          try { child.kill('SIGKILL'); } catch { /* already exited */ }
+          finish(() => resolve({ ok: true, state: 'idle' }));
+        };
+      }
       timer = setTimeout(() => {
         try { child.kill('SIGKILL'); } catch { /* already exited */ }
         finish(() => reject(new LocalConciergePhoneAutomationError(
@@ -2186,7 +2235,7 @@ function createMacosPhoneAutomationRunner({
         freshIdleProof,
       }), 'utf8');
     });
-    const admission = reserveJxaAdmission(signal);
+    const admission = reserveJxaAdmission(signal, request.command);
     // Preserve the old runner's immediate spawn/listener registration when no
     // child is active. This matters for a very fast child exit as well as for
     // hermetic fixtures that emit stdout/exit in the caller's next statement.
@@ -2296,9 +2345,10 @@ function createMacosPhoneAutomationRunner({
         throw error;
       }
     },
-    dial: async (phone, options = {}) => {
+    dial: async (phone, dialOptions = {}) => {
       // Validate the target/options before changing process-global defaults.
       exactRequest({ command: 'dial', phone });
+      const { onAudioRouteLeased, ...options } = dialOptions;
       exactRunOptions(options);
       const freshIdleProofExpires = freshIdleProofExpiresAt;
       freshIdleProofExpiresAt = 0;
@@ -2324,6 +2374,9 @@ function createMacosPhoneAutomationRunner({
         lease = preparedLease;
         activeRouteLease = lease;
         log({ event: 'audio_route_leased' });
+        // The route is ours now, so AI media can be prepared while the number
+        // is still being entered instead of after it.
+        try { onAudioRouteLeased?.(); } catch { /* never affects the dial */ }
         const result = await runJxa({ command: 'dial', phone }, options, {
           freshIdleProof: freshIdleProofExpires >= Date.now(),
         });

@@ -763,6 +763,12 @@ body.resizing-sidebar * {
   font-size: 9.5px;
 }
 
+.accountant-field>small {
+  font-size: 11px;
+  line-height: 1.5;
+  color: var(--cortex-text-muted);
+}
+
 .accountant-field>span:first-child {
   color: var(--cortex-text-muted);
   font-size: 11px;
@@ -21889,3 +21895,21 @@ html[data-cortex-titlebar="integrated-macos"] body:not(:has(#sidebar, #main[data
 }
 
 .cortex-gate-was { opacity: 0.55; font-weight: 500; margin: 0 2px; }
+
+/* The native picker icon of date and time fields follows color-scheme, which
+   the app does not declare; without it the icon is black on the dark surface. */
+input[type='date'],
+input[type='datetime-local'],
+input[type='time'] {
+  color-scheme: dark;
+}
+
+:root.theme-light input[type='date'],
+:root.theme-light input[type='datetime-local'],
+:root.theme-light input[type='time'] {
+  color-scheme: light;
+}
+
+.inbound-call-history-item:has(.outbound-call-recording) { flex-wrap: wrap; }
+.outbound-call-recording { flex-basis: 100%; flex-wrap: wrap; }
+.outbound-call-recording audio { width: 100%; height: 32px; }

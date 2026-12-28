@@ -22,6 +22,8 @@ export function AssistantAvatar({ brand, turnStartedAt }: { brand: AssistantBran
     <>
       {avatarUrl ? (
         <img className={perspectiveStyles.perspectiveAvatarImage} src={avatarUrl} alt="" aria-hidden="true" onError={() => setAvatarFailed(true)} />
+      ) : brand === 'callbot' ? (
+        <img className="brand-mark-fill" src="/callbot.png" alt="" width={30} height={30} aria-hidden="true" />
       ) : brand === 'openai' ? (
         <OpenAiMark width={17} height={17} aria-hidden="true" />
       ) : brand === 'codex' ? (

@@ -5,7 +5,8 @@ import type { AccountantCompany } from '../accountant-config';
 
 // A Drive ID is the authority boundary. A different gid is still the same file.
 export function assertSeparate(id: string, companies: AccountantCompany[]) {
-  if (companies.some((c) => c.reportTemplateUrl?.split('/d/')[1]?.split('/')[0] === id))
+  const sources = companies.flatMap((c) => [c.reportTemplateUrl, c.accountCodesUrl]);
+  if (sources.some((url) => url?.split('/d/')[1]?.split('/')[0] === id))
     throw Error('This spreadsheet is a read-only template. Select a separate file.');
 }
 export function guardTemplateChange(
@@ -17,7 +18,8 @@ export function guardTemplateChange(
     !before ||
     (before.slug === after?.slug &&
       before.groupId === after.groupId &&
-      before.reportTemplateUrl === after.reportTemplateUrl)
+      before.reportTemplateUrl === after.reportTemplateUrl &&
+      before.accountCodesUrl === after.accountCodesUrl)
   )
     return;
   const file = path.join(accountantScope(account).runDir, 'config', 'templates', before.slug, 'state.json');

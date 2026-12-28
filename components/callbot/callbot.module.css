@@ -1,0 +1,2 @@
+.pane { flex: 1; min-width: 0; min-height: 0; height: 100%; display: flex; overflow: hidden; }
+.note { display: block; width: 100%; margin: 0; padding: 14px 16px; text-align: left; color: var(--cortex-text-faint); border: 0; background: transparent; font: inherit; font-size: 12px; }

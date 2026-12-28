@@ -5,8 +5,6 @@ import type {
 
 export const LOCAL_CONCIERGE_CONNECTED_MEDIA_WATCHDOG_MS = 30_000;
 export const LOCAL_CONCIERGE_AUDIO_ENERGY_WATCHDOG_MS = 20_000;
-/** Preserve the established macOS listen-only fallback from `origin/main`. */
-export const LOCAL_CONCIERGE_OPENING_OUTPUT_RELEASE_MS = 5_000;
 /**
  * Phone Link can leave an outbound call in ringing state longer than the
  * renderer's normal media-start budget. Keep the stricter macOS value, but
@@ -125,8 +123,6 @@ export interface LocalConciergeBusinessRealtimeSupervisorOptions {
   retryMaxMs?: number;
   idlePollMs?: number;
   goodbyeTailMs?: number;
-  /** macOS-only; set to 0 to require the raw first-callee edge. */
-  openingOutputReleaseMs?: number;
 }
 
 interface ActiveTask {
@@ -137,16 +133,14 @@ interface ActiveTask {
   mediaConnected: boolean;
   /** Monotonic one-bit host confirmation from the pending-feed poll. */
   nativeConnected: boolean;
+  answerAssumed?: boolean;
   calleeSpeechAcknowledged: boolean;
-  /** macOS sink may be released without claiming that the callee spoke. */
-  openingOutputReleased: boolean;
   /** Windows sends exactly one server-owned opening after native connection. */
   openingResponseRequested: boolean;
   calleeSpeechPromise: Promise<void> | null;
   openingResponsePromise: Promise<void> | null;
   settling: boolean;
   watchdog: unknown | null;
-  openingOutputRelease: unknown | null;
   audioWatchdog: unknown | null;
   mediaStateReported: boolean;
   audioActiveReported: boolean;
@@ -281,7 +275,6 @@ export class LocalConciergeBusinessRealtimeSupervisor {
   private readonly retryMaxMs: number;
   private readonly idlePollMs: number;
   private readonly goodbyeTailMs: number;
-  private readonly openingOutputReleaseMs: number;
   private readonly claimed = new Set<string>();
   private readonly presentations = new Map<string, LocalConciergeSupervisorPresentation>();
   private readonly listeners = new Set<() => void>();
@@ -307,8 +300,6 @@ export class LocalConciergeBusinessRealtimeSupervisor {
     this.retryMaxMs = Math.max(this.retryInitialMs, options.retryMaxMs ?? LOCAL_CONCIERGE_SUPERVISOR_RETRY_MAX_MS);
     this.idlePollMs = options.idlePollMs ?? LOCAL_CONCIERGE_SUPERVISOR_IDLE_POLL_MS;
     this.goodbyeTailMs = options.goodbyeTailMs ?? LOCAL_CONCIERGE_GOODBYE_TAIL_MS;
-    this.openingOutputReleaseMs = options.openingOutputReleaseMs
-      ?? LOCAL_CONCIERGE_OPENING_OUTPUT_RELEASE_MS;
   }
 
   subscribe = (listener: () => void): (() => void) => {
@@ -423,13 +414,11 @@ export class LocalConciergeBusinessRealtimeSupervisor {
       mediaConnected: false,
       nativeConnected: pending.nativeConnected === true,
       calleeSpeechAcknowledged: false,
-      openingOutputReleased: false,
       openingResponseRequested: false,
       calleeSpeechPromise: null,
       openingResponsePromise: null,
       settling: false,
       watchdog: null,
-      openingOutputRelease: null,
       audioWatchdog: null,
       mediaStateReported: false,
       audioActiveReported: false,
@@ -505,15 +494,13 @@ export class LocalConciergeBusinessRealtimeSupervisor {
     const inbound = task.pending.callKind === 'windows-inbound';
     task.client.setInputMuted(inbound && !(task.openingCompleted && task.outputEnergyReported));
     if (!usesWindowsRealtimeSupervisorFlow(task.pending)) {
-      // macOS preserves the `origin/main` listen-only gate: VAD/first-callee
-      // evidence releases the sink, with the existing bounded output-only
-      // fallback. It does not use the Windows connected-opening or energy
-      // proof path.
-      task.client.setOutputMuted(!task.calleeSpeechAcknowledged && !task.openingOutputReleased);
+      // The exact native connection is the answer proof: greet at once. Waiting
+      // for a finished callee turn left the person who answered in silence.
+      // Never greet a phone that may still be ringing.
+      const answered = !task.pending.answerAssumed || task.calleeSpeechAcknowledged;
+      task.client.setOutputMuted(!answered);
       this.publish(task, task.calleeSpeechAcknowledged ? 'active' : 'listen_only', null);
-      if (!task.calleeSpeechAcknowledged && !task.openingOutputReleased) {
-        this.armOpeningOutputRelease(task);
-      }
+      if (answered) this.requestMacosOpening(task);
       return;
     }
     // Native connection is the answer proof. Release the exact sink now and
@@ -539,41 +526,12 @@ export class LocalConciergeBusinessRealtimeSupervisor {
     }
   }
 
-  private armOpeningOutputRelease(task: ActiveTask): void {
-    if (task.openingOutputRelease !== null || this.openingOutputReleaseMs <= 0) return;
-    task.openingOutputRelease = this.setTimer(() => {
-      task.openingOutputRelease = null;
-      this.releaseOpeningOutput(task);
-    }, this.openingOutputReleaseMs);
-  }
-
-  private releaseOpeningOutput(task: ActiveTask): void {
-    if (task.settling
-      || this.active !== task
-      || !task.client
-      || !task.mediaConnected
-      || !task.nativeConnected
-      || task.calleeSpeechAcknowledged
-      || task.openingOutputReleased
-      || usesWindowsRealtimeSupervisorFlow(task.pending)) return;
-    task.openingOutputReleased = true;
-    task.client.setOutputMuted(false);
-    this.publish(task, 'listen_only', null);
-  }
-
-  /** macOS has no native answer proof, so first callee speech is the opening edge. */
   private requestMacosOpening(task: ActiveTask): void {
     if (task.settling || this.active !== task || !task.client || task.openingResponseRequested) return;
     task.openingResponseRequested = true;
     task.openingResponsePromise = task.client.requestBusinessCallOpening().catch(() => {
       void this.fail(task, 'Cortex could not start the approved opening for the connected Phone call.');
     });
-  }
-
-  private clearOpeningOutputRelease(task: ActiveTask): void {
-    if (task.openingOutputRelease === null) return;
-    this.clearTimer(task.openingOutputRelease);
-    task.openingOutputRelease = null;
   }
 
   private outputAudioEnergyObserved(task: ActiveTask): void {
@@ -611,16 +569,9 @@ export class LocalConciergeBusinessRealtimeSupervisor {
           throw new Error('local_concierge_callee_speech_not_ready');
         }
         task.calleeSpeechAcknowledged = true;
-        if (!usesWindowsRealtimeSupervisorFlow(task.pending)) {
-          task.client?.setOutputMuted(false);
-          this.clearOpeningOutputRelease(task);
-          // Any reply to the callee's first words was spoken while the sink
-          // was muted and never reached the call. Ask for the fixed opening
-          // now, or the agent waits for the callee to speak again (~15 s).
-          this.requestMacosOpening(task);
-        }
-        // On Windows this callback only records the first remote speech edge;
-        // native connection already released the sink and triggered opening.
+        // With an observed connection the sink is already open and greeted;
+        // under the development assumption, speech is what proves the answer.
+        if (!usesWindowsRealtimeSupervisorFlow(task.pending) && task.pending.answerAssumed) this.applyAudioGate(task);
         this.publish(task, 'active', null);
         // The acknowledgement has no authority to end the call; normal
         // completion comes exclusively from the voice agent's result-tool
@@ -636,9 +587,12 @@ export class LocalConciergeBusinessRealtimeSupervisor {
   /** Carry the one-bit native connection gate forward across renderer polls. */
   private observePending(task: ActiveTask, pending: LocalConciergeAutomaticRealtimePending): void {
     if (task.settling || this.active !== task) return;
+    const wasAssumed = task.pending.answerAssumed === true;
     task.pending = pending;
     if (!task.nativeConnected && pending.nativeConnected === true) {
       task.nativeConnected = true;
+      this.applyAudioGate(task);
+    } else if (wasAssumed && !pending.answerAssumed) {
       this.applyAudioGate(task);
     }
   }
@@ -647,7 +601,6 @@ export class LocalConciergeBusinessRealtimeSupervisor {
     if (task.settling || this.active !== task) return;
     task.settling = true;
     this.clearWatchdog(task);
-    this.clearOpeningOutputRelease(task);
     this.publish(task, 'finalizing', null);
     if (this.goodbyeTailMs > 0) {
       await new Promise<void>((resolve) => this.setTimer(resolve, this.goodbyeTailMs));
@@ -674,7 +627,6 @@ export class LocalConciergeBusinessRealtimeSupervisor {
     task.settling = true;
     task.controller.abort();
     this.clearWatchdog(task);
-    this.clearOpeningOutputRelease(task);
     await this.muteAndDestroy(task);
     this.publish(task, 'cleaning_up', message);
     try {
@@ -699,7 +651,6 @@ export class LocalConciergeBusinessRealtimeSupervisor {
     task.settling = true;
     task.controller.abort();
     this.clearWatchdog(task);
-    this.clearOpeningOutputRelease(task);
     await this.muteAndDestroy(task);
     this.publish(task, 'cleaning_up', null);
     try {

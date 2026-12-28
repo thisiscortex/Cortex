@@ -98,7 +98,7 @@ export async function openAccountantGoogle(need: ScopeNeed = 'both', fetchImpl =
         response.status === 401 ? 'Reconnect Google in Cortex Settings before syncing.'
           : response.status === 403 || response.status === 404 ? 'Your Google connection cannot access this file or sheet.'
           : response.status === 429 ? 'Google is rate limiting requests. Try syncing again later.'
-          : 'Google could not complete the request. Check the file or sheet and try again.',
+          : `Google could not complete the request (HTTP ${response.status}). Check the file or sheet and try again.`,
         response.status,
       );
     }

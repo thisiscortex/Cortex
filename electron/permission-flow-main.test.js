@@ -89,3 +89,11 @@ test('closing the main window tears the helper down', async () => {
   windows[0].destroy();
   assert.equal(windows[1].destroyed, true);
 });
+
+test('helper-only mode opens Settings and the drag helper, with no main window', async (t) => {
+  const { flow, windows, opened } = harness();
+  t.after(() => flow.dispose());
+  assert.equal(await flow.show('accessibility', { helperOnly: true }), true);
+  assert.deepEqual(opened, [SETTINGS_URLS.accessibility]);
+  assert.deepEqual(windows.map((win) => win.view), ['helper']);
+});
