@@ -2,6 +2,60 @@
   "schema": 1,
   "releases": [
     {
+      "tag": "1.1.18",
+      "date": "2026-12-28",
+      "items": [
+        {
+          "kind": "new",
+          "text": {
+            "en": "CallBot: a new CallBot tab lists calls with their transcripts, and agent sessions can operate an installed CallBot.",
+            "vi": "CallBot: tab CallBot mới liệt kê các cuộc gọi kèm bản ghi lời thoại, và phiên agent điều khiển được CallBot đã cài.",
+            "fr": "CallBot : un nouvel onglet CallBot liste les appels avec leurs transcriptions, et les sessions d’agent peuvent piloter un CallBot installé."
+          }
+        },
+        {
+          "kind": "new",
+          "text": {
+            "en": "Call Assistant: opens in its own setup window, can call with the macOS 27 Phone app, keeps an outgoing call history, and offers optional announced recording.",
+            "vi": "Call Assistant: có cửa sổ thiết lập riêng, gọi được bằng app Điện thoại của macOS 27, lưu lịch sử cuộc gọi đi và có tuỳ chọn ghi âm (có thông báo).",
+            "fr": "Call Assistant : sa propre fenêtre de configuration, appels avec l’app Téléphone de macOS 27, historique des appels sortants et enregistrement annoncé en option."
+          }
+        },
+        {
+          "kind": "new",
+          "text": {
+            "en": "Jarvis Live: can now read and operate Cortex and the Internal Browser directly.",
+            "vi": "Jarvis Live: nay đọc và thao tác trực tiếp được Cortex và Trình duyệt nội bộ.",
+            "fr": "Jarvis Live : peut désormais lire et piloter directement Cortex et le navigateur interne."
+          }
+        },
+        {
+          "kind": "new",
+          "text": {
+            "en": "Accountant: mention the bot while quoting an earlier photo or PDF to record it; fixing older records automatically is now an option.",
+            "vi": "Accountant: tag bot khi trích dẫn ảnh hoặc PDF cũ để ghi nhận; việc tự sửa hoá đơn cũ giờ là tuỳ chọn.",
+            "fr": "Accountant : mentionnez le bot en citant une photo ou un PDF précédent pour l’enregistrer ; la correction automatique des anciennes écritures est désormais une option."
+          }
+        },
+        {
+          "kind": "fixed",
+          "text": {
+            "en": "Call Assistant: with automatic answering on, outgoing calls no longer fail while the inbound scan is running.",
+            "vi": "Call Assistant: khi bật tự động trả lời, cuộc gọi đi không còn lỗi lúc đang quét cuộc gọi đến.",
+            "fr": "Call Assistant : avec la réponse automatique activée, les appels sortants n’échouent plus pendant la recherche d’appels entrants."
+          }
+        },
+        {
+          "kind": "fixed",
+          "text": {
+            "en": "Windows: private data access no longer fails for the built-in Administrator account.",
+            "vi": "Windows: tài khoản Administrator mặc định không còn lỗi khi truy cập dữ liệu riêng.",
+            "fr": "Windows : l’accès aux données privées n’échoue plus avec le compte Administrateur intégré."
+          }
+        }
+      ]
+    },
+    {
       "tag": "1.1.17",
       "date": "2026-12-28",
       "items": [
