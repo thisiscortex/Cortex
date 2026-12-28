@@ -13,6 +13,7 @@ const { validArguments, TOOLS } = require('./mcp');
 const { exchangeSdp } = require('./signaling');
 const { createConversation } = require('./conversation');
 const { createActionLog } = require('./actions');
+const { APP_UI_TOOLS } = require('./app-ui');
 
 // A connector keeps the tool list it was created with.
 const TOOLS_VERSION = crypto.createHash('sha256').update(JSON.stringify(TOOLS)).digest('hex').slice(0, 12);
@@ -21,7 +22,7 @@ const TOOLS_VERSION = crypto.createHash('sha256').update(JSON.stringify(TOOLS)).
 const OWN_WINDOW_TOOLS = new Set(['hide_hud', 'show_hud', 'bring_hud_to_front', 'move_hud', 'show_cortex', 'cortex_full_screen', 'cortex_exit_full_screen']);
 const CORTEX_NAME = /^\s*c\.?o\.?r\.?t\.?e\.?x\.?(\s+(ai|app))?\s*$/i;
 
-function createJarvisLive({ storeFile, api = createApi(), execute, ownWindows = async () => { throw new Error('Not available.'); }, emit = () => {}, log = () => {}, gate = createCallGate(), closeDelayMs = 2500 }) {
+function createJarvisLive({ storeFile, api = createApi(), execute, appUi = async () => { throw new Error('Not available.'); }, ownWindows = async () => { throw new Error('Not available.'); }, emit = () => {}, log = () => {}, gate = createCallGate(), closeDelayMs = 2500 }) {
   const store = createStore(storeFile);
   const connector = createConnector({ api, store });
   const conversation = createConversation({ api, store, emit: (event) => emit(event), log });
@@ -71,7 +72,7 @@ function createJarvisLive({ storeFile, api = createApi(), execute, ownWindows = 
       log('tool-refused', { name });
       throw new Error('Refused: this request did not come from the active Cortex voice call.');
     }
-    log('tool', { name, args: name === 'type_text' ? { characters: valid.text.length } : valid });
+    log('tool', { name, args: valid.text === undefined ? valid : { ...valid, text: undefined, characters: valid.text.length } });
     if (name === 'stop_control') { halt(current); return 'Computer control is stopped for this call.'; }
     if (name === 'close_hud') {
       closeSoon(current);
@@ -89,6 +90,8 @@ function createJarvisLive({ storeFile, api = createApi(), execute, ownWindows = 
     }
     // open_app never launches Cortex; asking for it by name means show it.
     if (name === 'open_app' && CORTEX_NAME.test(valid.name)) return ownWindows('show_cortex');
+    // Reading sends no input, so it works vision-only too.
+    if (name === 'read_ui') return (await appUi(name, valid, { signal: current.abort.signal })).text;
     // Vision only. ChatGPT runs tools without asking even when the link is at its
     // default, so the refusal has to happen here.
     if (!current.control) {
@@ -107,9 +110,10 @@ function createJarvisLive({ storeFile, api = createApi(), execute, ownWindows = 
       if (current.abort.signal.aborted) throw new Error('Computer control is stopped.');
       emit({ kind: 'tool', name });
       try {
-        const done = await execute(name, valid, { signal: current.abort.signal, frame: current.frame });
-        actions.add(name, valid);
-        return done;
+        const context = { signal: current.abort.signal, frame: current.frame };
+        const done = APP_UI_TOOLS.has(name) ? await appUi(name, valid, context) : { text: await execute(name, valid, context) };
+        actions.add(name, valid, undefined, done.note);
+        return done.text;
       } catch (error) {
         actions.add(name, valid, error);
         log('tool-failed', { name, error: error.message });

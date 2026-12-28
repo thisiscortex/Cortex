@@ -2470,6 +2470,15 @@ function startJarvisLive() {
     isTrustedSender: (event) => isTrustedRenderer(event?.senderFrame?.url || '', APP_URL),
     hud: () => chatHudController,
     showCortex: bringCortexToFront,
+    mainWindow: () => mainWindow,
+    internalBrowser: {
+      activeView: () => internalBrowser?.activeViewForWorkspace(sessionWorkbenchCurrentOwner) ?? null,
+      open: async (url) => {
+        if (!internalBrowser) throw new Error('The Internal Browser is not available.');
+        if (sessionWorkbenchCurrentOwner) await internalBrowser.navigateForWorkspace(sessionWorkbenchCurrentOwner, url);
+        else await internalBrowser.navigate(url);
+      },
+    },
     turboAccess: async () => {
       const response = await fetch(`${APP_URL}/api/computer-backend/skyreverse`, { method: 'POST' });
       return response.ok ? response.json() : null;

@@ -94,7 +94,7 @@ function WindowsCard({ windows, busy, onOpenUrl, onRetry, builtHere = false }: {
                 <ExternalLink size={13} aria-hidden /> {ui('viewRunOnGitHub')} </button>
             ) : null}
             {!pending && windows ? (
-              <button type="button" className={styles.linkButton} disabled={busy} onClick={onRetry}>
+              <button type="button" data-user-only className={styles.linkButton} disabled={busy} onClick={onRetry}>
                 <RotateCcw size={13} aria-hidden /> {state === 'quota' ? ui('tryAgain') : state === 'canceled' ? ui('buildWindowsAgain') : windows.built ? ui('addToTheReleaseAgain') : ui('retryWindowsBuild')}
               </button>
             ) : null}

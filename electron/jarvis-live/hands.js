@@ -33,6 +33,7 @@ const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 function createHands({
   perform, getDisplays, toScreenPoint = (point) => point, getCursor, getFocusedOwnBounds,
+  getOwnBounds = () => [], ownPid = process.pid,
   getFrontmost = frontmostBundleId, apps = appLauncher, platform = process.platform,
 }) {
   /** `frame` is the size of the video being sent; the layout says which display each part shows. */
@@ -51,6 +52,22 @@ function createHands({
     };
   }
 
+  /**
+   * A click on a Cortex window that is not focused only focuses it, and would
+   * reach the controls kept for the user. Refused when Cortex is what is on top there.
+   */
+  async function onCortex(point) {
+    if (platform !== 'darwin') return false;
+    const own = getOwnBounds();
+    if (!own.some((rect) => inside(point, rect))) return false;
+    const listed = (await perform('list_windows', {}).catch(() => null))?.windows;
+    if (!listed) return true;
+    const same = (a, b) => ['x', 'y', 'width', 'height'].every((key) => Math.abs(a[key] - b[key]) <= 2);
+    // Cortex's other windows over the point (the Jarvis HUD) are moved away before the input.
+    const top = listed.find((window) => inside(point, window.bounds) && (window.pid !== ownPid || own.some((rect) => same(rect, window.bounds))));
+    return top?.pid === ownPid;
+  }
+
   /** `ownWindow: false` for actions that do not touch whatever is focused. */
   async function guard(point, { ownWindow = true } = {}) {
     const cursor = getCursor();
@@ -59,9 +76,10 @@ function createHands({
     if (cursor.x >= bounds.x && cursor.y >= bounds.y && cursor.x <= bounds.x + 2 && cursor.y <= bounds.y + 2) {
       throw Object.assign(new Error('The user stopped computer control.'), { code: 'emergency_stop' });
     }
-    // Cortex holds the consent and approval buttons, so it never drives itself.
+    // Cortex holds the consent and approval buttons, so it takes no raw input; app-ui.js
+    // operates the rest of it and leaves those to the user.
     const own = ownWindow && getFocusedOwnBounds();
-    if (own && (!point || inside(point, own))) throw new Error('Refused: Cortex does not operate its own window. To make it full screen use cortex_full_screen, to leave full screen cortex_exit_full_screen.');
+    if ((own && (!point || inside(point, own))) || (ownWindow && point && await onCortex(point))) throw new Error('Refused: Cortex takes no screen clicks or keys in its own window. Use read_ui and the ui_ tools (where "cortex" or "browser"), or cortex_full_screen / cortex_exit_full_screen.');
     // Unknown frontmost app means no input.
     if (platform === 'win32') {
       const front = (await perform('list_windows', {}).catch(() => null))?.windows?.[0];

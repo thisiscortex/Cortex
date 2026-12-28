@@ -814,3 +814,42 @@ test('switch_to_turbo keeps the call when Turbo cannot be used', async () => {
   await make({ eligible: true, plan: 'pro' })('switch_to_turbo', {});
   assert.deepEqual(done, ['cortex', 'turbo']);
 });
+
+test('vision only reads the screen but clicks nothing; with control, clicks are logged by name', async () => {
+  for (const autoApprove of [false, true]) {
+    const server = fakeServer();
+    const ran = [];
+    const live = createJarvisLive({
+      storeFile: temporaryFile(), api: server.api, execute: async () => { throw new Error('no OS input'); },
+      appUi: async (name) => { ran.push(name); return { text: `${name} ok`, note: 'button "Send"' }; },
+    });
+    await live.enable({ autoApprove });
+    await live.startCall();
+    for (const [id, name, args] of [[1, 'read_ui', { where: 'cortex' }], [2, 'ui_click', { where: 'cortex', ref: 1 }]]) {
+      live.event(toolCall(`u${id}`, 'link_1', name, args));
+      server.commands.push(command(id, name, args));
+      await until(() => server.responses.length === id);
+    }
+    assert.deepEqual(ran, autoApprove ? ['read_ui', 'ui_click'] : ['read_ui']);
+    assert.equal(server.responses[1].resp_json.result.isError, !autoApprove);
+    await live.stopCall();
+  }
+});
+
+test('an OS click on an unfocused Cortex window on top is refused; another app above it is not', async () => {
+  const bounds = { x: 0, y: 0, width: 800, height: 600 };
+  let listed = [{ pid: 7, bounds: { x: 0, y: 0, width: 200, height: 100 } }, { pid: 7, bounds }];
+  const performed = [];
+  const { run } = testHands({
+    ownPid: 7,
+    getOwnBounds: () => [bounds],
+    perform: async (name) => { if (name !== 'list_windows') performed.push(name); return name === 'list_windows' ? { windows: listed } : {}; },
+  });
+  // The first entry is the Jarvis HUD: ours, but not a window that is read.
+  await assert.rejects(run('click', { x: 20, y: 20 }), /own window/);
+  listed = [{ pid: 9, bounds }, { pid: 7, bounds }];
+  await run('click', { x: 20, y: 20 });
+  listed = undefined;
+  await assert.rejects(run('click', { x: 20, y: 20 }), /own window/);
+  assert.deepEqual(performed, ['click']);
+});

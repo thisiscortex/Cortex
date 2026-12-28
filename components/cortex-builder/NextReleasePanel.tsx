@@ -101,7 +101,7 @@ export function NextReleasePanel({ candidate, publishedTag, preflight, options, 
             <span className={styles.stepTitle}>{ready?.tag ? t('nrPublishTag', { tag: ready.tag }) : t('nrPublishRelease')}</span>
           </div>
           <button
-            type="button"
+            type="button" data-user-only
             className={styles.primary}
             disabled={disabled || !check?.ok || Boolean(publishLockedReason)}
             title={publishLockedReason || (check?.ok ? undefined : t('nrRunFirst'))}

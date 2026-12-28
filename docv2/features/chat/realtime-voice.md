@@ -107,6 +107,54 @@ Jarvis HUD hides no window; closing it by any route opens its conversation in
 the chat view, voice turns included. It uses private OpenAI endpoints with the Codex token, sends screen video
 to OpenAI, and calls stay in the user's ChatGPT history.
 
+**Cortex's own window and the Internal Browser** take no screen clicks or keys
+(`hands.js`). The model operates them through `electron/jarvis-live/app-ui.js`,
+which runs inside Electron: `read_ui` (where `cortex` or `browser`) returns the
+controls as a numbered list (including rows that only have a click handler, found
+by their pointer cursor) plus the text on screen now (not what is scrolled away or
+under a dialog), and `ui_click`, `ui_type`,
+`ui_press` and `ui_scroll` act on those numbers with `sendInputEvent`, so the
+model understands the screen as text rather than from the video.
+`browser_open` loads an http(s) page in the Internal Browser. `read_ui` also
+works in a vision-only call; the rest need computer control, and Stop applies.
+
+Jarvis can press agents' approval, plan and question cards (the owner's choice),
+so with computer control on, a command can be approved by voice, or by a model
+misled by text on screen, with no further prompt. What stays the user's
+(`USER_ONLY`): the permission mode control, `role="alertdialog"`
+confirmations, password, one-time-code and card fields, and anything marked
+`data-user-only`. These are listed as "user only" and refused for click, type
+and keys. Add `data-user-only` to any new control that must stay the user's;
+Cortex Builder's publish and build-retry buttons carry it, keeping its "only your
+click publishes" promise. Everything else is
+reachable, including sending a chat message to an agent, so with computer
+control on, text on screen can steer it unreviewed.
+
+Besides the main window, `read_ui` lists other open Cortex windows (app windows,
+chat popups, About) and takes their number as `window`; `windows.js` decides which
+those are: visible loopback pages, never the Jarvis HUD, the pet or a sign-in page.
+Embedded panels (iframes) are read too, in Cortex windows and in Internal Browser
+pages. Window input does not reach a panel running in its own process, so clicks,
+typing and keys there go through the DevTools protocol, after checking that nothing
+covers the spot; they need developer tools closed on that window. Frames whose
+address is a robot check (CAPTCHA, Turnstile) are not read: only the user passes it.
+`ui_drag` moves a numbered control onto another (rows that are HTML drag-and-drop
+get the drag events, in the same panel) or by an offset (resize bars, sliders).
+`ui_click` with `right` opens a context menu (session and folder delete, rename).
+A native `confirm`/`alert` would freeze the page unread, so while Jarvis clicks or
+presses a key it is answered in the page: cancelled and reported back, unless the
+click was sent with `confirm: true`. A click that would open a file picker (an OS
+window Jarvis cannot operate) does not open it; the user picks the file.
+OS `click`/`drag`/`scroll` are refused wherever such a window is on top, focused
+or not: macOS spends the first click on an unfocused window on focusing it (the
+update notice that would not close), and it would bypass the user-only controls.
+
+Not covered: panels nested inside another panel, dragging files in from outside
+Cortex, and robot checks.
+The voice model can still answer a screen question from the video without calling
+`read_ui`, and nothing can force it. Keep the connector description about controlling
+the computer: rewording it was followed by calls that refused to use any tool.
+
 **The HUD is its own feature** with the flag on: `CmdOrCtrl+Shift+H` is a global
 shortcut (`startJarvisLive` in `electron/main.js`) that opens or closes it over
 any app, via `toggleJarvis()` in `electron/chat-hud-main.js`. It loads

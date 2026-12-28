@@ -1115,7 +1115,7 @@ export default function BuilderApp({
                       </div>
                       <div className={styles.row}>
                         <button
-                          type="button"
+                          type="button" data-user-only
                           className={`${styles.button} ${styles.primary}`}
                           disabled={busy !== null}
                           onClick={() => {
