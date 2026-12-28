@@ -1962,17 +1962,20 @@ function createMacosPhoneAutomationRunner({
     });
   }
 
-  function reserveJxaAdmission(signal) {
+  function reserveJxaAdmission(signal, command) {
     // Setting the reservation before returning control is deliberate: two
     // callers that arrive in adjacent microtasks cannot both observe an idle
     // runner and spawn concurrent osascript children.
     if (signal?.aborted) return Promise.reject(cancellationError());
     const previous = activeJxaAdmission;
     if (previous) {
+      // A passive inbound scan runs for twenty seconds and is re-armed at once.
+      // Waiting for it would fail every outgoing call while answering is on.
+      if (command !== 'watch_inbound') previous.preempt?.();
       // Recheck after the prior child is physically gone. Another caller may
       // have reserved the slot in the intervening microtask, in which case the
       // recursive admission waits again instead of permitting a second spawn.
-      return waitForJxaAdmission(previous, signal).then(() => reserveJxaAdmission(signal));
+      return waitForJxaAdmission(previous, signal).then(() => reserveJxaAdmission(signal, command));
     }
     let resolveExited;
     const admission = {
@@ -2086,6 +2089,12 @@ function createMacosPhoneAutomationRunner({
         if (signal && abortListener) signal.removeEventListener('abort', abortListener);
         callback();
       };
+      if (request.command === 'watch_inbound') {
+        admission.preempt = () => {
+          try { child.kill('SIGKILL'); } catch { /* already exited */ }
+          finish(() => resolve({ ok: true, state: 'idle' }));
+        };
+      }
       timer = setTimeout(() => {
         try { child.kill('SIGKILL'); } catch { /* already exited */ }
         finish(() => reject(new LocalConciergePhoneAutomationError(
@@ -2226,7 +2235,7 @@ function createMacosPhoneAutomationRunner({
         freshIdleProof,
       }), 'utf8');
     });
-    const admission = reserveJxaAdmission(signal);
+    const admission = reserveJxaAdmission(signal, request.command);
     // Preserve the old runner's immediate spawn/listener registration when no
     // child is active. This matters for a very fast child exit as well as for
     // hermetic fixtures that emit stdout/exit in the caller's next statement.

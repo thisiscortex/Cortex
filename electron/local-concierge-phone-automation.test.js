@@ -2013,3 +2013,20 @@ test('the macOS 27 call line is read by its fixed path without walking the banne
   assert.equal(read(window), 'Your iPhone - 0:07');
   assert.equal(read({ uiElements: [] }), '', 'another layout falls back to the bounded walk');
 });
+
+test('an inbound scan is stopped for a real command instead of failing it', async () => {
+  const watchChild = fakeChild({ autoExit: false });
+  const { runner, spawnCalls } = runnerHarness([
+    watchChild,
+    fakeChild({ output: JSON.stringify({ ok: true, state: 'dialing' }) }),
+  ]);
+  const watching = runner.watchInbound();
+  await new Promise((resolve) => setImmediate(resolve));
+  const dialing = runner.dial(PHONE);
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.deepEqual(await watching, { ok: true, state: 'idle' });
+  watchChild.emit('exit', 9);
+  watchChild.emit('close', 9);
+  assert.deepEqual(await dialing, { ok: true, state: 'dialing' });
+  assert.equal(spawnCalls.length, 2);
+});

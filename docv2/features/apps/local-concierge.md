@@ -93,3 +93,8 @@ from the sidebar's call history. Inbound calls are not recorded.
 The connected check reads the call banner's status line by its fixed path. On
 macOS 27 and later a line without a timer means "not yet", without the slower
 banner walk, which is kept for older releases and unknown layouts.
+
+## Outgoing calls while automatic answering is on
+
+The inbound watch is a passive 20-second scan. Any other Phone command stops it
+and takes its place, so an armed watch no longer makes the readiness probe fail.
