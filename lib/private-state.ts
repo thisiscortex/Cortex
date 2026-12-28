@@ -58,6 +58,12 @@ const SDDL_TRUSTEE_SIDS: Readonly<Record<string, string>> = {
 
 function normalizedSddlTrustee(trustee: string): string {
   const normalized = trustee.trim().toUpperCase();
+  // SDDL writes the built-in Administrator (RID 500) as `LA`, so that account
+  // never sees its own SID in a saved DACL.
+  if (normalized === 'LA') {
+    const sid = windowsUserSid().toUpperCase();
+    if (/^S-1-5-21-(\d+-){3}500$/.test(sid)) return sid;
+  }
   return SDDL_TRUSTEE_SIDS[normalized] || normalized;
 }
 
@@ -128,8 +134,14 @@ function repairUnexpectedWindowsAcl(targetPath: string, kind: PrivateStateKind, 
     );
   }
   runIcacls(
-    [targetPath, '/remove:d', `*${sid}`, '*S-1-5-18', '/c', '/q'],
+    [targetPath, '/remove:d', `*${sid}`, '/c', '/q'],
     `remove unexpected Windows deny rules from ${targetPath}`,
+  );
+  // `/grant:r` leaves an explicit SYSTEM entry with other inheritance flags in
+  // place, so drop every SYSTEM entry before granting the exact one.
+  runIcacls(
+    [targetPath, '/remove', '*S-1-5-18', '/c', '/q'],
+    `reset the Windows SYSTEM entries on ${targetPath}`,
   );
   const grant = kind === 'directory' ? '(OI)(CI)F' : 'F';
   runIcacls(

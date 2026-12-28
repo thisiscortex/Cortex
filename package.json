@@ -47,7 +47,7 @@
     "verify:electron-dev-branded-app": "node scripts/verify-electron-dev-branded-app.mjs",
     "verify:python-qualification": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/verify-python-qualification.ps1",
     "verify:dependency-locks": "node scripts/verify-dependency-locks.mjs",
-    "verify:private-state": "bun scripts/verify-private-state.ts",
+    "verify:private-state": "bun scripts/verify-private-state-admin-alias.ts && bun scripts/verify-private-state.ts",
     "verify:git-review": "bun scripts/verify-git-review.ts && bun test components/session-workspace/preserveChangeSummaries.test.ts",
     "verify:git-review:layout": "bun scripts/git-review/run-split-layout.mjs",
     "verify:git-review:last-turn": "bun scripts/git-review/run-latest-turn-changes.mjs",
