@@ -127,7 +127,9 @@ const tools = [
   // Whether the session allows it is checked per call (the switch can change
   // while a held provider process keeps this worker alive).
   ...(process.platform === 'darwin' && !subagentLevel && !voiceSessionId && hostCapability && hasApprovalAuthority ? POINTER_CONTEXT_TOOLS : []),
-  ...(!subagentLevel && !voiceSessionId && hostCapability && hasApprovalAuthority ? MCP_MANAGEMENT_TOOLS : []),
+  // Voice may look; adding and removing servers needs a typed turn.
+  ...(!subagentLevel && hostCapability && hasApprovalAuthority
+    ? MCP_MANAGEMENT_TOOLS.filter((item) => !voiceSessionId || item.name === 'mcp_list') : []),
   ...(!voiceSessionId && hasApprovalAuthority ? [{
     name: 'session_handoff',
     description: 'Queue a fork or transcript continuation in another local provider after this turn finishes. Forks carry completed visible text only, not tool calls, reasoning or attachments. Summarize needed state in prompt, call once, then send a brief final reply confirming it is queued.',
@@ -614,7 +616,7 @@ async function handleToolCall(request) {
     });
   }
   if (MCP_MANAGEMENT_TOOL_NAMES.has(request.params.name)) {
-    if (voiceSessionId || subagentLevel || !hostCapability || !hasApprovalAuthority) {
+    if ((voiceSessionId && request.params.name !== 'mcp_list') || subagentLevel || !hostCapability || !hasApprovalAuthority) {
       throw new Error('MCP management is unavailable in this Cortex worker.');
     }
     return callMcpManagementTool(request.params.name, request.params.arguments ?? {}, {

@@ -853,3 +853,34 @@ test('an OS click on an unfocused Cortex window on top is refused; another app a
   await assert.rejects(run('click', { x: 20, y: 20 }), /own window/);
   assert.deepEqual(performed, ['click']);
 });
+
+test('after a failed action Jarvis Live is not left until the user speaks again', async () => {
+  const server = fakeServer();
+  const moved = [];
+  const events = [];
+  const live = createJarvisLive({
+    storeFile: temporaryFile(), api: server.api, closeDelayMs: 5,
+    execute: async () => { throw new Error('navigation failed'); },
+    ownWindows: async (name) => { moved.push(name); return ''; }, emit: (event) => events.push(event.kind),
+  });
+  await live.enable({ autoApprove: true });
+  await live.startCall();
+  const call = async (id, name, args) => {
+    live.event(toolCall(`t${id}`, 'link_1', name, args));
+    server.commands.push(command(id, name, args));
+    await until(() => server.responses.length === id);
+    return server.responses[id - 1].resp_json.result;
+  };
+  await call(1, 'press_key', { key: 'return' });
+  for (const [id, name] of [[2, 'switch_to_normal'], [3, 'close_hud']]) {
+    const result = await call(id, name, {});
+    assert.equal(result.isError, true);
+    assert.match(result.content[0].text, /user has not asked/);
+  }
+  live.event(JSON.stringify({ type: 'data_message', data: JSON.stringify({ payload: { type: 'tool_update', update_type: 'hangup' } }) }));
+  assert.deepEqual([moved, events.includes('close-requested')], [[], false]);
+  live.event(JSON.stringify({ type: 'data_message', data: JSON.stringify({ payload: { type: 'chat_message_delta', delta: { o: 'add', p: '', v: { message: { id: 'u1', author: { role: 'user' }, content: { parts: ['switch to normal Jarvis'] } } } } } }) }));
+  assert.equal((await call(4, 'switch_to_normal', {})).isError, false);
+  assert.deepEqual(moved, ['switch_to_normal']);
+  await live.stopCall();
+});

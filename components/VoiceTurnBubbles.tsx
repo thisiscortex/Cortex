@@ -8,6 +8,7 @@ import { useFilePreviewChips } from './file-preview/useFilePreviewChips';
 import { formatText } from './format';
 import { VoiceAvatar } from './voice-history/VoiceAvatar';
 import { ScreenTaskSteps } from './chat/composites/ScreenTaskSteps';
+import { CopyMessageButton } from './chat/primitives/CopyMessageButton';
 
 export type { VoiceTurn } from '@/lib/voice/realtime-ui';
 
@@ -65,6 +66,7 @@ export default function VoiceTurnBubbles({
                 {streaming ? <StreamingDots /> : null}
               </div>
               {turn.screenTask ? <ScreenTaskSteps {...turn.screenTask} /> : null}
+              {!streaming && turn.text.trim() ? <div className="msg-meta"><CopyMessageButton text={turn.text} /></div> : null}
             </div>
           </div>
         );

@@ -5,7 +5,7 @@ import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
 import { POST as mcpAgentRoute } from '../app/api/mcp/agent/route';
 import { POST as approvalRoute } from '../app/api/session/[slug]/[sessionId]/approval/route';
-import { registerApprovalTurn, unregisterApprovalTurn } from '../lib/approval-registry';
+import { rebindApprovalTurnSession, registerApprovalTurn, unregisterApprovalTurn } from '../lib/approval-registry';
 import { mintInternalBrowserCapability } from '../lib/internal-browser-capability';
 import { resetMcpAgentManagementForTests, setMcpAgentBackendForTests } from '../lib/mcp-agent-management';
 import { registerActiveTurn, unregisterActiveTurn } from '../lib/turn-control-registry';
@@ -278,16 +278,37 @@ try {
     if (provider === 'meta') assert.equal(structured(await client.callTool({ name: 'mcp_list', arguments: {} })).code, 'mcp_capability_invalid');
   }
 
-  const voice = startTurn('mcp-e2e-turn-voice', 'mcp-e2e-voice');
+  // A voice call keeps one approval id; each executor turn runs under its own id.
+  const voiceApprovalId = 'codex-realtime:mcp-e2e-voice:fixture';
+  registerActiveTurn({ turnId: 'mcp-e2e-voice-turn', provider: 'codex', sessionId: 'mcp-e2e-voice' });
+  registerApprovalTurn({ turnId: voiceApprovalId, sessionId: 'mcp-e2e-voice', send: () => {} });
+  liveTurns.add('mcp-e2e-voice-turn');
+  liveTurns.add(voiceApprovalId);
+  const voice: Turn = { turnId: voiceApprovalId, sessionId: 'mcp-e2e-voice', capability: mintInternalBrowserCapability('mcp-e2e-voice', origin), approvals: [] };
   const voiceClient = await clientFor(voice, { CORTEX_REALTIME_VOICE_SESSION_ID: voice.sessionId }); extraClients.push(voiceClient);
   const voiceTools = (await voiceClient.listTools()).tools.map((tool) => tool.name);
-  assert.equal(voiceTools.some((name) => name.startsWith('mcp_')), false, 'voice workers must not expose MCP management');
+  assert.deepEqual(voiceTools.filter((name) => name.startsWith('mcp_')), ['mcp_list'], 'voice workers may list MCP servers, never change them');
+  assert.equal(structured(await voiceClient.callTool({ name: 'mcp_list', arguments: {} })).ok, true);
   await assert.rejects(
-    voiceClient.callTool({ name: 'mcp_list', arguments: {} }),
+    voiceClient.callTool({ name: 'mcp_remove', arguments: { name: 'fixed' } }),
     /unavailable/i,
-    'voice workers must also reject a direct call to an unadvertised MCP-management name',
+    'voice workers must reject a direct call to a change tool',
   );
+  // A call opened on a new chat: rebound to the provider's session, worker still holding the draft capability.
+  const draftApprovalId = 'codex-realtime:draft-voice-e2e:fixture';
+  registerApprovalTurn({ turnId: draftApprovalId, sessionId: 'draft-voice-e2e', send: () => {} });
+  liveTurns.add(draftApprovalId);
+  const draft: Turn = { turnId: draftApprovalId, sessionId: 'draft-voice-e2e', capability: mintInternalBrowserCapability('draft-voice-e2e', origin), approvals: [] };
+  const draftClient = await clientFor(draft, { CORTEX_REALTIME_VOICE_SESSION_ID: draft.sessionId }); extraClients.push(draftClient);
+  rebindApprovalTurnSession(draftApprovalId, 'mcp-e2e-voice');
+  assert.equal(structured(await draftClient.callTool({ name: 'mcp_list', arguments: {} })).ok, true, 'a voice call that started as a draft may still list');
+  unregisterApprovalTurn(draftApprovalId);
+  liveTurns.delete(draftApprovalId);
   stopTurn(voice);
+  unregisterActiveTurn('mcp-e2e-voice-turn');
+  liveTurns.delete('mcp-e2e-voice-turn');
+  const ended = await voiceClient.callTool({ name: 'mcp_list', arguments: {} });
+  assert.equal(structured(ended).code, 'mcp_capability_invalid', 'no listing once the voice turn is over');
 
   console.log('PASS: MCP management E2E covered stdio tool gating, host authority, card/chat confirmation, redaction, preflight, apply-once and provider limits');
 } finally {

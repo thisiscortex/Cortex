@@ -20,6 +20,8 @@ const TOOLS_VERSION = crypto.createHash('sha256').update(JSON.stringify(TOOLS)).
 
 // Tools that only move Cortex's own windows: no input is sent, so they also work vision-only.
 const OWN_WINDOW_TOOLS = new Set(['hide_hud', 'show_hud', 'bring_hud_to_front', 'move_hud', 'show_cortex', 'cortex_full_screen', 'cortex_exit_full_screen']);
+const LEAVES_CALL = new Set(['switch_to_turbo', 'switch_to_normal', 'close_hud']);
+const HEARD_WAIT_MS = 1500;
 const CORTEX_NAME = /^\s*c\.?o\.?r\.?t\.?e\.?x\.?(\s+(ai|app))?\s*$/i;
 
 function createJarvisLive({ storeFile, api = createApi(), execute, appUi = async () => { throw new Error('Not available.'); }, ownWindows = async () => { throw new Error('Not available.'); }, emit = () => {}, log = () => {}, gate = createCallGate(), closeDelayMs = 2500 }) {
@@ -74,6 +76,11 @@ function createJarvisLive({ storeFile, api = createApi(), execute, appUi = async
     }
     log('tool', { name, args: valid.text === undefined ? valid : { ...valid, text: undefined, characters: valid.text.length } });
     if (name === 'stop_control') { halt(current); return 'Computer control is stopped for this call.'; }
+    // Leaving is the user's call: after a failure the voice model tends to hand off on its own.
+    if (LEAVES_CALL.has(name) && !await userSpokeSinceFailure(current)) {
+      log('tool-refused', { name, reason: 'after-failure' });
+      throw new Error('Refused: an action failed and the user has not asked to leave Jarvis Live since. Do not switch or close: tell the user what failed and wait for them.');
+    }
     if (name === 'close_hud') {
       closeSoon(current);
       return 'Jarvis is closing. Say goodbye in a few words.';
@@ -91,7 +98,7 @@ function createJarvisLive({ storeFile, api = createApi(), execute, appUi = async
     // open_app never launches Cortex; asking for it by name means show it.
     if (name === 'open_app' && CORTEX_NAME.test(valid.name)) return ownWindows('show_cortex');
     // Reading sends no input, so it works vision-only too.
-    if (name === 'read_ui') return (await appUi(name, valid, { signal: current.abort.signal })).text;
+    if (name === 'read_ui' || (name === 'cortex_menu' && !valid.item)) return (await appUi(name, valid, { signal: current.abort.signal })).text;
     // Vision only. ChatGPT runs tools without asking even when the link is at its
     // default, so the refusal has to happen here.
     if (!current.control) {
@@ -107,7 +114,7 @@ function createJarvisLive({ storeFile, api = createApi(), execute, appUi = async
     }
     // One action at a time: three pollers can deliver commands together.
     const result = current.chain.then(async () => {
-      if (current.abort.signal.aborted) throw new Error('Computer control is stopped.');
+      current.abort.signal.throwIfAborted();
       emit({ kind: 'tool', name });
       try {
         const context = { signal: current.abort.signal, frame: current.frame };
@@ -116,6 +123,7 @@ function createJarvisLive({ storeFile, api = createApi(), execute, appUi = async
         return done.text;
       } catch (error) {
         actions.add(name, valid, error);
+        current.failed = true;
         log('tool-failed', { name, error: error.message });
         if (error.code === 'emergency_stop') halt(current);
         throw error;
@@ -125,10 +133,16 @@ function createJarvisLive({ storeFile, api = createApi(), execute, appUi = async
     return result;
   }
 
+  /** The words of a request can be transcribed just after the call they caused. */
+  async function userSpokeSinceFailure(current) {
+    for (let waited = 0; current.failed && waited < HEARD_WAIT_MS; waited += 100) await sleep(100);
+    return !current.failed;
+  }
+
   /** No more input for this call; the voice stays connected. */
   function halt(current) {
     if (current.abort.signal.aborted) return;
-    current.abort.abort(new Error('Computer control is stopped.'));
+    current.abort.abort(new Error('Computer control is stopped for this call: the user stopped it.'));
     log('control-stopped', {});
     emit({ kind: 'control-stopped' });
   }
@@ -143,7 +157,7 @@ function createJarvisLive({ storeFile, api = createApi(), execute, appUi = async
     const current = call;
     if (!current) return;
     call = null;
-    current.abort.abort(new Error('Computer control is stopped.')); // physical control first
+    current.abort.abort(new Error('This Jarvis Live call has ended, so nothing more was done.')); // physical control first
     gate.close();
     await current.poller.stop();
     log('call-stopped', {});
@@ -207,15 +221,18 @@ function createJarvisLive({ storeFile, api = createApi(), execute, appUi = async
         onPayload: (payload) => {
           conversation.observe(payload);
           // ChatGPT has its own way to hang up, which it prefers over close_hud when asked to close.
-          if (payload?.type === 'tool_update' && payload.update_type === 'hangup') closeSoon(call);
+          if (payload?.type === 'tool_update' && payload.update_type === 'hangup' && !call?.failed) closeSoon(call);
         },
-        onMessage: (message) => emit({ kind: 'message', ...message, voice: true }),
+        onMessage: (message) => {
+          if (message.role === 'user' && call) call.failed = false;
+          emit({ kind: 'message', ...message, voice: true });
+        },
         onToolCall: (request) => gate.announce(request),
         onApproval: (request) => emit({ kind: 'approval-needed', name: String(request.path || '').split('/').pop() }),
         onError: (message) => emit({ kind: 'error', message }),
       });
       const poller = startPolling({ api, tunnel, callTool, onControl: (ok) => emit({ kind: ok ? 'control-restored' : 'control-lost' }) });
-      call = { control: autoApprove, reader, poller, abort: new AbortController(), chain: Promise.resolve(), frame: null, source: 0 };
+      call = { failed: false, control: autoApprove, reader, poller, abort: new AbortController(), chain: Promise.resolve(), frame: null, source: 0 };
       markUsed();
       log('call-started', {});
     }),

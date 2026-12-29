@@ -352,7 +352,7 @@ const TOLD = 'new Promise((done) => setTimeout(() => done(window.__jarvisFrame),
  * page in the Internal Browser. `front(window)` brings that Cortex window forward so
  * the user sees each step. `others()` lists the further windows as { id, title }.
  */
-function createAppUi({ target, openUrl, front = async () => {}, others = () => [], platform = process.platform }) {
+function createAppUi({ target, openUrl, front = async () => {}, others = () => [], menu = async () => { throw new Error('Not available.'); }, platform = process.platform }) {
   // For each page, which numbers of the last read belong to which embedded panel.
   const panels = new WeakMap();
 
@@ -560,6 +560,12 @@ function createAppUi({ target, openUrl, front = async () => {}, others = () => [
   }
 
   return async function appUi(name, args, { signal } = {}) {
+    if (name === 'cortex_menu') {
+      // Listing moves nothing; pressing brings Cortex forward so the user sees it.
+      if (args.item) await front();
+      signal?.throwIfAborted();
+      return menu(args);
+    }
     if (name === 'browser_open') {
       let url;
       try { url = new URL(/^[a-z][a-z0-9+.-]*:\/\//i.test(args.url) ? args.url : `https://${args.url}`); } catch { throw new Error('That is not a web address.'); }
@@ -641,6 +647,6 @@ function createAppUi({ target, openUrl, front = async () => {}, others = () => [
   };
 }
 
-const APP_UI_TOOLS = new Set(['read_ui', 'ui_click', 'ui_type', 'ui_press', 'ui_scroll', 'ui_drag', 'browser_open']);
+const APP_UI_TOOLS = new Set(['read_ui', 'ui_click', 'ui_type', 'ui_press', 'ui_scroll', 'ui_drag', 'browser_open', 'cortex_menu']);
 
 module.exports = { createAppUi, APP_UI_TOOLS, USER_ONLY, pageAgent };

@@ -29,6 +29,7 @@ const FIELDS: Record<string, readonly string[]> = {
   font_size_get: [],
   font_size_set: ['size'],
   jarvis_live_open: [],
+  cortex_menu: ['item', 'confirm', 'close'],
   project_tag_list: ['provider', 'slug'],
   project_tag_create: ['name', 'color'],
   project_tag_update: ['tagId', 'name', 'color'],
@@ -98,6 +99,10 @@ export function validateCortexTool(body: unknown): { tool: string; args: CortexT
     }
     if (key === 'refresh') {
       if (typeof value !== 'boolean') fail('Invalid refresh.');
+      continue;
+    }
+    if (key === 'confirm' || key === 'close') {
+      if (typeof value !== 'boolean') fail(`Invalid ${key}.`);
       continue;
     }
     if (key === 'pinned') {

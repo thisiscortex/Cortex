@@ -70,6 +70,10 @@ choice (`settings.computerBackend`), like Computer on/off; a session row only ma
   with its voice. No request is carried over: Turbo asks what to do.
   `switch_to_normal` hands over the same way to Jarvis voice on CUA, on any plan. When Live was not opened by a
   chat's voice, both hand over to the chat on screen, and to a new Codex chat only when there is none.
+  Leaving Live is the user's call: once an action fails, `switch_to_turbo`, `switch_to_normal`, `close_hud` and
+  ChatGPT's own hang-up are ignored until the user speaks again (`service.js`).
+- Jarvis voice (and Turbo) may call `cortex.mcp_list` to list the provider's MCP servers; adding or removing one
+  still needs a typed turn. Call Concierge tools are typed-turn only.
 
 The voice panel and the Jarvis HUD name the mode with a coloured badge
 (`JarvisModeBadge`): Jarvis Voice, Jarvis Turbo (computer use on Skyreverse) and
@@ -129,6 +133,12 @@ Cortex Builder's publish and build-retry buttons carry it, keeping its "only you
 click publishes" promise. Everything else is
 reachable, including sending a chat message to an agent, so with computer
 control on, text on screen can steer it unreviewed.
+
+Cortex's menu bar is native, so neither screen clicks nor `read_ui` reach it. `cortex_menu` (`app-menu.js`)
+lists it and presses items from inside Electron; Quit, Hide, Edit and developer roles, Close window, Chat HUD and
+Dive are left out. Check for Updates answers in words instead of opening its native dialog, and installs only with
+`confirm: true`.
+Naming a menu itself (for example `Cortex` or `View`) opens it on the macOS menu bar through CuaDriver `invoke_menu` and leaves it open until the user asks to close it (`close: true`), until the next click or key press, which closes it first, or until the call ends; the driver service accepts only a one-label path, so it cannot press an item. Normal Jarvis and typed chats have the same `cortex_menu` through the Cortex MCP (`/api/cortex-tools` → the desktop host → Electron main); their computer control is separate, so it does not close an open menu first.
 
 Besides the main window, `read_ui` lists other open Cortex windows (app windows,
 chat popups, About) and takes their number as `window`; `windows.js` decides which

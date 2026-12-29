@@ -30,7 +30,7 @@ const {
 } = require('./cua-driver-protocol.js');
 
 const CURSOR_ACTIONS = new Set(['click', 'type', 'key', 'scroll', 'drag']);
-const DESKTOP_TOOLS = new Set(['click', 'drag', 'scroll', 'type_text', 'press_key', 'hotkey', 'bring_to_front', 'list_windows']);
+const DESKTOP_TOOLS = new Set(['click', 'drag', 'scroll', 'type_text', 'press_key', 'hotkey', 'bring_to_front', 'list_windows', 'invoke_menu']);
 export const CORTEX_AGENT_CURSOR_PROFILE = Object.freeze({
   themeId: 'cua.default',
   reducedMotion: 'auto',
@@ -444,6 +444,15 @@ export function createCuaDriverService({ createTransport, log = () => {}, now = 
         // Front first.
         .sort((a, b) => (b.z_index ?? 0) - (a.z_index ?? 0))
         .map((window) => ({ app: window.app_name, bounds: window.bounds, pid: window.pid, window_id: window.window_id })) };
+    }
+    if (tool === 'invoke_menu') {
+      // One label only: this opens a menu on the menu bar and can never press an item in it.
+      if (!Array.isArray(args.path) || args.path.length !== 1) throw driverError('Only a menu bar menu can be opened.', 'action_not_allowed');
+      const opened = await registry.call(String(key), (client) => client.transport.callTool(
+        tool, { pid: args.pid, window_id: args.window_id, path: [String(args.path[0])], delivery_mode: 'foreground' },
+      ));
+      if (opened?.isError) throw driverError('CuaDriver could not open that menu.', 'driver_action_rejected');
+      return {};
     }
     const front = tool === 'bring_to_front';
     const result = await registry.call(String(key), (client) => client.transport.callTool(

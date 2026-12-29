@@ -1713,6 +1713,21 @@ function showAboutWindow() {
 // is current. Shared by the macOS app menu and the Windows/Linux Help menu.
 // This is the manual fallback for a user who wants to update without waiting
 // on the background auto-updater (e.g. after the app crashed mid-update).
+/** For Jarvis Live: the same check, answered in words instead of a native dialog it cannot read. */
+async function checkForUpdatesForVoice(install) {
+  const response = await fetch(`${APP_URL}/api/update`);
+  if (!response.ok) throw new Error(appLocale.t('dlgUpdateCheckFailMsg'));
+  const check = await response.json();
+  if (check?.updateAvailable) {
+    if (!install) return 'An update is available and was not installed. Ask the user whether to install it.';
+    await checkForUpdatesFromMenu();
+    return 'The update is installing; its progress is in the About window.';
+  }
+  return check?.current
+    ? appLocale.t('dlgUpToDateVer', { app: ACTIVE_PRODUCT_PROFILE.marketingName, v: check.current })
+    : appLocale.t('dlgUpToDatePlain', { app: ACTIVE_PRODUCT_PROFILE.marketingName });
+}
+
 async function checkForUpdatesFromMenu() {
   try {
     const checkRes = await fetch(`${APP_URL}/api/update`);
@@ -1846,7 +1861,7 @@ function buildAppMenu() {
               // This is the manual fallback for a user who wants to update
               // without waiting on the background auto-updater (e.g. after
               // the app crashed mid-update and needs a nudge to retry).
-              { label: appLocale.t('appMenuCheckUpdates'), click: () => { void checkForUpdatesFromMenu(); } },
+              { id: 'check-updates', label: appLocale.t('appMenuCheckUpdates'), click: () => { void checkForUpdatesFromMenu(); } },
               settingsMenuItem,
               { type: 'separator' },
               { role: 'services' },
@@ -1972,7 +1987,7 @@ function buildAppMenu() {
           : [
               { type: 'separator' },
               { label: appLocale.t('appMenuAbout', { app: app.name }), click: () => { void showAboutWindow(); } },
-              { label: appLocale.t('appMenuCheckUpdates'), click: () => { void checkForUpdatesFromMenu(); } },
+              { id: 'check-updates', label: appLocale.t('appMenuCheckUpdates'), click: () => { void checkForUpdatesFromMenu(); } },
             ]),
       ],
     },
@@ -2522,6 +2537,16 @@ async function bringCortexToFront() {
   return win;
 }
 
+/** `cortex_menu` from a chat or its voice: main owns the menu bar, so no renderer is involved. */
+async function pressAppMenu({ item, confirm, close }) {
+  if (!jarvisLive) return { ok: false, error: 'The Cortex menu is not available in this build.' };
+  try {
+    return { ok: true, text: (await jarvisLive.menu({ item, confirm, close })).text };
+  } catch (error) {
+    return { ok: false, error: error.message };
+  }
+}
+
 function startJarvisLive() {
   if (!JARVIS_LIVE_ENABLED) return;
   jarvisLive = setupJarvisLive({
@@ -2545,6 +2570,8 @@ function startJarvisLive() {
       return response.ok ? response.json() : null;
     },
     onLine: (line) => chatHudController?.addTranscriptLine(line),
+    getMenu: () => Menu.getApplicationMenu(),
+    menuRunners: { 'check-updates': checkForUpdatesForVoice },
   });
   // The HUD is Jarvis: one shortcut opens or closes it over any app.
   const registered = globalShortcut.register(JARVIS_HUD_SHORTCUT, () => {
@@ -3191,7 +3218,7 @@ app.whenReady().then(async () => {
   const sidebarAgent = createSidebarAgent({ ipcMain, getMainWindow: () => mainWindow });
   app.once('before-quit', () => sidebarAgent.dispose());
   sessionOpenHost = createSessionOpenHost({
-    sidebar: (command) => sidebarAgent.request(command),
+    sidebar: (command) => (command?.action === 'app_menu' ? pressAppMenu(command) : sidebarAgent.request(command)),
     openWorkspace: (target) => taskNotificationActivation.activate({ type: 'durable', ...target }, null),
     openPopup: (target) => chatPopupController.open(target),
     openDraft: async (target) => {
