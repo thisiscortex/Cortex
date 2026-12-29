@@ -6407,7 +6407,7 @@
     "greetingTitle": "Gọi đến: người gọi sẽ nghe gì",
     "greetingMac": "Cortex chào người gọi, nói mình là trợ lý AI nghe máy thay bạn, báo cuộc gọi được ghi thành ghi chú riêng, rồi hỏi họ cần gì.",
     "greetingWindows": "Cortex chào người gọi, nói mình là trợ lý AI nghe máy thay bạn, rồi hỏi họ cần gì. Không lưu âm thanh hay bản chép lời.",
-    "greetingFixed": "Nội dung này cố định.",
+    "greetingFixed": "Soul đổi được tên và giọng điệu; câu báo là AI và có ghi chép luôn được giữ.",
     "historyHint": "Cuộc gọi đã lưu nằm ở mục Inbound Call Assistant trên sidebar.",
     "errUpdate": "Không đổi được chế độ nghe máy. Bản này có thể chưa hỗ trợ âm thanh cuộc gọi.",
     "macEnableDisclosure": "Khi bật, Cortex sẽ nghe các cuộc gọi đến trên Mac này, kể cả cuộc gọi riêng. Nó tự giới thiệu là trợ lý AI và lưu ghi chú riêng cho từng cuộc gọi. Bạn có thể tắt bất cứ lúc nào từ sidebar hoặc Settings.",
@@ -6423,6 +6423,12 @@
     "recordingHint": "Lưu trên máy này. Khi bật, Cortex báo trong lời chào cho người nghe là cuộc gọi được ghi âm.",
     "recordingToggle": "Ghi âm cuộc gọi đi",
     "recordingOn": "Bật",
-    "recordingOff": "Tắt"
+    "recordingOff": "Tắt",
+    "soulTitle": "Soul",
+    "soulHint": "Trợ lý là ai và nói chuyện thế nào, cả khi gọi đi lẫn nghe máy. Trợ lý luôn nói rõ mình là AI. Áp dụng từ cuộc gọi kế tiếp.",
+    "soulExample": "Tên em là Mai, trợ lý của anh. Nói tiếng Việt trừ khi được dặn khác, thân thiện và ngắn gọn.\nGọi chủ máy là \"anh Nam\".\nNếu gặp hộp thư thoại, để lại lời nhắn ngắn nêu lý do gọi và báo sẽ gọi lại.",
+    "soulSave": "Lưu",
+    "soulSaved": "Đã lưu",
+    "soulUseExample": "Dùng mẫu"
   }
 }

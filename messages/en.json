@@ -6303,7 +6303,7 @@
     "greetingTitle": "Incoming calls: what callers hear",
     "greetingMac": "Cortex greets the caller, says it is an AI assistant answering for you, says the call is being transcribed into a private note, and asks what they need.",
     "greetingWindows": "Cortex greets the caller, says it is an AI assistant answering for you, and asks what they need. No audio or verbatim transcript is stored.",
-    "greetingFixed": "This wording is fixed.",
+    "greetingFixed": "Soul can change the name and tone; the AI and transcription notices always stay.",
     "historyHint": "Saved calls are under Inbound Call Assistant in the sidebar.",
     "errUpdate": "Could not change answering. This build may not support live call audio.",
     "macEnableDisclosure": "Cortex will answer incoming calls on this Mac, including personal calls, while this setting is on. It says it is an AI assistant and saves a private note of each call. Turn it off any time from the sidebar or Settings.",
@@ -6319,6 +6319,12 @@
     "recordingHint": "Saved on this computer. When on, Cortex tells the other person in its greeting that the call is recorded.",
     "recordingToggle": "Record outgoing calls",
     "recordingOn": "On",
-    "recordingOff": "Off"
+    "recordingOff": "Off",
+    "soulTitle": "Soul",
+    "soulHint": "Who the assistant is and how it talks, on calls it places and answers. It always says it is an AI. Applies from the next call.",
+    "soulExample": "Your name is Mai, my assistant. Speak Vietnamese unless I ask otherwise, warm and brief.\nCall me \"anh Nam\".\nIf you reach voicemail, leave a short message with why you called and say I will call again.",
+    "soulSave": "Save",
+    "soulSaved": "Saved",
+    "soulUseExample": "Use example"
   }
 }

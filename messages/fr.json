@@ -6297,7 +6297,7 @@
     "greetingTitle": "Appels entrants : ce qu'entend l'appelant",
     "greetingMac": "Cortex salue l'appelant, se présente comme un assistant IA qui répond à votre place, annonce que l'appel est transcrit dans une note privée et demande la raison de l'appel.",
     "greetingWindows": "Cortex salue l'appelant, se présente comme un assistant IA qui répond à votre place et demande la raison de l'appel. Aucun audio ni transcription mot à mot n'est conservé.",
-    "greetingFixed": "Ce texte est fixe.",
+    "greetingFixed": "Le soul peut changer le nom et le ton ; les mentions d'IA et de transcription restent toujours.",
     "historyHint": "Les appels enregistrés sont sous Inbound Call Assistant dans la barre latérale.",
     "errUpdate": "Impossible de changer la réponse automatique. Cette version ne prend peut-être pas en charge l'audio des appels.",
     "macEnableDisclosure": "Tant que ce réglage est activé, Cortex répond aux appels entrants sur ce Mac, y compris les appels personnels. Il se présente comme un assistant IA et enregistre une note privée de chaque appel. Désactivable à tout moment depuis la barre latérale ou les Réglages.",
@@ -6313,6 +6313,12 @@
     "recordingHint": "Enregistré sur cet ordinateur. Si activé, Cortex annonce dès l’accueil que l’appel est enregistré.",
     "recordingToggle": "Enregistrer les appels sortants",
     "recordingOn": "Activé",
-    "recordingOff": "Désactivé"
+    "recordingOff": "Désactivé",
+    "soulTitle": "Soul",
+    "soulHint": "Qui est l'assistant et comment il parle, pour les appels émis et reçus. Il précise toujours qu'il est une IA. Effectif dès le prochain appel.",
+    "soulExample": "Tu t'appelles Mai, mon assistante. Parle français sauf indication contraire, avec chaleur et concision.\nAppelle-moi « Monsieur Nam ».\nSi tu tombes sur la messagerie, laisse un court message avec la raison de l'appel et dis que je rappellerai.",
+    "soulSave": "Enregistrer",
+    "soulSaved": "Enregistré",
+    "soulUseExample": "Utiliser l'exemple"
   }
 }

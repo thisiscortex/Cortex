@@ -98,3 +98,14 @@ banner walk, which is kept for older releases and unknown layouts.
 
 The inbound watch is a passive 20-second scan. Any other Phone command stops it
 and takes its place, so an armed watch no longer makes the readiness probe fail.
+
+## Call Assistant soul
+
+The Call Assistant window has a free-text "Soul" (up to 2000 characters), saved
+in `local-concierge/call-soul.json` through
+`/api/local-concierge/outbound/soul`. It sets the assistant's name, tone,
+language, how it refers to the user and how it handles cases such as voicemail.
+It applies to outgoing and answered calls from the next session. The text is
+appended as delimited JSON after the fixed speech policy and cannot remove the
+AI disclosure, the recording or transcription notice, or the data and commitment
+limits. With nothing saved the prompts are unchanged.

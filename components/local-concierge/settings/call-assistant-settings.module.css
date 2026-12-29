@@ -81,7 +81,8 @@
   background: transparent; color: var(--cortex-text-muted); cursor: pointer;
 }
 .gear:hover { background: rgba(var(--cortex-line), 0.1); color: var(--cortex-text); }
-.page { height: 100vh; overflow: auto; padding: 20px; background: var(--cortex-bg); }
+/* 100%, not 100vh: body is zoomed by --font-scale and already sized for it. */
+.page { flex: 1; height: 100%; overflow: auto; padding: 20px 20px 36px; background: var(--cortex-bg); }
 .page > section { max-width: 640px; margin: 0 auto; }
 
 .card {
@@ -94,6 +95,19 @@
   border: 1px solid rgba(var(--cortex-line), 0.18); background: rgba(var(--cortex-line), 0.04);
 }
 .field input:focus-visible { outline: 2px solid var(--cortex-accent); outline-offset: 1px; }
+.field textarea {
+  width: 100%;
+  resize: vertical;
+  padding: 8px 10px;
+  border: 1px solid var(--cortex-border);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--cortex-text);
+  font: inherit;
+  font-size: 12px;
+  line-height: 1.5;
+}
+.field textarea:focus-visible { outline: 2px solid var(--cortex-accent); outline-offset: 1px; }
 .card .bubble { align-self: stretch; margin: 0; }
 .action:disabled { opacity: 0.5; cursor: default; }
 .check { display: flex; align-items: center; gap: 8px; align-self: stretch; font-size: 12px; }
