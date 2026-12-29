@@ -2,6 +2,44 @@
   "schema": 1,
   "releases": [
     {
+      "tag": "1.1.20",
+      "date": "2026-12-29",
+      "items": [
+        {
+          "kind": "new",
+          "text": {
+            "en": "Jarvis: talk with Claude's own voice on any chat, with a live transcript, and it can hand work to the open chat.",
+            "vi": "Jarvis: trò chuyện bằng giọng của Claude ở mọi chat, có transcript trực tiếp và giao được việc cho chat đang mở.",
+            "fr": "Jarvis : parlez avec la voix de Claude dans n’importe quelle conversation, avec transcription en direct et délégation des tâches à la conversation ouverte."
+          }
+        },
+        {
+          "kind": "new",
+          "text": {
+            "en": "Claude voice: control the call by speaking, such as end call, mute, deafen, computer use or Turbo.",
+            "vi": "Giọng Claude: điều khiển cuộc gọi bằng lời nói, như kết thúc, tắt mic, tắt tiếng, computer use hoặc Turbo.",
+            "fr": "Voix Claude : contrôlez l’appel à la voix (raccrocher, couper le micro ou le son, computer use, Turbo)."
+          }
+        },
+        {
+          "kind": "improved",
+          "text": {
+            "en": "Jarvis: one default voice for every chat, changed in Settings or by asking; a running call switches right away. Codex Realtime is the default, with Claude voice as the fallback.",
+            "vi": "Jarvis: một giọng mặc định cho mọi chat, đổi trong Cài đặt hoặc bằng cách yêu cầu; cuộc gọi đang chạy chuyển ngay. Mặc định là Codex Realtime, dự phòng là giọng Claude.",
+            "fr": "Jarvis : une seule voix par défaut pour toutes les conversations, à changer dans les Réglages ou sur demande ; l’appel en cours bascule aussitôt. Codex Realtime par défaut, la voix Claude en secours."
+          }
+        },
+        {
+          "kind": "improved",
+          "text": {
+            "en": "Computer: Skyreverse is now shown as Turbo.",
+            "vi": "Computer: Skyreverse nay hiển thị là Turbo.",
+            "fr": "Computer : Skyreverse s’affiche désormais sous le nom Turbo."
+          }
+        }
+      ]
+    },
+    {
       "tag": "1.1.19",
       "date": "2026-12-29",
       "items": [
