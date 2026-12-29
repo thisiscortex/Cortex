@@ -345,7 +345,6 @@ import type {
   VoiceEligibleApproval,
   ViewToggleKey,
   VoiceTtsKeyProvider,
-  ReportWebStatus,
   SweetWalletDashboardStatus,
   W3iHedgeFundStatus,
 } from './session-workspace/types';
@@ -755,12 +754,6 @@ declare global {
         status?: () => Promise<SweetWalletDashboardStatus>;
         open?: () => Promise<SweetWalletDashboardStatus>;
         reset?: () => Promise<SweetWalletDashboardStatus>;
-      };
-      reportWeb?: {
-        status?: () => Promise<ReportWebStatus>;
-        install?: () => Promise<ReportWebStatus>;
-        open?: () => Promise<ReportWebStatus>;
-        uninstall?: () => Promise<ReportWebStatus>;
       };
       accountant?: {
         status?: () => Promise<{ available: boolean; open: boolean; surface: string }>;

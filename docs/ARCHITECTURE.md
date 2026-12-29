@@ -3578,33 +3578,16 @@ the follow-up turn to the onboarding chat (text) or appends it to the live call
 
 ### Web3 Accountant App Store boundary
 
-Web3 Accountant is a hosted `native-app` backed by and reviewed against private upstream
-`dopamineapp/report-web` commit
-`3ff254bbd26a35bd7294e69de62a5668f8e257f5`; Cortex does not vendor or modify
-that private source. Its desktop call path is Store card -> fixed `reportWeb`
-preload namespace -> no-argument, sender-checked, subscription-gated IPC ->
-`electron/report-web-main.js` -> the fixed
-`https://report-web-mu.vercel.app/` origin. The dedicated BrowserWindow uses
-`persist:report-web`, no product preload, Node disabled, context isolation,
-sandboxing, web security, disabled DevTools, denied page permissions, and
-same-origin top-frame navigation. HTTPS popups are denied in-window and handed
-to the operating system. The install receipt records the reviewed upstream
-commit and is invalidated when Cortex changes that record, but it does not
-attest the bytes at the separately mutable hosted deployment.
-
-Installed local sessions receive `web3_accountant` through
-`lib/report-web-mcp.ts` -> `scripts/report-web-mcp/server.mjs`. Its only remote
-calls are GETs to `/balance-mrl` and `/balance-mrl-sol` on the fixed hosted
-origin. The MCP validates EVM/base58 public addresses, an eight-chain EVM
-allowlist or Solana mainnet, real UTC dates with a ten-year maximum range, and
-a 0-100 transaction-result bound. Redirects are rejected, the upstream JSON
-body is capped at 8 MiB, and model-facing normalized output is capped at 24,000
-characters. Codex/Meta/Local include the spec in their app-server pool key;
-Claude merges it per turn, Antigravity/Grok serialize and restore temporary
-provider config, and Kimi receives an ACP stdio descriptor. Neither the native
-window nor MCP receives a wallet key or signing/mutation path. Web3 Accountant,
-Moralis, Alchemy, Helius, Jupiter, and public-chain responses are untrusted
-external-data boundaries.
+Web3 Accountant is an ordinary `bundled` App Store package built and released from
+the private `thisiscortex/report-web` repository (`npm run package`). Cortex and W3I hold none of its source,
+controller, preload bridge or MCP server. The signed registry supplies it under
+the id `report-web`; the generic engine installs it, runs `control/server.mjs`
+on a loopback port, opens the window from `POST /api/open`, serves its API-key
+page as the settings surface, and injects its `web3-accountant` MCP. The package
+runs Next.js on this computer with the user's own Alchemy and Helius keys, kept
+in the app's data folder. It is read-only: no wallet key, signing or transaction.
+The App Store lists it only once a release is published and its signed registry
+entry and listing are deployed.
 
 ### Crucix App Store boundary
 
@@ -3729,6 +3712,8 @@ inside that app's installed directory before package removal.
 `electron/app-surface-main.js` resolves either surface through the generic Next
 route and opens a sender-bound sandboxed window; it contains no product IDs or
 product lifecycle code.
+These windows open no child windows: an `https` link opens in the Internal Browser,
+other targets are dropped, and file previews open nothing at all.
 API 1.13 lets a native launch service declare `activation: "on-demand"`:
 installation retains its port and receipt without starting a process. Open
 acquires the service and performs its first health check. Other managed

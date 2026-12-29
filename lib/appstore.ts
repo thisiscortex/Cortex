@@ -13,14 +13,12 @@ import { MIN_CORTEX_API } from '@/lib/appstore/api-version';
 import { productExtensions } from '@/lib/product/extensions';
 import { ACTIVE_PRODUCT_ID } from '@/lib/product/profile';
 import {
-  REPORT_WEB_PRODUCT_ID,
   W3I_AUCTION_PRODUCT_ID,
   W3I_HEDGE_FUND_PRODUCT_ID,
   W3I_ONE_TAP_SELL_PRODUCT_ID,
 } from '@/products/w3i/extensions';
 
 export {
-  REPORT_WEB_PRODUCT_ID,
   SWEET_WALLET_DASHBOARD_PRODUCT_ID,
   W3I_AUCTION_PRODUCT_ID,
   W3I_HEDGE_FUND_PRODUCT_ID,
@@ -350,7 +348,6 @@ export const KNOWN_PRODUCT_IDS = new Set([
   W3I_HEDGE_FUND_PRODUCT_ID,
   W3I_AUCTION_PRODUCT_ID,
   W3I_ONE_TAP_SELL_PRODUCT_ID,
-  REPORT_WEB_PRODUCT_ID,
   POSTIZ_PRODUCT_ID,
   CRUCIX_PRODUCT_ID,
   OPENBOT_PRODUCT_ID,

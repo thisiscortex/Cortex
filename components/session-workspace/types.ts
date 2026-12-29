@@ -241,7 +241,6 @@ export type W3iHedgeFundStatus = {
 };
 
 export type SweetWalletDashboardStatus = W3iHedgeFundStatus & { readOnly?: boolean };
-export type ReportWebStatus = SweetWalletDashboardStatus & { remoteOrigin?: string };
 
 export type PostizCaptureCompletion = {
   id: number;

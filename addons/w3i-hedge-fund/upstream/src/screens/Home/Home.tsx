@@ -493,7 +493,7 @@ function Home() {
                   </>
                 ) : (
                   <>
-                    <Typography fontWeight={800} sx={{ mt: 1.2 }}>Connect Cortex MetaMask</Typography>
+                    <Typography fontWeight={800} sx={{ mt: 1.2 }}>Connect W3I MetaMask</Typography>
                     <Typography variant="body2" color="text.secondary" sx={{ mt: .4, lineHeight: 1.5 }}>
                       Share one account to load balances—never your seed phrase or private key.
                     </Typography>

@@ -3021,11 +3021,27 @@ app.whenReady().then(async () => {
   });
   for (const controller of productExtensionControllers) await controller?.start?.();
   const productSurfaceOpeners = Object.assign({}, ...productExtensionControllers.map((controller) => controller?.surfaceOpeners || {}));
+  // A link clicked in an app's own window opens in the Internal Browser, in the
+  // main window, like a link clicked there.
+  const openAppWindowLink = (url) => {
+    if (!internalBrowser || !mainWindow || mainWindow.isDestroyed()) return shell.openExternal(url);
+    mainWindow.show();
+    mainWindow.focus();
+    const opening = sessionWorkbenchCurrentOwner && typeof internalBrowser.navigateForWorkspace === 'function'
+      ? internalBrowser.navigateForWorkspace(sessionWorkbenchCurrentOwner, url)
+      : internalBrowser.navigate(url);
+    return Promise.resolve(opening).catch((error) => {
+      if (typeof error?.code === 'string' && error.code.startsWith('ERR_')) return;
+      console.error('Failed to open an app link in the internal browser:', error);
+      return shell.openExternal(url);
+    });
+  };
   appSurfaceController = createAppSurfaceController({
     BrowserWindow,
     ipcMain,
     dialog,
     shell,
+    openLink: openAppWindowLink,
     getMainWindow: () => mainWindow,
     getAppUrl: () => APP_URL,
     surfaceOpeners: productSurfaceOpeners,

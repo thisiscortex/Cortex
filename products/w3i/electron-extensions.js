@@ -5,7 +5,6 @@ const { createW3iAuctionController } = require('../../electron/w3i-auction-main'
 const { createW3iOneTapSellController } = require('../../electron/w3i-one-tap-sell-main');
 const { createSweetWalletDashboardController } = require('../../electron/sweet-wallet-dashboard-main');
 const { createSweetOnboardingController } = require('../../electron/sweet-onboarding-main');
-const { createReportWebController } = require('../../electron/report-web-main');
 const { createW3iAnalyticsController } = require('../../electron/w3i-analytics-main');
 const { createDopamineMobileLinkController } = require('../../electron/dopamine-mobile-link-main');
 
@@ -19,7 +18,6 @@ module.exports = Object.freeze([{
       createW3iHedgeFundController(context),
       createSweetWalletDashboardController({ ...context, trackAnalytics: analytics.track }),
       createSweetOnboardingController(context),
-      createReportWebController(context),
       createDopamineMobileLinkController(context),
     ];
     const auction = createW3iAuctionController(context);

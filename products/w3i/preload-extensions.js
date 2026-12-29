@@ -32,12 +32,6 @@ module.exports = Object.freeze([{
         beginCamera: () => ipcRenderer.invoke('dopamine-link-camera-begin'),
         endCamera: () => ipcRenderer.invoke('dopamine-link-camera-end'),
       },
-      reportWeb: {
-        status: () => ipcRenderer.invoke('report-web-status'),
-        install: () => ipcRenderer.invoke('report-web-install'),
-        open: () => ipcRenderer.invoke('report-web-open'),
-        uninstall: () => ipcRenderer.invoke('report-web-uninstall'),
-      },
     };
   },
 }]);

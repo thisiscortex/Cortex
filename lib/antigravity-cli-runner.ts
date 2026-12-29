@@ -2,11 +2,10 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import { spawn, execFile, type ChildProcessWithoutNullStreams } from 'child_process';
-import { AI_TRADER_PRODUCT_ID, REPORT_WEB_PRODUCT_ID, W3I_HEDGE_FUND_PRODUCT_ID } from './appstore';
+import { AI_TRADER_PRODUCT_ID, W3I_HEDGE_FUND_PRODUCT_ID } from './appstore';
 import { aiTraderMcpSpawnSpec, type AiTraderMcpSpawnSpec } from './ai-trader-mcp';
 import { w3iHedgeFundMcpSpawnSpec, type W3iHedgeFundMcpSpawnSpec } from './w3i-hedge-fund-mcp';
 import { SWEET_WALLET_DASHBOARD_MCP_NAME, sweetWalletDashboardMcpSpawnSpec, type SweetWalletDashboardMcpSpawnSpec } from './sweet-wallet-dashboard-mcp';
-import { REPORT_WEB_MCP_NAME, reportWebMcpSpawnSpec, type ReportWebMcpSpawnSpec } from './report-web-mcp';
 import { installedAppMcpSpecs, type AppMcpSpec } from './appstore/engine/mcp';
 import { crmMcpSpawnSpec, type CrmMcpSpawnSpec } from './comp-crm/mcp';
 import {
@@ -101,9 +100,6 @@ export async function runAgyTurn(input: RunTurnInput): Promise<RunTurnResult> {
     ? w3iHedgeFundMcpSpawnSpec()
     : null;
   const sweetWalletDashboardSpec = sweetWalletDashboardMcpSpawnSpec();
-  const reportWebSpec = loadSettings().installedProducts[REPORT_WEB_PRODUCT_ID] === true
-    ? reportWebMcpSpawnSpec()
-    : null;
   const appMcpSpecs = installedAppMcpSpecs({ provider: 'antigravity', enabledAppIds: input.appMcps, permissionMode: input.permissionMode, chromeDevToolsTarget: input.cortexContext?.chromeDevToolsTarget, sessionIdentity: input.sessionIdentity, origin: input.cortexContext?.origin, approvalTurnId: input.approvalTurnId });
   const crmSpec = crmMcpSpawnSpec(input.crm);
   const conciergeSpec = localConciergeMcpSpawnSpec(input.concierge);
@@ -164,7 +160,7 @@ export async function runAgyTurn(input: RunTurnInput): Promise<RunTurnResult> {
 
   let reply: string;
   try {
-    reply = await withTemporaryCortexMcps(computerControlSpec, aiTraderSpec, w3iHedgeFundSpec, sweetWalletDashboardSpec, reportWebSpec, crmSpec, conciergeSpec, nativeAutomationSpec, cortexBuilderSpec, cortexContextSpec, cortexSpec, appMcpSpecs, () => {
+    reply = await withTemporaryCortexMcps(computerControlSpec, aiTraderSpec, w3iHedgeFundSpec, sweetWalletDashboardSpec, crmSpec, conciergeSpec, nativeAutomationSpec, cortexBuilderSpec, cortexContextSpec, cortexSpec, appMcpSpecs, () => {
       // Lock held: no other Antigravity turn is running, so a conversation that appears now is ours.
       if (!resumeId) {
         cachedConversationBeforeRun = latestConversationForCwd(cwd);
@@ -291,7 +287,6 @@ export async function withTemporaryCortexMcps<T>(
   aiTrader: AiTraderMcpSpawnSpec | null,
   w3iHedgeFund: W3iHedgeFundMcpSpawnSpec | null,
   sweetWalletDashboard: SweetWalletDashboardMcpSpawnSpec | null,
-  reportWeb: ReportWebMcpSpawnSpec | null,
   crm: CrmMcpSpawnSpec | null,
   concierge: LocalConciergeMcpSpawnSpec | null,
   nativeAutomation: NativeAutomationMcpSpawnSpec | null,
@@ -306,7 +301,7 @@ export async function withTemporaryCortexMcps<T>(
   let previous: PreviousMcpConfigFile | null = null;
   try {
     previous = readMcpConfigFile();
-    writeMcpConfigFile(mergeCortexMcps(previous.text, computerControl, aiTrader, w3iHedgeFund, sweetWalletDashboard, reportWeb, crm, concierge, nativeAutomation, cortexBuilder, cortexContext, cortex, appMcps));
+    writeMcpConfigFile(mergeCortexMcps(previous.text, computerControl, aiTrader, w3iHedgeFund, sweetWalletDashboard, crm, concierge, nativeAutomation, cortexBuilder, cortexContext, cortex, appMcps));
     setAntigravityPersistentConfigOverlay({
       read: () => previous?.text || '{}',
       mutate: operation => {
@@ -398,7 +393,6 @@ function mergeCortexMcps(
   aiTrader: AiTraderMcpSpawnSpec | null,
   w3iHedgeFund: W3iHedgeFundMcpSpawnSpec | null,
   sweetWalletDashboard: SweetWalletDashboardMcpSpawnSpec | null,
-  reportWeb: ReportWebMcpSpawnSpec | null,
   crm: CrmMcpSpawnSpec | null,
   concierge: LocalConciergeMcpSpawnSpec | null,
   nativeAutomation: NativeAutomationMcpSpawnSpec | null,
@@ -444,13 +438,6 @@ function mergeCortexMcps(
       command: sweetWalletDashboard.nodeBin,
       args: [sweetWalletDashboard.serverPath],
       env: sweetWalletDashboard.env,
-    };
-  }
-  if (reportWeb) {
-    mcpServers[REPORT_WEB_MCP_NAME] = {
-      command: reportWeb.nodeBin,
-      args: [reportWeb.serverPath],
-      env: reportWeb.env,
     };
   }
   if (crm) {

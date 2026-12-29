@@ -14,12 +14,11 @@ import {
   resolveSessionPath,
   slugToCwd,
 } from '@/lib/sessions';
-import { AI_TRADER_PRODUCT_ID, OPENBOT_PRODUCT_ID, OPENMONTAGE_PRODUCT_ID, POSTIZ_PRODUCT_ID, REPORT_WEB_PRODUCT_ID, SKOOL_PRODUCT_ID, W3I_HEDGE_FUND_PRODUCT_ID } from '@/lib/appstore';
+import { AI_TRADER_PRODUCT_ID, OPENBOT_PRODUCT_ID, OPENMONTAGE_PRODUCT_ID, POSTIZ_PRODUCT_ID, SKOOL_PRODUCT_ID, W3I_HEDGE_FUND_PRODUCT_ID } from '@/lib/appstore';
 import { aiTraderMcpSpawnSpec } from '@/lib/ai-trader-mcp';
 import { claudeTradingSkillSettings, tradingSkillEnvironment } from '@/lib/trading-skill-activation';
 import { w3iHedgeFundMcpSpawnSpec } from '@/lib/w3i-hedge-fund-mcp';
 import { sweetWalletDashboardMcpSpawnSpec } from '@/lib/sweet-wallet-dashboard-mcp';
-import { reportWebMcpSpawnSpec } from '@/lib/report-web-mcp';
 import { crmMcpSpawnSpec } from '@/lib/comp-crm/mcp';
 import { localConciergeMcpSpawnSpec, scrubLocalConciergeProviderEnvironment } from '@/lib/local-concierge/mcp';
 import { cortexBuilderMcpSpawnSpec } from '@/lib/cortex-builder-mcp';
@@ -347,9 +346,6 @@ export async function runClaudeTurn({
     ? w3iHedgeFundMcpSpawnSpec()
     : null;
   const sweetWalletDashboardSpec = sweetWalletDashboardMcpSpawnSpec();
-  const reportWebSpec = installedProducts[REPORT_WEB_PRODUCT_ID] === true
-    ? reportWebMcpSpawnSpec()
-    : null;
   const cortexBuilderSpec = cortexBuilder ? cortexBuilderMcpSpawnSpec() : null;
   const cortexContextSpec = cortexContext
     ? cortexContextMcpSpawnSpec(lease ? { ...cortexContext, questionLease: lease.token } : cortexContext)
@@ -408,9 +404,6 @@ export async function runClaudeTurn({
       : {}),
     ...(sweetWalletDashboardSpec
       ? { sweet_wallet_dashboard: { command: sweetWalletDashboardSpec.nodeBin, args: [sweetWalletDashboardSpec.serverPath], env: sweetWalletDashboardSpec.env } }
-      : {}),
-    ...(reportWebSpec
-      ? { web3_accountant: { command: reportWebSpec.nodeBin, args: [reportWebSpec.serverPath], env: reportWebSpec.env } }
       : {}),
     ...(cortexBuilderSpec
       ? { cortex_builder: { command: cortexBuilderSpec.nodeBin, args: [cortexBuilderSpec.serverPath], env: cortexBuilderSpec.env } }

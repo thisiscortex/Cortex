@@ -7359,30 +7359,15 @@ Known IDs:
   child receives a loopback URL and bridge token, never the Sweet tokens, and
   its status/read tools operate on and report the currently selected top-tab app. There
   are no generic GraphQL/RPC/URL, private-key, signer, claim, or transaction tools.
-- Web3 Accountant: a `native-app` Store product backed by and reviewed against private upstream
-  `dopamineapp/report-web` commit
-  `3ff254bbd26a35bd7294e69de62a5668f8e257f5`. Open loads the fixed hosted
-  `report-web-mu.vercel.app` UI in a dedicated sandboxed, no-preload,
-  permissionless Electron partition. The app builds historical accounting
-  reports for public EVM wallets on Ethereum, BSC, Polygon, Arbitrum,
-  Optimism, Base, Avalanche, and Fantom, plus public Solana mainnet wallets.
-  Wallet addresses, networks, dates, and report requests cross the hosted
-  Web3 Accountant boundary and its configured Moralis, Alchemy, Helius, Jupiter,
-  and public-chain providers. Install explains that egress before writing the
-  review-record receipt. The hosted deployment can change independently of
-  that source revision, so the receipt is provenance metadata rather than a
-  remote-byte attestation. Uninstall clears the isolated local browser profile and
-  receipt, but cannot erase remote provider data or change wallet/chain state.
-- The installed `web3_accountant` MCP is injected into Claude, Codex, Meta, Local,
-  Antigravity, Grok, and Kimi. `web3_accountant_status`,
-  `get_evm_wallet_report`, and `get_solana_wallet_report` accept only a
-  validated public address, one allowlisted network, a real bounded UTC date
-  range, and a transaction-result limit. They call only the fixed hosted JSON
-  routes, reject redirects and oversized responses, and return normalized,
-  size-bounded month-end/accounting data. The child has no arbitrary URL,
-  private key, signer, wallet, PDF/CSV file export, transaction, or Electron
-  IPC authority; results remain unaudited external data rather than tax,
-  financial, or investment advice.
+- Web3 Accountant: an installable package from the private `thisiscortex/report-web` repository.
+  It runs on this computer with the user's own Alchemy and Helius keys, builds
+  historical EVM (Ethereum, BSC, Polygon, Arbitrum, Optimism, Base, Avalanche)
+  and Solana wallet reports with CSV and PDF export, and has its own API-key
+  settings page. Fantom is not supported. It appears once the release and its
+  registry entry are published.
+- Its `web3-accountant` MCP (`web3_accountant_status`,
+  `get_evm_wallet_report`, `get_solana_wallet_report`) comes with the package
+  and reads only from the app's own loopback service.
 
 Display metadata for remotely managed products, including GitNexus, comes from
 the hosted `thisiscortex.com/api/listings` catalog. Install authority comes from

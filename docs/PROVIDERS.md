@@ -412,7 +412,7 @@ state.
 | Obsidian toggle | Session `--plugin-dir` skills + vault guidance | `CODEX_HOME` skills, sandbox network access, vault guidance | Not currently wired by Local engine | Not centrally supported | Not centrally supported | Not centrally supported |
 | REA session opt-in (0.1 beta) | Session MCP; verified JADX 0.7.1 + Apktool 2.12.1, managed JDK 21 fallback, discovered ADB/browser | Required app-server MCP; model turn waits for `ready`; 30 s startup / 450 s tool timeout; managed toolchain env | Required isolated app-server MCP with the same readiness, timeout and managed toolchain policy | Not yet qualified | Not yet qualified | Not yet qualified |
 | Installed AI Trader app | Injected product MCP | Injected app-server MCP config | Injected app-server MCP config | Temporary `mcp_config.json` entry | Temporary Grok TOML entry | Per-session ACP MCP injection |
-| Installed Web3 Accountant app | Injected read-only `web3_accountant` MCP | Injected app-server MCP config | Injected app-server MCP config | Temporary `mcp_config.json` entry | Temporary Grok TOML entry | Per-session ACP MCP injection |
+| Installed Web3 Accountant app | Package-owned read-only `web3-accountant` MCP, injected like every installed app | Same | Same | Same | Same | Same |
 | Installed W3I Auction app | Injected `w3i-auction` MCP: reads plus unsigned prepared calldata, no signing or submission | Injected app-server MCP config | Injected app-server MCP config | Temporary `mcp_config.json` entry | Temporary Grok TOML entry | Per-session ACP MCP injection |
 | Installed W3I One Tap Sell app | Injected read-only `w3i-one-tap-sell` MCP | Injected app-server MCP config | Injected app-server MCP config | Temporary `mcp_config.json` entry | Temporary Grok TOML entry | Per-session ACP MCP injection |
 | Installed Comp AI CRM | Session-leased MCP config, per-turn capability | Turn-capability app-server config | Turn-capability app-server config | Temporary `mcp_config.json` entry with exact restore | Temporary Grok TOML entry with exact restore | Per-session ACP MCP injection |
@@ -2027,14 +2027,12 @@ explicitly new ephemeral thread may reuse an initialized process by spawn
 identity, one turn at a time, with five-minute idle eviction. Any failed RPC or
 Stop/interrupt kills that process instead of returning it to the pool.
 Installed product MCPs are part of that per-spawn identity. Sweet Wallet
-Dashboard adds `sweet_wallet_dashboard` and Web3 Accountant adds `web3_accountant` only
-while the respective App Store flag is installed; their spawn specs are
+Dashboard adds `sweet_wallet_dashboard` only
+while its App Store flag is installed; its spawn spec is
 included in the pool key so a Codex, Meta, or Local process cannot be reused
 across an install/uninstall boundary. Sweet's child receives only a loopback
 bridge URL/token and exposes six fixed read views against the app currently
-selected in the dashboard's top tabs. Web3 Accountant's child receives only the
-fixed hosted origin and exposes three bounded public-wallet report tools.
-Neither child receives saved wallet credentials or a generic URL/write surface.
+selected in the dashboard's top tabs. It does not receive saved wallet credentials or a generic URL/write surface.
 Sweet profit-wallet updates use a separate product-window-only renderer token
 and are not exposed through the MCP child or any local provider configuration.
 

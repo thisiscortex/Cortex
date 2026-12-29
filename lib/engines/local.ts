@@ -2,11 +2,10 @@ import fs from 'fs';
 import { codexTradingSkillConfig, tradingSkillEnvironment } from '@/lib/trading-skill-activation';
 import os from 'os';
 import path from 'path';
-import { AI_TRADER_PRODUCT_ID, REPORT_WEB_PRODUCT_ID, W3I_HEDGE_FUND_PRODUCT_ID } from '@/lib/appstore';
+import { AI_TRADER_PRODUCT_ID, W3I_HEDGE_FUND_PRODUCT_ID } from '@/lib/appstore';
 import { aiTraderMcpSpawnSpec } from '@/lib/ai-trader-mcp';
 import { w3iHedgeFundMcpSpawnSpec } from '@/lib/w3i-hedge-fund-mcp';
 import { sweetWalletDashboardMcpSpawnSpec } from '@/lib/sweet-wallet-dashboard-mcp';
-import { reportWebMcpSpawnSpec } from '@/lib/report-web-mcp';
 import { installedAppMcpSpecs } from '@/lib/appstore/engine/mcp';
 import { crmMcpSpawnSpec } from '@/lib/comp-crm/mcp';
 import { localConciergeMcpSpawnSpec } from '@/lib/local-concierge/mcp';
@@ -217,9 +216,6 @@ async function runLocalTurn({
         ? w3iHedgeFundMcpSpawnSpec()
         : null,
       sweetWalletDashboard: sweetWalletDashboardMcpSpawnSpec(),
-      reportWeb: settings.installedProducts[REPORT_WEB_PRODUCT_ID] === true
-        ? reportWebMcpSpawnSpec()
-        : null,
       appMcps: installedAppMcpSpecs({ provider: 'local', enabledAppIds: appMcps, permissionMode, chromeDevToolsTarget: cortexContext?.chromeDevToolsTarget, sessionIdentity, origin: cortexContext?.origin, approvalTurnId }),
       cortexBuilder: cortexBuilder ? cortexBuilderMcpSpawnSpec() : null,
       cortexContext: cortexContext ? cortexContextMcpSpawnSpec(cortexContext) : null,

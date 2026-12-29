@@ -1,11 +1,10 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { AI_TRADER_PRODUCT_ID, REPORT_WEB_PRODUCT_ID, W3I_HEDGE_FUND_PRODUCT_ID } from './appstore';
+import { AI_TRADER_PRODUCT_ID, W3I_HEDGE_FUND_PRODUCT_ID } from './appstore';
 import { aiTraderMcpSpawnSpec } from './ai-trader-mcp';
 import { w3iHedgeFundMcpSpawnSpec } from './w3i-hedge-fund-mcp';
 import { sweetWalletDashboardMcpSpawnSpec } from './sweet-wallet-dashboard-mcp';
-import { reportWebMcpSpawnSpec } from './report-web-mcp';
 import { installedAppMcpSpecs } from './appstore/engine/mcp';
 import { crmMcpSpawnSpec } from './comp-crm/mcp';
 import { LOCAL_CONCIERGE_MCP_NAME, localConciergeMcpSpawnSpec } from './local-concierge/mcp';
@@ -52,9 +51,6 @@ export async function runKimiTurn(input: RunTurnInput): Promise<RunTurnResult> {
     ? w3iHedgeFundMcpSpawnSpec()
     : null;
   const sweetWalletDashboardSpec = sweetWalletDashboardMcpSpawnSpec();
-  const reportWebSpec = loadSettings().installedProducts[REPORT_WEB_PRODUCT_ID] === true
-    ? reportWebMcpSpawnSpec()
-    : null;
   const appMcpSpecs = installedAppMcpSpecs({ provider: 'kimi', enabledAppIds: input.appMcps, permissionMode: input.permissionMode, chromeDevToolsTarget: input.cortexContext?.chromeDevToolsTarget, sessionIdentity: input.sessionIdentity, origin: input.cortexContext?.origin, approvalTurnId: input.approvalTurnId });
   const crmSpec = crmMcpSpawnSpec(input.crm);
   const conciergeSpec = localConciergeMcpSpawnSpec(input.concierge);
@@ -66,7 +62,6 @@ export async function runKimiTurn(input: RunTurnInput): Promise<RunTurnResult> {
     ...(aiTraderSpec ? [stdioMcpServer('ai_trader', aiTraderSpec)] : []),
     ...(w3iHedgeFundSpec ? [stdioMcpServer('w3i_hedge_fund', w3iHedgeFundSpec)] : []),
     ...(sweetWalletDashboardSpec ? [stdioMcpServer('sweet_wallet_dashboard', sweetWalletDashboardSpec)] : []),
-    ...(reportWebSpec ? [stdioMcpServer('web3_accountant', reportWebSpec)] : []),
     ...(crmSpec ? [stdioMcpServer('crm', crmSpec)] : []),
     ...(conciergeSpec ? [stdioMcpServer(LOCAL_CONCIERGE_MCP_NAME, conciergeSpec)] : []),
     ...(cortexBuilderSpec ? [stdioMcpServer('cortex_builder', cortexBuilderSpec)] : []),

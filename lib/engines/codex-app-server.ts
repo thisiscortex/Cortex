@@ -7,7 +7,6 @@ import { activeProviderApiKey } from '@/lib/provider-auth';
 import { codexAiTraderMcpArgs, type AiTraderMcpSpawnSpec } from '@/lib/ai-trader-mcp';
 import { codexW3iHedgeFundMcpArgs, type W3iHedgeFundMcpSpawnSpec } from '@/lib/w3i-hedge-fund-mcp';
 import { codexSweetWalletDashboardMcpArgs, type SweetWalletDashboardMcpSpawnSpec } from '@/lib/sweet-wallet-dashboard-mcp';
-import { codexReportWebMcpArgs, type ReportWebMcpSpawnSpec } from '@/lib/report-web-mcp';
 import { uiRefFromToolResult } from '@/lib/mcp-ui';
 import { codexAsyncQuestionPresentation } from '@/lib/session-transcripts/codex-parser';
 import { isCodexComputerUseIdentity, runningComputerUsePresentation } from '@/lib/computer-use-presentation';
@@ -170,7 +169,6 @@ interface AppServerClientOptions {
   aiTrader?: AiTraderMcpSpawnSpec | null;
   w3iHedgeFund?: W3iHedgeFundMcpSpawnSpec | null;
   sweetWalletDashboard?: SweetWalletDashboardMcpSpawnSpec | null;
-  reportWeb?: ReportWebMcpSpawnSpec | null;
   crm?: CrmMcpSpawnSpec | null;
   concierge?: LocalConciergeMcpSpawnSpec | null;
   cortexBuilder?: CortexBuilderMcpSpawnSpec | null;
@@ -235,7 +233,6 @@ export interface AppServerTurnInput {
   /** Installed Sweet referral dashboard tools; all operations are read-only. */
   sweetWalletDashboard?: SweetWalletDashboardMcpSpawnSpec | null;
   /** Installed Web3 Accountant public-wallet accounting tools; all operations are read-only. */
-  reportWeb?: ReportWebMcpSpawnSpec | null;
   crm?: CrmMcpSpawnSpec | null;
   concierge?: LocalConciergeMcpSpawnSpec | null;
   /** Optional product-scoped MCP server for Cortex Builder assistant turns. */
@@ -401,7 +398,6 @@ function poolKey(binPath: string, cwd: string, options: AppServerClientOptions):
     aiTrader: options.aiTrader ?? null,
     w3iHedgeFund: options.w3iHedgeFund ?? null,
     sweetWalletDashboard: options.sweetWalletDashboard ?? null,
-    reportWeb: options.reportWeb ?? null,
     cortexBuilder: options.cortexBuilder ?? null,
     cortexContext: options.cortexContext ?? null,
     // The handoff path is random and consumed at spawn; what the child runs
@@ -966,7 +962,6 @@ export async function runAppServerTurn({
   aiTrader,
   w3iHedgeFund,
   sweetWalletDashboard,
-  reportWeb,
   crm,
   concierge,
   cortexBuilder,
@@ -1024,7 +1019,6 @@ export async function runAppServerTurn({
     aiTrader,
     w3iHedgeFund,
     sweetWalletDashboard,
-    reportWeb,
     crm,
     concierge,
     cortexBuilder,
@@ -2730,7 +2724,6 @@ function appServerArgs(options: AppServerClientOptions): string[] {
   if (options.aiTrader) args.push(...codexAiTraderMcpArgs(options.aiTrader));
   if (options.w3iHedgeFund) args.push(...codexW3iHedgeFundMcpArgs(options.w3iHedgeFund));
   if (options.sweetWalletDashboard) args.push(...codexSweetWalletDashboardMcpArgs(options.sweetWalletDashboard));
-  if (options.reportWeb) args.push(...codexReportWebMcpArgs(options.reportWeb));
   if (options.cortexBuilder) args.push(...codexCortexBuilderMcpArgs(options.cortexBuilder));
   if (options.cortexContext) args.push(...codexCortexContextMcpArgs(options.cortexContext));
   if (options.cortex) args.push(...codexCortexMcpArgs(options.cortex));

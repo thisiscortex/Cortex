@@ -41,7 +41,7 @@ fs.writeFileSync(file,JSON.stringify(config));
       const { withTemporaryCortexMcps } = await import('../lib/antigravity-cli-runner');
       const spec = { nodeBin: 'node', args: ['temporary'], env: { SECRET: 'temporary-bearer' } } as any;
       await assert.rejects(withTemporaryCortexMcps(
-        null, null, null, null, null, null, null, null, null, null, spec, [], async () => {
+        null, null, null, null, null, null, null, null, null, spec, [], async () => {
         const temporary = fs.readFileSync(config);
         assert.match(temporary.toString(), /temporary-bearer/);
         add();
@@ -62,7 +62,7 @@ fs.writeFileSync(file,JSON.stringify(config));
     if (runtime === 'antigravity') {
       const { withTemporaryCortexMcps } = await import('../lib/antigravity-cli-runner');
       await withTemporaryCortexMcps(
-        null, null, null, null, null, null, null, null, null, null, null, [], async () => {
+        null, null, null, null, null, null, null, null, null, null, [], async () => {
         const temporary = fs.readFileSync(config);
         remove();
         assert.deepEqual(fs.readFileSync(config), temporary);

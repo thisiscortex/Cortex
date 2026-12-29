@@ -3,11 +3,10 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import { execFile, spawn } from 'child_process';
-import { AI_TRADER_PRODUCT_ID, REPORT_WEB_PRODUCT_ID, W3I_HEDGE_FUND_PRODUCT_ID } from './appstore';
+import { AI_TRADER_PRODUCT_ID, W3I_HEDGE_FUND_PRODUCT_ID } from './appstore';
 import { aiTraderMcpSpawnSpec, type AiTraderMcpSpawnSpec } from './ai-trader-mcp';
 import { w3iHedgeFundMcpSpawnSpec, type W3iHedgeFundMcpSpawnSpec } from './w3i-hedge-fund-mcp';
 import { sweetWalletDashboardMcpSpawnSpec, type SweetWalletDashboardMcpSpawnSpec } from './sweet-wallet-dashboard-mcp';
-import { reportWebMcpSpawnSpec, type ReportWebMcpSpawnSpec } from './report-web-mcp';
 import { installedAppMcpSpecs, type AppMcpSpec } from './appstore/engine/mcp';
 import { crmMcpSpawnSpec, type CrmMcpSpawnSpec } from './comp-crm/mcp';
 import {
@@ -37,7 +36,6 @@ const COMPUTER_CONTROL_TABLE = 'mcp_servers.computer_control';
 const AI_TRADER_TABLE = 'mcp_servers.ai_trader';
 const W3I_HEDGE_FUND_TABLE = 'mcp_servers.w3i_hedge_fund';
 const SWEET_WALLET_DASHBOARD_TABLE = 'mcp_servers.sweet_wallet_dashboard';
-const REPORT_WEB_TABLE = 'mcp_servers.web3_accountant';
 const CRM_TABLE = 'mcp_servers.crm';
 const LOCAL_CONCIERGE_TABLE = `mcp_servers.${LOCAL_CONCIERGE_MCP_NAME}`;
 const NATIVE_AUTOMATION_TABLE = 'mcp_servers.cortex_automations';
@@ -74,9 +72,6 @@ export async function runGrokTurn(input: RunTurnInput, cliOptions: GrokCliLaunch
     ? w3iHedgeFundMcpSpawnSpec()
     : null;
   const sweetWalletDashboardSpec = messenger ? null : sweetWalletDashboardMcpSpawnSpec();
-  const reportWebSpec = !messenger && loadSettings().installedProducts[REPORT_WEB_PRODUCT_ID] === true
-    ? reportWebMcpSpawnSpec()
-    : null;
   const appMcpSpecs = messenger ? [] : installedAppMcpSpecs({ provider: 'grok', enabledAppIds: input.appMcps, permissionMode: input.permissionMode, chromeDevToolsTarget: input.cortexContext?.chromeDevToolsTarget, sessionIdentity: input.sessionIdentity, origin: input.cortexContext?.origin, approvalTurnId: input.approvalTurnId });
   const crmSpec = messenger ? null : crmMcpSpawnSpec(input.crm);
   const conciergeSpec = messenger ? null : localConciergeMcpSpawnSpec(input.concierge);
@@ -97,7 +92,7 @@ export async function runGrokTurn(input: RunTurnInput, cliOptions: GrokCliLaunch
   // reopen a partially persisted headless session. Non-interactive callers keep
   // the simple prompt-file path below.
   if (input.control) {
-    const result = await withTemporaryCortexMcps(spec, aiTraderSpec, w3iHedgeFundSpec, sweetWalletDashboardSpec, reportWebSpec, crmSpec, conciergeSpec, nativeAutomationSpec, cortexBuilderSpec, cortexContextSpec, cortexSpec, appMcpSpecs, () => runGrokAcpTurn({
+    const result = await withTemporaryCortexMcps(spec, aiTraderSpec, w3iHedgeFundSpec, sweetWalletDashboardSpec, crmSpec, conciergeSpec, nativeAutomationSpec, cortexBuilderSpec, cortexContextSpec, cortexSpec, appMcpSpecs, () => runGrokAcpTurn({
       binPath: findGrokBin(),
       cwd,
       sessionId: resumeId || undefined,
@@ -164,7 +159,7 @@ export async function runGrokTurn(input: RunTurnInput, cliOptions: GrokCliLaunch
 
   let result: Awaited<ReturnType<typeof spawnGrok>>;
   try {
-    result = await withTemporaryCortexMcps(spec, aiTraderSpec, w3iHedgeFundSpec, sweetWalletDashboardSpec, reportWebSpec, crmSpec, conciergeSpec, nativeAutomationSpec, cortexBuilderSpec, cortexContextSpec, cortexSpec, appMcpSpecs, () =>
+    result = await withTemporaryCortexMcps(spec, aiTraderSpec, w3iHedgeFundSpec, sweetWalletDashboardSpec, crmSpec, conciergeSpec, nativeAutomationSpec, cortexBuilderSpec, cortexContextSpec, cortexSpec, appMcpSpecs, () =>
       spawnGrok(
         cliOptions.binPath || findGrokBin(),
         [...(cliOptions.binArgsPrefix || []), ...args],
@@ -395,7 +390,6 @@ async function withTemporaryCortexMcps<T>(
   aiTrader: AiTraderMcpSpawnSpec | null,
   w3iHedgeFund: W3iHedgeFundMcpSpawnSpec | null,
   sweetWalletDashboard: SweetWalletDashboardMcpSpawnSpec | null,
-  reportWeb: ReportWebMcpSpawnSpec | null,
   crm: CrmMcpSpawnSpec | null,
   concierge: LocalConciergeMcpSpawnSpec | null,
   nativeAutomation: NativeAutomationMcpSpawnSpec | null,
@@ -412,7 +406,7 @@ async function withTemporaryCortexMcps<T>(
   let previous: PreviousConfigFile | null = null;
   try {
     previous = readConfigFile();
-    writeConfigFile(mergeCortexMcps(previous.text, computerControl, aiTrader, w3iHedgeFund, sweetWalletDashboard, reportWeb, crm, concierge, nativeAutomation, cortexBuilder, cortexContext, cortex, appMcps));
+    writeConfigFile(mergeCortexMcps(previous.text, computerControl, aiTrader, w3iHedgeFund, sweetWalletDashboard, crm, concierge, nativeAutomation, cortexBuilder, cortexContext, cortex, appMcps));
     return await run();
   } finally {
     try {
@@ -491,7 +485,6 @@ function mergeCortexMcps(
   aiTrader: AiTraderMcpSpawnSpec | null,
   w3iHedgeFund: W3iHedgeFundMcpSpawnSpec | null,
   sweetWalletDashboard: SweetWalletDashboardMcpSpawnSpec | null,
-  reportWeb: ReportWebMcpSpawnSpec | null,
   crm: CrmMcpSpawnSpec | null,
   concierge: LocalConciergeMcpSpawnSpec | null,
   nativeAutomation: NativeAutomationMcpSpawnSpec | null,
@@ -504,7 +497,6 @@ function mergeCortexMcps(
   next = removeTomlTable(next, AI_TRADER_TABLE).trimEnd();
   next = removeTomlTable(next, W3I_HEDGE_FUND_TABLE).trimEnd();
   next = removeTomlTable(next, SWEET_WALLET_DASHBOARD_TABLE).trimEnd();
-  next = removeTomlTable(next, REPORT_WEB_TABLE).trimEnd();
   next = removeTomlTable(next, CRM_TABLE).trimEnd();
   next = removeTomlTable(next, LOCAL_CONCIERGE_TABLE).trimEnd();
   next = removeTomlTable(next, NATIVE_AUTOMATION_TABLE).trimEnd();
@@ -517,7 +509,6 @@ function mergeCortexMcps(
   if (aiTrader) tables.push(tomlMcpTable(AI_TRADER_TABLE, aiTrader));
   if (w3iHedgeFund) tables.push(tomlMcpTable(W3I_HEDGE_FUND_TABLE, w3iHedgeFund));
   if (sweetWalletDashboard) tables.push(tomlMcpTable(SWEET_WALLET_DASHBOARD_TABLE, sweetWalletDashboard));
-  if (reportWeb) tables.push(tomlMcpTable(REPORT_WEB_TABLE, reportWeb));
   if (crm) tables.push(tomlMcpTable(CRM_TABLE, crm));
   if (concierge) tables.push(tomlMcpTable(LOCAL_CONCIERGE_TABLE, concierge));
   if (nativeAutomation) tables.push(tomlMcpTable(NATIVE_AUTOMATION_TABLE, nativeAutomation));
@@ -530,7 +521,7 @@ function mergeCortexMcps(
 
 function tomlMcpTable(
   tableName: string,
-  spec: ComputerControlSpawnSpec | AiTraderMcpSpawnSpec | W3iHedgeFundMcpSpawnSpec | SweetWalletDashboardMcpSpawnSpec | ReportWebMcpSpawnSpec | CrmMcpSpawnSpec | LocalConciergeMcpSpawnSpec | NativeAutomationMcpSpawnSpec | CortexBuilderMcpSpawnSpec | CortexContextMcpSpawnSpec | CortexMcpSpawnSpec | AppMcpSpec,
+  spec: ComputerControlSpawnSpec | AiTraderMcpSpawnSpec | W3iHedgeFundMcpSpawnSpec | SweetWalletDashboardMcpSpawnSpec | CrmMcpSpawnSpec | LocalConciergeMcpSpawnSpec | NativeAutomationMcpSpawnSpec | CortexBuilderMcpSpawnSpec | CortexContextMcpSpawnSpec | CortexMcpSpawnSpec | AppMcpSpec,
 ): string {
   const args = 'args' in spec && Array.isArray(spec.args) ? spec.args : [spec.serverPath];
   const env = Object.entries(spec.env)

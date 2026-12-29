@@ -6,7 +6,6 @@ export const W3I_AUCTION_PRODUCT_ID = 'w3i-auction';
 export const W3I_ONE_TAP_SELL_PRODUCT_ID = 'w3i-one-tap-sell';
 // A free W3I core feature (sidebar + onboarding), not an App Store listing.
 export const SWEET_WALLET_DASHBOARD_PRODUCT_ID = 'sweet-wallet-dashboard';
-export const REPORT_WEB_PRODUCT_ID = 'report-web';
 // Pairs the desktop with the Dopamine mobile app (QR scan); a free W3I core feature, not an App Store listing.
 export const DOPAMINE_MOBILE_LINK_ENTRY_ID = 'dopamine-mobile-link';
 
@@ -36,31 +35,6 @@ const W3I_APP_STORE_PRODUCTS: readonly StoreProduct[] = Object.freeze([
     },
     description:
       'Connect through MetaMask in W3I Browser—without a QR code—then deposit native USDC from Arbitrum through Hyperliquid’s official bridge and join a selected vault. If MetaMask is missing, disabled, or unloaded, W3I guides you through installing, enabling, or reloading it before opening. Every real-money action requires MetaMask approval; W3I does not store a private key. Installed sessions receive separate read-only vault research tools through MCP. Uninstalling W3I preserves W3I Browser and MetaMask data and does not reverse on-chain activity.',
-  },
-  {
-    id: REPORT_WEB_PRODUCT_ID,
-    name: 'Web3 Accountant',
-    kind: 'app',
-    status: 'available',
-    installer: 'native-app',
-    icon: '/web3-app-icons/web3accountant.jpeg',
-    tagline: 'Historical EVM and Solana wallet reports, with read-only agent tools',
-    category: 'Accounting',
-    shortDescription: 'Your wallets. One clear picture.',
-    details: {
-      about: 'Build historical wallet accounting reports across Ethereum, BSC, Polygon, Arbitrum, Optimism, Base, Avalanche, Fantom and Solana in an isolated W3I window.',
-      highlights: [
-        'Balances, transactions and asset allocation in one workspace',
-        'EVM networks and Solana together',
-        'Bounded public-wallet report reads for your sessions',
-      ],
-      notes: [
-        'Public addresses, networks and date ranges are sent to the hosted report service and its data providers.',
-        'W3I never handles a private key, signs or submits a transaction.',
-      ],
-    },
-    description:
-      'Opens Web3 Accountant, backed by the Dopamine Report Web hosted service and reviewed against a recorded private-upstream revision, in an isolated W3I window. Build historical wallet accounting reports across Ethereum, BSC, Polygon, Arbitrum, Optimism, Base, Avalanche, Fantom, and Solana. Installed sessions receive bounded public-wallet report reads through MCP. Public addresses, networks, and date ranges are sent to the hosted service and its data providers; W3I never handles a private key, signs, or submits a transaction.',
   },
 ]);
 

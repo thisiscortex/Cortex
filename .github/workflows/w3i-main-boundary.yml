@@ -43,7 +43,6 @@ jobs:
           bun scripts/verify-w3i-release.ts
           bun run verify:w3i-hedge-fund-appstore
           bun run verify:sweet-wallet-dashboard
-          bun run verify:report-web
 
       - name: Production build
         run: bun run build

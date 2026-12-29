@@ -75,7 +75,7 @@ W3I features remain additive route files which validate input and delegate to
 W3I domain modules.
 
 On `w3i-main`, `products/w3i/electron-extensions.js` owns the Hedge Fund,
-Auction, One Tap Sell, Sweet Wallet Dashboard, and Report Web controllers, while
+Auction, One Tap Sell, and Sweet Wallet Dashboard controllers, while
 `products/w3i/preload-extensions.js` owns their bridge namespaces.
 `products/w3i/extensions.ts` owns W3I App Store definitions and its
 `renderer.analytics` Firebase declaration (shared `lib/analytics/` is a no-op

@@ -1,10 +1,9 @@
 import {
-  REPORT_WEB_PRODUCT_ID,
   W3I_HEDGE_FUND_PRODUCT_ID,
 } from '@/lib/appstore';
 import type { W3iHedgeFundStatus } from '../session-workspace/types';
 
-type W3iBridgeKey = 'w3iHedgeFund' | 'reportWeb';
+type W3iBridgeKey = 'w3iHedgeFund';
 
 export interface W3iNativeAppBridge {
   status?: () => Promise<W3iHedgeFundStatus>;
@@ -28,13 +27,6 @@ export const W3I_NATIVE_APP_ADAPTERS: Readonly<Record<string, W3iNativeAppAdapte
     openLabel: 'Open',
     bridgeKey: 'w3iHedgeFund',
     unavailableStatus: { id: W3I_HEDGE_FUND_PRODUCT_ID, available: false, installed: false, open: false, version: '' },
-  },
-  [REPORT_WEB_PRODUCT_ID]: {
-    productId: REPORT_WEB_PRODUCT_ID,
-    label: 'Web3 Accountant',
-    openLabel: 'Open report app',
-    bridgeKey: 'reportWeb',
-    unavailableStatus: { id: REPORT_WEB_PRODUCT_ID, available: false, installed: false, open: false, version: '', surface: 'native-remote-window' },
   },
 });
 

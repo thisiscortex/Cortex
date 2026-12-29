@@ -1,9 +1,8 @@
 import crypto from 'crypto';
-import { AI_TRADER_PRODUCT_ID, OPENBOT_PRODUCT_ID, OPENMONTAGE_PRODUCT_ID, POSTIZ_PRODUCT_ID, REPORT_WEB_PRODUCT_ID, SKOOL_PRODUCT_ID, W3I_HEDGE_FUND_PRODUCT_ID } from '@/lib/appstore';
+import { AI_TRADER_PRODUCT_ID, OPENBOT_PRODUCT_ID, OPENMONTAGE_PRODUCT_ID, POSTIZ_PRODUCT_ID, SKOOL_PRODUCT_ID, W3I_HEDGE_FUND_PRODUCT_ID } from '@/lib/appstore';
 import { aiTraderMcpSpawnSpec } from '@/lib/ai-trader-mcp';
 import { w3iHedgeFundMcpSpawnSpec } from '@/lib/w3i-hedge-fund-mcp';
 import { sweetWalletDashboardMcpSpawnSpec } from '@/lib/sweet-wallet-dashboard-mcp';
-import { reportWebMcpSpawnSpec } from '@/lib/report-web-mcp';
 import { crmMcpSpawnSpec } from '@/lib/comp-crm/mcp';
 import { computerControlSpawnSpec } from '@/lib/computer-control';
 import { cortexBuilderMcpSpawnSpec } from '@/lib/cortex-builder-mcp';
@@ -61,7 +60,6 @@ type HarnessCapabilities = Pick<
   | 'aiTrader'
   | 'w3iHedgeFund'
   | 'sweetWalletDashboard'
-  | 'reportWeb'
   | 'cortexBuilder'
   | 'cortexContext'
   | 'cortex'
@@ -286,9 +284,6 @@ export function codexHarnessCapabilities(
       ? w3iHedgeFundMcpSpawnSpec()
       : null,
     sweetWalletDashboard: sweetWalletDashboardMcpSpawnSpec(),
-    reportWeb: settings.installedProducts[REPORT_WEB_PRODUCT_ID] === true
-      ? reportWebMcpSpawnSpec()
-      : null,
     cortexBuilder: input.cortexBuilder ? cortexBuilderMcpSpawnSpec() : null,
     cortexContext: input.cortexContext
       ? cortexContextMcpSpawnSpec(lease ? { ...input.cortexContext, questionLease: lease.token } : input.cortexContext)

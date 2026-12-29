@@ -88,18 +88,15 @@ for (const directImport of [
   "require('./w3i-hedge-fund-main')",
   "require('./w3i-auction-main')",
   "require('./sweet-wallet-dashboard-main')",
-  "require('./report-web-main')",
 ]) rejectText(electronMain, directImport, 'shared Electron main must not import W3I controllers');
 for (const owner of [
   'createW3iHedgeFundController',
   'createW3iAuctionController',
   'createSweetWalletDashboardController',
-  'createReportWebController',
 ]) requireText(electronExtensions, owner, `W3I Electron extension owns ${owner}`);
 rejectText(sharedPreload, 'w3iHedgeFund: {', 'shared preload must not expose W3I bridges');
 requireText(preloadExtensions, 'w3iHedgeFund: {');
 requireText(preloadExtensions, 'sweetWalletDashboard: {');
-requireText(preloadExtensions, 'reportWeb: {');
 rejectText(appStoreCatalog, 'Use W3I MetaMask to fund Hyperliquid vaults', 'shared App Store catalog must not own W3I definitions');
 requireText(w3iCatalog, 'Use W3I MetaMask to fund Hyperliquid vaults');
 

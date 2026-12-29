@@ -7,6 +7,8 @@ const { isExactTrustedTopFrame } = require('./local-concierge-call-audio-assets'
 const { parseChatPopupUrl } = require('./chat-popup-url');
 
 function createAppSurfaceController({
+  shell,
+  openLink = (url) => shell?.openExternal(url),
   BrowserWindow,
   ipcMain,
   dialog,
@@ -111,7 +113,11 @@ function createAppSurfaceController({
     });
     observeAppWindow(window, { appId, version: resolved.version, surface: surface === 'settings' ? 'app-settings' : 'app-window' });
     window.setMenu(null);
-    window.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+    // No app opens windows of its own; an https link opens in the Internal Browser.
+    window.webContents.setWindowOpenHandler(({ url }) => {
+      if (/^https:\/\//i.test(url)) void openLink(url);
+      return { action: 'deny' };
+    });
     window.webContents.on('will-navigate', (event, url) => {
       try { if (new URL(url).origin === origin) return; } catch {}
       event.preventDefault();

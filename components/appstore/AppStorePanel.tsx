@@ -12,7 +12,6 @@ import {
   Download,
   ExternalLink,
   Landmark,
-  Network,
   PhoneCall,
   RefreshCw,
   Scissors,
@@ -39,7 +38,6 @@ import {
   OPENMONTAGE_PRODUCT_ID,
   OPENCUT_PRODUCT_ID,
   POSTIZ_PRODUCT_ID,
-  REPORT_WEB_PRODUCT_ID,
   SKOOL_PRODUCT_ID,
   W3I_HEDGE_FUND_PRODUCT_ID,
   W3I_AUCTION_PRODUCT_ID,
@@ -130,7 +128,6 @@ const PRODUCT_ICONS: Record<string, LucideIcon> = {
   [OPENMONTAGE_PRODUCT_ID]: Clapperboard,
   [OPENCUT_PRODUCT_ID]: Scissors,
   [W3I_HEDGE_FUND_PRODUCT_ID]: Landmark,
-  [REPORT_WEB_PRODUCT_ID]: Network,
 };
 
 // Reviewed local product artwork, keyed by catalog id. These assets take
@@ -196,7 +193,6 @@ const APP_STORE_SECTIONS: { id: AppStoreSection; label: string }[] = [
 ];
 
 const WEB3_APP_STORE_PRODUCT_IDS: ReadonlySet<string> = new Set([
-  REPORT_WEB_PRODUCT_ID,
   W3I_HEDGE_FUND_PRODUCT_ID,
   W3I_AUCTION_PRODUCT_ID,
   W3I_ONE_TAP_SELL_PRODUCT_ID,

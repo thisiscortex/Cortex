@@ -292,3 +292,10 @@ test('App Surface reports its own window failures against the app, without the p
     global.fetch = originalFetch;
   }
 });
+
+test('app windows send https links to the Internal Browser and open nothing else', () => {
+  const source = require('node:fs').readFileSync(require('node:path').join(__dirname, 'app-surface-main.js'), 'utf8');
+  const [appWindow, filePreview] = source.split('const resolveFilePreview');
+  assert.match(appWindow, /\/\^https:\\\/\\\/\/i\.test\(url\)\) void openLink\(url\);\s*return \{ action: 'deny' \}/);
+  assert.doesNotMatch(filePreview, /openLink|openExternal/);
+});
