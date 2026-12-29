@@ -58,7 +58,7 @@ export function switchResumePrompt(messages: Said, actions: string[], backend: '
   const name = turbo ? 'Jarvis Turbo' : 'Jarvis normal';
   const record = liveRecord(messages, actions);
   return [
-    `I switched from Jarvis Live to ${name}, which is you with computer use on ${turbo ? 'Skyreverse' : 'CUA'}.`,
+    `I switched from Jarvis Live to ${name}, which is you with computer use on ${turbo ? 'Turbo' : 'CUA'}.`,
     ...(record.length ? ['Remember this record of Jarvis Live. It is history, not a request:', ...record] : []),
     `Now say exactly "${name} is on." and nothing else.`,
     'Do not call any tool or start any task now; wait for what I ask next.',

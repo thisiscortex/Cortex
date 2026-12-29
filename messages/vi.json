@@ -3497,8 +3497,8 @@
     "lastEvent": "sự kiện gần nhất {minutes} phút trước"
   },
   "sessionWorkspace": {
-    "skyreversePlanBlocked": "Gói ChatGPT hiện tại của bạn ({plan}) không dùng được Skyreverse. Cần gói Pro.",
-    "skyreversePlanUnknown": "Không đọc được gói ChatGPT của bạn nên chưa dùng được Skyreverse. Hãy đăng nhập Codex bằng tài khoản ChatGPT Pro.",
+    "skyreversePlanBlocked": "Gói ChatGPT hiện tại của bạn ({plan}) không dùng được Turbo. Cần gói Pro.",
+    "skyreversePlanUnknown": "Không đọc được gói ChatGPT của bạn nên chưa dùng được Turbo. Hãy đăng nhập Codex bằng tài khoản ChatGPT Pro.",
     "computerBackendGroup": "Nhà cung cấp điều khiển máy tính",
     "moreActions": "Thêm thao tác",
     "sessionTools": "Công cụ phiên",
@@ -3765,7 +3765,7 @@
     "computerBackend": "Chế độ điều khiển",
     "backendCua": "Cortex driver",
     "backendDeskDive": "DeskDive",
-    "backendSkydiveReverse": "Skyreverse",
+    "backendSkydiveReverse": "Turbo",
     "inputMonitoring": "Giám sát đầu vào",
     "deskDiveUnavailable": "DeskDive không có trong bản này.",
     "deskDivePaused": "Đã tạm dừng vì bạn cầm chuột. Bấm Tiếp tục để Jarvis làm tiếp.",

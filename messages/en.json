@@ -3408,8 +3408,8 @@
     "lastEvent": "last event {minutes}m ago"
   },
   "sessionWorkspace": {
-    "skyreversePlanBlocked": "Your current ChatGPT plan ({plan}) cannot use Skyreverse. A Pro plan is required.",
-    "skyreversePlanUnknown": "Your ChatGPT plan could not be read, so Skyreverse is unavailable. Sign in to Codex with a ChatGPT Pro account.",
+    "skyreversePlanBlocked": "Your current ChatGPT plan ({plan}) cannot use Turbo. A Pro plan is required.",
+    "skyreversePlanUnknown": "Your ChatGPT plan could not be read, so Turbo is unavailable. Sign in to Codex with a ChatGPT Pro account.",
     "computerBackendGroup": "Computer control provider",
     "moreActions": "More actions",
     "sessionTools": "Session tools",
@@ -3676,7 +3676,7 @@
     "computerBackend": "Backend",
     "backendCua": "Cortex driver",
     "backendDeskDive": "DeskDive",
-    "backendSkydiveReverse": "Skyreverse",
+    "backendSkydiveReverse": "Turbo",
     "inputMonitoring": "Input Monitoring",
     "deskDiveUnavailable": "DeskDive is not available in this build.",
     "deskDivePaused": "Paused: you took the mouse. Resume to let Jarvis continue.",
