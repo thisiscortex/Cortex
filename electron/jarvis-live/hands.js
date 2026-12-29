@@ -79,7 +79,7 @@ function createHands({
     // Cortex holds the consent and approval buttons, so it takes no raw input; app-ui.js
     // operates the rest of it and leaves those to the user.
     const own = ownWindow && getFocusedOwnBounds();
-    if ((own && (!point || inside(point, own))) || (ownWindow && point && await onCortex(point))) throw new Error('Refused: Cortex takes no screen clicks or keys in its own window. Use read_ui and the ui_ tools (where "cortex" or "browser"), or cortex_full_screen / cortex_exit_full_screen.');
+    if ((own && (!point || inside(point, own))) || (ownWindow && point && await onCortex(point))) throw new Error('Refused: Cortex takes no screen clicks or keys in its own window. Use read_ui and the ui_ tools (where "cortex" or "browser"), cortex_menu for its menu bar, or cortex_full_screen / cortex_exit_full_screen.');
     // Unknown frontmost app means no input.
     if (platform === 'win32') {
       const front = (await perform('list_windows', {}).catch(() => null))?.windows?.[0];

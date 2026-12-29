@@ -273,6 +273,9 @@ export async function realtimeExecutorContext(input: {
         ? 'For local GUI actions use the advertised tools for the selected computer control backend. If missing, report tool unavailability. Only diagnose OS permissions when the tool confirms denial.'
         : 'Computer control is off for this turn. For local desktop actions ask the user to enable Computer and retry. Do not substitute shell input or AppleScript or assume OS permissions are missing.',
       computerInstructionForTurn(input),
+      // Without this line a Codex turn hunts for it on screen: computer control
+      // is asked for by name and the Cortex tool is never looked up.
+      input.cortexBuilder ? '' : 'For the Cortex app\'s own macOS menu bar ("the Cortex menu", About, Check for Updates, Settings) call `mcp__cortex__cortex_menu`, not computer control or screenshots: an item opens or presses it, `close: true` closes an open menu.',
       preflight.multiSource ? MULTI_SOURCE_RESEARCH_INSTRUCTIONS : '',
       // Dive turns drive the screen through computer_use only: the full
       // ~20-guide skill index (with its Internal Browser pointer) is dead

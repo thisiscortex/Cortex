@@ -511,7 +511,7 @@ try {
     assert.equal(requests.at(-1)?.body.__cortexDevtoolsWorkspaceRoot, process.cwd());
     assert.equal(internalBrowserCapabilitySessionId(requests.at(-1)?.capability || '', origin), 'voice-session-1');
     assert.equal(names.some((name) => name.startsWith('local_llm_')), false, 'voice turns must not receive model install tools');
-    assert.equal(names.some((name) => name.startsWith('mcp_')), false, 'voice turns must not receive MCP-management tools');
+    assert.deepEqual(names.filter((name) => name.startsWith('mcp_')), ['mcp_list'], 'voice turns may list MCP servers, never change them');
     await client.callTool({ name: 'voice_audio', arguments: { action: 'undeafen_output' } });
     assert.equal(requests.at(-1)?.url, '/api/voice/realtime/audio-control');
     assert.deepEqual(requests.at(-1)?.body, { sessionId: 'voice-handle-1', action: 'undeafen_output' });

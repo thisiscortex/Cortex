@@ -8,11 +8,12 @@ import { controlStorage } from '@/lib/cortex-tools/storage';
 import { controlSidebar } from '@/lib/cortex-tools/sidebar';
 import { controlFontSize } from '@/lib/cortex-tools/font-size';
 import { openJarvisLiveTool } from '@/lib/cortex-tools/jarvis-live';
+import { controlAppMenu } from '@/lib/cortex-tools/app-menu';
 import { mutateProjectTags } from '@/lib/cortex-tools/project-tags';
 import { openSessionDraft } from '@/lib/cortex-tools/session-draft';
 import { cancelCouncil, previewCouncil, readCouncilOperation, startCouncil } from '@/lib/cortex-tools/council';
 import { activeTurnSnapshot } from '@/lib/turn-control-registry';
-import { isActiveAuthorizedTurn } from '@/lib/cortex-turn-authority';
+import { isActiveAuthorizedTurn, realtimeCallSessionId } from '@/lib/cortex-turn-authority';
 import { delegatedChild, SUBAGENT_CORTEX_TOOLS } from '@/lib/session-delegation/children';
 import { internalBrowserCapabilitySessionId } from '@/lib/internal-browser-capability';
 import { reportServerError } from '@/lib/observability/server';
@@ -46,7 +47,9 @@ export async function POST(request: Request) {
   const origin = new URL(request.url).origin;
   const turnId = request.headers.get('X-Cortex-Turn-Id') || '';
   const capability = request.headers.get('X-Cortex-Capability') || '';
-  const sessionId = internalBrowserCapabilitySessionId(capability, origin);
+  const owner = internalBrowserCapabilitySessionId(capability, origin);
+  // A voice call opened on a new chat moves to the provider's session; its worker keeps the earlier capability.
+  const sessionId = (owner && realtimeCallSessionId(turnId, owner)) || owner;
   const isActive = () => !!sessionId && isActiveAuthorizedTurn(turnId, sessionId, { allowSubagent: true });
   if (!sessionId || !isActive()) return NextResponse.json({ ok: false, code: 'cortex_capability_invalid', error: 'Cortex tools require an active authorized turn.' }, { status: 403, headers });
 
@@ -70,6 +73,7 @@ export async function POST(request: Request) {
             : ['folder_list', 'folder_create', 'folder_rename', 'folder_remove', 'session_move'].includes(tool) ? await controlSidebar(tool, args, isActive)
             : tool === 'session_draft_open' ? await openSessionDraft(args)
               : tool === 'jarvis_live_open' ? await openJarvisLiveTool()
+              : tool === 'cortex_menu' ? await controlAppMenu(args)
               : tool === 'council_preview' ? await previewCouncil(args, authority.provider)
               : tool === 'council_run' ? startCouncil(authority, args)
                 : tool === 'council_operation_status' ? await readCouncilOperation(authority, args)

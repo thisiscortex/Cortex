@@ -149,6 +149,11 @@ export const CORE_TOOLS = [
     size: { type: 'string', enum: ['small', 'large', 'larger'] },
   }, ['size'], true),
   tool('jarvis_live_open', 'Open Jarvis Live (the Jarvis HUD) on this computer and start its call. Use when the user asks to open, start or turn on Jarvis Live. This is the only way to open it: any cortex-jarvis-live connector tool works only inside a Jarvis Live call that is already running, and reports offline otherwise. Only use for the user\'s explicit request.', {}, [], true),
+  tool('cortex_menu', 'The macOS menu bar of the Cortex app itself (Cortex, File, Edit, View, Window, Help). Use this, not computer control clicks, whenever the user asks to click, open or use a Cortex menu (\"the Cortex menu\" means this menu bar). Set item to a menu\'s name to open it on screen; it stays open until the user asks to close it (close: true). Set item to an entry (About Cortex, Check for Updates, Settings) to press it. No arguments lists the entries. Check for Updates answers with what it found; set confirm true only when the user asked to install the update.', {
+    item: { type: 'string', minLength: 1, maxLength: 200 },
+    confirm: { type: 'boolean' },
+    close: { type: 'boolean' },
+  }, [], true),
   tool('tooling_inventory', 'Read a bounded inventory of configured MCP servers, native/app skills, and installed/available plugins for one provider. Commands, URLs, credentials, and skill paths are omitted.', {
     provider: { type: 'string', enum: ['claude', 'codex', 'meta', 'local', 'antigravity', 'grok', 'kimi'] },
     refresh: { type: 'boolean' },

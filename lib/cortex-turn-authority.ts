@@ -25,3 +25,18 @@ export function isActiveAuthorizedTurn(turnId: string, sessionId: string, option
   if (!turnId.startsWith(REALTIME_APPROVAL_TURN_PREFIX)) return false;
   return ENGINE_KINDS.some((provider) => controllableTurnIdForSession(provider, sessionId) !== null);
 }
+
+/**
+ * The session a realtime call's approval id now belongs to, for a capability of
+ * that session or of the id the call started under. A call opened on a new chat
+ * is rebound from its draft id to the provider's session during the first turn,
+ * while the executor's MCP worker keeps the capability minted before that.
+ */
+export function realtimeCallSessionId(turnId: string, capabilitySessionId: string): string | null {
+  if (!turnId.startsWith(REALTIME_APPROVAL_TURN_PREFIX) || !capabilitySessionId || delegatedChild(turnId)) return null;
+  const sessionId = approvalTurnSessionId(turnId);
+  if (!sessionId) return null;
+  return capabilitySessionId === sessionId || turnId.startsWith(`${REALTIME_APPROVAL_TURN_PREFIX}${capabilitySessionId}:`)
+    ? sessionId
+    : null;
+}

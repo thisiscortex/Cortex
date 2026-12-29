@@ -19,6 +19,7 @@ import {
   type PendingMcpChange,
 } from '@/lib/mcp-agent-management';
 import { activeTurnSnapshot, controllableTurnIdForSession } from '@/lib/turn-control-registry';
+import { realtimeCallSessionId } from '@/lib/cortex-turn-authority';
 import { isMuseMcpSession } from '@/lib/native-agent-mcp';
 import type { EngineKind } from '@/lib/engines/types';
 
@@ -127,9 +128,17 @@ export async function POST(request: Request) {
       if (!ownerSessionId || !isMuseMcpSession(ownerSessionId)) throw new McpAgentToolError('mcp_capability_invalid', 'Muse management requires a Muse-owned session.', 403);
       turnId = controllableTurnIdForSession('meta', ownerSessionId) || '';
     }
+    const { tool, args: rawArgs } = await readEnvelope(request);
+    // A voice executor names its call's approval id, not its turn; listing may find the turn by the call's session.
+    // Voice executor turns are registered without a project slug.
+    const voiceSessionId = tool === 'mcp_list' && ownerSessionId ? realtimeCallSessionId(turnId, ownerSessionId) : null;
+    if (voiceSessionId) {
+      turnId = [...MCP_AGENT_SUPPORTED_PROVIDERS]
+        .map((kind) => controllableTurnIdForSession(kind, voiceSessionId)).find(Boolean) || '';
+    }
     const snapshot = turnId ? activeTurnSnapshot(turnId) : null;
-    if (!ownerSessionId || !snapshot || snapshot.stopRequested || !snapshot.slug || !snapshot.sessionId
-      || ownerSessionId !== snapshot.sessionId) {
+    if (!ownerSessionId || !snapshot || snapshot.stopRequested || (!voiceSessionId && !snapshot.slug) || !snapshot.sessionId
+      || (voiceSessionId || ownerSessionId) !== snapshot.sessionId) {
       throw new McpAgentToolError(
         'mcp_capability_invalid',
         'MCP management requires an active typed Cortex session turn.',
@@ -139,7 +148,6 @@ export async function POST(request: Request) {
     const { provider, sessionId } = snapshot;
     const runtime = provider === 'meta' && isMuseMcpSession(sessionId) ? 'muse' as const : undefined;
     assertSupported(provider);
-    const { tool, args: rawArgs } = await readEnvelope(request);
     const args = parseMcpAgentArguments(tool, rawArgs) as any;
 
     if (tool === 'mcp_list') {

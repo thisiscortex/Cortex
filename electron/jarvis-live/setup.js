@@ -7,16 +7,19 @@ const { registerJarvisLiveIpc } = require('./ipc');
 const { createHands } = require('./hands');
 const { createOwnWindows } = require('./own-windows');
 const { createAppUi } = require('./app-ui');
+const { createAppMenu, createMenuOpener } = require('./app-menu');
 const { listSurfaces, ownBounds } = require('./windows');
 const { orderedDisplays, videoLayout, movesScreens } = require('./screens');
 
 const STOP_SHORTCUT = 'CommandOrControl+Alt+.';
 
-function setupJarvisLive({ app, ipcMain, screen, globalShortcut, desktopCapturer, session, BrowserWindow, systemPreferences, driver, arbitration, isTrustedSender, hud, showCortex, mainWindow, turboAccess, internalBrowser, onLine }) {
+function setupJarvisLive({ app, ipcMain, screen, globalShortcut, desktopCapturer, session, BrowserWindow, systemPreferences, driver, arbitration, isTrustedSender, hud, showCortex, mainWindow, turboAccess, internalBrowser, onLine, getMenu, menuRunners }) {
   const primary = () => screen.getPrimaryDisplay();
   const displays = () => orderedDisplays(screen);
   // Moves a Chat HUD that covers the point out of the way for this one input.
   async function perform(tool, args, point) {
+    // Input never lands on an open menu, which holds Quit: it closes first.
+    if (tool !== 'list_windows' && tool !== 'invoke_menu') await menuOpener.close();
     const overlay = point && arbitration();
     const decision = overlay && await overlay.beginClickArbitration(point);
     if (decision?.action === 'fail') throw new Error('The Chat HUD covers that point and could not be moved.');
@@ -26,6 +29,7 @@ function setupJarvisLive({ app, ipcMain, screen, globalShortcut, desktopCapturer
       if (decision?.action === 'moved') await overlay.endClickArbitration();
     }
   }
+  const menuOpener = createMenuOpener({ perform });
   const hands = createHands({
     perform,
     getDisplays: displays,
@@ -39,6 +43,8 @@ function setupJarvisLive({ app, ipcMain, screen, globalShortcut, desktopCapturer
     getFocusedOwnBounds: () => BrowserWindow.getFocusedWindow()?.getBounds() ?? null,
     getOwnBounds: () => ownBounds(BrowserWindow.getAllWindows()),
   });
+  // Shared with normal Jarvis and typed chats, which reach it through the desktop host.
+  const appMenu = createAppMenu({ opener: process.platform === 'darwin' ? menuOpener : undefined, getMenu, window: () => mainWindow() ?? undefined, runners: menuRunners });
   const otherWindows = () => listSurfaces(BrowserWindow.getAllWindows(), mainWindow());
   const controller = registerJarvisLiveIpc({
     ipcMain,
@@ -69,6 +75,7 @@ function setupJarvisLive({ app, ipcMain, screen, globalShortcut, desktopCapturer
           return { contents: (await showCortex()).webContents };
         },
         openUrl: (url) => internalBrowser.open(url),
+        menu: appMenu,
         front: async (id) => {
           const other = id !== undefined && otherWindows().find((item) => item.id === id);
           if (!other) return void await showCortex();
@@ -79,7 +86,10 @@ function setupJarvisLive({ app, ipcMain, screen, globalShortcut, desktopCapturer
       }),
       ownWindows: createOwnWindows({ hud, showCortex, turboAccess }),
       emit,
-      log: (event, data) => console.log('[jarvis-live]', event, JSON.stringify(data)),
+      log: (event, data) => {
+        console.log('[jarvis-live]', event, JSON.stringify(data));
+        if (event === 'call-stopped') void menuOpener.close().catch(() => {});
+      },
     }),
   });
 
@@ -106,7 +116,12 @@ function setupJarvisLive({ app, ipcMain, screen, globalShortcut, desktopCapturer
     permission === 'display-capture' && details?.isMainFrame === true && controller.ownsFrame(webContents?.mainFrame)
   );
 
-  return { dispose: () => controller.dispose(), stop: controller.stop, conversation: controller.conversation, allowsPermissionRequest };
+  const menu = async (args) => {
+    if (args.item) await showCortex();
+    return appMenu(args);
+  };
+
+  return { menu, dispose: () => controller.dispose(), stop: controller.stop, conversation: controller.conversation, allowsPermissionRequest };
 }
 
 module.exports = { setupJarvisLive, STOP_SHORTCUT };
