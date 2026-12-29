@@ -6320,5 +6320,10 @@
     "soulSave": "Enregistrer",
     "soulSaved": "Enregistré",
     "soulUseExample": "Utiliser l'exemple"
+  },
+  "voiceProvider": {
+    "label": "Voix",
+    "auto": "Automatique",
+    "using": "Voix : {value}"
   }
 }

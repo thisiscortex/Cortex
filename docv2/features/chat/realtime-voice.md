@@ -31,6 +31,35 @@ single trailing capture over capturing between every step.
 Verify: `bun run verify:codex-realtime-voice`, media/browser/context/executor
 verifiers, typecheck and the manual matrix in the realtime plan.
 
+## Claude native voice
+
+A Jarvis call can speak through Claude's own voice service or Codex Realtime.
+The voice provider handles the call; the chat's provider still does the work.
+
+| Chat | Default voice | Fallback |
+| --- | --- | --- |
+| Claude | Claude voice | Codex Realtime |
+| Codex | Codex Realtime | Claude voice |
+
+The picker on the voice stage (`auto` / Claude / Codex, stored in the renderer)
+overrides the default. `voiceMode: stt-tts` still means local voice, and a
+strict `codex-realtime` setting with `auto` never falls back. A provider that
+cannot connect hands over to the other one; the stage names the one in use.
+
+- `lib/voice/claude-native/`: protocol (pure), server socket, renderer client,
+  provider order. `app/api/voice/claude/{start,events,task,stop}`.
+- Node holds the `claude.ai` WebSocket with the Claude Desktop login cookies
+  (`getCookies()`); audio runs renderer to Claude over WebRTC.
+- A delegated `agent.task` is sent as an ordinary chat turn
+  (`useClaudeVoiceCall`), so approvals, transcript and Stop are the chat's own.
+  `VoiceTurnOptions.onReply`/`onApproval` mute local TTS for those turns.
+
+The endpoint is private and undocumented: a Claude Desktop or web release can
+break it without notice, and it needs a signed-in Claude Desktop.
+
+Verify: `bun run verify:claude-native-voice` (offline frames), typecheck, and a
+real call for connection, delegation and audio.
+
 ## Computer Use during a call
 
 A fresh draft records its opt-in after driver provisioning. Existing chats use

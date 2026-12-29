@@ -216,6 +216,10 @@ export interface VoiceTurnOptions {
   language: string;
   narration?: VoiceNarrationVerbosity;
   interruptedHeardPrefix?: string;
+  // Set by a Claude voice call, which speaks for itself: no local speech, the
+  // final reply goes back to the caller, and approvals stay on screen.
+  onReply?: (reply: string) => void;
+  onApproval?: () => void;
 }
 
 export function isVoiceTurnOptions(value: unknown): value is VoiceTurnOptions {

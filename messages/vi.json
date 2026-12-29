@@ -6430,5 +6430,10 @@
     "soulSave": "Lưu",
     "soulSaved": "Đã lưu",
     "soulUseExample": "Dùng mẫu"
+  },
+  "voiceProvider": {
+    "label": "Giọng nói",
+    "auto": "Tự động",
+    "using": "Giọng: {value}"
   }
 }

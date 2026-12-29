@@ -6326,5 +6326,10 @@
     "soulSave": "Save",
     "soulSaved": "Saved",
     "soulUseExample": "Use example"
+  },
+  "voiceProvider": {
+    "label": "Voice",
+    "auto": "Automatic",
+    "using": "Voice: {value}"
   }
 }
