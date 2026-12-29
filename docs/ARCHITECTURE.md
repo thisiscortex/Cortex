@@ -3709,9 +3709,15 @@ before revoking the bridge on update/uninstall. Permissionless services receive
 the ordinary stack environment without an unused socket or token. On Windows,
 verified shutdown also reaps helper processes whose command lines remain rooted
 inside that app's installed directory before package removal.
+A managed service is recognized by its command line or by the recorded start
+time of its pid (servers such as Next.js rename themselves). Before starting one,
+a leftover process of the same app still holding its port is stopped (POSIX).
+
 `electron/app-surface-main.js` resolves either surface through the generic Next
 route and opens a sender-bound sandboxed window; it contains no product IDs or
-product lifecycle code.
+product lifecycle code. When the app's window signs in through an `openPath` on
+the same service, the Settings window visits that URL first so it holds the same
+session.
 These windows open no child windows: an `https` link opens in the Internal Browser,
 other targets are dropped, and file previews open nothing at all.
 API 1.13 lets a native launch service declare `activation: "on-demand"`:

@@ -67,6 +67,13 @@ function createAppSurfaceController({
     });
   };
 
+  // Signs the window's session in before a settings page that requires it. A
+  // failure is left to the page itself to report.
+  const startSession = async (window, resolved) => {
+    if (typeof resolved.sessionUrl !== 'string') return;
+    await window.webContents.session.fetch(resolved.sessionUrl, { credentials: 'include' }).catch(() => {});
+  };
+
   const openSurface = async (appId, surface) => {
     await requireSubscription(getAppUrl, undefined, appId);
     const key = `${appId}:${surface}`;
@@ -82,6 +89,7 @@ function createAppSurfaceController({
       if (surface === 'settings') {
         const resolved = await resolveSurface(appId, surface);
         existing.setTitle(resolved.title);
+        await startSession(existing, resolved);
         await existing.loadURL(resolved.url);
       }
       if (existing.isMinimized()) existing.restore();
@@ -128,6 +136,7 @@ function createAppSurfaceController({
       senderBindings.delete(senderId);
       pickerOpen.delete(senderId);
     });
+    await startSession(window, resolved);
     await window.loadURL(resolved.url);
     return { open: true };
   };

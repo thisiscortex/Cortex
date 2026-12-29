@@ -28,6 +28,8 @@ interface ProcessRecord {
   /** Substring of the command line, used to prove the pid is still ours. */
   marker: string;
   startedAt: string;
+  /** The OS start time of the pid (POSIX), which survives a renamed process. */
+  processStarted?: string;
   /** Fingerprint of the host token the process was given (never the token). */
   hostToken?: string;
 }
@@ -150,6 +152,33 @@ function processCommand(pid: number): string {
   return result.status === 0 ? String(result.stdout || '').trim() : '';
 }
 
+function processStartTime(pid: number): string {
+  if (process.platform === 'win32' || !processAlive(pid)) return '';
+  const result = spawnSync('ps', ['-p', String(pid), '-o', 'lstart='], { encoding: 'utf8', timeout: 5_000 });
+  return result.status === 0 ? String(result.stdout || '').trim() : '';
+}
+
+/**
+ * Stop a server of this app that holds its port without being the recorded
+ * process, so the new one can bind. Only a process working inside the app's own
+ * install directory is signalled; anything else on the port is left alone.
+ */
+function reapStrayService(appId: string, port: number): void {
+  if (process.platform === 'win32') return;
+  const lsof = (args: string[]) => String(spawnSync('lsof', args, { encoding: 'utf8', timeout: 5_000 }).stdout || '');
+  let appDir: string;
+  try { appDir = fs.realpathSync(path.dirname(appPaths(appId).current)); } catch { return; }
+  for (const line of lsof(['-nP', `-iTCP:${port}`, '-sTCP:LISTEN', '-t']).split('\n')) {
+    const pid = Number(line);
+    if (!Number.isInteger(pid) || pid <= 1 || pid === process.pid) continue;
+    const cwd = lsof(['-a', '-p', String(pid), '-d', 'cwd', '-Fn']).split('\n').find((entry) => entry.startsWith('n'))?.slice(1);
+    if (!cwd?.startsWith(appDir + path.sep)) continue;
+    try { process.kill(pid, 'SIGTERM'); } catch { continue; }
+    const pause = new Int32Array(new SharedArrayBuffer(4));
+    for (let waited = 0; waited < 3_000 && processAlive(pid); waited += 100) Atomics.wait(pause, 0, 0, 100);
+  }
+}
+
 /** Processes whose command lines point inside an installed app belong to it. */
 function windowsOwnedAppPids(appId: string): number[] {
   const script = 'Get-CimInstance Win32_Process | Select-Object ProcessId,CommandLine | ConvertTo-Json -Compress';
@@ -176,7 +205,12 @@ function windowsOwnedAppPids(appId: string): number[] {
 export function serviceRunning(appId: string, serviceId: string): boolean {
   const record = readJsonFile<ProcessRecord>(recordFile(appId, serviceId));
   if (!record || typeof record.pid !== 'number') return false;
-  return processCommand(record.pid).includes(record.marker);
+  const command = processCommand(record.pid);
+  if (!command) return false;
+  // A server may rename itself (Next.js shows as "next-server"), which hides
+  // the marker; the same pid with the same start time is still our process.
+  return command.includes(record.marker)
+    || Boolean(record.processStarted && processStartTime(record.pid) === record.processStarted);
 }
 
 export function servicePid(appId: string, serviceId: string): number | null {
@@ -213,6 +247,7 @@ export function startService(
   fs.mkdirSync(paths.logs, { recursive: true, mode: 0o700 });
   // A stale record from a process that died without cleaning up.
   fs.rmSync(recordFile(appId, service.id), { force: true });
+  reapStrayService(appId, port);
 
   const args = resolveArgs(service.start.args, port);
   // The working directory is the install, so a relative path in `args` means
@@ -258,6 +293,7 @@ export function startService(
     pid: child.pid,
     marker,
     startedAt: new Date().toISOString(),
+    processStarted: processStartTime(child.pid) || undefined,
     ...(env.CORTEX_HOST_TOKEN ? { hostToken: hostTokenFingerprint(env.CORTEX_HOST_TOKEN) } : {}),
   } satisfies ProcessRecord);
 

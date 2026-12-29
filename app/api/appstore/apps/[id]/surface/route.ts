@@ -47,8 +47,19 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   try {
     await ensureManagedService(manifest, service);
     let url: string;
+    let sessionUrl: string | undefined;
     if (surfaceName === 'settings') {
       url = `http://127.0.0.1:${port}/${managed.entry!.replace(/^\/+/, '')}`;
+      // An app whose window signs in through its open path may require that
+      // same session on its settings page.
+      const main = manifest.surfaces.window as { service?: string; openPath?: string } | undefined;
+      if (main?.openPath && main.service === managed.service) {
+        sessionUrl = await fetch(`http://127.0.0.1:${port}${main.openPath}`, { method: 'POST', redirect: 'error', signal: AbortSignal.timeout(30_000) })
+          .then((response) => (response.ok ? response.json() : null))
+          .then((body: { openUrl?: unknown } | null) => (typeof body?.openUrl === 'string' && isLoopbackHttp(body.openUrl)
+            && new URL(body.openUrl).origin === new URL(url).origin ? body.openUrl : undefined))
+          .catch(() => undefined);
+      }
     } else {
       const endpoint = `http://127.0.0.1:${port}${managed.openPath}`;
       const response = await fetch(endpoint, { method: 'POST', redirect: 'error', signal: AbortSignal.timeout(30_000) });
@@ -64,7 +75,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     if (!isLoopbackHttp(url)) {
       return json({ error: 'The app surface is not a loopback HTTP URL.', code: 'unsafe_surface_url' }, 502);
     }
-    return json({ appId: id, title: managed.title, url, permissions: manifest.permissions, version: manifest.version });
+    return json({ appId: id, title: managed.title, url, sessionUrl, permissions: manifest.permissions, version: manifest.version });
   } catch (error) {
     return json({
       error: error instanceof Error ? error.message : 'The app surface could not start.',
