@@ -28,6 +28,8 @@ const FIELDS: Record<string, readonly string[]> = {
   folder_remove: ['provider', 'folderId'],
   font_size_get: [],
   font_size_set: ['size'],
+  voice_provider_get: [],
+  voice_provider_set: ['provider'],
   jarvis_live_open: [],
   cortex_menu: ['item', 'confirm', 'close'],
   project_tag_list: ['provider', 'slug'],
@@ -183,6 +185,7 @@ export function validateCortexTool(body: unknown): { tool: string; args: CortexT
   };
   for (const key of requiredSidebarFields[tool] || []) if (args[key] === undefined) fail(`${key} is required.`);
   if (tool === 'font_size_set' && args.size === undefined) fail('size is required.');
+  if (tool === 'voice_provider_set' && args.provider === undefined) fail('provider is required.');
   if (tool === 'project_tag_create') for (const key of ['name', 'color']) if (args[key] === undefined) fail(`${key} is required.`);
   if (tool === 'project_tag_update' || tool === 'project_tag_delete') if (args.tagId === undefined) fail('tagId is required.');
   if (tool === 'project_tag_update' && args.name === undefined && args.color === undefined) fail('name or color is required.');

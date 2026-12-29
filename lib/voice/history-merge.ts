@@ -46,6 +46,16 @@ export function savedVoiceInsertionIndex(messages: readonly ChatMessage[], times
   return index;
 }
 
+/** A live line by the time it was said. The voice's acknowledgement is heard just
+ * before the chat records the spoken request it delegated, so it goes under it. */
+export function liveVoiceInsertionIndex(messages: readonly ChatMessage[], role: ChatMessage['role'], spokenAt: number): number {
+  const index = savedVoiceInsertionIndex(messages, spokenAt);
+  const next = messages[index];
+  return role === 'assistant' && next?.role === 'user' && next.voice && time(next.timestamp) - spokenAt <= 3_000
+    ? index + 1
+    : index;
+}
+
 /** Read-only model context may include speech without claiming provider provenance. */
 export function conversationWithVoiceHistory(conversation: Conversation, rows: readonly VoiceHistoryTurn[]): Conversation {
   const projected = projectSavedVoiceHistory(conversation.messages, rows);

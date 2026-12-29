@@ -603,7 +603,9 @@
     "fontSize_1_08": "Large",
     "fontSize_1_2": "Large",
     "fontSize_1_3": "Larger",
-    "fontSize_1_5": "Largest"
+    "fontSize_1_5": "Largest",
+    "voiceProviderLabel": "Default Jarvis voice",
+    "voiceProviderNote": "If it cannot start, Jarvis uses the other one."
   },
   "globalSearch": {
     "dialogLabel": "Global search",
@@ -6420,5 +6422,9 @@
     "soulSave": "Save",
     "soulSaved": "Saved",
     "soulUseExample": "Use example"
+  },
+  "voiceProvider": {
+    "using": "Voice: {value}",
+    "codexHint": "Jarvis is using Claude voice. For a better experience, sign in to Codex with a ChatGPT Plus account."
   }
 }

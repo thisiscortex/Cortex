@@ -119,6 +119,15 @@ import {
 import { ComposerToolbar } from './ComposerToolbar';
 import { ComposerMenuGroup } from './ComposerMenuGroup';
 import { ComposerVoiceButton } from './ComposerVoiceButton';
+import { useClaudeVoiceCall } from './useClaudeVoiceCall';
+import { VoiceProviderBadge } from './VoiceProviderBadge';
+import { useVoiceDefaultSwitch } from './useVoiceDefaultSwitch';
+import {
+  VOICE_PROVIDER_LABELS,
+  fetchVoiceProviderChoice,
+  voiceProviderOrder,
+  type VoiceCallProvider,
+} from '@/lib/voice/claude-native/provider';
 import { ComposerVoiceSessionControls } from './ComposerVoiceSessionControls';
 import { ComposerDictationButton } from './ComposerDictationButton';
 import { ComposerProjectControls } from './ComposerProjectControls';
@@ -128,6 +137,7 @@ import { ComposerAttachments } from './ComposerAttachments';
 import ComposerSubmitActions from './ComposerSubmitActions';
 import { JarvisVoiceStage } from '../composites/JarvisVoiceStage';
 import { openJarvisLiveFromVoice } from '@/lib/voice/jarvis-live/handoff';
+import { runClaudeVoiceCommand } from './claudeVoiceCommands';
 import { answerDive } from '@/lib/voice/dive-menu';
 import { useJarvisVoiceResume, useYieldToJarvisLive } from './useJarvisVoiceResume';
 import { isComputerBackend, type ComputerBackend } from '@/lib/computer-backend';
@@ -515,6 +525,49 @@ export function ChatInput({
   const approvalMutedRealtimeMicRef = useRef(false);
   const codexRealtimeRef = useRef<CodexRealtimeClient | null>(null);
   const codexRealtimeCreateAbortRef = useRef<AbortController | null>(null);
+  const voiceProviderChoiceRef = useRef<VoiceCallProvider>('codex');
+  const [activeVoiceProvider, setActiveVoiceProvider] = useState<VoiceCallProvider | null>(null);
+  // Set for one start when the other provider already failed to connect.
+  const forcedVoiceProviderRef = useRef<VoiceCallProvider | null>(null);
+  const claudeCall = useClaudeVoiceCall({
+    send: (value, options) => Promise.resolve(onSendRef.current(value, undefined, options)),
+    isBusy: () => !!onStopRef.current,
+    stopTurn: () => onStopRef.current?.(),
+    setState: (state) => {
+      liveVoiceStateRef.current = state;
+      setLiveVoiceState(state);
+    },
+    setPartial: (value) => setLiveVoicePartial(value),
+    transcript: (event) => onRealtimeVoiceUiInputRef.current?.({ kind: 'normalized', event }),
+    identified: (historyCallId) => onRealtimeVoiceUiInputRef.current?.({ kind: 'call_identified', historyCallId }),
+    historyTarget: () => (voiceSlug?.trim() && voiceSessionId?.trim()
+      ? { provider: voiceExecutor, slug: voiceSlug.trim(), sessionId: voiceSessionId.trim() }
+      : null),
+    command: async (command) => {
+      const result = await runClaudeVoiceCommand(command, {
+        target: (voiceExecutor === 'claude' || voiceExecutor === 'codex') && voiceSlug?.trim() && voiceSessionId?.trim()
+          ? { provider: voiceExecutor, slug: voiceSlug.trim(), sessionId: voiceSessionId.trim() }
+          : null,
+        inputMuted: liveVoiceInputMutedRef.current,
+        outputMuted: liveVoiceOutputMutedRef.current,
+        toggleInput: toggleLiveVoiceInputMuted,
+        toggleOutput: toggleLiveVoiceOutputMuted,
+        endVoice: stopJarvisVoice,
+        computerChanged: voiceComputerChanged,
+        reloadSession: () => onRealtimeVoiceTurnCompletedRef.current?.(),
+      });
+      if (!result.ok) setLiveVoiceError({ message: result.summary });
+      return result;
+    },
+    ended: (failure) => {
+      void stopLiveVoice().then(() => {
+        if (!failure) return;
+        setLiveVoiceError({ message: failure });
+        liveVoiceStateRef.current = 'error';
+        setLiveVoiceState('error');
+      });
+    },
+  });
   const liveAudioContextRef = useRef<AudioContext | null>(null);
   const liveVoiceInputMutedRef = useRef(false);
   const liveVoiceOutputMutedRef = useRef(false);
@@ -861,6 +914,7 @@ export function ChatInput({
       const realtime = codexRealtimeRef.current;
       codexRealtimeRef.current = null;
       void realtime?.destroy({ keepExecutorTurn: true });
+      claudeCall.stop();
       onRealtimeVoiceApprovalRef.current?.(null);
       const audioContext = liveAudioContextRef.current;
       liveAudioContextRef.current = null;
@@ -882,7 +936,7 @@ export function ChatInput({
     if (!approval?.ready || !approval.acceptsVoiceReply) return;
     setLiveVoicePartial('');
     setLiveVoiceState('awaiting_approval');
-    if (codexRealtimeRef.current) return;
+    if (codexRealtimeRef.current || claudeCall.clientRef.current) return;
     if (!capture) return;
     if (liveVoiceInputMutedRef.current) return;
     void capture.resume().catch(() => {
@@ -1119,6 +1173,7 @@ export function ChatInput({
       realtimeCreateAbort?.abort();
       const realtime = codexRealtimeRef.current;
       codexRealtimeRef.current = null;
+      claudeCall.stop();
       liveTurnInFlightRef.current = false;
       liveVoiceRequestedRef.current = false;
       localTtsLease.release();
@@ -1269,6 +1324,8 @@ export function ChatInput({
     realtimeCreateAbort?.abort();
     const realtime = codexRealtimeRef.current;
     codexRealtimeRef.current = null;
+    claudeCall.stop();
+    setActiveVoiceProvider(null);
     diveComputerRef.current = false;
     const audioContext = liveAudioContextRef.current;
     liveAudioContextRef.current = null;
@@ -1318,7 +1375,7 @@ export function ChatInput({
     liveVoiceOwnerConversationKeyRef.current = null;
     realtimeVoiceConversationAdoptionKeyRef.current = null;
     realtimeVoiceConversationDraftKeyRef.current = null;
-  }, [localTtsLease]);
+  }, [localTtsLease, claudeCall.stop]);
 
   useLayoutEffect(() => {
     const previousKey = previousVoiceConversationKeyRef.current;
@@ -1332,6 +1389,11 @@ export function ChatInput({
     realtimeVoiceConversationAdoptionKeyRef.current = null;
     realtimeVoiceConversationDraftKeyRef.current = null;
     if (adoptedInPlace) return;
+    // A Claude call's first task promotes its own draft into a session.
+    if (claudeCall.clientRef.current && conversationKey === composerAdoptionKeyRef.current) {
+      liveVoiceOwnerConversationKeyRef.current = conversationKey ?? null;
+      return;
+    }
     setLiveVoiceSetupRequested(false);
 
     // Existing-session navigation reuses this ChatInput instance. Invalidate
@@ -1786,7 +1848,8 @@ export function ChatInput({
     }, 5_000);
   };
 
-  const openCodexRealtimeVoice = async (capability: VoiceCapability, generation: number) => {
+  const openCodexRealtimeVoice = async (capability: VoiceCapability, generation: number, claudeFallback = false) => {
+    let realtimeConnected = false;
     const currentRun = () => isRealtimeVoiceRunCurrent(
       liveVoiceRequestedRef.current,
       liveVoiceGenerationRef.current,
@@ -1885,6 +1948,7 @@ export function ChatInput({
         signal: createAbort.signal,
       }, {
         onConnected: () => {
+          realtimeConnected = true;
           clearConnectionTimers();
           if (currentRun()) setLiveVoicePartial('');
           setRealtimeState('armed');
@@ -1921,6 +1985,12 @@ export function ChatInput({
           });
         },
         onConnectionFailed: () => {
+          if (claudeFallback && !realtimeConnected && currentRun()) {
+            terminateRealtimeVoice(null);
+            forcedVoiceProviderRef.current = 'claude';
+            window.setTimeout(() => void latestStartLiveVoiceRef.current?.(), 0);
+            return;
+          }
           terminateRealtimeVoice(`${realtimeTransportLabel} connection was lost. Try starting it again.`);
         },
         onEvent: (event) => {
@@ -2179,6 +2249,7 @@ export function ChatInput({
       || liveCaptureRef.current
       || codexRealtimeRef.current
       || codexRealtimeCreateAbortRef.current
+      || claudeCall.startAbortRef.current
     ) return;
     const generation = reconnecting
       ? liveVoiceGenerationRef.current
@@ -2251,6 +2322,44 @@ export function ChatInput({
       if (!audioContext || audioContext.state === 'closed') {
         throw new Error('Voice audio context is unavailable. Toggle Live voice to reopen it.');
       }
+      const forced = forcedVoiceProviderRef.current;
+      forcedVoiceProviderRef.current = null;
+      // Settings or an MCP tool may have changed the default since the last call.
+      const choice = await fetchVoiceProviderChoice(voiceProviderChoiceRef.current);
+      if (!currentRun()) return;
+      voiceProviderChoiceRef.current = choice;
+      const providerOrder = forced
+        ? [forced]
+        : voiceProviderOrder(choice, voiceMode ?? DEFAULT_VOICE_MODE_PREFERENCE);
+      const tryClaudeVoice = async (): Promise<string | null> => {
+        try {
+          onRealtimeVoiceUiInputRef.current?.({ kind: 'call_started' });
+          const started = await claudeCall.start({
+            provider: voiceExecutor,
+            cwd: (voiceCwdRef.current || cwdText || '').trim(),
+            inputMuted: liveVoiceInputMutedRef.current,
+            outputMuted: liveVoiceOutputMutedRef.current,
+          });
+          if (!currentRun()) {
+            claudeCall.stop();
+          } else if (started) {
+            localTtsLease.release();
+            setActiveVoiceProvider('claude');
+          }
+          return null;
+        } catch (error) {
+          onRealtimeVoiceUiInputRef.current?.({ kind: 'call_stopped' });
+          if ((error as { code?: unknown }).code === 'microphone_unavailable') throw error;
+          return error instanceof Error ? error.message : 'Claude voice could not start.';
+        }
+      };
+      if (providerOrder[0] === 'claude') {
+        const failure = await tryClaudeVoice();
+        if (!currentRun() || !failure) return;
+        if (providerOrder.length === 1) throw new Error(failure);
+        setLiveVoiceFallbackNotice(`${VOICE_PROVIDER_LABELS.claude} could not start: ${failure} Trying ${VOICE_PROVIDER_LABELS.codex} instead.`);
+      }
+      const claudeFallback = providerOrder[0] === 'codex' && providerOrder[1] === 'claude';
       const discoveredCapability = await voiceCapabilityPromise;
       let capability = discoveredCapability || await loadVoiceCapability({ warm: true });
       if (!currentRun()) return;
@@ -2283,7 +2392,8 @@ export function ChatInput({
       }
       if (capability.mode === 'codex-realtime') {
         try {
-          await openCodexRealtimeVoice(capability, generation);
+          await openCodexRealtimeVoice(capability, generation, claudeFallback);
+          if (currentRun()) setActiveVoiceProvider('codex');
           return;
         } catch (error) {
           if (!currentRun()) return;
@@ -2306,6 +2416,14 @@ export function ChatInput({
               if (currentRun()) void startLiveVoice(true);
             }, 2_000);
             return;
+          }
+          if (claudeFallback && !mustStayRealtime && !realtimeRecoveryNoticeRef.current) {
+            const failure = await tryClaudeVoice();
+            if (!currentRun()) return;
+            if (!failure) {
+              setLiveVoiceFallbackNotice(`${realtimeTransportLabel} could not start: ${message}. Using ${VOICE_PROVIDER_LABELS.claude} instead.`);
+              return;
+            }
           }
           if (voiceMode === 'codex-realtime' || mustStayRealtime || realtimeRecoveryNoticeRef.current) {
             // An explicit user choice must not be silently replaced by Pocket.
@@ -2335,6 +2453,12 @@ export function ChatInput({
           setLiveVoiceCapability(capability);
           setLiveVoiceFallbackNotice(`${realtimeTransportLabel} could not start: ${message}. Using local voice instead.`);
         }
+      } else if (claudeFallback && !(await tryClaudeVoice())) {
+        // Without a Codex sign-in the picker explains it; this is not a failure.
+        if (currentRun() && capability.realtimeReason !== 'codex_not_signed_in') {
+          setLiveVoiceFallbackNotice(`${realtimeTransportLabel} is unavailable. Using ${VOICE_PROVIDER_LABELS.claude} instead.`);
+        }
+        return;
       } else if (voiceMode === 'auto') {
         // Discovery/auth failure already selected the safe local path. Make
         // that automatic fallback visible instead of making Pocket look like
@@ -2505,6 +2629,7 @@ export function ChatInput({
     liveVoiceInputMutedRef.current = muted;
     setLiveVoiceInputMuted(muted);
     codexRealtimeRef.current?.setInputMuted(muted);
+    claudeCall.clientRef.current?.setInputMuted(muted);
     const capture = liveCaptureRef.current;
     if (!capture) return;
     if (muted) {
@@ -2533,8 +2658,18 @@ export function ChatInput({
     liveVoiceOutputMutedRef.current = muted;
     setLiveVoiceOutputMuted(muted);
     codexRealtimeRef.current?.setOutputMuted(muted);
+    claudeCall.clientRef.current?.setOutputMuted(muted);
     voicePlayback.setOutputMuted(muted);
   };
+
+  // Restarts the call with the new default; running chat work is left alone.
+  useVoiceDefaultSwitch(activeVoiceProvider !== null, voiceProviderChoiceRef, (choice) => {
+    voiceProviderChoiceRef.current = choice;
+    void stopLiveVoice({ preserveComposerSelection: true, keepExecutorTurn: true }).then(() => {
+      setJarvisVoiceOpen(true);
+      return latestStartLiveVoiceRef.current?.();
+    });
+  });
 
   const closeJarvisVoice = () => {
     jarvisVoiceDismissedRef.current = true;
@@ -3455,7 +3590,11 @@ export function ChatInput({
               computerOn={voiceComputerOn}
               turbo={voiceTurbo}
               dive={isDiveVoiceTurn(diveComputerRef.current)}
-              aside={computerNudge}
+              aside={<>
+                {computerNudge}
+                <VoiceProviderBadge active={activeVoiceProvider}
+                  codexSignedOut={liveVoiceCapability?.realtimeReason === 'codex_not_signed_in'} />
+              </>}
             />
           )}
         </div>

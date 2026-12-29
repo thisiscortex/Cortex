@@ -40,6 +40,7 @@ import {
   UserRound,
 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
+import { VoiceProviderSetting } from './settings/VoiceProviderSetting';
 import type { EngineKind, PermissionMode } from '@/lib/engines/types';
 import { permissionModeLabel } from '@/lib/permission-mode';
 import {
@@ -337,6 +338,8 @@ function RealtimeVoiceSection({ settings }: { settings: RealtimeVoiceSettings })
           <div className="about-voice-note">{t('cortexPromptAppliesNote')}</div>
         </div>
       )}
+
+      <VoiceProviderSetting />
 
       {sessionScoped && <div className="about-voice-field">
         <label>

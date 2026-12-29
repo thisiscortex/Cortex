@@ -8,6 +8,10 @@ import type { VoiceNarrationVerbosity } from './types';
 type Playback = Pick<typeof voicePlayback, 'begin' | 'push' | 'finish' | 'cancel' | 'narrate'>;
 type VoiceEvent = { type: string; text?: unknown; reply?: unknown; name?: unknown; input?: unknown };
 
+const SILENT_PLAYBACK: Playback = {
+  begin: () => {}, push: () => {}, finish: async () => {}, cancel: () => {}, narrate: async () => {},
+};
+
 /** Owns local voice effects for both draft and existing-session streams. */
 export class LocalVoiceTurnPlayback {
   private readonly playback: Playback;
@@ -23,8 +27,9 @@ export class LocalVoiceTurnPlayback {
     language: string;
     narration: VoiceNarrationVerbosity;
     playback?: Playback;
+    onReply?: (reply: string) => void;
   }) {
-    this.playback = options.playback ?? voicePlayback;
+    this.playback = options.playback ?? (options.onReply ? SILENT_PLAYBACK : voicePlayback);
     this.narrator = new VoiceNarrator({
       language: options.language,
       verbosity: options.narration,
@@ -52,6 +57,7 @@ export class LocalVoiceTurnPlayback {
     if (event.type === 'done') {
       this.answered = true;
       this.narrator.markAnswerStarted();
+      if (typeof event.reply === 'string') this.options.onReply?.(event.reply);
       if (typeof event.reply === 'string' && event.reply.trim()) {
         this.answerQueued = true;
         this.playback.begin(this.options.language);

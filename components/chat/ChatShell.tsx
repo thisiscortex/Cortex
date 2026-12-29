@@ -236,7 +236,12 @@ export function ChatShell({
   const currentConversationKeyRef = useRef(conversationKey);
   currentConversationKeyRef.current = conversationKey;
   const realtimeVoiceUiOwnerKeyRef = useRef<string | null>(null);
-  const adoptedConversationRender = realtimeVoiceAdoptionKeyRef.current === conversationKey;
+  // A live call also follows its own draft into the session its first task
+  // creates (a Claude call starts no thread of its own to announce that).
+  const liveDraftAdoption = realtimeVoiceUi.active && !!conversationKey && conversationKey === composerAdoptionKey;
+  const liveDraftAdoptionRef = useRef(liveDraftAdoption);
+  liveDraftAdoptionRef.current = liveDraftAdoption;
+  const adoptedConversationRender = liveDraftAdoption || realtimeVoiceAdoptionKeyRef.current === conversationKey;
   if (adoptedConversationRender) realtimeVoiceUiOwnerKeyRef.current = conversationKey ?? null;
   const realtimeVoiceUiBelongsToConversation = !realtimeVoiceUiOwnerKeyRef.current
     || realtimeVoiceUiOwnerKeyRef.current === conversationKey;
@@ -399,6 +404,8 @@ export function ChatShell({
     let markerId: string | null = null;
     if (
       sender
+      // A voice call's own delegated request mirrors what was just said.
+      && !options?.onReply
       && (
         visibleRealtimeVoiceUi.active
         || visibleRealtimeVoiceUi.turns.length > 0
@@ -586,7 +593,7 @@ export function ChatShell({
   const suppressThinkingBubble = !!responding && !!hideThinkingBubble;
 
   useLayoutEffect(() => {
-    const adoptedInPlace = realtimeVoiceAdoptionKeyRef.current === conversationKey;
+    const adoptedInPlace = liveDraftAdoptionRef.current || realtimeVoiceAdoptionKeyRef.current === conversationKey;
     realtimeVoiceAdoptionKeyRef.current = null;
     if (!adoptedInPlace) handleRealtimeVoiceUiInput({ kind: 'reset' });
   }, [conversationKey, handleRealtimeVoiceUiInput]);

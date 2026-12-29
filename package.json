@@ -316,6 +316,7 @@
     "verify:codex-app-automations": "bun scripts/verify-codex-app-automations.ts",
     "verify:claude-automations": "bun scripts/verify-claude-automations.mjs",
     "verify:realtime-voice": "bun scripts/verify-realtime-voice.ts",
+    "verify:claude-native-voice": "bun scripts/verify-claude-native-voice.ts",
     "verify:voice-passive-capability": "bun scripts/verify-voice-passive-capability.ts",
     "verify:voice-windows-install": "node --test electron/voice-windows-install.test.js electron/voice-main.install-tts.test.js electron/voice-pocket-install.test.js",
     "verify:voice-windows-install:live": "node scripts/verify-windows-voice-install.mjs",

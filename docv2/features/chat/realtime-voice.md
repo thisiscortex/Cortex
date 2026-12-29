@@ -31,6 +31,57 @@ single trailing capture over capturing between every step.
 Verify: `bun run verify:codex-realtime-voice`, media/browser/context/executor
 verifiers, typecheck and the manual matrix in the realtime plan.
 
+## Claude native voice
+
+A Jarvis call can speak through Claude's own voice service or Codex Realtime.
+The voice provider handles the call; the chat's provider still does the work.
+
+Codex Realtime is the default on every chat, whatever its provider.
+
+| Signed in | Jarvis speaks with |
+| --- | --- |
+| Codex and Claude | Codex Realtime; Claude voice if it cannot start |
+| Claude only | Claude voice, plus a hint to sign in to Codex with a ChatGPT Plus account |
+| Codex only | Codex Realtime |
+
+The default is the app setting `voiceProvider` (`codex`, the default, or `claude`),
+changed in Settings or with the `cortex` MCP tools `voice_provider_get` /
+`voice_provider_set`. A running call polls `api/voice/provider` and restarts on
+the new one. The stage only shows an icon for the service in use.
+`voiceMode: stt-tts` still means local voice, and a strict `codex-realtime`
+setting keeps a `codex` default from falling back. Otherwise a provider that
+cannot connect hands over to the other one; the icon shows the one in use.
+
+- `lib/voice/claude-native/`: protocol (pure), server socket, renderer client,
+  provider order. `app/api/voice/claude/{start,events,task,stop}`.
+- Node holds the `claude.ai` WebSocket with the Claude Desktop login cookies
+  (`getCookies()`); audio runs renderer to Claude over WebRTC.
+- A delegated `agent.task` is sent as an ordinary chat turn
+  (`useClaudeVoiceCall`), so approvals, transcript and Stop are the chat's own.
+  `VoiceTurnOptions.onReply`/`onApproval` mute local TTS for those turns.
+
+- Spoken lines feed the same live transcript as Codex calls and are saved to the
+  chat's voice history once the chat has a session (`api/voice/claude/history`).
+  Live Claude lines carry `spokenAt` and are placed by time, because the turns
+  delegated to the chat have no voice anchor.
+- The voice model has no tools, so Cortex recognises call controls itself when
+  they are the whole utterance (`voice-command.ts`): end call, open Jarvis Live,
+  Turbo / Jarvis normal, computer use and its provider, mute, deafen. The
+  name after a control verb is matched by sound ("Chavis Life" is "Jarvis Live");
+  the task the service forwards carries the recognised words, so the voice model
+  cannot correct them. A short
+  utterance ending in "Jarvis Turbo" or "Jarvis normal" picks that mode even when
+  the verb is mangled. Computer
+  changes need a chat that already has a session.
+- The voice model is told the names (only) of the chat's MCP servers, so a
+  garbled one can still be recognised (`agent-tools.ts`).
+
+The endpoint is private and undocumented: a Claude Desktop or web release can
+break it without notice, and it needs a signed-in Claude Desktop.
+
+Verify: `bun run verify:claude-native-voice` (offline frames), typecheck, and a
+real call for connection, delegation and audio.
+
 ## Computer Use during a call
 
 A fresh draft records its opt-in after driver provisioning. Existing chats use
