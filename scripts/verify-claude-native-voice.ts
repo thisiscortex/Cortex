@@ -2,6 +2,29 @@
 import assert from 'node:assert/strict';
 import { ClaudeVoiceProtocol, claudeVoiceUrl } from '../lib/voice/claude-native/protocol';
 import { voiceProviderOrder } from '../lib/voice/claude-native/provider';
+import { parseVoiceCommand } from '../lib/voice/claude-native/voice-command';
+
+for (const [spoken, expected] of [
+  ['Stop Jarvis voice', 'end'], ['Stop the Jarvis voice.', 'end'], ['please end the call', 'end'], ['Jarvis, stop voice', 'end'],
+  ['Switch to Jarvis Live.', 'jarvis_live'], ['Open Jarvis Live', 'jarvis_live'],
+  ['Open checklist live.', 'jarvis_live'], ['Open checklist lib.', 'jarvis_live'], ['Switch to Travis life', 'jarvis_live'],
+  ['Switch to the Chavistobo.', 'computer:true:skydive-reverse'], ['Stop Chavis Life.', 'end'], ['Open Chavis Life', 'jarvis_live'],
+  ['Close Jarvis Live', 'end'], ['Back to Chavis normal', 'computer:true:cua'],
+  ['Sweet to the Javis normal.', 'computer:true:cua'], ['Swish to Chavis turbo', 'computer:true:skydive-reverse'],
+  ['Switch to Jarvis Turbo', 'computer:true:skydive-reverse'], ['Back to Jarvis normal.', 'computer:true:cua'],
+  ['Turn off Turbo', 'computer:true:cua'],
+  ['Turn on computer use', 'computer:true:'],
+  ['Switch to DeskDive', 'computer:true:deskdive'], ['Mute the microphone', 'mute_microphone'],
+  ['Deafen', 'deafen:true'], ['Unmute the sound', 'deafen:false'],
+] as const) {
+  const command = parseVoiceCommand(spoken);
+  const got = !command ? 'none' : command.kind === 'computer' ? `computer:${command.enabled}:${command.backend ?? ''}`
+    : command.kind === 'deafen' ? `deafen:${command.muted}` : command.kind;
+  assert.equal(got, expected, spoken);
+}
+for (const spoken of ['Stop that task now', 'stop', 'Stop the server', 'Add a button to end the call', 'What does stop Jarvis voice do?', 'Explain Jarvis Live', 'Open the checklist', 'What is Jarvis Turbo', 'Explain Jarvis normal', 'Write a doc about Jarvis Turbo please', 'Open JavaScript', 'Close the jobs tab', 'Close it', 'Stop the service', 'Open the live checklist', 'Turn off the server', 'Open the computer folder', 'unmute the mic']) {
+  assert.equal(parseVoiceCommand(spoken), null, spoken);
+}
 
 assert.deepEqual(voiceProviderOrder('auto', 'claude', 'auto'), ['claude', 'codex']);
 assert.deepEqual(voiceProviderOrder('auto', 'codex', 'auto'), ['codex', 'claude']);
@@ -27,7 +50,7 @@ assert.deepEqual(sent(peer({ type: 'agent.welcome' }).send), ['agent.message']);
 const read = protocol.receive({ type: 'agent_chat_read', read_id: 4 });
 assert.deepEqual(read.send, [{ type: 'agent_chat_rows', data: { read_id: 4, outcome: 'read', rows: [] } }]);
 const line = protocol.receive({ type: 'agent_chat_line', data: { message_uuid: 'm1', speaker: 'user', text: 'hi' } });
-assert.deepEqual(line.events, [{ type: 'line', role: 'user', text: 'hi' }]);
+assert.deepEqual(line.events, [{ type: 'line', role: 'user', text: 'hi', id: 'm1' }]);
 assert.equal(line.send[0].type, 'agent_chat_line_result');
 
 const task = { type: 'agent.task', seq: 1, task_id: 't1', text: 'create hello.txt' };

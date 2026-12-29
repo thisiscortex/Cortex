@@ -54,6 +54,20 @@ cannot connect hands over to the other one; the stage names the one in use.
   (`useClaudeVoiceCall`), so approvals, transcript and Stop are the chat's own.
   `VoiceTurnOptions.onReply`/`onApproval` mute local TTS for those turns.
 
+- Spoken lines feed the same live transcript as Codex calls and are saved to the
+  chat's voice history once the chat has a session (`api/voice/claude/history`).
+- The voice model has no tools, so Cortex recognises call controls itself when
+  they are the whole utterance (`voice-command.ts`): end call, open Jarvis Live,
+  Turbo / Jarvis normal, computer use and its provider, mute, deafen. The
+  name after a control verb is matched by sound ("Chavis Life" is "Jarvis Live");
+  the task the service forwards carries the recognised words, so the voice model
+  cannot correct them. A short
+  utterance ending in "Jarvis Turbo" or "Jarvis normal" picks that mode even when
+  the verb is mangled. Computer
+  changes need a chat that already has a session.
+- The voice model is told the names (only) of the chat's MCP servers, so a
+  garbled one can still be recognised (`agent-tools.ts`).
+
 The endpoint is private and undocumented: a Claude Desktop or web release can
 break it without notice, and it needs a signed-in Claude Desktop.
 

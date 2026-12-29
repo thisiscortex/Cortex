@@ -20,7 +20,7 @@ export async function POST(req: Request) {
   }
   const short = (value: unknown) => typeof value === 'string' && value.length <= 80 ? value : undefined;
   try {
-    const agent = claudeVoiceAgent(body.provider, body.cwd);
+    const agent = await claudeVoiceAgent(body.provider, body.cwd);
     return NextResponse.json(await startClaudeVoiceCall({
       sdp,
       agentName: agent.name,

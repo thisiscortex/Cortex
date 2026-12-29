@@ -10,7 +10,7 @@ export type ClaudeVoiceState = 'capturing' | 'thinking' | 'speaking' | 'armed';
 export type ClaudeVoiceEvent =
   | { type: 'state'; state: ClaudeVoiceState }
   | { type: 'partial'; text: string }
-  | { type: 'line'; role: 'user' | 'assistant'; text: string }
+  | { type: 'line'; role: 'user' | 'assistant'; text: string; id: string }
   | { type: 'task'; taskId: string; text: string }
   | { type: 'follow_up'; taskId: string; text: string }
   | { type: 'task_stop'; taskId: string }
@@ -128,7 +128,7 @@ export class ClaudeVoiceProtocol {
         break;
       case 'agent_chat_line': {
         const role = data.speaker === 'user' || data.speaker === 'assistant' ? data.speaker : null;
-        if (role && text(data.text)) out.events.push({ type: 'line', role, text: text(data.text) });
+        if (role && text(data.text)) out.events.push({ type: 'line', role, text: text(data.text), id: text(data.message_uuid) });
         if (data.message_uuid) {
           out.send.push({ type: 'agent_chat_line_result', data: { message_uuid: data.message_uuid, outcome: 'taken' } });
         }

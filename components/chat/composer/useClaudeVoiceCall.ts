@@ -3,6 +3,7 @@
 import { useCallback, useRef } from 'react';
 import { ClaudeVoiceClient, type ClaudeVoiceClientOptions } from '@/lib/voice/claude-native/client';
 import type { ClaudeVoiceEvent } from '@/lib/voice/claude-native/protocol';
+import { parseVoiceCommand, type VoiceCommand } from '@/lib/voice/claude-native/voice-command';
 import type { VoiceConversationState, VoiceTurnOptions } from '@/lib/voice/types';
 
 export interface ClaudeVoiceCallBindings {
@@ -11,6 +12,13 @@ export interface ClaudeVoiceCallBindings {
   stopTurn: () => void;
   setState: (state: VoiceConversationState) => void;
   setPartial: (text: string) => void;
+  /** Feeds the chat's live transcript, the same one Codex calls write to. */
+  transcript: (event: { type: 'transcript' | 'transcript_done'; role: 'user' | 'assistant'; delta?: string; text?: string; seq: number }) => void;
+  /** Keeps this call's saved lines out of the history shown beside its live ones. */
+  identified: (historyCallId: string) => void;
+  /** The session that keeps the spoken lines; null while the chat is a draft. */
+  historyTarget: () => { provider: string; slug: string; sessionId: string } | null;
+  command: (command: Exclude<VoiceCommand, { kind: 'end' }>) => Promise<{ ok: boolean; summary: string }>;
   /** The call ended by itself; `failure` is null for a clean hang-up. */
   ended: (failure: string | null) => void;
 }
@@ -27,6 +35,36 @@ export function useClaudeVoiceCall(bindings: ClaudeVoiceCallBindings) {
   const queueRef = useRef<Promise<void>>(Promise.resolve());
   const stoppedTasksRef = useRef(new Set<string>());
   const activeTaskRef = useRef<string | null>(null);
+
+  const unsavedRef = useRef<{ id: string; role: 'user' | 'assistant'; text: string; timestamp: number }[]>([]);
+  const partialRef = useRef('');
+  // The live transcript drops an event without a new sequence number.
+  const seqRef = useRef(0);
+  const callKeyRef = useRef('');
+  // The command just heard, so the task the voice makes of it is not run twice.
+  const commandRef = useRef<Promise<{ ok: boolean; summary: string }> | null>(null);
+
+  const saveLines = () => {
+    const target = latest.current.historyTarget();
+    if (!target || !unsavedRef.current.length) return;
+    const lines = unsavedRef.current.splice(0);
+    void fetch('/api/voice/claude/history', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ...target, call: callKeyRef.current, lines }),
+      keepalive: true,
+    }).catch(() => {});
+  };
+
+  const runCommand = (command: VoiceCommand) => {
+    if (command.kind === 'end') {
+      stop();
+      latest.current.ended(null);
+      return;
+    }
+    commandRef.current = latest.current.command(command)
+      .catch(() => ({ ok: false, summary: 'That could not be done.' }));
+  };
 
   const stop = useCallback(() => {
     startAbortRef.current?.abort();
@@ -57,6 +95,8 @@ export function useClaudeVoiceCall(bindings: ClaudeVoiceCallBindings) {
       client.result(taskId, 'failed', error instanceof Error ? error.message : 'The request could not be sent.');
     } finally {
       activeTaskRef.current = null;
+      // A draft's first task is what gives it a session to save under.
+      saveLines();
     }
   };
 
@@ -65,18 +105,44 @@ export function useClaudeVoiceCall(bindings: ClaudeVoiceCallBindings) {
     const ui = latest.current;
     switch (event.type) {
       case 'state':
-        if (event.state === 'capturing') ui.setPartial('');
+        if (event.state === 'capturing') {
+          ui.setPartial('');
+          commandRef.current = null;
+        }
         ui.setState(event.state);
         break;
       case 'partial':
         ui.setPartial(event.text);
+        // Interim text is cumulative and may be revised; the transcript only
+        // takes additions, and the final line replaces whatever it holds.
+        if (event.text.startsWith(partialRef.current)) {
+          ui.transcript({ type: 'transcript', role: 'user', delta: event.text.slice(partialRef.current.length), seq: ++seqRef.current });
+          partialRef.current = event.text;
+        }
         break;
       case 'line':
         ui.setPartial(event.text);
+        if (event.role === 'user') partialRef.current = '';
+        ui.transcript({ type: 'transcript_done', role: event.role, text: event.text, seq: ++seqRef.current });
+        unsavedRef.current.push({ id: event.id, role: event.role, text: event.text, timestamp: Date.now() });
+        saveLines();
+        if (event.role === 'user') {
+          const command = parseVoiceCommand(event.text);
+          commandRef.current = null;
+          if (command) runCommand(command);
+        }
         break;
-      case 'task':
+      case 'task': {
+        const command = parseVoiceCommand(event.text);
+        if (command && !commandRef.current) runCommand(command);
+        if (command?.kind === 'end') break;
+        if (commandRef.current) {
+          void commandRef.current.then(({ ok, summary }) => client.result(event.taskId, ok ? 'done' : 'failed', summary));
+          break;
+        }
         queueRef.current = queueRef.current.then(() => runTask(client, event.taskId, event.text));
         break;
+      }
       case 'follow_up':
         // Steers the running turn; its result still answers the original task.
         void ui.send(event.text, { voice: true, voiceSpoken: false, language: 'en', narration: 'off' })
@@ -103,6 +169,11 @@ export function useClaudeVoiceCall(bindings: ClaudeVoiceCallBindings) {
     const abort = new AbortController();
     startAbortRef.current = abort;
     stoppedTasksRef.current = new Set();
+    unsavedRef.current = [];
+    partialRef.current = '';
+    commandRef.current = null;
+    callKeyRef.current = Date.now().toString(36);
+    latest.current.identified(`claude-${callKeyRef.current}`);
     queueRef.current = Promise.resolve();
     let client: ClaudeVoiceClient | null = null;
     try {

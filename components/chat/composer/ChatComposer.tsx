@@ -138,6 +138,7 @@ import { ComposerAttachments } from './ComposerAttachments';
 import ComposerSubmitActions from './ComposerSubmitActions';
 import { JarvisVoiceStage } from '../composites/JarvisVoiceStage';
 import { openJarvisLiveFromVoice } from '@/lib/voice/jarvis-live/handoff';
+import { runClaudeVoiceCommand } from './claudeVoiceCommands';
 import { answerDive } from '@/lib/voice/dive-menu';
 import { useJarvisVoiceResume, useYieldToJarvisLive } from './useJarvisVoiceResume';
 import { isComputerBackend, type ComputerBackend } from '@/lib/computer-backend';
@@ -540,6 +541,27 @@ export function ChatInput({
       setLiveVoiceState(state);
     },
     setPartial: (value) => setLiveVoicePartial(value),
+    transcript: (event) => onRealtimeVoiceUiInputRef.current?.({ kind: 'normalized', event }),
+    identified: (historyCallId) => onRealtimeVoiceUiInputRef.current?.({ kind: 'call_identified', historyCallId }),
+    historyTarget: () => (voiceSlug?.trim() && voiceSessionId?.trim()
+      ? { provider: voiceExecutor, slug: voiceSlug.trim(), sessionId: voiceSessionId.trim() }
+      : null),
+    command: async (command) => {
+      const result = await runClaudeVoiceCommand(command, {
+        target: (voiceExecutor === 'claude' || voiceExecutor === 'codex') && voiceSlug?.trim() && voiceSessionId?.trim()
+          ? { provider: voiceExecutor, slug: voiceSlug.trim(), sessionId: voiceSessionId.trim() }
+          : null,
+        inputMuted: liveVoiceInputMutedRef.current,
+        outputMuted: liveVoiceOutputMutedRef.current,
+        toggleInput: toggleLiveVoiceInputMuted,
+        toggleOutput: toggleLiveVoiceOutputMuted,
+        endVoice: stopJarvisVoice,
+        computerChanged: voiceComputerChanged,
+        reloadSession: () => onRealtimeVoiceTurnCompletedRef.current?.(),
+      });
+      if (!result.ok) setLiveVoiceError({ message: result.summary });
+      return result;
+    },
     ended: (failure) => {
       void stopLiveVoice().then(() => {
         if (!failure) return;
@@ -2296,6 +2318,7 @@ export function ChatInput({
         : voiceProviderOrder(voiceProviderChoiceRef.current, voiceExecutor, voiceMode ?? DEFAULT_VOICE_MODE_PREFERENCE);
       const tryClaudeVoice = async (): Promise<string | null> => {
         try {
+          onRealtimeVoiceUiInputRef.current?.({ kind: 'call_started' });
           const started = await claudeCall.start({
             provider: voiceExecutor,
             cwd: (voiceCwdRef.current || cwdText || '').trim(),
@@ -2310,6 +2333,7 @@ export function ChatInput({
           }
           return null;
         } catch (error) {
+          onRealtimeVoiceUiInputRef.current?.({ kind: 'call_stopped' });
           if ((error as { code?: unknown }).code === 'microphone_unavailable') throw error;
           return error instanceof Error ? error.message : 'Claude voice could not start.';
         }
