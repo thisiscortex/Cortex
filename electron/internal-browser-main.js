@@ -669,6 +669,7 @@ function createInternalBrowserController({
   ipcMain.handle('internal-browser-set-bounds', (_event, input) => {
     const payload = input && typeof input === 'object' && input.bounds ? input : { bounds: input };
     const workspaceOwner = normalizeWorkspaceOwner(payload.workspaceOwner);
+    if (workspaceOwner) state.uiWorkspaceOwner = workspaceOwner;
     return workspaceOwnerScope.run(workspaceOwner, () => {
       setBounds(payload.bounds);
       return snapshot({ includeScreenshot: false });
@@ -3330,7 +3331,9 @@ function createInternalBrowserController({
     const action = manifest.action || manifest.browser_action || {};
     const optionsPage = manifest.options_ui?.page || manifest.options_page;
     const openInTab = manifest.options_ui ? manifest.options_ui.open_in_tab !== false : manifest.options_page ? true : undefined;
-    const popupPage = action.default_popup;
+    // There is no side panel here, so an action that relies on one opens that page as its popup.
+    // MetaMask 13 declares no default_popup, and LavaMoat blocks dispatching the click in its worker.
+    const popupPage = action.default_popup || (hasActionDeclaration ? manifest.side_panel?.default_path : undefined);
     const iconPath = bestIcon(action.default_icon || manifest.icons);
     const badgeState = state.extensionBadges?.get(ext.id) || {};
     return {
@@ -4015,6 +4018,9 @@ function createInternalBrowserController({
         '(function(){',
         'if(typeof globalThis.window==="undefined"){globalThis.window=globalThis;}',
         'if(typeof requestAnimationFrame==="undefined"){globalThis.requestAnimationFrame=function(cb){return setTimeout(cb,16);};}',
+        // Electron has no chrome.tabs.getCurrent and MetaMask awaits it while starting. Answer
+        // undefined, Chrome's own value outside a tab, so no caller can act on the wrong tab.
+        'if(globalThis.chrome&&globalThis.chrome.tabs&&!globalThis.chrome.tabs.getCurrent){globalThis.chrome.tabs.getCurrent=function(cb){if(typeof cb==="function"){cb(undefined);return;}return Promise.resolve(undefined);};}',
         'if(typeof cancelAnimationFrame==="undefined"){globalThis.cancelAnimationFrame=function(id){clearTimeout(id);};}',
         'if(globalThis.chrome&&!globalThis.chrome.sessions){var _se={addListener:function(){},removeListener:function(){},hasListener:function(){return false;}};globalThis.chrome.sessions={onChanged:_se,onRemoved:_se,getRecentlyClosed:function(){},getDevices:function(){},restore:function(){},MAX_SESSION_RESULTS:25};}',
         'if(globalThis.chrome||globalThis.browser){var _winNoop=function(){};var _winEv=function(){return {addListener:_winNoop,removeListener:_winNoop,hasListener:function(){return false;}};};var _mkWindows=function(){return {onRemoved:_winEv(),onCreated:_winEv(),onFocusChanged:_winEv(),onBoundsChanged:_winEv(),create:function(){return Promise.resolve(null);},update:function(){return Promise.resolve(null);},remove:function(){return Promise.resolve();},get:function(){return Promise.resolve(null);},getCurrent:function(){return Promise.resolve(null);},getLastFocused:function(){return Promise.resolve(null);},getAll:function(){return Promise.resolve([]);},WINDOW_ID_NONE:-1,WINDOW_ID_CURRENT:-2};};if(globalThis.chrome&&!globalThis.chrome.windows){try{globalThis.chrome.windows=_mkWindows();}catch(_e){}}if(typeof globalThis.browser!=="undefined"&&globalThis.browser&&!globalThis.browser.windows){try{globalThis.browser.windows=_mkWindows();}catch(_e){}}}',
@@ -6170,7 +6176,10 @@ function createInternalBrowserController({
       // when the user has no ordinary browser page open.
       background: options.background === true,
       extensionApiNavigationAt: Number.isFinite(options.extensionApiNavigationAt) ? options.extensionApiNavigationAt : 0,
-      workspaceOwner: normalizeWorkspaceOwner(options.workspaceOwner) || currentWorkspaceOwner(),
+      // An extension opens its own pages outside any session request. Without the session the
+      // user is looking at, the tab would exist but never show (MetaMask onboarding).
+      workspaceOwner: normalizeWorkspaceOwner(options.workspaceOwner) || currentWorkspaceOwner()
+        || (isExtensionProtocolUrl(url) ? normalizeWorkspaceOwner(state.uiWorkspaceOwner) : null),
     };
 
     state.pages.push(page);

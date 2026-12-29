@@ -85,6 +85,15 @@ async function main() {
   assert.match(browserMainSource, /handleExtensionTabsRemove\(extensionId, args\[0\]\)[\s\S]*function handleExtensionTabsRemove\(extensionId, tabIds\)/,
     'extension-owned page removal must preserve the caller identity boundary');
 
+  assert.match(browserMainSource, /action\.default_popup \|\| \(hasActionDeclaration \? manifest\.side_panel\?\.default_path : undefined\)/,
+    'a side-panel action without default_popup (MetaMask 13) must open its side panel page as the popup');
+
+  assert.match(browserMainSource, /!globalThis\.chrome\.tabs\.getCurrent\)\{globalThis\.chrome\.tabs\.getCurrent=/,
+    'extension pages must have tabs.getCurrent or MetaMask stays on its loading screen');
+
+  assert.match(browserMainSource, /isExtensionProtocolUrl\(url\) \? normalizeWorkspaceOwner\(state\.uiWorkspaceOwner\) : null/,
+    'a tab an extension opens must join the session on screen, or it is never shown');
+
   console.log('browser extension action verification passed');
 }
 
