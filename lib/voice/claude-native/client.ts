@@ -18,6 +18,8 @@ export interface ClaudeVoiceClientOptions {
 
 const ICE_GATHER_MS = 1_500;
 const CONNECT_TIMEOUT_MS = 10_000;
+// The setup turn takes about a second; a call must not stay silent over it.
+const SETUP_TIMEOUT_MS = 8_000;
 
 /** A call that never gets audio must fail here, so the caller can fall back. */
 function connected(peer: RTCPeerConnection, signal?: AbortSignal): Promise<void> {
@@ -54,6 +56,11 @@ function post(path: string, body: unknown, init?: RequestInit): Promise<Response
 export class ClaudeVoiceClient {
   private destroyed = false;
   private readonly eventsAbort = new AbortController();
+  // Until the hidden setup turn is over, nothing is heard in either direction.
+  private ready = false;
+  private settle: (failure?: string) => void = () => {};
+  private inputMuted = true;
+  private outputMuted = true;
 
   private constructor(
     private readonly handle: string,
@@ -73,7 +80,8 @@ export class ClaudeVoiceClient {
     const audio = document.createElement('audio');
     audio.autoplay = true;
     audio.hidden = true;
-    audio.muted = options.outputMuted;
+    audio.muted = true;
+    let client: ClaudeVoiceClient | null = null;
     try {
       input = await navigator.mediaDevices.getUserMedia({
         audio: {
@@ -90,7 +98,7 @@ export class ClaudeVoiceClient {
       });
       options.signal?.throwIfAborted();
       const track = input.getAudioTracks()[0];
-      track.enabled = !options.inputMuted;
+      track.enabled = false;
       peer = new RTCPeerConnection({ iceServers: [] });
       document.body.append(audio);
       peer.ontrack = ({ track: remote }) => {
@@ -124,17 +132,21 @@ export class ClaudeVoiceClient {
       options.signal?.throwIfAborted();
       await peer.setRemoteDescription({ type: 'answer', sdp: data.answerSdp });
       await connected(peer, options.signal);
-      const client = new ClaudeVoiceClient(handle, peer, input, audio, handlers);
+      client = new ClaudeVoiceClient(handle, peer, input, audio, handlers);
+      client.inputMuted = options.inputMuted;
+      client.outputMuted = options.outputMuted;
+      const created = client;
       const connection = peer;
       connection.addEventListener('connectionstatechange', () => {
-        if (!client.destroyed && connection.connectionState === 'failed') {
+        if (!created.destroyed && connection.connectionState === 'failed') {
           handlers.onLost('Claude voice audio connection failed.');
         }
       });
-      void client.readEvents();
-      return client;
+      await created.setUp(options.signal);
+      return created;
     } catch (error) {
-      if (handle) void post('stop', { handle }).catch(() => {});
+      client?.destroy();
+      if (handle && !client) void post('stop', { handle }).catch(() => {});
       for (const track of input?.getTracks() ?? []) track.stop();
       peer?.close();
       audio.remove();
@@ -143,11 +155,47 @@ export class ClaudeVoiceClient {
   }
 
   setInputMuted(muted: boolean): void {
-    for (const track of this.input.getAudioTracks()) track.enabled = !muted;
+    this.inputMuted = muted;
+    this.applyMutes();
   }
 
   setOutputMuted(muted: boolean): void {
-    this.audio.muted = muted;
+    this.outputMuted = muted;
+    this.applyMutes();
+  }
+
+  private applyMutes(): void {
+    for (const track of this.input.getAudioTracks()) track.enabled = this.ready && !this.inputMuted;
+    this.audio.muted = !this.ready || this.outputMuted;
+  }
+
+  /** Starts listening to the server and resolves once the setup turn is over. */
+  private setUp(signal?: AbortSignal): Promise<void> {
+    return new Promise((resolve, reject) => {
+      const cancel = () => this.settle('Claude voice start was cancelled.');
+      const timer = window.setTimeout(() => this.settle(), SETUP_TIMEOUT_MS);
+      this.settle = (failure) => {
+        this.settle = () => {};
+        window.clearTimeout(timer);
+        signal?.removeEventListener('abort', cancel);
+        if (failure) {
+          reject(new Error(failure));
+          return;
+        }
+        this.ready = true;
+        this.applyMutes();
+        resolve();
+      };
+      signal?.addEventListener('abort', cancel, { once: true });
+      void this.readEvents();
+    });
+  }
+
+  private receive(event: ClaudeVoiceEvent): void {
+    if (event.type === 'ready') this.settle();
+    else if (this.ready) this.handlers.onEvent(event);
+    else if (event.type === 'error') this.settle(event.error);
+    else if (event.type === 'closed') this.settle('Claude voice connection was lost.');
   }
 
   result(taskId: string, outcome: ClaudeTaskOutcome, text: string): void {
@@ -185,12 +233,14 @@ export class ClaudeVoiceClient {
         const lines = buffer.split('\n');
         buffer = lines.pop() ?? '';
         for (const line of lines) {
-          if (line && !this.destroyed) this.handlers.onEvent(JSON.parse(line) as ClaudeVoiceEvent);
+          if (line && !this.destroyed) this.receive(JSON.parse(line) as ClaudeVoiceEvent);
         }
       }
     } catch {
       // Fall through: a stream that ends without a `closed` event is a lost call.
     }
-    if (!this.destroyed) this.handlers.onLost('Claude voice connection was lost.');
+    if (this.destroyed) return;
+    if (this.ready) this.handlers.onLost('Claude voice connection was lost.');
+    else this.settle('Claude voice connection was lost.');
   }
 }

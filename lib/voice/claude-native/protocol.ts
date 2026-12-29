@@ -4,10 +4,14 @@
  * The endpoint is private and may change with any Claude Desktop release.
  */
 
+import { SETUP_MARK } from './call-setup';
+
 export type ClaudeVoiceState = 'capturing' | 'thinking' | 'speaking' | 'armed';
 
 /** What the server relays to the renderer, one NDJSON line each. */
 export type ClaudeVoiceEvent =
+  /** The hidden setup turn is over; the call may be heard and listened to. */
+  | { type: 'ready' }
   | { type: 'state'; state: ClaudeVoiceState }
   | { type: 'partial'; text: string }
   | { type: 'line'; role: 'user' | 'assistant'; text: string; id: string }
@@ -81,7 +85,19 @@ export class ClaudeVoiceProtocol {
   private received = 0;
   private readonly openTasks = new Set<string>();
 
-  constructor(private readonly agent: { name: string; note: string }) {}
+  // The typed setup turn: its echo, reply and states never reach the renderer.
+  private setup: 'unsent' | 'sent' | 'answered' | 'done' = 'unsent';
+
+  constructor(private readonly agent: { name: string; setup: string }) {}
+
+  private get settingUp(): boolean {
+    return this.setup === 'sent' || this.setup === 'answered';
+  }
+
+  private finishSetup(out: ClaudeVoiceFrameResult): void {
+    this.setup = 'done';
+    out.events.push({ type: 'ready' });
+  }
 
   private peer(data: Record<string, unknown>): Record<string, unknown> {
     return { type: 'agent_peer', data };
@@ -112,7 +128,9 @@ export class ClaudeVoiceProtocol {
     const out: ClaudeVoiceFrameResult = { send: [], events: [] };
     const message = record(frame);
     const data = record(message.data);
-    const state = (next: ClaudeVoiceState) => out.events.push({ type: 'state', state: next });
+    const state = (next: ClaudeVoiceState) => {
+      if (!this.settingUp) out.events.push({ type: 'state', state: next });
+    };
     switch (message.type) {
       case 'session_server_initialized':
         out.send.push(this.peer({
@@ -128,7 +146,13 @@ export class ClaudeVoiceProtocol {
         break;
       case 'agent_chat_line': {
         const role = data.speaker === 'user' || data.speaker === 'assistant' ? data.speaker : null;
-        if (role && text(data.text)) out.events.push({ type: 'line', role, text: text(data.text), id: text(data.message_uuid) });
+        const echo = role === 'user' && text(data.text).startsWith(SETUP_MARK);
+        // Words from the user mean the setup is over, whatever the server sent.
+        if (role === 'user' && !echo && this.settingUp) this.finishSetup(out);
+        if (role === 'assistant' && this.settingUp) this.setup = 'answered';
+        else if (role && !echo && text(data.text)) {
+          out.events.push({ type: 'line', role, text: text(data.text), id: text(data.message_uuid) });
+        }
         if (data.message_uuid) {
           out.send.push({ type: 'agent_chat_line_result', data: { message_uuid: data.message_uuid, outcome: 'taken' } });
         }
@@ -151,6 +175,9 @@ export class ClaudeVoiceProtocol {
         state('speaking');
         break;
       case 'playback_end':
+        if (this.setup === 'answered') this.finishSetup(out);
+        state('armed');
+        break;
       case 'transcript_empty':
         state('armed');
         break;
@@ -168,8 +195,12 @@ export class ClaudeVoiceProtocol {
 
   private receivePeer(data: Record<string, unknown>, out: ClaudeVoiceFrameResult): void {
     if (data.type === 'agent.welcome') {
-      // What the voice model knows about the chat it is handing work to.
-      out.send.push(this.numbered('agent.message', { text: this.agent.note, delivery: 'silent' }));
+      // What the voice model is told about the chat and the call controls.
+      if (this.setup === 'unsent') {
+        this.setup = 'sent';
+        // The server drops the frame, silently, without `data.text`.
+        out.send.push({ type: 'user_message', text: this.agent.setup, data: { text: this.agent.setup } });
+      }
       return;
     }
     const seq = typeof data.seq === 'number' && data.type !== 'agent.ack' ? data.seq : null;
@@ -184,7 +215,10 @@ export class ClaudeVoiceProtocol {
     if (data.type === 'agent.task' && text(data.text)) {
       this.openTasks.add(taskId);
       out.send.push(this.numbered('agent.accepted', { task_id: taskId }));
-      out.events.push({ type: 'task', taskId, text: text(data.text) });
+      if (this.settingUp) {
+        const ignored = this.result(taskId, 'done', 'Nothing to do.');
+        if (ignored) out.send.push(ignored);
+      } else out.events.push({ type: 'task', taskId, text: text(data.text) });
     } else if (data.type === 'agent.follow_up' && text(data.text)) {
       out.events.push({ type: 'follow_up', taskId, text: text(data.text) });
     } else if (data.type === 'agent.stop') {

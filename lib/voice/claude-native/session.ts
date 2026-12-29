@@ -74,7 +74,7 @@ function watchForRenderer(handle: string, call: Call): void {
 export async function startClaudeVoiceCall(input: {
   sdp: string;
   agentName: string;
-  agentNote: string;
+  agentSetup: string;
   language?: string;
   timezone?: string;
   signal?: AbortSignal;
@@ -104,7 +104,7 @@ export async function startClaudeVoiceCall(input: {
   });
   const call: Call = {
     socket,
-    protocol: new ClaudeVoiceProtocol({ name: input.agentName, note: input.agentNote }),
+    protocol: new ClaudeVoiceProtocol({ name: input.agentName, setup: input.agentSetup }),
     queue: [],
     listener: null,
     timers: new Set(),

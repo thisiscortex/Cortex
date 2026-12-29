@@ -24,7 +24,7 @@ export async function POST(req: Request) {
     return NextResponse.json(await startClaudeVoiceCall({
       sdp,
       agentName: agent.name,
-      agentNote: agent.note,
+      agentSetup: agent.setup,
       language: short(body.language),
       timezone: short(body.timezone),
       signal: req.signal,
