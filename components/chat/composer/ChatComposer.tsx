@@ -120,14 +120,13 @@ import { ComposerToolbar } from './ComposerToolbar';
 import { ComposerMenuGroup } from './ComposerMenuGroup';
 import { ComposerVoiceButton } from './ComposerVoiceButton';
 import { useClaudeVoiceCall } from './useClaudeVoiceCall';
-import { VoiceProviderPicker } from './VoiceProviderPicker';
+import { VoiceProviderBadge } from './VoiceProviderBadge';
+import { useVoiceDefaultSwitch } from './useVoiceDefaultSwitch';
 import {
   VOICE_PROVIDER_LABELS,
-  readVoiceProviderChoice,
+  fetchVoiceProviderChoice,
   voiceProviderOrder,
-  writeVoiceProviderChoice,
   type VoiceCallProvider,
-  type VoiceProviderChoice,
 } from '@/lib/voice/claude-native/provider';
 import { ComposerVoiceSessionControls } from './ComposerVoiceSessionControls';
 import { ComposerDictationButton } from './ComposerDictationButton';
@@ -523,12 +522,7 @@ export function ChatInput({
   const approvalMutedRealtimeMicRef = useRef(false);
   const codexRealtimeRef = useRef<CodexRealtimeClient | null>(null);
   const codexRealtimeCreateAbortRef = useRef<AbortController | null>(null);
-  const [voiceProviderChoice, setVoiceProviderChoice] = useState<VoiceProviderChoice>('auto');
-  const voiceProviderChoiceRef = useRef<VoiceProviderChoice>('auto');
-  useEffect(() => {
-    voiceProviderChoiceRef.current = readVoiceProviderChoice();
-    setVoiceProviderChoice(voiceProviderChoiceRef.current);
-  }, []);
+  const voiceProviderChoiceRef = useRef<VoiceCallProvider>('codex');
   const [activeVoiceProvider, setActiveVoiceProvider] = useState<VoiceCallProvider | null>(null);
   // Set for one start when the other provider already failed to connect.
   const forcedVoiceProviderRef = useRef<VoiceCallProvider | null>(null);
@@ -2313,9 +2307,13 @@ export function ChatInput({
       }
       const forced = forcedVoiceProviderRef.current;
       forcedVoiceProviderRef.current = null;
+      // Settings or an MCP tool may have changed the default since the last call.
+      const choice = await fetchVoiceProviderChoice(voiceProviderChoiceRef.current);
+      if (!currentRun()) return;
+      voiceProviderChoiceRef.current = choice;
       const providerOrder = forced
         ? [forced]
-        : voiceProviderOrder(voiceProviderChoiceRef.current, voiceExecutor, voiceMode ?? DEFAULT_VOICE_MODE_PREFERENCE);
+        : voiceProviderOrder(choice, voiceMode ?? DEFAULT_VOICE_MODE_PREFERENCE);
       const tryClaudeVoice = async (): Promise<string | null> => {
         try {
           onRealtimeVoiceUiInputRef.current?.({ kind: 'call_started' });
@@ -2439,7 +2437,10 @@ export function ChatInput({
           setLiveVoiceFallbackNotice(`${realtimeTransportLabel} could not start: ${message}. Using local voice instead.`);
         }
       } else if (claudeFallback && !(await tryClaudeVoice())) {
-        if (currentRun()) setLiveVoiceFallbackNotice(`${realtimeTransportLabel} is unavailable. Using ${VOICE_PROVIDER_LABELS.claude} instead.`);
+        // Without a Codex sign-in the picker explains it; this is not a failure.
+        if (currentRun() && capability.realtimeReason !== 'codex_not_signed_in') {
+          setLiveVoiceFallbackNotice(`${realtimeTransportLabel} is unavailable. Using ${VOICE_PROVIDER_LABELS.claude} instead.`);
+        }
         return;
       } else if (voiceMode === 'auto') {
         // Discovery/auth failure already selected the safe local path. Make
@@ -2641,15 +2642,14 @@ export function ChatInput({
     voicePlayback.setOutputMuted(muted);
   };
 
-  const changeVoiceProvider = async (choice: VoiceProviderChoice) => {
+  // Restarts the call with the new default; running chat work is left alone.
+  useVoiceDefaultSwitch(activeVoiceProvider !== null, voiceProviderChoiceRef, (choice) => {
     voiceProviderChoiceRef.current = choice;
-    setVoiceProviderChoice(choice);
-    writeVoiceProviderChoice(choice);
-    if (!liveVoiceRequestedRef.current) return;
-    await stopLiveVoice({ preserveComposerSelection: true, keepExecutorTurn: true });
-    setJarvisVoiceOpen(true);
-    await latestStartLiveVoiceRef.current?.();
-  };
+    void stopLiveVoice({ preserveComposerSelection: true, keepExecutorTurn: true }).then(() => {
+      setJarvisVoiceOpen(true);
+      return latestStartLiveVoiceRef.current?.();
+    });
+  });
 
   const closeJarvisVoice = () => {
     jarvisVoiceDismissedRef.current = true;
@@ -3548,8 +3548,8 @@ export function ChatInput({
               dive={isDiveVoiceTurn(diveComputerRef.current)}
               aside={<>
                 {computerNudge}
-                <VoiceProviderPicker choice={voiceProviderChoice} active={activeVoiceProvider}
-                  onChange={(choice) => void changeVoiceProvider(choice)} />
+                <VoiceProviderBadge active={activeVoiceProvider}
+                  codexSignedOut={liveVoiceCapability?.realtimeReason === 'codex_not_signed_in'} />
               </>}
             />
           )}

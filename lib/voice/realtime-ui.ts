@@ -17,6 +17,8 @@ export interface VoiceTurn {
   status: 'streaming' | 'final';
   /** Application-owned completed speech uses wall-clock insertion, never provider ordinals. */
   archiveTimestamp?: number;
+  /** When a live line was said, for calls whose chat turns carry no voice anchor. */
+  spokenAt?: number;
   /** A direct `screen_task`: the card under this row follows its transcript. */
   screenTask?: { call: string; since: number };
 }
@@ -244,6 +246,15 @@ function finalizeRealtimeVoiceTurns(
   const activeTurnSeq = { ...state.activeTurnSeq };
   for (const [activeRole] of activeEntries) delete activeTurnSeq[activeRole];
   return { ...state, turns, activeTurnSeq };
+}
+
+/** Marks only the lines this event created; a revised line keeps its first time. */
+function stampSpokenAt(before: RealtimeVoiceUiState, after: RealtimeVoiceUiState, spokenAt: number): RealtimeVoiceUiState {
+  const key = (turn: VoiceTurn) => `${turn.callId}:${turn.role}:${turn.seq}`;
+  const known = new Set(before.turns.map(key));
+  return { ...after, turns: after.turns.map((turn) => (
+    known.has(key(turn)) || turn.spokenAt !== undefined ? turn : { ...turn, spokenAt }
+  )) };
 }
 
 function applyRealtimeTranscript(
@@ -945,10 +956,10 @@ export function realtimeVoiceUiReducer(
     const role = voiceTranscriptRole(event.role);
     const value = event.type === 'transcript' ? event.delta : event.text;
     if (!role || typeof value !== 'string') return next;
-    if (event.type === 'transcript') {
-      return applyTransportDelta(next, 'normalized', role, value, seq, order);
-    }
-    return finalizeTransportTranscript(next, 'normalized', role, value, seq, order, 'transcript_done');
+    const applied = event.type === 'transcript'
+      ? applyTransportDelta(next, 'normalized', role, value, seq, order)
+      : finalizeTransportTranscript(next, 'normalized', role, value, seq, order, 'transcript_done');
+    return typeof event.spokenAt === 'number' ? stampSpokenAt(state, applied, event.spokenAt) : applied;
   }
 
   // Relay-thread turn/item/delta notifications describe the invisible Codex

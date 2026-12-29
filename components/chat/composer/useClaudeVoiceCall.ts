@@ -13,7 +13,7 @@ export interface ClaudeVoiceCallBindings {
   setState: (state: VoiceConversationState) => void;
   setPartial: (text: string) => void;
   /** Feeds the chat's live transcript, the same one Codex calls write to. */
-  transcript: (event: { type: 'transcript' | 'transcript_done'; role: 'user' | 'assistant'; delta?: string; text?: string; seq: number }) => void;
+  transcript: (event: { type: 'transcript' | 'transcript_done'; role: 'user' | 'assistant'; delta?: string; text?: string; seq: number; spokenAt: number }) => void;
   /** Keeps this call's saved lines out of the history shown beside its live ones. */
   identified: (historyCallId: string) => void;
   /** The session that keeps the spoken lines; null while the chat is a draft. */
@@ -38,6 +38,8 @@ export function useClaudeVoiceCall(bindings: ClaudeVoiceCallBindings) {
 
   const unsavedRef = useRef<{ id: string; role: 'user' | 'assistant'; text: string; timestamp: number }[]>([]);
   const partialRef = useRef('');
+  // When the sentence still being heard began.
+  const partialAtRef = useRef(0);
   // The live transcript drops an event without a new sequence number.
   const seqRef = useRef(0);
   const callKeyRef = useRef('');
@@ -116,15 +118,17 @@ export function useClaudeVoiceCall(bindings: ClaudeVoiceCallBindings) {
         // Interim text is cumulative and may be revised; the transcript only
         // takes additions, and the final line replaces whatever it holds.
         if (event.text.startsWith(partialRef.current)) {
-          ui.transcript({ type: 'transcript', role: 'user', delta: event.text.slice(partialRef.current.length), seq: ++seqRef.current });
+          if (!partialRef.current) partialAtRef.current = Date.now();
+          ui.transcript({ type: 'transcript', role: 'user', delta: event.text.slice(partialRef.current.length), seq: ++seqRef.current, spokenAt: partialAtRef.current });
           partialRef.current = event.text;
         }
         break;
-      case 'line':
+      case 'line': {
         ui.setPartial(event.text);
+        const saidAt = event.role === 'user' && partialRef.current ? partialAtRef.current : Date.now();
         if (event.role === 'user') partialRef.current = '';
-        ui.transcript({ type: 'transcript_done', role: event.role, text: event.text, seq: ++seqRef.current });
-        unsavedRef.current.push({ id: event.id, role: event.role, text: event.text, timestamp: Date.now() });
+        ui.transcript({ type: 'transcript_done', role: event.role, text: event.text, seq: ++seqRef.current, spokenAt: saidAt });
+        unsavedRef.current.push({ id: event.id, role: event.role, text: event.text, timestamp: saidAt });
         saveLines();
         if (event.role === 'user') {
           const command = parseVoiceCommand(event.text);
@@ -132,6 +136,7 @@ export function useClaudeVoiceCall(bindings: ClaudeVoiceCallBindings) {
           if (command) runCommand(command);
         }
         break;
+      }
       case 'task': {
         const command = parseVoiceCommand(event.text);
         if (command && !commandRef.current) runCommand(command);

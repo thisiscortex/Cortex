@@ -36,15 +36,21 @@ verifiers, typecheck and the manual matrix in the realtime plan.
 A Jarvis call can speak through Claude's own voice service or Codex Realtime.
 The voice provider handles the call; the chat's provider still does the work.
 
-| Chat | Default voice | Fallback |
-| --- | --- | --- |
-| Claude | Claude voice | Codex Realtime |
-| Codex | Codex Realtime | Claude voice |
+Codex Realtime is the default on every chat, whatever its provider.
 
-The picker on the voice stage (`auto` / Claude / Codex, stored in the renderer)
-overrides the default. `voiceMode: stt-tts` still means local voice, and a
-strict `codex-realtime` setting with `auto` never falls back. A provider that
-cannot connect hands over to the other one; the stage names the one in use.
+| Signed in | Jarvis speaks with |
+| --- | --- |
+| Codex and Claude | Codex Realtime; Claude voice if it cannot start |
+| Claude only | Claude voice, plus a hint to sign in to Codex with a ChatGPT Plus account |
+| Codex only | Codex Realtime |
+
+The default is the app setting `voiceProvider` (`codex`, the default, or `claude`),
+changed in Settings or with the `cortex` MCP tools `voice_provider_get` /
+`voice_provider_set`. A running call polls `api/voice/provider` and restarts on
+the new one. The stage only shows an icon for the service in use.
+`voiceMode: stt-tts` still means local voice, and a strict `codex-realtime`
+setting keeps a `codex` default from falling back. Otherwise a provider that
+cannot connect hands over to the other one; the icon shows the one in use.
 
 - `lib/voice/claude-native/`: protocol (pure), server socket, renderer client,
   provider order. `app/api/voice/claude/{start,events,task,stop}`.
@@ -56,6 +62,8 @@ cannot connect hands over to the other one; the stage names the one in use.
 
 - Spoken lines feed the same live transcript as Codex calls and are saved to the
   chat's voice history once the chat has a session (`api/voice/claude/history`).
+  Live Claude lines carry `spokenAt` and are placed by time, because the turns
+  delegated to the chat have no voice anchor.
 - The voice model has no tools, so Cortex recognises call controls itself when
   they are the whole utterance (`voice-command.ts`): end call, open Jarvis Live,
   Turbo / Jarvis normal, computer use and its provider, mute, deafen. The

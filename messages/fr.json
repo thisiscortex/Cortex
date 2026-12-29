@@ -603,7 +603,9 @@
     "fontSize_1_08": "Grande",
     "fontSize_1_2": "Grande",
     "fontSize_1_3": "Très grande",
-    "fontSize_1_5": "Maximale"
+    "fontSize_1_5": "Maximale",
+    "voiceProviderLabel": "Voix Jarvis par défaut",
+    "voiceProviderNote": "Si elle ne démarre pas, Jarvis utilise l’autre."
   },
   "globalSearch": {
     "dialogLabel": "Recherche globale",
@@ -6322,8 +6324,7 @@
     "soulUseExample": "Utiliser l'exemple"
   },
   "voiceProvider": {
-    "label": "Voix",
-    "auto": "Automatique",
-    "using": "Voix : {value}"
+    "using": "Voix : {value}",
+    "codexHint": "Jarvis utilise la voix Claude. Pour une meilleure expérience, connectez-vous à Codex avec un compte ChatGPT Plus."
   }
 }

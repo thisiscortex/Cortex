@@ -1,4 +1,6 @@
 /** Offline regression for the Claude native voice protocol; frame shapes come from live calls. */
+import { liveVoiceInsertionIndex, savedVoiceInsertionIndex } from '../lib/voice/history-merge';
+import { emptyRealtimeVoiceUiState, realtimeVoiceUiReducer } from '../lib/voice/realtime-ui';
 import assert from 'node:assert/strict';
 import { ClaudeVoiceProtocol, claudeVoiceUrl } from '../lib/voice/claude-native/protocol';
 import { voiceProviderOrder } from '../lib/voice/claude-native/provider';
@@ -26,13 +28,11 @@ for (const spoken of ['Stop that task now', 'stop', 'Stop the server', 'Add a bu
   assert.equal(parseVoiceCommand(spoken), null, spoken);
 }
 
-assert.deepEqual(voiceProviderOrder('auto', 'claude', 'auto'), ['claude', 'codex']);
-assert.deepEqual(voiceProviderOrder('auto', 'codex', 'auto'), ['codex', 'claude']);
-assert.deepEqual(voiceProviderOrder('claude', 'codex', 'auto'), ['claude', 'codex']);
-assert.deepEqual(voiceProviderOrder('codex', 'claude', 'codex-realtime'), ['codex', 'claude']);
-assert.deepEqual(voiceProviderOrder('auto', 'claude', 'codex-realtime'), ['codex']);
-assert.deepEqual(voiceProviderOrder('claude', 'claude', 'stt-tts'), []);
-assert.deepEqual(voiceProviderOrder('auto', 'grok', 'auto'), ['codex']);
+assert.deepEqual(voiceProviderOrder('codex', 'auto'), ['codex', 'claude']);
+assert.deepEqual(voiceProviderOrder('claude', 'auto'), ['claude', 'codex']);
+assert.deepEqual(voiceProviderOrder('claude', 'codex-realtime'), ['claude', 'codex']);
+assert.deepEqual(voiceProviderOrder('codex', 'codex-realtime'), ['codex']);
+assert.deepEqual(voiceProviderOrder('claude', 'stt-tts'), []);
 
 const url = new URL(claudeVoiceUrl({ orgId: 'org', agentSubject: 'local_x' }));
 assert.equal(url.origin, 'wss://claude.ai');
@@ -73,5 +73,18 @@ assert.deepEqual(sent(stop.send), ['agent.ack', 'agent.result']);
 assert.deepEqual(protocol.receive({ type: 'server_interrupt' }).events, [{ type: 'state', state: 'capturing' }]);
 assert.deepEqual(protocol.receive({ type: 'playback_start' }).events, [{ type: 'state', state: 'speaking' }]);
 assert.equal(protocol.receive({ type: 'error', message: 'nope' }).events[0].type, 'error');
+
+// Lines said after a delegated turn must land below its reply, not above it.
+let ui = realtimeVoiceUiReducer(emptyRealtimeVoiceUiState(0), { kind: 'call_started' });
+for (const [seq, role, text, spokenAt] of [[1, 'assistant', 'Let me check that.', 2_000], [2, 'user', 'Open Jarvis Live.', 9_000]] as const) {
+  ui = realtimeVoiceUiReducer(ui, { kind: 'normalized', event: { type: 'transcript_done', role, text, seq, spokenAt } });
+}
+assert.deepEqual(ui.turns.map((turn) => turn.spokenAt), [2_000, 9_000]);
+const chat = [{ role: 'user' as const, text: 'look', timestamp: 1_000 }, { role: 'assistant' as const, text: 'done', timestamp: 5_000 }];
+assert.deepEqual(ui.turns.map((turn) => savedVoiceInsertionIndex(chat, turn.spokenAt!)), [1, 2]);
+
+const delegated = [{ role: 'user' as const, text: 'read it', voice: true, timestamp: 2_500 }, { role: 'assistant' as const, text: 'done', timestamp: 5_000 }];
+assert.equal(liveVoiceInsertionIndex(delegated, 'assistant', 2_000), 1);
+assert.equal(liveVoiceInsertionIndex(delegated, 'user', 2_000), 0);
 
 console.log('claude native voice protocol: ok');

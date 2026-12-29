@@ -611,7 +611,9 @@
     "fontSize_1_08": "Lớn",
     "fontSize_1_2": "Lớn",
     "fontSize_1_3": "Lớn hơn",
-    "fontSize_1_5": "Lớn nhất"
+    "fontSize_1_5": "Lớn nhất",
+    "voiceProviderLabel": "Giọng Jarvis mặc định",
+    "voiceProviderNote": "Nếu không chạy được, Jarvis dùng giọng còn lại."
   },
   "globalSearch": {
     "dialogLabel": "Tìm kiếm toàn cục",
@@ -6432,8 +6434,7 @@
     "soulUseExample": "Dùng mẫu"
   },
   "voiceProvider": {
-    "label": "Giọng nói",
-    "auto": "Tự động",
-    "using": "Giọng: {value}"
+    "using": "Giọng: {value}",
+    "codexHint": "Jarvis đang dùng Claude voice. Để dùng tốt hơn, hãy đăng nhập Codex bằng tài khoản ChatGPT gói Plus."
   }
 }

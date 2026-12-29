@@ -1,4 +1,4 @@
-import { savedVoiceInsertionIndex } from '@/lib/voice/history-merge';
+import { liveVoiceInsertionIndex, savedVoiceInsertionIndex } from '@/lib/voice/history-merge';
 import { ChatGptMarkupContext } from '../markdown/ChatGptMarkupContext';
 import { memo, useMemo, type ReactNode } from 'react';
 import { usePerspectiveAvatar } from '../perspectives/PerspectiveAvatarContext';
@@ -355,9 +355,11 @@ function ChatBodyView({
     return created;
   };
   for (const turn of realtimeVoiceTurns) {
-    bucketAt(turn.archiveTimestamp === undefined
-      ? realtimeVoiceOverlayInsertionIndex(messages, turn.order)
-      : savedVoiceInsertionIndex(messages, turn.archiveTimestamp)).turns.push(turn);
+    bucketAt(turn.archiveTimestamp !== undefined
+      ? savedVoiceInsertionIndex(messages, turn.archiveTimestamp)
+      : turn.spokenAt !== undefined
+        ? liveVoiceInsertionIndex(messages, turn.role, turn.spokenAt)
+        : realtimeVoiceOverlayInsertionIndex(messages, turn.order)).turns.push(turn);
   }
   for (const group of realtimeVoiceWorkGroups) {
     bucketAt(realtimeVoiceOverlayInsertionIndex(messages, group.firstOrder)).workGroups.push(group);

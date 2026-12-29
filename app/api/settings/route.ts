@@ -197,6 +197,13 @@ export async function PATCH(req: Request) {
     next.defaultRealtimeVoicePersona = normalizeRealtimePersona(body.defaultRealtimeVoicePersona);
   }
 
+  if ('voiceProvider' in body) {
+    if (body.voiceProvider !== 'codex' && body.voiceProvider !== 'claude') {
+      return NextResponse.json({ error: 'voiceProvider must be codex or claude' }, { status: 400 });
+    }
+    next.voiceProvider = body.voiceProvider;
+  }
+
   if ('voiceExecutorModel' in body) {
     if (body.voiceExecutorModel !== 'balanced' && body.voiceExecutorModel !== 'session') {
       return NextResponse.json({ error: 'voiceExecutorModel must be balanced or session' }, { status: 400 });
