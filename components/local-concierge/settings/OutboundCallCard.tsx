@@ -11,9 +11,9 @@ import styles from './call-assistant-settings.module.css';
  * The templates must stay parseable by `directCallIntentFromUserMessage`.
  */
 export const OUTBOUND_SENTENCES: Record<string, (number: string, purpose: string) => string> = {
-  en: (number, purpose) => `Use Call Assistant: call ${number} and ask ${purpose}`,
-  vi: (number, purpose) => `Dùng Call Assistant: gọi ${number} và hỏi ${purpose}`,
-  fr: (number, purpose) => `Avec Call Assistant : appelle ${number} et demande ${purpose}`,
+  en: (number, purpose) => `Use Call Assistant: call ${number}${purpose && ` and ask ${purpose}`}`,
+  vi: (number, purpose) => `Dùng Call Assistant: gọi ${number}${purpose && ` và hỏi ${purpose}`}`,
+  fr: (number, purpose) => `Avec Call Assistant : appelle ${number}${purpose && ` et demande ${purpose}`}`,
 };
 
 export default function OutboundCallCard() {
@@ -23,9 +23,9 @@ export default function OutboundCallCard() {
   const [purpose, setPurpose] = useState('');
   const [copied, setCopied] = useState(false);
   const dial = number.replace(/[\s().-]/g, '');
-  const valid = /^\+[1-9]\d{7,14}$/.test(dial) && purpose.trim().length > 0;
+  const valid = /^\+[1-9]\d{7,14}$/.test(dial) ;
   const sentence = (OUTBOUND_SENTENCES[locale] ?? OUTBOUND_SENTENCES.en)(
-    valid ? dial : t('outboundNumberExample'), purpose.trim() || t('outboundPurposeExample'),
+    valid ? dial : t('outboundNumberExample'), purpose.trim().replace(/\s+/g, ' '),
   );
 
   const copy = async () => {
@@ -48,7 +48,7 @@ export default function OutboundCallCard() {
       </label>
       <label className={styles.field}>
         {t('outboundPurpose')}
-        <input type="text" value={purpose} maxLength={200} placeholder={t('outboundPurposeExample')}
+        <textarea rows={5} value={purpose} maxLength={200} placeholder={t('outboundPurposeExample')}
           onChange={(event) => { setPurpose(event.target.value); setCopied(false); }} />
       </label>
       <p className={styles.bubble}>{sentence}</p>

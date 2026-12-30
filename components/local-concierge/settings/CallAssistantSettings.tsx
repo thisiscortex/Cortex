@@ -4,7 +4,7 @@ import { AudioLines, Download, Lock, Mic, MonitorSmartphone, PersonStanding, Pho
 import { useTranslations } from 'next-intl';
 import OutboundCallCard from './OutboundCallCard';
 import CallRecordingCard from './CallRecordingCard';
-import CallSoulCard from './CallSoulCard';
+import CallTextCard from './CallTextCard';
 import CallAssistantStep, { type CallAssistantStepProps } from './CallAssistantStep';
 import { useCallAssistantSetup } from './useCallAssistantSetup';
 import styles from './call-assistant-settings.module.css';
@@ -72,7 +72,8 @@ export default function CallAssistantSettings() {
       <ol className={styles.steps}>
         {steps.map(({ key, ...item }) => <CallAssistantStep key={key} {...item} />)}
       </ol>
-      <CallSoulCard />
+      <CallTextCard field="soul" />
+      <CallTextCard field="intro" />
       <OutboundCallCard />
       <CallRecordingCard />
       <div className={styles.greeting}>

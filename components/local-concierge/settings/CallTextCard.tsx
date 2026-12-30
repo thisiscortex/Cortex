@@ -1,15 +1,20 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { Sparkles } from 'lucide-react';
+import { PhoneIncoming, Sparkles } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import styles from './call-assistant-settings.module.css';
 
 const URL_PATH = '/api/local-concierge/outbound/soul';
 const HEADERS = { 'x-cortex-local-concierge-ui': '1' };
-const MAX_CHARS = 2000;
+const FIELDS = {
+  soul: { max: 2000, rows: 7, icon: Sparkles },
+  intro: { max: 600, rows: 4, icon: PhoneIncoming },
+} as const;
 
-export default function CallSoulCard() {
+/** A saved, optional piece of prompt text: the soul, or the answered-call introduction. */
+export default function CallTextCard({ field }: { field: keyof typeof FIELDS }) {
+  const { max, rows, icon: Icon } = FIELDS[field];
   const t = useTranslations('callAssistantSettings');
   const [saved, setSaved] = useState<string | null>(null);
   const [draft, setDraft] = useState('');
@@ -19,32 +24,32 @@ export default function CallSoulCard() {
     void fetch(URL_PATH, { headers: HEADERS, cache: 'no-store' })
       .then(async (response) => {
         if (!response.ok) return;
-        const { soul } = await response.json();
-        setSaved(soul);
-        setDraft(soul);
+        const value = (await response.json())[field];
+        setSaved(value);
+        setDraft(value);
       })
       .catch(() => {});
-  }, []);
+  }, [field]);
 
   const save = async () => {
     setState('saving');
     const response = await fetch(URL_PATH, {
-      method: 'POST', headers: { ...HEADERS, 'content-type': 'application/json' }, body: JSON.stringify({ soul: draft }),
+      method: 'POST', headers: { ...HEADERS, 'content-type': 'application/json' }, body: JSON.stringify({ [field]: draft }),
     }).catch(() => null);
     if (!response?.ok) return setState('failed');
-    const { soul } = await response.json();
-    setSaved(soul);
-    setDraft(soul);
+    const value = (await response.json())[field];
+    setSaved(value);
+    setDraft(value);
     setState('saved');
   };
 
-  const example = t('soulExample');
+  const example = t(`${field}Example`);
   return (
     <div className={styles.card}>
-      <div className={styles.title}><Sparkles size={16} aria-hidden="true" />{t('soulTitle')}</div>
-      <div className={styles.hint}>{t('soulHint')}</div>
+      <div className={styles.title}><Icon size={16} aria-hidden="true" />{t(`${field}Title`)}</div>
+      <div className={styles.hint}>{t(`${field}Hint`)}</div>
       <label className={styles.field}>
-        <textarea rows={7} maxLength={MAX_CHARS} value={draft} placeholder={example} aria-label={t('soulTitle')}
+        <textarea rows={rows} maxLength={max} value={draft} placeholder={example} aria-label={t(`${field}Title`)}
           disabled={saved === null} onChange={(event) => { setDraft(event.target.value); setState('idle'); }} />
       </label>
       <div className={styles.check}>
@@ -56,7 +61,7 @@ export default function CallSoulCard() {
           </button>
         )}
         <span className={styles.hint} aria-live="polite">
-          {state === 'saved' ? t('soulSaved') : state === 'failed' ? t('errUpdate') : `${draft.length}/${MAX_CHARS}`}
+          {state === 'saved' ? t('soulSaved') : state === 'failed' ? t('errUpdate') : `${draft.length}/${max}`}
         </span>
       </div>
     </div>
