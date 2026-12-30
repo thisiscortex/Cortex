@@ -3,7 +3,7 @@
 #
 # Official W3I releases are public. See README.md for bootstrap commands.
 #
-# Installs W3I beside Cortex at /Applications/W3I.app, provisions the isolated
+# Installs W3I beside Cortex at /Applications/Web3Intelligence.app, provisions the isolated
 # data dir ~/.cortex-ai-sessions-w3i,
 # with the bot + support files, and installs every runtime library (Node deps
 # via Bun, Python cryptography/tls-client, a managed MLX-or-Whisper realtime
@@ -34,7 +34,23 @@ REPO="${CORTEX_SOURCE_REPO:-$W3I_DIST}"
 PUBLIC_REPO="${CORTEX_PUBLIC_REPO:-$REPO}"
 TAG_PREFIX="${CORTEX_TAG_PREFIX:-w3i-v}"
 APP_NAME="W3I"
-APP_PATH="/Applications/${APP_NAME}.app"
+# The official W3I bundle is installed as Web3Intelligence.app so Finder shows
+# that name. Only the folder name differs: the executable, data dirs and release
+# assets keep APP_NAME. Releases up to now installed W3I.app (LEGACY_APP_PATH).
+app_bundle_path() {
+  if [ "$1" = "W3I" ]; then
+    printf '%s' "/Applications/Web3Intelligence.app"
+  else
+    printf '%s' "/Applications/$1.app"
+  fi
+}
+LEGACY_APP_PATH=""
+[ "$APP_NAME" = "W3I" ] && LEGACY_APP_PATH="/Applications/W3I.app"
+APP_PATH="$(app_bundle_path "$APP_NAME")"
+# Until this run replaces it, an older install is the running app.
+if [ ! -d "$APP_PATH" ] && [ -n "$LEGACY_APP_PATH" ] && [ -d "$LEGACY_APP_PATH" ]; then
+  APP_PATH="$LEGACY_APP_PATH"
+fi
 # Every packaged product gets a separate data dir: sharing one would mean sharing
 # settings.json, sessions.json and the bot's state. Re-derived from the bundle
 # that was actually downloaded once its name is known; CORTEX_DATA_DIR pins it
@@ -1136,6 +1152,10 @@ cleanup() {
       rm -rf "$APP_BACKUP"
     fi
   fi
+  # A failed first swap to the new bundle name leaves the old app in place.
+  if [ ! -d "$APP_PATH" ] && [ -n "$LEGACY_APP_PATH" ] && [ -d "$LEGACY_APP_PATH" ]; then
+    APP_PATH="$LEGACY_APP_PATH"
+  fi
   if [ "$IN_APP_UPDATE" = "1" ] \
      && [ -n "$APP_RELAUNCH_REQUIRED" ] \
      && [ -z "$APP_RELAUNCHED" ]; then
@@ -1328,7 +1348,13 @@ SRC_APP="$(find "$WORK/app" -maxdepth 2 -name '*.app' -type d | head -n1)"
 # contain W3I.app, so it lives beside /Applications/Cortex.app instead of
 # replacing the user's existing Cortex installation.
 APP_NAME="$(basename "$SRC_APP" .app)"
-APP_PATH="/Applications/${APP_NAME}.app"
+APP_PATH="$(app_bundle_path "$APP_NAME")"
+LEGACY_APP_PATH=""
+[ "$APP_NAME" = "W3I" ] && LEGACY_APP_PATH="/Applications/W3I.app"
+NEW_APP_PATH="$APP_PATH"
+if [ -n "$LEGACY_APP_PATH" ] && [ -d "$LEGACY_APP_PATH" ]; then
+  APP_PATH="$LEGACY_APP_PATH"
+fi
 if [ -z "${CORTEX_DATA_DIR:-}" ]; then
   # The log stays where this run opened it; everything else follows the app.
   DATA_DIR="$(app_data_dir "$APP_NAME")"
@@ -1347,8 +1373,14 @@ start_claude_auth_monitor
 claude_auth_snapshot "before quitting the running app"
 ok "Claude sign-in diagnostics → $(claude_auth_diag_log)"
 quit_running_app
-claude_auth_snapshot "after quitting the running app"
 refresh_launchservices unregister
+if [ "$APP_PATH" != "$NEW_APP_PATH" ]; then
+  APP_PATH="$NEW_APP_PATH"
+  # Both names can exist if an earlier run could not remove the old one.
+  quit_running_app
+  refresh_launchservices unregister
+fi
+claude_auth_snapshot "after quitting the running app"
 # /Applications is writable by admins without sudo, but a locked bundle, a
 # managed (MDM) volume, or a non-admin account will block the swap. Check up
 # front so the failure names the real cause instead of a generic "permissions?".
@@ -1385,6 +1417,20 @@ if [ -n "$APP_BACKUP" ] && [ -d "$APP_BACKUP" ]; then
   APP_BACKUP=""
 fi
 ok "installed → $APP_PATH"
+# Only now that the replacement is complete, and only if it really is this app.
+if [ -n "$LEGACY_APP_PATH" ] && [ -d "$LEGACY_APP_PATH" ] && [ "$LEGACY_APP_PATH" != "$APP_PATH" ]; then
+  legacy_bundle_id="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$LEGACY_APP_PATH/Contents/Info.plist" 2>/dev/null || true)"
+  new_bundle_id="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$APP_PATH/Contents/Info.plist" 2>/dev/null || true)"
+  if [ -n "$new_bundle_id" ] && [ "$legacy_bundle_id" = "$new_bundle_id" ]; then
+    if rm -rf "$LEGACY_APP_PATH" 2>/dev/null; then
+      ok "removed the old $LEGACY_APP_PATH"
+    else
+      warn "could not remove the old $LEGACY_APP_PATH — move it to the Trash"
+    fi
+  else
+    warn "left $LEGACY_APP_PATH in place: it is not the same app"
+  fi
+fi
 refresh_launchservices register
 INSTALLED_TAG="$(installed_build_tag)"
 if [ -n "$INSTALLED_TAG" ]; then

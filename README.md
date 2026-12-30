@@ -37,7 +37,7 @@ curl -qfsSL https://raw.githubusercontent.com/thisiscortex/Cortex/w3i-main/insta
 
 Set `CORTEX_VERSION=w3i-vX.Y.Z` when running the script to pin a release.
 
-This installs **W3I.app** at `/Applications/W3I.app`, beside any existing
+This installs **Web3Intelligence.app** at `/Applications/Web3Intelligence.app`, beside any existing
 `/Applications/Cortex.app`. W3I owns `~/.cortex-ai-sessions-w3i` and its own
 Electron profile, so its settings, sessions, browser cookies, and updates do
 not replace Cortex. The installer also installs the runtime

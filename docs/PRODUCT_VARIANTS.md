@@ -11,8 +11,8 @@ W3I runtime modules are owned by the long-lived `w3i-main` branch.
 Electron `userData`, writable state directory, Chromium partition, release
 repository/tag/artifact names, branding assets, and OS metadata. Profiles are
 checked in as `products/cortex/profile.json` and `products/w3i/profile.json`.
-`productName` remains the technical bundle/executable identity (`W3I.app` and
-`W3I.exe`); `marketingName` is the name shown by the OS and in the workspace
+`productName` remains the technical bundle/executable identity (`W3I.app` in the
+release archive and `W3I.exe`; see below for the macOS install path); `marketingName` is the name shown by the OS and in the workspace
 (`Web3Intelligence`). Electron Builder uses the marketing name for macOS bundle
 metadata and Windows executable version information while `executableName`
 keeps the bundle path stable. The macOS `afterPack` hook adds localized display
@@ -216,4 +216,6 @@ typecheck, whitespace check, and production build with `APP_PRODUCT_ID=w3i`.
 For W3I, also inspect `Info.plist` and `en.lproj/InfoPlist.strings` in packaged
 arm64 and x64 apps and confirm the Dock, Finder, About, update dialogs and notifications
 show `Web3Intelligence` on a real macOS install. An in-app update must preserve
-the existing `W3I.app` path and W3I state directories.
+W3I state directories. `install.sh` installs the release archive's `W3I.app`
+as `/Applications/Web3Intelligence.app` and removes an older `/Applications/W3I.app`
+with the same bundle ID once the new copy is in place.

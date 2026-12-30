@@ -82,6 +82,9 @@ DATA_DIR="${DATA_DIR%/}"
 FOOTPRINT="$DATA_DIR/install-footprint.tsv"
 
 APP_PATH="/Applications/${PRODUCT}.app"
+# install.sh puts the official W3I bundle at Web3Intelligence.app; older
+# installs are still W3I.app.
+[ "$PRODUCT" = "W3I" ] && [ -d "/Applications/Web3Intelligence.app" ] && APP_PATH="/Applications/Web3Intelligence.app"
 CONFIG="$DATA_DIR.env"
 USERDATA="$HOME/Library/Application Support/$PRODUCT"
 INSTALLED_APP_LAUNCHERS="$HOME/Applications/${PRODUCT} Apps"
@@ -128,7 +131,8 @@ fi
 app_path_allowed() {
   local parent base
   parent="$(dirname "$1")"; base="$(basename "$1")"
-  [ "$base" = "${PRODUCT}.app" ] || return 1
+  [ "$base" = "${PRODUCT}.app" ] \
+    || { [ "$PRODUCT" = "W3I" ] && [ "$base" = "Web3Intelligence.app" ]; } || return 1
   [ "$parent" = "/Applications" ] || [ "$parent" = "$HOME/Applications" ] \
     || { [ -n "${CORTEX_UNINSTALL_APPS_DIR:-}" ] && [ "$parent" = "${CORTEX_UNINSTALL_APPS_DIR%/}" ]; }
 }
