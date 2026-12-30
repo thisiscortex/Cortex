@@ -2,6 +2,9 @@
 import { liveVoiceInsertionIndex, savedVoiceInsertionIndex } from '../lib/voice/history-merge';
 import { emptyRealtimeVoiceUiState, realtimeVoiceUiReducer } from '../lib/voice/realtime-ui';
 import assert from 'node:assert/strict';
+import { createCipheriv, createHash, pbkdf2Sync } from 'node:crypto';
+import { decryptCookie } from '../packages/claude-voice/cookies.mjs';
+import { HOST_MARK } from '../packages/claude-voice/marks.mjs';
 import { claudeVoiceSetup, confirmedVoiceCommand, SETUP_MARK } from '../lib/voice/claude-native/call-setup';
 import { ClaudeVoiceProtocol, claudeVoiceUrl } from '../lib/voice/claude-native/protocol';
 import { voiceProviderOrder } from '../lib/voice/claude-native/provider';
@@ -104,5 +107,19 @@ assert.deepEqual(ui.turns.map((turn) => savedVoiceInsertionIndex(chat, turn.spok
 const delegated = [{ role: 'user' as const, text: 'read it', voice: true, timestamp: 2_500 }, { role: 'assistant' as const, text: 'done', timestamp: 5_000 }];
 assert.equal(liveVoiceInsertionIndex(delegated, 'assistant', 2_000), 1);
 assert.equal(liveVoiceInsertionIndex(delegated, 'user', 2_000), 0);
+
+// A mid-call host instruction is spoken to, never shown as the caller's words.
+const spoken = protocol.say('Greet the caller.');
+assert.equal((spoken.data as { text: string }).text, `${HOST_MARK} Greet the caller.`);
+assert.deepEqual(chatLine('user', spoken.text as string).events, []);
+assert.equal(new URL(claudeVoiceUrl({ orgId: 'o', agentSubject: 'a', voice: 'airy' })).searchParams.get('voice'), 'airy');
+
+// Chromium cookie values: AES-128-CBC with an optional host hash in front.
+const host = '.claude.ai';
+for (const prefix of [Buffer.alloc(0), createHash('sha256').update(host).digest()]) {
+  const cipher = createCipheriv('aes-128-cbc', pbkdf2Sync('pw', 'saltysalt', 1003, 16, 'sha1'), Buffer.alloc(16, ' '));
+  const sealed = Buffer.concat([Buffer.from('v10'), cipher.update(Buffer.concat([prefix, Buffer.from('value-1')])), cipher.final()]);
+  assert.equal(decryptCookie(sealed, 'pw', host), 'value-1');
+}
 
 console.log('claude native voice protocol: ok');

@@ -1,0 +1,9 @@
+{
+  "name": "@cortex/claude-voice",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Claude Desktop's voice protocol: cookies, call socket and frames. Shared by Cortex and CallBot.",
+  "type": "module",
+  "main": "index.mjs",
+  "dependencies": { "ws": "^8.0.0" }
+}

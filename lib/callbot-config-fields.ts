@@ -40,7 +40,7 @@ export const CALLBOT_FIELD_GROUPS: CallbotFieldGroup[] = [
     blurb: 'The CLI and prompt used to answer WhatsApp & Telegram text messages.',
     fields: [
       { key: 'CODEX_COMMAND', label: 'Codex CLI path', type: 'text', detectable: true },
-      { key: 'CODEX_MODEL', label: 'Codex model', type: 'text', defaultValue: 'gpt-5.4-mini' },
+      { key: 'CODEX_MODEL', label: 'Codex model', type: 'text', defaultValue: '' },
       { key: 'SYSTEM_PROMPT', label: 'Text-reply system prompt', type: 'textarea' },
       { key: 'FALLBACK_REPLY_MESSAGE', label: 'Fallback reply message', type: 'text' },
     ],
@@ -103,7 +103,7 @@ export const CALLBOT_FIELD_GROUPS: CallbotFieldGroup[] = [
     title: 'Voice agent',
     blurb: 'How the live call agent behaves once a call is answered.',
     fields: [
-      { key: 'CALL_AGENT_ENGINE', label: 'Engine', type: 'select', options: ['elevenlabs', 'codex'] },
+      { key: 'CALL_AGENT_ENGINE', label: 'Engine', type: 'select', options: ['elevenlabs', 'codex-realtime', 'claude-voice'] },
       { key: 'CALL_ELEVENLABS_ENABLED', label: 'Use ElevenLabs realtime', type: 'boolean' },
       { key: 'CALL_AGENT_SYSTEM_PROMPT', label: 'Voice agent system prompt', type: 'textarea' },
       { key: 'CALL_GREETING_TEXT', label: 'Greeting text', type: 'text' },

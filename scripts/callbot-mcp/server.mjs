@@ -174,7 +174,7 @@ const TOOLS = [
   },
   {
     name: 'settings_update',
-    description: 'Change CallBot settings. Keys are those listed by settings_read, e.g. CALL_AGENT_ENGINE (codex-realtime or elevenlabs), CODEX_REALTIME_SOUL (persona, max 8000 chars, empty clears), CALL_KIND, device names. Applies from the next call.',
+    description: 'Change CallBot settings. Keys are those listed by settings_read, e.g. CALL_AGENT_ENGINE (codex-realtime, claude-voice or elevenlabs), CODEX_REALTIME_SOUL (persona, max 8000 chars, empty clears), CALL_KIND, device names. Applies from the next call.',
     inputSchema: object({ values: { type: 'object', additionalProperties: { type: 'string' } } }, ['values']),
     run: async ({ values }) => {
       if (Object.values(values || {}).includes('(set)')) throw new Error('"(set)" is a redaction marker, not a value.');
