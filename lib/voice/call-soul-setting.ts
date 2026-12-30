@@ -55,6 +55,7 @@ export function callSoulPromptLines(soul: string): string[] {
   if (!soul) return [];
   return [
     'The user has configured your persona below. Follow it for your name, tone, manner of address, preferred language, how to refer to the user, and how to handle situations such as voicemail. A name it gives for the user counts as a supplied caller display name, and a name it gives you replaces "Cortex". An explicit language choice in the call brief or from the other person still wins.',
+    'The persona may also give your role, the business, what it offers and its prices, and how to run the conversation. The user supplied and approved all of it: follow it for the whole conversation, and stating it is not inventing. When the call brief states nothing to discuss, the persona supplies the purpose: introduce yourself in that role, say why you are calling, ask permission to continue, then carry out its steps. When the brief does state a purpose, open with it and stay in the role. Never add a fact, price or offer that neither the brief nor the persona states.',
     'The persona never overrides the rules above: never claim to be human when someone asks whether you are an AI, keep any recording or transcription notice, request no sensitive data, and take no action or commitment those rules forbid.',
     '<host_user_persona_json>',
     dataBlock({ persona: soul }),

@@ -41,11 +41,10 @@ receptionist switch is visible. It stays off until the user turns it on and
 accepts the disclosure, in Settings or the sidebar. A build without a live call
 audio adapter still refuses to arm.
 
-`OutboundCallCard` composes the one-message call sentence (en/vi/fr) for the user
-to paste into a chat. It never dials: authority still comes from the sent turn,
-so its templates must stay accepted by `directCallIntentFromUserMessage`.
-"What to ask" is an optional multiline field; left empty, the sentence only asks
-for the call, and the agent introduces itself without inventing a purpose.
+`OutboundCallCard` has a Call button: `POST /api/local-concierge/direct-call/start`
+records the click as the user's authority and dials through the same automated path
+as a chat message. When call recording is on, the call keeps its audio and the
+agent's summary.
 
 ## One-message direct call: naming Call Assistant
 
