@@ -1,5 +1,6 @@
 import { getCookies } from '@/lib/claude';
-import { callVoice, setCallVoice } from '@/lib/voice/call-voice-setting';
+import { loadSettings } from '@/lib/settings';
+import { callTaskFolder, setCallTaskWrite } from '@/lib/voice/call-voice-setting';
 import {
   localConciergeRendererError,
   localConciergeRendererResponse,
@@ -24,9 +25,10 @@ async function claudeReady(): Promise<boolean> {
 
 /** `engine` is what the next call will use: Claude only when its login is readable. */
 async function state() {
-  const voice = callVoice();
+  // Calls speak with the voice chosen in Cortex Settings.
+  const voice = loadSettings().voiceProvider;
   const ready = await claudeReady();
-  return { voice, claudeReady: ready, engine: voice === 'claude' && ready ? 'claude' : 'codex' };
+  return { voice, tasks: callTaskFolder(), claudeReady: ready, engine: voice === 'claude' && ready ? 'claude' : 'codex' };
 }
 
 export async function GET(request: Request): Promise<Response> {
@@ -41,9 +43,9 @@ export async function GET(request: Request): Promise<Response> {
 export async function POST(request: Request): Promise<Response> {
   try {
     requireLocalConciergeRendererRequest(request, { mutation: true });
-    const body = await request.json().catch(() => null) as { voice?: unknown } | null;
-    if (body?.voice !== 'codex' && body?.voice !== 'claude') return new Response(null, { status: 400 });
-    setCallVoice(body.voice);
+    const body = await request.json().catch(() => null) as { allowWrite?: unknown } | null;
+    if (typeof body?.allowWrite !== 'boolean') return new Response(null, { status: 400 });
+    setCallTaskWrite(body.allowWrite);
     return localConciergeRendererResponse(await state());
   } catch (error) {
     return localConciergeRendererError(error);

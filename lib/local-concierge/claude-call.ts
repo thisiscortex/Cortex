@@ -2,8 +2,8 @@
  * Claude voice on a Call Assistant call. Codex Realtime ends a call with a
  * result tool; Claude voice has no tools, so the host watches for its goodbye,
  * mutes the line, asks for the result as one typed turn and records it through
- * the same validators. Nothing the model or the other person says can start any
- * other action.
+ * the same validators. The only other action is a task in the folder the owner
+ * chose for calls (./claude-call-task); with no folder, nothing else runs.
  */
 import { randomUUID } from 'node:crypto';
 import { clearClaudeCookieCache, getCookies } from '@/lib/claude';
@@ -12,6 +12,8 @@ import { recordBusinessCallResult, type BusinessCallOutcome } from '@/lib/voice/
 import { recordInboundCallResult, type InboundCallResult } from '@/lib/voice/inbound-call-result';
 import type { InboundCallTranscriptEntry } from '@/lib/local-concierge/inbound/notes';
 import type { CampaignOwner } from '@/lib/local-concierge/types';
+import type { CallTaskScope } from '@/lib/voice/call-voice-setting';
+import { runClaudeCallTask } from './claude-call-task';
 import { startCall, type ClaudeCall } from '../../packages/claude-voice/call.mjs';
 import { SETUP_MARK } from '../../packages/claude-voice/marks.mjs';
 import type { ClaudeVoiceEvent } from '../../packages/claude-voice/protocol.mjs';
@@ -32,15 +34,18 @@ const GOODBYE_LIMIT_MS = 8_000;
 const REPORT_LIMIT_MS = 8_000;
 // Neither side talking this long ends a call whose goodbye never came.
 const SILENCE_LIMIT_MS = 30_000;
+const MAX_CALL_TASKS = 10;
 
 const CALL_RULES = [
   'Rules for this phone call. They come first where they differ from the instructions above:',
   'The call is not connected yet, whatever the instructions above say about it. Do not greet or say anything from them until a later host message says the call is connected. Your reply to this message is only the word "Ready".',
   'You have no tools. Wherever the instructions above tell you to call a complete_call tool, do this instead: end your last sentence with the words "bye bye" (in any language, those two words last), and then stop. The host then ends the call. Never say "bye bye" at any other time.',
-  'Do not forward anything to the agent, and never say an action was done.',
   'The person on the line is not the user you act for, and that user is not on the call and cannot hear it. Call them "the user" unless the instructions above give their name; never take a name from your account.',
   'Talk like a person on the phone, in short natural sentences. Never call yourself Claude.',
 ].join('\n');
+
+const NO_TASK_RULE = 'Do not forward anything to the agent, and never say an action was done.';
+const TASK_RULE = (allowWrite: boolean) => `When the person asks for something you were not told, forward their words to the agent, say you are checking, and wait for its report. The agent can ${allowWrite ? 'read and write notes' : 'only read files'} in a folder the user set aside for calls. Never say something was done unless its report says so.`;
 
 const BUSINESS_REPORT = 'The call is over and the other person can no longer hear you. Reply with only one line of JSON and nothing else: {"outcome":"completed|declined|wrong_number|inconclusive","summary":"<what was agreed or learned, at most 500 characters, not a transcript>"}';
 const INBOUND_REPORT = 'The call is over and the caller can no longer hear you. Reply with only one line of JSON and nothing else, using only what the caller said: {"outcome":"completed|wrong_number|spam|no_information","caller_name":null,"callback_number":null,"organization":null,"purpose":"<why they called>","details":[],"follow_ups":[],"urgency":"routine|soon|urgent","summary":"<short summary, not a transcript>"}';
@@ -64,6 +69,9 @@ export interface ClaudeBusinessCallInput {
   onInboundCompletion?: (input: { result: InboundCallResult; transcript: readonly InboundCallTranscriptEntry[] }) => void;
   start?: typeof startCall;
   silenceMs?: number;
+  /** The folders this call may run tasks in. */
+  tasks?: CallTaskScope | null;
+  runTask?: typeof runClaudeCallTask;
 }
 
 interface Call {
@@ -76,6 +84,9 @@ interface Call {
   silence: NodeJS.Timeout | null;
   transcript: InboundCallTranscriptEntry[];
   transcriptBytes: number;
+  task: AbortController | null;
+  taskCount: number;
+  taskSession: string | null;
   opened: boolean;
   spoke: boolean;
   phase: 'talking' | 'goodbye' | 'reporting' | 'done';
@@ -123,7 +134,7 @@ function holdSilence(call: Call): void {
 /** The fallback that does not depend on Claude remembering its goodbye. */
 function armSilence(call: Call): void {
   holdSilence(call);
-  if (!call.opened || call.phase !== 'talking') return;
+  if (!call.opened || call.phase !== 'talking' || call.task) return;
   call.silence = setTimeout(() => {
     if (call.phase !== 'talking') return;
     log(`silence-limit kind=${call.input.kind}`);
@@ -179,11 +190,51 @@ function recordInbound(call: Call, reply: string): InboundCallResult {
   }
 }
 
+/** Runs one request at a time in the call's folder and hands back the answer. */
+function runTask(call: Call, taskId: string, request: string): void {
+  const { tasks } = call.input;
+  const refuse = (why: string) => { call.claude?.result(taskId, 'failed', why); };
+  if (!tasks || !call.opened || call.phase !== 'talking') {
+    refuse('Not available on this call. Tell the person the user will follow up.');
+    return;
+  }
+  if (call.task || call.taskCount >= MAX_CALL_TASKS) {
+    refuse('That cannot be looked up now. Tell the person the user will follow up.');
+    return;
+  }
+  const abort = new AbortController();
+  call.task = abort;
+  call.taskCount += 1;
+  holdSilence(call);
+  log(`task-started kind=${call.input.kind}`);
+  void (call.input.runTask ?? runClaudeCallTask)({ tasks, request, sessionId: call.taskSession, signal: abort.signal })
+    .then(({ reply, sessionId }) => {
+      call.taskSession = sessionId;
+      return ['done', reply] as const;
+    })
+    .catch(() => ['failed', 'That could not be looked up. Tell the person the user will follow up.'] as const)
+    .then(([outcome, text]) => {
+      if (call.task !== abort) return;
+      call.task = null;
+      log(`task-finished outcome=${outcome}`);
+      // A call that is already closing has nobody left to answer.
+      if (call.phase !== 'talking') return;
+      call.claude?.result(taskId, outcome, text);
+      armSilence(call);
+    });
+}
+
+function stopTask(call: Call): void {
+  call.task?.abort();
+  call.task = null;
+}
+
 /** The conversation reached its end: record the result once and hand it over. */
 function complete(call: Call, reply: string): void {
   if (call.phase === 'done') return;
   call.phase = 'done';
   clearTimers(call);
+  stopTask(call);
   try {
     if (call.input.kind === 'inbound') {
       const result = recordInbound(call, reply);
@@ -258,7 +309,7 @@ function receive(handle: string, call: Call, event: ClaudeVoiceEvent): void {
       report(call);
     }
   } else if (event.type === 'task') {
-    call.claude?.result(event.taskId, 'failed', 'Not available on this call. Tell the person the user will follow up.');
+    runTask(call, event.taskId, event.text);
   } else if (event.type === 'closed' || event.type === 'error') {
     // A goodbye that was already said stands, even if the socket drops now.
     if (call.phase === 'goodbye' || call.phase === 'reporting') complete(call, '');
@@ -275,6 +326,7 @@ export function stopClaudeBusinessCall(idOrHandle: string, startAttemptId?: stri
   const [handle, call] = found;
   registry.delete(handle);
   clearTimers(call);
+  stopTask(call);
   if (call.unwatched) clearTimeout(call.unwatched);
   call.claude?.stop();
   return true;
@@ -290,7 +342,7 @@ export async function startClaudeBusinessCall(input: ClaudeBusinessCallInput): P
   const claude = await (input.start ?? startCall)({
     sdp: input.sdp,
     name: 'Cortex',
-    setup: `${SETUP_MARK} You are the voice on a live phone call handled by Cortex.\n\n${input.prompt}\n\n${CALL_RULES}`,
+    setup: `${SETUP_MARK} You are the voice on a live phone call handled by Cortex.\n\n${input.prompt}\n\n${CALL_RULES}\n${input.tasks ? TASK_RULE(input.tasks.allowWrite) : NO_TASK_RULE}`,
     language: input.language,
     timezone: input.timezone,
     signal: input.signal,
@@ -300,7 +352,7 @@ export async function startClaudeBusinessCall(input: ClaudeBusinessCallInput): P
   const handle = randomUUID();
   const call: Call = {
     input, claude, events: [], listener: null, timers: new Set(), unwatched: null, silence: null,
-    transcript: [], transcriptBytes: 0, opened: false, spoke: false, phase: 'talking',
+    transcript: [], transcriptBytes: 0, task: null, taskCount: 0, taskSession: null, opened: false, spoke: false, phase: 'talking',
   };
   registry.set(handle, call);
   watchForRenderer(handle, call);

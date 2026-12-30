@@ -87,7 +87,9 @@ import {
 import { startClaudeBusinessCall, stopClaudeBusinessCall } from '@/lib/local-concierge/claude-call';
 import { callRecordingEnabled } from '@/lib/voice/call-recording-setting';
 import { callSoul } from '@/lib/voice/call-soul-setting';
+import { callTaskFolder, callTaskScope } from '@/lib/voice/call-voice-setting';
 import { localConciergeRuntime } from '@/lib/local-concierge/runtime';
+import type { CampaignOwner } from '@/lib/local-concierge/types';
 import { windowsInboundRuntime } from '@/lib/local-concierge/inbound/windows/runtime';
 
 export const runtime = 'nodejs';
@@ -109,6 +111,14 @@ function delay(ms: number): Promise<void> {
 async function stopCallSpeech(sessionId: string, startAttemptId: string): Promise<void> {
   stopClaudeBusinessCall(sessionId, startAttemptId);
   await stopRealtimeSession(sessionId, { cancelPendingStarts: false, startAttemptId });
+}
+
+// An inbound caller has no verified number here, so it gets the shared files only.
+function callTasks(owner: CampaignOwner, campaignId: string | null) {
+  const tasks = callTaskFolder();
+  if (!tasks) return null;
+  const number = campaignId ? localConciergeRuntime().coordinator.directCallNumber(owner, campaignId) : null;
+  return callTaskScope(tasks, number);
 }
 
 /**
@@ -149,6 +159,7 @@ async function startClaudeCall(input: {
       language: briefLanguage ?? short(input.language),
       timezone: short(input.timezone),
       signal: input.signal,
+      tasks: callTasks(lease.owner, inbound ? null : lease.campaignId),
       onBusinessCompletion: () => requestAgentOwnedBusinessCallCompletion({ lease, sessionId, startAttemptId }),
       onInboundCompletion: ({ result, transcript }) => requestAgentOwnedInboundCallCompletion({
         lease, sessionId, startAttemptId, result, transcript,
