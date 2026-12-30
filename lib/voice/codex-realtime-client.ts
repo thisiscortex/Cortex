@@ -1914,3 +1914,6 @@ export class CodexRealtimeClient {
     }
   }
 }
+
+/** Shared with the Claude voice call client, which uses the same sealed route. */
+export { callCaptureConstraints };

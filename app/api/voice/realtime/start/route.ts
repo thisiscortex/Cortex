@@ -33,6 +33,10 @@ import { installedSessionAppMcpAvailable } from '@/lib/appstore/engine/mcp';
 import { CAPFORGE_PRODUCT_ID } from '@/lib/appstore';
 import { isTrustedMetaModelApiRequest } from '@/lib/meta-model-api/request-security';
 import {
+  BUSINESS_CALL_OPENING_TRIGGER,
+  INBOUND_CALL_OPENING_TRIGGER,
+  businessCallRealtimeSpeechPrompt,
+  inboundCallRealtimeSpeechPrompt,
   assertRealtimeSessionStartActive,
   listRealtimeVoices,
   publishRealtimeHostEvent,
@@ -80,7 +84,12 @@ import {
   releaseBusinessCallRealtimeDeviceMediaForRealtimeStart,
   type BusinessCallRealtimeDeviceMediaStartLease,
 } from '@/lib/local-concierge/business-realtime-media';
+import { startClaudeBusinessCall, stopClaudeBusinessCall } from '@/lib/local-concierge/claude-call';
+import { callRecordingEnabled } from '@/lib/voice/call-recording-setting';
+import { callSoul } from '@/lib/voice/call-soul-setting';
+import { callTaskFolder, callTaskScope } from '@/lib/voice/call-voice-setting';
 import { localConciergeRuntime } from '@/lib/local-concierge/runtime';
+import type { CampaignOwner } from '@/lib/local-concierge/types';
 import { windowsInboundRuntime } from '@/lib/local-concierge/inbound/windows/runtime';
 
 export const runtime = 'nodejs';
@@ -96,6 +105,73 @@ const BUSINESS_CALL_AGENT_COMPLETION_TAIL_MS = 1_200;
 
 function delay(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+/** Closes whichever service is speaking on this call generation. */
+async function stopCallSpeech(sessionId: string, startAttemptId: string): Promise<void> {
+  stopClaudeBusinessCall(sessionId, startAttemptId);
+  await stopRealtimeSession(sessionId, { cancelPendingStarts: false, startAttemptId });
+}
+
+// An inbound caller has no verified number here, so it gets the shared files only.
+function callTasks(owner: CampaignOwner, campaignId: string | null) {
+  const tasks = callTaskFolder();
+  if (!tasks) return null;
+  const number = campaignId ? localConciergeRuntime().coordinator.directCallNumber(owner, campaignId) : null;
+  return callTaskScope(tasks, number);
+}
+
+/**
+ * Claude voice on a sealed call. The caller has already validated the request
+ * shape and origin; the one-use media grant is consumed here exactly as for
+ * Codex Realtime, and no chat, project or tool is attached to the call.
+ */
+async function startClaudeCall(input: {
+  grant: Parameters<typeof consumeBusinessCallRealtimeDeviceMediaStart>[0];
+  sdp: string;
+  language: unknown;
+  timezone: unknown;
+  signal: AbortSignal;
+}): Promise<Response> {
+  const lease = consumeBusinessCallRealtimeDeviceMediaStart(input.grant);
+  if (!lease) return businessCallCapabilityRequired();
+  const { sessionId, startAttemptId } = input.grant;
+  const inbound = lease.kind === 'inbound';
+  const recordCall = !inbound && callRecordingEnabled();
+  const short = (value: unknown) => typeof value === 'string' && value.length <= 80 ? value : undefined;
+  // A language the brief names wins over the renderer's locale for recognition.
+  const briefLanguage = /BCP-47\)[^A-Za-z]{0,6}([a-z]{2,3}(?:-[A-Za-z0-9]{2,8})?)/.exec(lease.callBrief)?.[1];
+  try {
+    await stopRealtimeSession(sessionId, { cancelPendingStarts: false });
+    const started = await startClaudeBusinessCall({
+      sessionId,
+      startAttemptId,
+      owner: lease.owner,
+      campaignId: lease.campaignId,
+      attemptId: lease.attemptId,
+      kind: inbound ? 'inbound' : 'business',
+      inboundPlatform: lease.inboundPlatform,
+      sdp: input.sdp,
+      prompt: inbound
+        ? inboundCallRealtimeSpeechPrompt(lease.inboundPlatform ?? 'macos', callSoul())
+        : businessCallRealtimeSpeechPrompt(lease.callBrief, recordCall, callSoul()),
+      opening: inbound ? INBOUND_CALL_OPENING_TRIGGER : BUSINESS_CALL_OPENING_TRIGGER,
+      language: briefLanguage ?? short(input.language),
+      timezone: short(input.timezone),
+      signal: input.signal,
+      tasks: callTasks(lease.owner, inbound ? null : lease.campaignId),
+      onBusinessCompletion: () => requestAgentOwnedBusinessCallCompletion({ lease, sessionId, startAttemptId }),
+      onInboundCompletion: ({ result, transcript }) => requestAgentOwnedInboundCallCompletion({
+        lease, sessionId, startAttemptId, result, transcript,
+      }),
+    });
+    return NextResponse.json({ ...started, recordCall }, { headers: { 'Cache-Control': 'no-store' } });
+  } catch (error) {
+    releaseBusinessCallRealtimeDeviceMediaForRealtimeStart({ sessionId, startAttemptId });
+    const message = error instanceof Error ? error.message : 'Claude voice could not start the call.';
+    logRealtimeVoiceFailure('claude_call_start_failed', message);
+    return NextResponse.json({ error: message, code: 'claude_voice_unavailable' }, { status: 503 });
+  }
 }
 
 /**
@@ -123,10 +199,7 @@ function requestAgentOwnedBusinessCallCompletion(input: {
       // destroyed this generation. If it stalled, closing this exact server
       // generation after the verified Phone end prevents an orphaned relay
       // without ever touching a newer call on the same owner session.
-      await stopRealtimeSession(input.sessionId, {
-        cancelPendingStarts: false,
-        startAttemptId: input.startAttemptId,
-      });
+      await stopCallSpeech(input.sessionId, input.startAttemptId);
     } catch {
       // The renderer's event remains an idempotent teardown notification. A
       // failed native proof is deliberately not converted into a host-made
@@ -156,10 +229,7 @@ function requestAgentOwnedInboundCallCompletion(input: {
       } catch { }
       appendInstallLog('voice-realtime', 'voice', `windows-inbound-completion-handoff terminal=${terminal}`);
       try {
-        await stopRealtimeSession(input.sessionId, {
-          cancelPendingStarts: false,
-          startAttemptId: input.startAttemptId,
-        });
+        await stopCallSpeech(input.sessionId, input.startAttemptId);
       } catch { }
       return;
     }
@@ -169,10 +239,7 @@ function requestAgentOwnedInboundCallCompletion(input: {
         result: input.result,
         transcript: input.transcript,
       });
-      await stopRealtimeSession(input.sessionId, {
-        cancelPendingStarts: false,
-        startAttemptId: input.startAttemptId,
-      });
+      await stopCallSpeech(input.sessionId, input.startAttemptId);
       appendInstallLog('voice-realtime', 'voice', 'inbound-call-completion-handoff terminal=true');
     } catch {
       appendInstallLog('voice-realtime', 'voice', 'inbound-call-completion-handoff terminal=false');
@@ -226,7 +293,11 @@ function businessCallRequestOrigin(req: Request): string | null {
     const parsed = new URL(origin);
     const hostname = route.hostname.toLowerCase();
     if (!['127.0.0.1', 'localhost', '[::1]', '::1'].includes(hostname)) return null;
-    if (rawHost !== route.host || parsed.origin !== origin || parsed.origin !== route.origin) return null;
+    // Next rewrites 127.0.0.1 to localhost in `req.url`, so the Origin is
+    // matched to the Host header, and only the port to the route URL.
+    if (!['127.0.0.1', 'localhost', '[::1]'].includes(parsed.hostname)) return null;
+    if (parsed.origin !== origin || parsed.protocol !== route.protocol
+      || rawHost !== parsed.host || parsed.port !== route.port) return null;
     return origin;
   } catch {
     return null;
@@ -376,6 +447,22 @@ export async function POST(req: Request) {
   ) {
     timeline.finish('failed', { reason: 'invalid-input' });
     return NextResponse.json({ error: 'sessionId, an existing cwd, and a valid SDP offer are required' }, { status: 400 });
+  }
+  if (businessCallMedia && body.callVoice === 'claude') {
+    return startClaudeCall({
+      grant: {
+        startToken: businessCallMedia.startToken,
+        provider,
+        sessionId,
+        startAttemptId,
+        routeId: businessCallMedia.routeId,
+        rendererOrigin: businessCallMedia.rendererOrigin!,
+      },
+      sdp,
+      language: body.language,
+      timezone: body.timezone,
+      signal: req.signal,
+    });
   }
 
   // The identity the renderer actually asked to talk to. A start that still

@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect } from 'react';
-import { CodexRealtimeClient } from '@/lib/voice/codex-realtime-client';
+import { createCallVoiceClient } from '@/lib/voice/call-voice-client';
 import {
   LocalConciergeBusinessRealtimeSupervisor,
   isBusinessCallUserTurnDone,
@@ -68,7 +68,7 @@ const port: LocalConciergeBusinessRealtimeSupervisorPort = {
       openingPending = false;
       handlers.openingCompleted();
     };
-    const realtime = await CodexRealtimeClient.createBusinessCall({
+    const realtime = await createCallVoiceClient({
       sessionId: pending.owner.sessionId,
       provider: pending.owner.provider,
       cwd: '', slug: '', voice: '', permissionMode: 'plan', voiceFilter: 'off',
@@ -87,7 +87,7 @@ const port: LocalConciergeBusinessRealtimeSupervisorPort = {
         if (assistantTurnDone(raw)) completeOpening();
         else if (!openingPending && isBusinessCallUserTurnDone(raw)) void handlers.firstCalleeSpeech();
       },
-    }, result.mediaBootstrap);
+    }, result.mediaBootstrap, pending.campaignId);
     return {
       setInputMuted: (muted) => realtime.setInputMuted(muted),
       setOutputMuted: (muted) => realtime.setOutputMuted(muted),

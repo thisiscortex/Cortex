@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useRef } from 'react';
+import { confirmedVoiceCommand } from '@/lib/voice/claude-native/call-setup';
 import { ClaudeVoiceClient, type ClaudeVoiceClientOptions } from '@/lib/voice/claude-native/client';
 import type { ClaudeVoiceEvent } from '@/lib/voice/claude-native/protocol';
 import { parseVoiceCommand, type VoiceCommand } from '@/lib/voice/claude-native/voice-command';
@@ -45,6 +46,8 @@ export function useClaudeVoiceCall(bindings: ClaudeVoiceCallBindings) {
   const callKeyRef = useRef('');
   // The command just heard, so the task the voice makes of it is not run twice.
   const commandRef = useRef<Promise<{ ok: boolean; summary: string }> | null>(null);
+  // Only the voice's answer to the user can confirm a control, not a later report.
+  const answeringRef = useRef(false);
 
   const saveLines = () => {
     const target = latest.current.historyTarget();
@@ -134,7 +137,11 @@ export function useClaudeVoiceCall(bindings: ClaudeVoiceCallBindings) {
           const command = parseVoiceCommand(event.text);
           commandRef.current = null;
           if (command) runCommand(command);
+        } else if (answeringRef.current && !commandRef.current) {
+          const command = confirmedVoiceCommand(event.text);
+          if (command) runCommand(command);
         }
+        answeringRef.current = event.role === 'user';
         break;
       }
       case 'task': {
@@ -177,6 +184,7 @@ export function useClaudeVoiceCall(bindings: ClaudeVoiceCallBindings) {
     unsavedRef.current = [];
     partialRef.current = '';
     commandRef.current = null;
+    answeringRef.current = false;
     callKeyRef.current = Date.now().toString(36);
     latest.current.identified(`claude-${callKeyRef.current}`);
     queueRef.current = Promise.resolve();

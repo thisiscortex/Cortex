@@ -52,8 +52,12 @@ the new one. The stage only shows an icon for the service in use.
 setting keeps a `codex` default from falling back. Otherwise a provider that
 cannot connect hands over to the other one; the icon shows the one in use.
 
-- `lib/voice/claude-native/`: protocol (pure), server socket, renderer client,
-  provider order. `app/api/voice/claude/{start,events,task,stop}`.
+- `packages/claude-voice` owns the frames, the call socket and the setup and host
+  marks. CallBot vendors a copy of it (its `scripts/sync-claude-voice.js`), so
+  change the protocol there. It also carries a macOS cookie reader that only
+  CallBot uses; Cortex keeps `lib/claude.ts`.
+- `lib/voice/claude-native/`: thin server wrapper, renderer client, provider
+  order. `app/api/voice/claude/{start,events,task,stop}`.
 - Node holds the `claude.ai` WebSocket with the Claude Desktop login cookies
   (`getCookies()`); audio runs renderer to Claude over WebRTC.
 - A delegated `agent.task` is sent as an ordinary chat turn
@@ -64,17 +68,22 @@ cannot connect hands over to the other one; the icon shows the one in use.
   chat's voice history once the chat has a session (`api/voice/claude/history`).
   Live Claude lines carry `spokenAt` and are placed by time, because the turns
   delegated to the chat have no voice anchor.
-- The voice model has no tools, so Cortex recognises call controls itself when
-  they are the whole utterance (`voice-command.ts`): end call, open Jarvis Live,
-  Turbo / Jarvis normal, computer use and its provider, mute, deafen. The
-  name after a control verb is matched by sound ("Chavis Life" is "Jarvis Live");
-  the task the service forwards carries the recognised words, so the voice model
-  cannot correct them. A short
-  utterance ending in "Jarvis Turbo" or "Jarvis normal" picks that mode even when
-  the verb is mangled. Computer
-  changes need a chat that already has a session.
-- The voice model is told the names (only) of the chat's MCP servers, so a
-  garbled one can still be recognised (`agent-tools.ts`).
+- Each call opens with one typed `user_message` setup turn (`call-setup.ts`):
+  who the voice is, the chat it works for, the names (only) of its MCP servers
+  (`agent-tools.ts`) and the call controls. The model follows a turn of the
+  conversation, unlike a silent `agent.message`. The turn, its reply and its
+  states are dropped server side, and the renderer stays muted both ways until
+  `ready` (8s at most).
+- The voice model has no tools, so a control is the model answering with its
+  fixed sentence ("Switching to Turbo."), accepted only as the whole first
+  answer to the user. This is what covers misheard names.
+- `voice-command.ts` still matches the recognised words first, when a control is
+  the whole utterance: end call, open Jarvis Live, Turbo / Jarvis normal,
+  computer use and its provider, mute, deafen. The name after a control verb is
+  matched by sound ("Chavis Life" is "Jarvis Live"). A short utterance ending in
+  "Jarvis Turbo" or "Jarvis normal" picks that mode even when the verb is
+  mangled. A control runs once, whichever path sees it. Computer changes need a
+  chat that already has a session.
 
 The endpoint is private and undocumented: a Claude Desktop or web release can
 break it without notice, and it needs a signed-in Claude Desktop.

@@ -246,7 +246,7 @@ export async function POST(req: Request) {
     if (computerBackend === 'skydive-reverse') {
       const access = skyreversePlanAccess();
       if (access.eligible !== true) {
-        return NextResponse.json({ error: 'Your ChatGPT plan cannot use Skyreverse', code: 'skyreverse_plan', plan: access.plan }, { status: 403 });
+        return NextResponse.json({ error: 'Your ChatGPT plan cannot use Turbo', code: 'skyreverse_plan', plan: access.plan }, { status: 403 });
       }
       clearSkyreverseUnavailable();
     }
@@ -302,7 +302,7 @@ export async function POST(req: Request) {
     if (computerBackend === 'skydive-reverse') {
       const access = skyreversePlanAccess();
       if (access.eligible !== true) {
-        return NextResponse.json({ error: 'Your ChatGPT plan cannot use Skyreverse', code: 'skyreverse_plan', plan: access.plan }, { status: 403 });
+        return NextResponse.json({ error: 'Your ChatGPT plan cannot use Turbo', code: 'skyreverse_plan', plan: access.plan }, { status: 403 });
       }
       clearSkyreverseUnavailable();
     }

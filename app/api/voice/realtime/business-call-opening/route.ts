@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { requestClaudeBusinessCallOpening } from '@/lib/local-concierge/claude-call';
 import { requestBusinessCallOpening } from '@/lib/voice/codex-realtime-session';
 
 export const runtime = 'nodejs';
@@ -34,7 +35,9 @@ export async function POST(req: Request): Promise<Response> {
   }
 
   try {
-    await requestBusinessCallOpening(sessionId, startAttemptId);
+    if (!requestClaudeBusinessCallOpening(sessionId, startAttemptId)) {
+      await requestBusinessCallOpening(sessionId, startAttemptId);
+    }
     return NextResponse.json({ ok: true }, { headers: { 'Cache-Control': 'no-store' } });
   } catch (error: any) {
     return NextResponse.json(

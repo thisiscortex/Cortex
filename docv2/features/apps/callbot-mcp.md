@@ -5,6 +5,11 @@ agent soul, outbound calls, call lists, inbound waiting, sign-ins, setup and
 repair actions, tasks and Stop, call history, and Recent Activity (errors by
 default, kept until CallBot quits).
 
+The `voice_provider` tool shows or switches the call voice
+(`codex-realtime`, `claude-voice`, `elevenlabs`) and reports the Claude and
+ChatGPT logins. Connecting Claude voice stays a button in CallBot because it can
+raise a Keychain prompt. It is not listed in Plan mode; `status` still is.
+
 ## Call path
 
 provider CLI -> `scripts/callbot-mcp/server.mjs` (stdio) -> CallBot's local

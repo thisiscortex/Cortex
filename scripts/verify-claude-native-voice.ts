@@ -2,6 +2,10 @@
 import { liveVoiceInsertionIndex, savedVoiceInsertionIndex } from '../lib/voice/history-merge';
 import { emptyRealtimeVoiceUiState, realtimeVoiceUiReducer } from '../lib/voice/realtime-ui';
 import assert from 'node:assert/strict';
+import { createCipheriv, createHash, pbkdf2Sync } from 'node:crypto';
+import { decryptCookie } from '../packages/claude-voice/cookies.mjs';
+import { HOST_MARK } from '../packages/claude-voice/marks.mjs';
+import { claudeVoiceSetup, confirmedVoiceCommand, SETUP_MARK } from '../lib/voice/claude-native/call-setup';
 import { ClaudeVoiceProtocol, claudeVoiceUrl } from '../lib/voice/claude-native/protocol';
 import { voiceProviderOrder } from '../lib/voice/claude-native/provider';
 import { parseVoiceCommand } from '../lib/voice/claude-native/voice-command';
@@ -40,12 +44,29 @@ assert.equal(url.searchParams.get('agent_subject'), 'local_x');
 assert.ok(url.searchParams.get('capabilities')?.split(',').includes('agent_peer'));
 assert.ok(!url.searchParams.get('capabilities')?.includes('tool_approvals'));
 
-const protocol = new ClaudeVoiceProtocol({ name: 'Codex', note: 'note' });
+const protocol = new ClaudeVoiceProtocol({ name: 'Codex', setup: claudeVoiceSetup('context') });
 const peer = (data: Record<string, unknown>) => protocol.receive({ type: 'agent_peer', data });
 const sent = (frames: Record<string, unknown>[]) => frames.map((frame) => (frame.data as Record<string, unknown>).type);
 
 assert.deepEqual(sent(protocol.receive({ type: 'session_server_initialized', data: {} }).send), ['agent.hello']);
-assert.deepEqual(sent(peer({ type: 'agent.welcome' }).send), ['agent.message']);
+// The setup turn is typed once; its echo, reply, states and tasks stay hidden.
+const setup = claudeVoiceSetup('context');
+assert.deepEqual(peer({ type: 'agent.welcome' }).send, [{ type: 'user_message', text: setup, data: { text: setup } }]);
+assert.deepEqual(peer({ type: 'agent.welcome' }).send, []);
+const chatLine = (speaker: string, text: string) => protocol.receive({ type: 'agent_chat_line', data: { message_uuid: 's', speaker, text } });
+assert.ok(setup.startsWith(SETUP_MARK));
+assert.deepEqual(chatLine('user', setup).events, []);
+assert.equal(chatLine('user', setup).send[0].type, 'agent_chat_line_result');
+assert.deepEqual(chatLine('assistant', 'Ready.').events, []);
+assert.deepEqual(protocol.receive({ type: 'playback_start' }).events, []);
+assert.deepEqual(protocol.receive({ type: 'playback_end' }).events, [{ type: 'ready' }, { type: 'state', state: 'armed' }]);
+
+for (const [line, expected] of [
+  ['Opening Jarvis Live.', 'jarvis_live'], ['switching to turbo', 'computer'], ['Ending the call.', 'end'],
+] as const) assert.equal(confirmedVoiceCommand(line)?.kind, expected, line);
+for (const line of ['Jarvis Live is a screen-aware panel.', 'Opening Jarvis Live would show your screen.', 'Ready.', 'Do you want me to end the call?']) {
+  assert.equal(confirmedVoiceCommand(line), null, line);
+}
 
 const read = protocol.receive({ type: 'agent_chat_read', read_id: 4 });
 assert.deepEqual(read.send, [{ type: 'agent_chat_rows', data: { read_id: 4, outcome: 'read', rows: [] } }]);
@@ -86,5 +107,19 @@ assert.deepEqual(ui.turns.map((turn) => savedVoiceInsertionIndex(chat, turn.spok
 const delegated = [{ role: 'user' as const, text: 'read it', voice: true, timestamp: 2_500 }, { role: 'assistant' as const, text: 'done', timestamp: 5_000 }];
 assert.equal(liveVoiceInsertionIndex(delegated, 'assistant', 2_000), 1);
 assert.equal(liveVoiceInsertionIndex(delegated, 'user', 2_000), 0);
+
+// A mid-call host instruction is spoken to, never shown as the caller's words.
+const spoken = protocol.say('Greet the caller.');
+assert.equal((spoken.data as { text: string }).text, `${HOST_MARK} Greet the caller.`);
+assert.deepEqual(chatLine('user', spoken.text as string).events, []);
+assert.equal(new URL(claudeVoiceUrl({ orgId: 'o', agentSubject: 'a', voice: 'airy' })).searchParams.get('voice'), 'airy');
+
+// Chromium cookie values: AES-128-CBC with an optional host hash in front.
+const host = '.claude.ai';
+for (const prefix of [Buffer.alloc(0), createHash('sha256').update(host).digest()]) {
+  const cipher = createCipheriv('aes-128-cbc', pbkdf2Sync('pw', 'saltysalt', 1003, 16, 'sha1'), Buffer.alloc(16, ' '));
+  const sealed = Buffer.concat([Buffer.from('v10'), cipher.update(Buffer.concat([prefix, Buffer.from('value-1')])), cipher.final()]);
+  assert.equal(decryptCookie(sealed, 'pw', host), 'value-1');
+}
 
 console.log('claude native voice protocol: ok');
