@@ -1,3 +1,4 @@
+import { normalizeVoiceProviderChoice, type VoiceCallProvider } from './voice/claude-native/provider';
 import { isComputerBackend, type ComputerBackend } from './computer-backend';
 import { normalizeBlacklist, normalizeReplyMode, type ReplyMode } from './messengers/contacts';
 import { DEFAULT_MAX_REPLIES, DEFAULT_REPLY_WINDOW_MINUTES, normalizeReplyLimit } from './messengers/reply-limit';
@@ -118,6 +119,8 @@ export interface Settings {
   /** Whether realtime delegated work keeps the low-latency voice model or uses
    * the session model for browser-intent turns. */
   voiceExecutorModel: VoiceExecutorModelPreference;
+  /** Which service speaks on a Jarvis call by default. */
+  voiceProvider: VoiceCallProvider;
   /** Long-term memory (lib/memory): scored cross-session belief store. */
   memory: MemorySettings;
   /**
@@ -211,6 +214,7 @@ const DEFAULT_SETTINGS: Settings = {
   cortexVoicePrompt: null,
   defaultRealtimeVoicePersona: DEFAULT_REALTIME_PERSONA,
   voiceExecutorModel: 'balanced',
+  voiceProvider: 'codex',
   memory: DEFAULT_MEMORY_SETTINGS,
   inboundCallAssistantArmed: false,
   defaultResponseStyle: null,
@@ -403,6 +407,7 @@ function normalizeStoredSettings(raw: any): Settings {
     cortexVoicePrompt: normalizeCortexVoicePrompt(raw.cortexVoicePrompt),
     defaultRealtimeVoicePersona: normalizeRealtimePersona(raw.defaultRealtimeVoicePersona),
     voiceExecutorModel: normalizeVoiceExecutorModel(raw.voiceExecutorModel),
+    voiceProvider: normalizeVoiceProviderChoice(raw.voiceProvider),
     memory: normalizeMemorySettings(raw.memory),
     inboundCallAssistantArmed: raw.inboundCallAssistantArmed === true,
     defaultResponseStyle: normalizeDefaultResponseStyle(raw.defaultResponseStyle),
@@ -461,6 +466,7 @@ export function saveSettings(settings: Settings): Settings {
     cortexVoicePrompt: normalizeCortexVoicePrompt(settings.cortexVoicePrompt),
     defaultRealtimeVoicePersona: normalizeRealtimePersona(settings.defaultRealtimeVoicePersona),
     voiceExecutorModel: normalizeVoiceExecutorModel(settings.voiceExecutorModel),
+    voiceProvider: normalizeVoiceProviderChoice(settings.voiceProvider),
     memory: normalizeMemorySettings(settings.memory),
     inboundCallAssistantArmed: settings.inboundCallAssistantArmed === true,
     defaultResponseStyle: normalizeDefaultResponseStyle(settings.defaultResponseStyle),

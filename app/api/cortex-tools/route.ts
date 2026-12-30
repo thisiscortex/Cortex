@@ -7,6 +7,7 @@ import { mutateSessionMetadata, queueSessionRenameIfCurrent } from '@/lib/cortex
 import { controlStorage } from '@/lib/cortex-tools/storage';
 import { controlSidebar } from '@/lib/cortex-tools/sidebar';
 import { controlFontSize } from '@/lib/cortex-tools/font-size';
+import { controlVoiceProvider } from '@/lib/cortex-tools/voice-provider';
 import { openJarvisLiveTool } from '@/lib/cortex-tools/jarvis-live';
 import { controlAppMenu } from '@/lib/cortex-tools/app-menu';
 import { mutateProjectTags } from '@/lib/cortex-tools/project-tags';
@@ -72,6 +73,7 @@ export async function POST(request: Request) {
             : ['project_tag_list', 'project_tag_create', 'project_tag_update', 'project_tag_delete', 'project_appearance_set'].includes(tool) ? await mutateProjectTags(tool, args)
             : ['folder_list', 'folder_create', 'folder_rename', 'folder_remove', 'session_move'].includes(tool) ? await controlSidebar(tool, args, isActive)
             : tool === 'session_draft_open' ? await openSessionDraft(args)
+              : ['voice_provider_get', 'voice_provider_set'].includes(tool) ? controlVoiceProvider(tool, args)
               : tool === 'jarvis_live_open' ? await openJarvisLiveTool()
               : tool === 'cortex_menu' ? await controlAppMenu(args)
               : tool === 'council_preview' ? await previewCouncil(args, authority.provider)

@@ -4610,7 +4610,7 @@ export default function SessionsApp({ initialSettings }: { initialSettings: AppS
         let renderer: ReturnType<typeof createLocalTurnRenderer> | null = null;
         let draftStreamController: AbortController | null = null;
         const voiceTurnPlayback = voiceTurn
-          ? new LocalVoiceTurnPlayback({ language: voiceLanguage, narration: voiceNarration })
+          ? new LocalVoiceTurnPlayback({ language: voiceLanguage, narration: voiceNarration, onReply: voiceOptions?.onReply })
           : null;
         try {
           const browserContext = localRouteDraft
@@ -4660,7 +4660,8 @@ export default function SessionsApp({ initialSettings }: { initialSettings: AppS
             browserContext.workspaceOwner,
             (approval) => {
               if (ownsDraftView()) setPendingApproval(approval);
-              if (voiceTurn && isVoiceEligibleApproval(approval)) announceVoiceApproval(approval, voiceLanguage);
+              if (voiceOptions?.onApproval) voiceOptions.onApproval();
+              else if (voiceTurn && isVoiceEligibleApproval(approval)) announceVoiceApproval(approval, voiceLanguage);
             },
             isAgentCliSource(base.source) && computerControlEnabledRef.current,
             isAgentCliSource(base.source) && obsidianEnabledRef.current,
@@ -5392,7 +5393,7 @@ export default function SessionsApp({ initialSettings }: { initialSettings: AppS
     const voiceLanguage = voiceTurn ? options.language : 'en';
     const voiceNarration = voiceTurn ? normalizeVoiceNarrationVerbosity(options.narration) : 'normal';
     const voiceTurnPlayback = voiceTurn
-      ? new LocalVoiceTurnPlayback({ language: voiceLanguage, narration: voiceNarration })
+      ? new LocalVoiceTurnPlayback({ language: voiceLanguage, narration: voiceNarration, onReply: options.onReply })
       : null;
     if (isBrowserWeb && files?.length) {
       throw new Error('Attachments are not supported in Gemini or Grok web conversations yet.');
@@ -5515,7 +5516,8 @@ export default function SessionsApp({ initialSettings }: { initialSettings: AppS
       ...(browserContext.workspaceOwner ? { browserWorkspaceOwner: browserContext.workspaceOwner } : {}),
       ...localAgentPayload,
       ...(isLocalCli ? { surface: 'cortex-window' } : {}),
-      ...(voiceTurn ? {
+      // A voice call that speaks its own replies sends an ordinary message.
+      ...(voiceTurn && !options.onReply ? {
         voice: true,
         voiceSpoken: options.voiceSpoken !== false,
         voiceLanguage,
@@ -5572,7 +5574,8 @@ export default function SessionsApp({ initialSettings }: { initialSettings: AppS
             ...(browserContext.workspaceOwner ? { browserWorkspaceOwner: browserContext.workspaceOwner } : {}),
             ...localAgentPayload,
             surface: 'cortex-window',
-            ...(voiceTurn ? {
+            // A voice call that speaks its own replies sends an ordinary message.
+            ...(voiceTurn && !options.onReply ? {
               voice: true,
               voiceSpoken: options.voiceSpoken !== false,
               voiceLanguage,
@@ -5792,7 +5795,8 @@ export default function SessionsApp({ initialSettings }: { initialSettings: AppS
                   : undefined,
               };
               setPendingApproval(approval);
-              if (voiceTurn && isVoiceEligibleApproval(approval)) announceVoiceApproval(approval, voiceLanguage);
+              if (options?.onApproval) options.onApproval();
+              else if (voiceTurn && isVoiceEligibleApproval(approval)) announceVoiceApproval(approval, voiceLanguage);
             } else if (msg.type === 'approval_resolved') {
               // Decided elsewhere or withdrawn because its requester stopped waiting.
               const resolvedId = String(msg.id || '');
@@ -6760,7 +6764,8 @@ export default function SessionsApp({ initialSettings }: { initialSettings: AppS
               forkCapability: options.fork.capability,
               forkRequestId: options.fork.forkRequestId,
             } : {}),
-            ...(voiceTurn ? {
+            // A voice call that speaks its own replies sends an ordinary message.
+            ...(voiceTurn && !voiceOptions.onReply ? {
               voice: true,
               voiceSpoken: voiceOptions.voiceSpoken !== false,
               voiceLanguage: voiceOptions.language,

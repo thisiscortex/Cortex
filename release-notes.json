@@ -2,6 +2,106 @@
   "schema": 1,
   "releases": [
     {
+      "tag": "1.1.20",
+      "date": "2026-12-29",
+      "items": [
+        {
+          "kind": "new",
+          "text": {
+            "en": "Jarvis: talk with Claude's own voice on any chat, with a live transcript, and it can hand work to the open chat.",
+            "vi": "Jarvis: trò chuyện bằng giọng của Claude ở mọi chat, có transcript trực tiếp và giao được việc cho chat đang mở.",
+            "fr": "Jarvis : parlez avec la voix de Claude dans n’importe quelle conversation, avec transcription en direct et délégation des tâches à la conversation ouverte."
+          }
+        },
+        {
+          "kind": "new",
+          "text": {
+            "en": "Claude voice: control the call by speaking, such as end call, mute, deafen, computer use or Turbo.",
+            "vi": "Giọng Claude: điều khiển cuộc gọi bằng lời nói, như kết thúc, tắt mic, tắt tiếng, computer use hoặc Turbo.",
+            "fr": "Voix Claude : contrôlez l’appel à la voix (raccrocher, couper le micro ou le son, computer use, Turbo)."
+          }
+        },
+        {
+          "kind": "improved",
+          "text": {
+            "en": "Jarvis: one default voice for every chat, changed in Settings or by asking; a running call switches right away. Codex Realtime is the default, with Claude voice as the fallback.",
+            "vi": "Jarvis: một giọng mặc định cho mọi chat, đổi trong Cài đặt hoặc bằng cách yêu cầu; cuộc gọi đang chạy chuyển ngay. Mặc định là Codex Realtime, dự phòng là giọng Claude.",
+            "fr": "Jarvis : une seule voix par défaut pour toutes les conversations, à changer dans les Réglages ou sur demande ; l’appel en cours bascule aussitôt. Codex Realtime par défaut, la voix Claude en secours."
+          }
+        },
+        {
+          "kind": "improved",
+          "text": {
+            "en": "Computer: Skyreverse is now shown as Turbo.",
+            "vi": "Computer: Skyreverse nay hiển thị là Turbo.",
+            "fr": "Computer : Skyreverse s’affiche désormais sous le nom Turbo."
+          }
+        }
+      ]
+    },
+    {
+      "tag": "1.1.19",
+      "date": "2026-12-29",
+      "items": [
+        {
+          "kind": "new",
+          "text": {
+            "en": "Call Assistant: write your own soul to set the assistant's name, tone, language and how it handles calls.",
+            "vi": "Call Assistant: tự viết soul để đặt tên, giọng điệu, ngôn ngữ và cách trợ lý xử lý cuộc gọi.",
+            "fr": "Call Assistant : rédigez votre propre « soul » pour définir le nom, le ton, la langue et la façon dont l’assistant gère les appels."
+          }
+        },
+        {
+          "kind": "new",
+          "text": {
+            "en": "Jarvis: can open, use and close Cortex's own menu bar menus.",
+            "vi": "Jarvis: mở, thao tác và đóng được menu của Cortex trên thanh menu.",
+            "fr": "Jarvis : peut ouvrir, utiliser et fermer les menus de Cortex dans la barre des menus."
+          }
+        },
+        {
+          "kind": "improved",
+          "text": {
+            "en": "Voice chat: voice messages now have a copy button.",
+            "vi": "Trò chuyện giọng nói: tin nhắn thoại nay có nút sao chép.",
+            "fr": "Conversation vocale : les messages vocaux ont désormais un bouton de copie."
+          }
+        },
+        {
+          "kind": "fixed",
+          "text": {
+            "en": "Jarvis Live: no longer switches mode or closes on its own after a failure.",
+            "vi": "Jarvis Live: không còn tự đổi chế độ hoặc tự đóng sau khi gặp lỗi.",
+            "fr": "Jarvis Live : ne change plus de mode et ne se ferme plus tout seul après un échec."
+          }
+        },
+        {
+          "kind": "fixed",
+          "text": {
+            "en": "Jarvis: can list your MCP servers, and Cortex tools keep working when a call is started from a new chat.",
+            "vi": "Jarvis: xem được danh sách MCP, và công cụ Cortex vẫn hoạt động khi gọi từ cuộc trò chuyện mới.",
+            "fr": "Jarvis : peut lister vos serveurs MCP, et les outils Cortex continuent de fonctionner lors d’un appel lancé depuis une nouvelle conversation."
+          }
+        },
+        {
+          "kind": "fixed",
+          "text": {
+            "en": "Internal Browser: the MetaMask toolbar button now opens the wallet.",
+            "vi": "Trình duyệt nội bộ: nút MetaMask trên thanh công cụ nay mở được ví.",
+            "fr": "Navigateur interne : le bouton MetaMask de la barre d’outils ouvre désormais le portefeuille."
+          }
+        },
+        {
+          "kind": "fixed",
+          "text": {
+            "en": "Call Assistant: the bottom of the window is no longer cut off.",
+            "vi": "Call Assistant: phần dưới cửa sổ không còn bị cắt mất.",
+            "fr": "Call Assistant : le bas de la fenêtre n’est plus coupé."
+          }
+        }
+      ]
+    },
+    {
       "tag": "1.1.18",
       "date": "2026-12-28",
       "items": [

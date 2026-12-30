@@ -31,6 +31,62 @@ single trailing capture over capturing between every step.
 Verify: `bun run verify:codex-realtime-voice`, media/browser/context/executor
 verifiers, typecheck and the manual matrix in the realtime plan.
 
+## Claude native voice
+
+A Jarvis call can speak through Claude's own voice service or Codex Realtime.
+The voice provider handles the call; the chat's provider still does the work.
+
+Codex Realtime is the default on every chat, whatever its provider.
+
+| Signed in | Jarvis speaks with |
+| --- | --- |
+| Codex and Claude | Codex Realtime; Claude voice if it cannot start |
+| Claude only | Claude voice, plus a hint to sign in to Codex with a ChatGPT Plus account |
+| Codex only | Codex Realtime |
+
+The default is the app setting `voiceProvider` (`codex`, the default, or `claude`),
+changed in Settings or with the `cortex` MCP tools `voice_provider_get` /
+`voice_provider_set`. A running call polls `api/voice/provider` and restarts on
+the new one. The stage only shows an icon for the service in use.
+`voiceMode: stt-tts` still means local voice, and a strict `codex-realtime`
+setting keeps a `codex` default from falling back. Otherwise a provider that
+cannot connect hands over to the other one; the icon shows the one in use.
+
+- `lib/voice/claude-native/`: protocol (pure), server socket, renderer client,
+  provider order. `app/api/voice/claude/{start,events,task,stop}`.
+- Node holds the `claude.ai` WebSocket with the Claude Desktop login cookies
+  (`getCookies()`); audio runs renderer to Claude over WebRTC.
+- A delegated `agent.task` is sent as an ordinary chat turn
+  (`useClaudeVoiceCall`), so approvals, transcript and Stop are the chat's own.
+  `VoiceTurnOptions.onReply`/`onApproval` mute local TTS for those turns.
+
+- Spoken lines feed the same live transcript as Codex calls and are saved to the
+  chat's voice history once the chat has a session (`api/voice/claude/history`).
+  Live Claude lines carry `spokenAt` and are placed by time, because the turns
+  delegated to the chat have no voice anchor.
+- Each call opens with one typed `user_message` setup turn (`call-setup.ts`):
+  who the voice is, the chat it works for, the names (only) of its MCP servers
+  (`agent-tools.ts`) and the call controls. The model follows a turn of the
+  conversation, unlike a silent `agent.message`. The turn, its reply and its
+  states are dropped server side, and the renderer stays muted both ways until
+  `ready` (8s at most).
+- The voice model has no tools, so a control is the model answering with its
+  fixed sentence ("Switching to Turbo."), accepted only as the whole first
+  answer to the user. This is what covers misheard names.
+- `voice-command.ts` still matches the recognised words first, when a control is
+  the whole utterance: end call, open Jarvis Live, Turbo / Jarvis normal,
+  computer use and its provider, mute, deafen. The name after a control verb is
+  matched by sound ("Chavis Life" is "Jarvis Live"). A short utterance ending in
+  "Jarvis Turbo" or "Jarvis normal" picks that mode even when the verb is
+  mangled. A control runs once, whichever path sees it. Computer changes need a
+  chat that already has a session.
+
+The endpoint is private and undocumented: a Claude Desktop or web release can
+break it without notice, and it needs a signed-in Claude Desktop.
+
+Verify: `bun run verify:claude-native-voice` (offline frames), typecheck, and a
+real call for connection, delegation and audio.
+
 ## Computer Use during a call
 
 A fresh draft records its opt-in after driver provisioning. Existing chats use

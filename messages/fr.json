@@ -603,7 +603,9 @@
     "fontSize_1_08": "Grande",
     "fontSize_1_2": "Grande",
     "fontSize_1_3": "Très grande",
-    "fontSize_1_5": "Maximale"
+    "fontSize_1_5": "Maximale",
+    "voiceProviderLabel": "Voix Jarvis par défaut",
+    "voiceProviderNote": "Si elle ne démarre pas, Jarvis utilise l’autre."
   },
   "globalSearch": {
     "dialogLabel": "Recherche globale",
@@ -3400,8 +3402,8 @@
     "lastEvent": "dernier événement il y a {minutes} min"
   },
   "sessionWorkspace": {
-    "skyreversePlanBlocked": "Votre abonnement ChatGPT actuel ({plan}) ne permet pas d’utiliser Skyreverse. Un abonnement Pro est requis.",
-    "skyreversePlanUnknown": "Impossible de lire votre abonnement ChatGPT : Skyreverse est indisponible. Connectez Codex avec un compte ChatGPT Pro.",
+    "skyreversePlanBlocked": "Votre abonnement ChatGPT actuel ({plan}) ne permet pas d’utiliser Turbo. Un abonnement Pro est requis.",
+    "skyreversePlanUnknown": "Impossible de lire votre abonnement ChatGPT : Turbo est indisponible. Connectez Codex avec un compte ChatGPT Pro.",
     "computerBackendGroup": "Fournisseur de contrôle de l’ordinateur",
     "moreActions": "Plus d’actions",
     "sessionTools": "Outils de la session",
@@ -3668,7 +3670,7 @@
     "computerBackend": "Moteur",
     "backendCua": "Pilote Cortex",
     "backendDeskDive": "DeskDive",
-    "backendSkydiveReverse": "Skyreverse",
+    "backendSkydiveReverse": "Turbo",
     "inputMonitoring": "Surveillance de l'entrée",
     "deskDiveUnavailable": "DeskDive n'est pas disponible dans cette version.",
     "deskDivePaused": "En pause : vous avez pris la souris. Reprenez pour que Jarvis continue.",
@@ -6320,5 +6322,9 @@
     "soulSave": "Enregistrer",
     "soulSaved": "Enregistré",
     "soulUseExample": "Utiliser l'exemple"
+  },
+  "voiceProvider": {
+    "using": "Voix : {value}",
+    "codexHint": "Jarvis utilise la voix Claude. Pour une meilleure expérience, connectez-vous à Codex avec un compte ChatGPT Plus."
   }
 }
