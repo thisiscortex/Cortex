@@ -1,5 +1,5 @@
 import { callRecordingEnabled } from '@/lib/voice/call-recording-setting';
-import { callIntro, callIntroPromptLines, callSoul, callSoulPromptLines } from '@/lib/voice/call-soul-setting';
+import { callIntro, callIntroPromptLines, callSoul, callSoulPromptLines, callTask, callTaskPromptLines } from '@/lib/voice/call-soul-setting';
 import { refreshRealtimeComputerControl } from './realtime-computer-control';
 import { applyVoiceComputerSettings, voiceComputerPatch } from './voice-computer-settings';
 import { prefersSkyreverse, availableBackend, skyreverseEnvironment } from '@/lib/skyreverse-runtime';
@@ -322,7 +322,7 @@ function businessCallContext(input: BusinessCallRealtimeSessionContext | undefin
  * policy. JSON escaping prevents the brief from closing the surrounding data
  * delimiter, while the policy tells the model it cannot amend capabilities.
  */
-export function businessCallRealtimeSpeechPrompt(callBrief: string, recorded = false, soul = ''): string {
+export function businessCallRealtimeSpeechPrompt(callBrief: string, recorded = false, soul = '', task = ''): string {
   const safeBrief = typeof callBrief === 'string'
     && callBrief.length > 0
     && callBrief.length <= BUSINESS_CALL_BRIEF_MAX_CHARS
@@ -340,6 +340,7 @@ export function businessCallRealtimeSpeechPrompt(callBrief: string, recorded = f
     BUSINESS_CALL_REALTIME_SPEECH_PROMPT,
     ...(recorded ? ['This call is being recorded. In your first audible response, immediately after saying who you are, you must tell the callee in the selected speaking language that the call is being recorded. If they object to being recorded, apologize, say goodbye, and call cortex_business_call.complete_call.'] : []),
     ...callSoulPromptLines(soul),
+    ...callTaskPromptLines(task),
     '<host_call_brief_json>',
     data,
     '</host_call_brief_json>',
@@ -360,7 +361,7 @@ const recordsCall = (context: BusinessCallRealtimeSessionContext | null | undefi
 function isolatedCallRealtimeSpeechPrompt(context: BusinessCallRealtimeSessionContext, recorded: boolean): string {
   return context.kind === 'inbound'
     ? inboundCallRealtimeSpeechPrompt(context.inboundPlatform, callSoul(), callIntro())
-    : businessCallRealtimeSpeechPrompt(context.callBrief, recorded, callSoul());
+    : businessCallRealtimeSpeechPrompt(context.callBrief, recorded, callSoul(), callTask());
 }
 
 /**

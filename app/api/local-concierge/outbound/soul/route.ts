@@ -1,5 +1,6 @@
 import {
-  CALL_INTRO_MAX_CHARS, CALL_SOUL_MAX_CHARS, callIntro, callSoul, setCallIntro, setCallSoul,
+  CALL_INTRO_MAX_CHARS, CALL_SOUL_MAX_CHARS, CALL_TASK_MAX_CHARS,
+  callIntro, callSoul, callTask, setCallIntro, setCallSoul, setCallTask,
 } from '@/lib/voice/call-soul-setting';
 import {
   localConciergeRendererError,
@@ -13,7 +14,7 @@ export const dynamic = 'force-dynamic';
 export async function GET(request: Request): Promise<Response> {
   try {
     requireLocalConciergeRendererRequest(request, { mutation: false });
-    return localConciergeRendererResponse({ soul: callSoul(), intro: callIntro() });
+    return localConciergeRendererResponse({ soul: callSoul(), task: callTask(), intro: callIntro() });
   } catch (error) {
     return localConciergeRendererError(error);
   }
@@ -22,9 +23,12 @@ export async function GET(request: Request): Promise<Response> {
 export async function POST(request: Request): Promise<Response> {
   try {
     requireLocalConciergeRendererRequest(request, { mutation: true });
-    const body = await request.json().catch(() => null) as { soul?: unknown; intro?: unknown } | null;
+    const body = await request.json().catch(() => null) as { soul?: unknown; task?: unknown; intro?: unknown } | null;
     if (typeof body?.soul === 'string' && body.soul.length <= CALL_SOUL_MAX_CHARS) {
       return localConciergeRendererResponse({ soul: setCallSoul(body.soul) });
+    }
+    if (typeof body?.task === 'string' && body.task.length <= CALL_TASK_MAX_CHARS) {
+      return localConciergeRendererResponse({ task: setCallTask(body.task) });
     }
     if (typeof body?.intro === 'string' && body.intro.length <= CALL_INTRO_MAX_CHARS) {
       return localConciergeRendererResponse({ intro: setCallIntro(body.intro) });

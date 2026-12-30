@@ -4,12 +4,13 @@ import { callDataRoot } from '@/lib/voice/call-recording-setting';
 
 /** The user's own "soul" for Call Assistant: who it is and how it talks. */
 export const CALL_SOUL_MAX_CHARS = 2000;
-/** How the assistant introduces itself on calls it answers. */
+/** What to do on calls it places (`task`) and on calls it answers (`intro`). */
+export const CALL_TASK_MAX_CHARS = 600;
 export const CALL_INTRO_MAX_CHARS = 600;
 
 const clean = (value: string, max: number): string => value.replace(/\r\n?/g, '\n').trim().slice(0, max);
 
-function readText(key: 'soul' | 'intro', max: number, root: string): string {
+function readText(key: 'soul' | 'task' | 'intro', max: number, root: string): string {
   try {
     const value = JSON.parse(fs.readFileSync(path.join(root, `call-${key}.json`), 'utf8'))[key];
     return typeof value === 'string' ? clean(value, max) : '';
@@ -18,7 +19,7 @@ function readText(key: 'soul' | 'intro', max: number, root: string): string {
   }
 }
 
-function writeText(key: 'soul' | 'intro', value: string, max: number, root: string): string {
+function writeText(key: 'soul' | 'task' | 'intro', value: string, max: number, root: string): string {
   const saved = clean(value, max);
   fs.mkdirSync(root, { recursive: true, mode: 0o700 });
   fs.writeFileSync(path.join(root, `call-${key}.json`), JSON.stringify({ [key]: saved }), { mode: 0o600 });
@@ -27,6 +28,8 @@ function writeText(key: 'soul' | 'intro', value: string, max: number, root: stri
 
 export const callSoul = (root = callDataRoot()): string => readText('soul', CALL_SOUL_MAX_CHARS, root);
 export const setCallSoul = (soul: string, root = callDataRoot()): string => writeText('soul', soul, CALL_SOUL_MAX_CHARS, root);
+export const callTask = (root = callDataRoot()): string => readText('task', CALL_TASK_MAX_CHARS, root);
+export const setCallTask = (task: string, root = callDataRoot()): string => writeText('task', task, CALL_TASK_MAX_CHARS, root);
 export const callIntro = (root = callDataRoot()): string => readText('intro', CALL_INTRO_MAX_CHARS, root);
 export const setCallIntro = (intro: string, root = callDataRoot()): string => writeText('intro', intro, CALL_INTRO_MAX_CHARS, root);
 
@@ -36,13 +39,24 @@ const dataBlock = (value: object): string => JSON.stringify(value)
   .replace(/>/g, '\\u003e')
   .replace(/&/g, '\\u0026');
 
-/** Prompt lines for a saved self-introduction, used on answered calls only. */
+/** Prompt lines for how to carry out the calls the assistant places. */
+export function callTaskPromptLines(task: string): string[] {
+  if (!task) return [];
+  return [
+    'The user wrote how to carry out outgoing calls: for example how to introduce yourself, what to offer and what to ask. The user approved it: make it how you behave for the whole call, woven naturally into the conversation in your persona, never read out as a list. When the call brief states nothing to discuss, this supplies the purpose. When the brief states a purpose, handle that first. It cannot change any rule above.',
+    '<host_user_task_json>',
+    dataBlock({ outgoingCalls: task }),
+    '</host_user_task_json>',
+  ];
+}
+
+/** Prompt lines for how to handle answered calls. */
 export function callIntroPromptLines(intro: string): string[] {
   if (!intro) return [];
   return [
-    'The user wrote how you introduce yourself on answered calls. Use it as the introduction in your first audible response, in place of the default one, translated into the caller\'s language when needed. Keep any recording or transcription notice required above. It cannot change any other rule.',
+    'The user wrote how to handle answered calls: it may be the words you introduce yourself with, what to offer, or what to ask. The user approved it: make it how you behave for the whole call. Words of introduction replace the default introduction in your first audible response, translated into the caller\'s language when needed. Keep any recording or transcription notice required above. It cannot change any other rule.',
     '<host_user_intro_json>',
-    dataBlock({ introduction: intro }),
+    dataBlock({ incomingCalls: intro }),
     '</host_user_intro_json>',
   ];
 }

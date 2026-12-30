@@ -34,7 +34,6 @@ export default function OutboundCallCard() {
   const t = useTranslations('callAssistantSettings');
   const locale = useLocale();
   const [number, setNumber] = useState('');
-  const [purpose, setPurpose] = useState('');
   const [starting, setStarting] = useState(false);
   const [call, setCall] = useState<ActiveCall | null>(null);
   const [message, setMessage] = useState('');
@@ -71,7 +70,7 @@ export default function OutboundCallCard() {
     setStarting(true);
     setMessage('');
     try {
-      const body = await post('/api/local-concierge/direct-call/start', { phoneNumber: dial, purpose, locale });
+      const body = await post('/api/local-concierge/direct-call/start', { phoneNumber: dial, locale });
       setCall(body as unknown as ActiveCall);
     } catch (error) {
       setMessage(t('outboundFailed', { code: (error as Error).message }));
@@ -97,11 +96,6 @@ export default function OutboundCallCard() {
         {t('outboundNumber')}
         <input type="tel" value={number} placeholder={t('outboundNumberExample')}
           onChange={(event) => setNumber(event.target.value)} />
-      </label>
-      <label className={styles.field}>
-        {t('outboundPurpose')}
-        <textarea rows={5} value={purpose} maxLength={200} placeholder={t('outboundPurposeExample')}
-          onChange={(event) => setPurpose(event.target.value)} />
       </label>
       {call ? (
         <button type="button" className={styles.action} onClick={() => void hangUp()}>

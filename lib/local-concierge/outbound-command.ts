@@ -1,10 +1,9 @@
-/** The Call button's brief, worded in the user's language so the call follows it. */
-const COMMANDS: Record<string, (purpose: string) => string> = {
-  en: (purpose) => `call${purpose && ` and ask ${purpose}`}`,
-  vi: (purpose) => `gọi${purpose && ` và hỏi ${purpose}`}`,
-  fr: (purpose) => `appelle${purpose && ` et demande ${purpose}`}`,
-};
+/**
+ * The Call button's brief: only "call", in the user's language so the call
+ * follows it. What to talk about comes from the saved outgoing-call behaviour.
+ */
+const COMMANDS: Record<string, string> = { en: 'call', vi: 'gọi', fr: 'appelle' };
 
-export function outboundCallCommand(locale: string, purpose: string): string {
-  return (COMMANDS[locale] ?? COMMANDS.en!)(purpose.trim().replace(/\s+/g, ' '));
+export function outboundCallCommand(locale: string): string {
+  return COMMANDS[locale] ?? 'call';
 }

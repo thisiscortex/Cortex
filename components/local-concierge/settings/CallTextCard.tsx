@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { PhoneIncoming, Sparkles } from 'lucide-react';
+import { PhoneForwarded, PhoneIncoming, Sparkles } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import styles from './call-assistant-settings.module.css';
 
@@ -9,10 +9,11 @@ const URL_PATH = '/api/local-concierge/outbound/soul';
 const HEADERS = { 'x-cortex-local-concierge-ui': '1' };
 const FIELDS = {
   soul: { max: 2000, rows: 7, icon: Sparkles },
+  task: { max: 600, rows: 4, icon: PhoneForwarded },
   intro: { max: 600, rows: 4, icon: PhoneIncoming },
 } as const;
 
-/** A saved, optional piece of prompt text: the soul, or the answered-call introduction. */
+/** A saved, optional piece of prompt text: the soul, or what to do on placed or answered calls. */
 export default function CallTextCard({ field }: { field: keyof typeof FIELDS }) {
   const { max, rows, icon: Icon } = FIELDS[field];
   const t = useTranslations('callAssistantSettings');

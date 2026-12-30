@@ -73,6 +73,7 @@ export default function CallAssistantSettings() {
         {steps.map(({ key, ...item }) => <CallAssistantStep key={key} {...item} />)}
       </ol>
       <CallTextCard field="soul" />
+      <CallTextCard field="task" />
       <CallTextCard field="intro" />
       <OutboundCallCard />
       <CallRecordingCard />

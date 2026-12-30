@@ -26,8 +26,8 @@ export async function POST(request: Request): Promise<Response> {
   try {
     const url = requireLocalConciergeDirectCallRendererRequest(request, { mutation: true });
     requireNoLocalConciergeRendererQuery(url);
-    const body = exactRendererObject(await readLocalConciergeRendererJson(request), ['phoneNumber', 'purpose', 'locale']);
-    const command = outboundCallCommand(String(body.locale), typeof body.purpose === 'string' ? body.purpose : '');
+    const body = exactRendererObject(await readLocalConciergeRendererJson(request), ['phoneNumber', 'locale']);
+    const command = outboundCallCommand(String(body.locale));
     const { phoneNumber, purpose } = directCallInputFromRenderer({
       phoneNumber: body.phoneNumber,
       purpose: `${CALL_ASSISTANT_COMMAND_PREFIX}${command}`,
