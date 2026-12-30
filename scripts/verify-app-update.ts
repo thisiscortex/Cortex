@@ -53,6 +53,8 @@ requireText(installer, 'if [ "${CORTEX_INSTALL_LOCAL_VOICE:-0}" = "1" ]; then');
 requireText(windowsInstaller, "if ($env:CORTEX_INSTALL_LOCAL_VOICE -eq '1') {");
 // A renamed build owns its own data dir, so the update it runs must write there.
 requireText(updater, 'const DATA_DIR = CORTEX_DATA_DIR;');
+requireText(installer, 'refresh_launchservices register\n');
+requireText(installer, 'mdimport "$APP_PATH" >/dev/null 2>&1 || true');
 requireText(installer, 'DATA_DIR="${CORTEX_DATA_DIR:-$(app_data_dir "$APP_NAME")}"');
 requireText(installer, 'DATA_DIR="$(app_data_dir "$APP_NAME")"');
 requireText(

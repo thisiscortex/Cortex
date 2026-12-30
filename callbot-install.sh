@@ -332,6 +332,8 @@ if [[ "$ADMIN_STATUS" != 0 ]]; then
   cat "$WORK/admin.err" >&2
   die "the CallBot installation failed; the previous version was left in place"
 fi
+# Swapping the bundle can drop the app from Spotlight until it is re-imported.
+/usr/bin/mdimport "$APP_PATH" >/dev/null 2>&1 || true
 
 step "CallBot installation complete"
 cat <<EOF
