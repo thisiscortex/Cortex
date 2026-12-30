@@ -5527,11 +5527,7 @@ body.resizing-sidebar * {
   border-color: color-mix(in srgb, var(--cortex-success-strong) 65%, transparent);
 }
 
-.inbound-call-assistant-control > .control-section-top > svg {
-  color: var(--cortex-success);
-}
-
-.inbound-call-assistant-control button {
+.inbound-call-assistant-control button:where(:not(.control-section-toggle)) {
   display: inline-flex;
   align-items: center;
   gap: 5px;
@@ -5546,7 +5542,7 @@ body.resizing-sidebar * {
   cursor: pointer;
 }
 
-.inbound-call-assistant-control button:hover:not(:disabled) {
+.inbound-call-assistant-control button:where(:not(.control-section-toggle)):hover:not(:disabled) {
   background: rgba(var(--cortex-line), 0.12);
 }
 
@@ -5558,6 +5554,13 @@ body.resizing-sidebar * {
 .inbound-call-assistant-control .inbound-call-assistant-release {
   border-color: color-mix(in srgb, var(--cortex-warning) 70%, transparent);
   color: var(--cortex-warning);
+}
+
+.inbound-call-assistant-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
 }
 
 .inbound-call-history-toggle {

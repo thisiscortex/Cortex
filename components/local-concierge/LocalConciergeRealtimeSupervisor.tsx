@@ -1,7 +1,7 @@
 'use client';
 
 import { type ReactNode, useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { PhoneCall, AlertTriangle, ExternalLink, FileText, FolderOpen, X } from 'lucide-react';
+import { ChevronDown, PhoneCall, AlertTriangle, ExternalLink, FileText, FolderOpen, X } from 'lucide-react';
 import { CodexRealtimeClient } from '@/lib/voice/codex-realtime-client';
 import {
   LocalConciergeBusinessRealtimeSupervisor,
@@ -18,6 +18,7 @@ import { WINDOWS_INBOUND_ENABLE_DISCLOSURE } from '@/lib/local-concierge/inbound
 import setupStyles from './settings/call-assistant-settings.module.css';
 import { useTranslations } from 'next-intl';
 import OutboundCallHistory from './OutboundCallHistory';
+import { SectionFeatureIcon, featuredSection } from '../sidebar-section/SectionFeatureIcon';
 
 const UI_HEADER = 'x-cortex-local-concierge-ui';
 const INBOUND_CALL_ENDED_EVENT = 'cortex-inbound-call-ended';
@@ -586,11 +587,14 @@ function useInboundCallMedia(): void {
   }, []);
 }
 
+const CALL_ASSISTANT_FEATURE = featuredSection('#2DD4BF');
+
 export function InboundCallAssistantControl() {
   const ui = useTranslations('interfaceLabels');
   const t = useTranslations('localConcierge');
   const [state, setState] = useState<InboundState | null>(null);
   const [mutating, setMutating] = useState(false);
+  const [expanded, setExpanded] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
   const [historyLoading, setHistoryLoading] = useState(false);
   const [historyError, setHistoryError] = useState(false);
@@ -632,6 +636,11 @@ export function InboundCallAssistantControl() {
       if (timer !== null) window.clearTimeout(timer);
     };
   }, []);
+  // A connected macOS call opens the card, so "Call ended" is never hidden.
+  const callConnected = state?.platform === 'macos' && state.session?.status === 'connected';
+  useEffect(() => {
+    if (callConnected) setExpanded(true);
+  }, [callConnected]);
   if (!state?.installed || !state.enabled) return null;
   const toggle = async () => {
     if (!state.armed && !window.confirm(state.platform === 'windows' ? WINDOWS_INBOUND_ENABLE_DISCLOSURE : t('macEnableDisclosure'))) return;
@@ -713,24 +722,28 @@ export function InboundCallAssistantControl() {
   const canRevealHistory = typeof window.claudeSessions?.showItemInFolder === 'function';
   return (
     <>
-      <section className={`control-section inbound-call-assistant-control ${state.armed ? 'is-armed' : ''}`} aria-live="polite">
-      <div className="control-section-top">
+      <section
+        className={`control-section collapsible inbound-call-assistant-control ${CALL_ASSISTANT_FEATURE.className}${expanded ? ' expanded' : ''}${state.armed ? ' is-armed' : ''}`}
+        style={CALL_ASSISTANT_FEATURE.style}
+        aria-live="polite"
+      >
+      <button
+        type="button"
+        className="control-section-top control-section-toggle"
+        onClick={() => setExpanded((value) => !value)}
+        aria-expanded={expanded}
+      >
+        <SectionFeatureIcon src="/appstore-icons/call-assistant.png" />
         <div className="control-copy">
           <div className="control-title">{t('inboundCallAssistant')}</div>
-          <div className="control-state">
-            {state.statusLabel}
+          <div className="control-state" data-active={state.armed ? 'true' : undefined}>
+            <span className="control-state-text">{state.statusLabel}</span>
           </div>
         </div>
-        <button
-          type="button"
-          className={setupStyles.gear}
-          aria-label={t('openCallAssistant')}
-          title={t('openCallAssistant')}
-          onClick={() => void (window as { claudeSessions?: { callAssistant?: { open?(): Promise<void> } } }).claudeSessions?.callAssistant?.open?.()}
-        >
-          <PhoneCall size={16} aria-hidden="true" />
-        </button>
-      </div>
+        <ChevronDown className="control-section-arrow" size={14} strokeWidth={2.3} aria-hidden="true" />
+      </button>
+      {expanded && (
+      <>
       <div className="control-row">
         <span className="control-label">{t('answerIncomingCalls')}</span>
         <label className="switch" title={state.armed ? t('disarmAssistantAria') : t('armAssistantAria')}>
@@ -759,15 +772,26 @@ export function InboundCallAssistantControl() {
         </div>
       )}
       <div className="control-row stacked">
-        <button
-          type="button"
-          className="inbound-call-history-toggle"
-          onClick={() => void toggleHistory()}
-          aria-expanded={historyOpen}
-        >
-          <FolderOpen size={14} aria-hidden="true" />
-          {historyOpen ? t('hideCallHistory') : t('callHistory')}
-        </button>
+        <div className="inbound-call-assistant-actions">
+          <button
+            type="button"
+            className="inbound-call-history-toggle"
+            onClick={() => void toggleHistory()}
+            aria-expanded={historyOpen}
+          >
+            <FolderOpen size={14} aria-hidden="true" />
+            {historyOpen ? t('hideCallHistory') : t('callHistory')}
+          </button>
+          <button
+            type="button"
+            className={setupStyles.gear}
+            aria-label={t('openCallAssistant')}
+            title={t('openCallAssistant')}
+            onClick={() => void (window as { claudeSessions?: { callAssistant?: { open?(): Promise<void> } } }).claudeSessions?.callAssistant?.open?.()}
+          >
+            <PhoneCall size={16} aria-hidden="true" />
+          </button>
+        </div>
         {historyOpen && (
           <div className="inbound-call-history-list">
             <OutboundCallHistory />
@@ -808,6 +832,8 @@ export function InboundCallAssistantControl() {
         )}
         {historyDetailError && <span className="inbound-call-history-empty">{t('couldNotOpenSavedCall')}</span>}
       </div>
+      </>
+      )}
       </section>
       {historyDetail && (
         <div className="inbound-call-history-detail-backdrop" role="presentation">
