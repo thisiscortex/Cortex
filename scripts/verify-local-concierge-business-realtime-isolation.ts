@@ -145,7 +145,7 @@ assert.match(englishLanguagePrompt, /^[\x09\x0a\x0d\x20-\x7e]*$/, 'fixed busines
 const multilingualLanguagePrompt = businessCallRealtimeSpeechPrompt('User-mentioned call-language text (verbatim): "en francais". Confirm: what time work starts tomorrow.');
 assert.match(multilingualLanguagePrompt, /en francais/, 'the host-owned language wording must remain verbatim without pretranslation');
 assert.match(multilingualLanguagePrompt, /Honor it only when it plainly names a human language or standard language tag/);
-assert.match(multilingualLanguagePrompt, /when honored, it selects the speaking language for the entire call, including disclosure, the permission request, discussion, and goodbye/);
+assert.match(multilingualLanguagePrompt, /when honored, it selects the speaking language for the entire call, including the introduction, the permission request, discussion, and goodbye/);
 const commandLanguagePrompt = businessCallRealtimeSpeechPrompt(
   'User-authored call command (verbatim, number removed): "Llama al [selected number] y pregunta si hay mesa esta noche."',
 );
@@ -171,7 +171,7 @@ const inboundPolicy = businessCallRealtimeIsolationPolicy('inbound');
 assert.deepEqual(inboundPolicy.dynamicTools, INBOUND_CALL_RESULT_TOOLS);
 assert.equal(inboundPolicy.dynamicTools[0]?.name, INBOUND_CALL_RESULT_NAMESPACE);
 const inboundPrompt = inboundCallRealtimeSpeechPrompt('windows');
-assert.match(inboundPrompt, /AI receptionist answering an incoming call/);
+assert.match(inboundPrompt, /receptionist answering an incoming call/);
 assert.match(inboundPrompt, /No audio or verbatim transcript is stored/);
 
 const productionRegistry = createBusinessCallRealtimeDeviceMediaRegistry({
@@ -265,6 +265,8 @@ assert.match(sessionSource, /onDynamicToolCall: businessCall[\s\S]*?handleBusine
 assert.match(sessionSource, /dynamicTools: businessCall \? \[\.\.\.businessPolicy!\.dynamicTools\] : RELAY_TOOLS/);
 assert.match(sessionSource, /if \(session\.businessCall\) \{[\s\S]*?cannot start a durable executor task/);
 assert.match(sessionSource, /if \(session\.businessCall\) \{[\s\S]*?cannot perform external tasks/);
+// The one widening: an incoming call may also ask a public Reflex (lib/reflex-workspace/front-desk.ts).
+assert.match(sessionSource, /const desk = businessCall\?\.kind === 'inbound' \? frontDesk\(\) : null;/);
 assert.match(sessionSource, /const continuityIdentity = businessCall \? null : createVoiceConversationIdentity/);
 assert.match(sessionSource, /const resumeHandle = session\.continuityIdentity[\s\S]*?realtimeContinuityHandle\(session\.continuityIdentity\)/);
 assert.match(sessionSource, /if \(!session\.businessCall && role && text\) \{[\s\S]*?recordRealtimeContinuityTurn/);

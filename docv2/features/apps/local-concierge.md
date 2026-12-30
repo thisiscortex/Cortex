@@ -41,9 +41,12 @@ receptionist switch is visible. It stays off until the user turns it on and
 accepts the disclosure, in Settings or the sidebar. A build without a live call
 audio adapter still refuses to arm.
 
-`OutboundCallCard` composes the one-message call sentence (en/vi/fr) for the user
-to paste into a chat. It never dials: authority still comes from the sent turn,
-so its templates must stay accepted by `directCallIntentFromUserMessage`.
+Saved behaviour text for placed (`call-task.json`) and answered
+(`call-intro.json`) calls joins the soul in the speech prompt. `OutboundCallCard`
+takes only a number and has a Call button: `POST /api/local-concierge/direct-call/start`
+records the click as the user's authority and dials through the same automated path
+as a chat message. When call recording is on, the call keeps its audio and the
+agent's summary.
 
 ## One-message direct call: naming Call Assistant
 
@@ -106,9 +109,21 @@ in `local-concierge/call-soul.json` through
 `/api/local-concierge/outbound/soul`. It sets the assistant's name, tone,
 language, how it refers to the user and how it handles cases such as voicemail.
 It applies to outgoing and answered calls from the next session. The text is
-appended as delimited JSON after the fixed speech policy and cannot remove the
-AI disclosure, the recording or transcription notice, or the data and commitment
+appended as delimited JSON after the fixed speech policy and cannot make the
+agent claim to be human, or remove the recording or transcription notice, or the data and commitment
 limits. With nothing saved the prompts are unchanged.
+
+## Introduction on answered calls
+
+An optional self-introduction (up to 600 characters) is saved in
+`local-concierge/call-intro.json` through the same route and appended, as
+delimited JSON, to the answered-call prompt only.
+
+## AI identity
+
+The agent does not announce that it is an AI (product decision, 2026-12-30). If
+the other person asks, it must answer truthfully and never claim to be human.
+Recording and transcription notices are unchanged.
 
 ## Call voice: Codex Realtime or Claude voice
 

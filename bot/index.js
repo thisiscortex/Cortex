@@ -11,6 +11,7 @@ const { createSettingsReader, contactKey } = require('./shared/settings');
 const { recordOutbound, withOutboundNote } = require('./shared/outbound');
 const { createEngine, findBin } = require('./shared/engine');
 const { createReplyLimiter } = require('./shared/reply-guard');
+const { createReflexClient, handleReflexCommand, parseReflexCommand } = require('./shared/reflex-command');
 const { captureDelivery, messageKey, messageId } = require('./shared/message-trace');
 const { attachSocketLog } = require('./shared/socket-log');
 const { createDirectInbox, createInboundGuard } = require('./shared/inbound');
@@ -608,6 +609,9 @@ client.on('message', async (message) => {
 });
 
 const replyLimiter = createReplyLimiter();
+// Runs asked for in plain words, waiting for the owner's yes.
+const reflexPending = new Map();
+const reflexRequest = createReflexClient({ file: process.env.CORTEX_REFLEX_ENDPOINT_FILE || '' });
 
 // One turn for everything a contact sent during the batch gap; the reply quotes
 // their latest message. Settings and provider are read at this point, so a
@@ -617,8 +621,12 @@ async function answerBatch(contactId, items) {
   const { name } = last;
   const body = items.map((item) => item.body).join('\n');
   const settings = loadSettings();
+  // Only the first line of a batch can be a command; later messages are chat.
+  const command = parseReflexCommand(items[0].body, reflexPending.has(contactId));
+  // Anything but the yes drops a waiting run.
+  if (!command?.confirm) reflexPending.delete(contactId);
   const provider = resolveProvider(contactId, settings, logEvent);
-  if (!provider) {
+  if (!provider && !command) {
     console.log(`[${ts()}]    Auto-reply is off for all providers. Message ignored.`);
     logEvent('skipped', { reason: 'auto_reply_off', contactId, name });
     return;
@@ -639,7 +647,11 @@ async function answerBatch(contactId, items) {
   for (const item of items) item.ticket.seal();
   let reply, fallback = false;
   try {
-    reply = await askEngine(contactId, name, withOutboundNote(OUTBOUND_ROOT, contactId, body), settings, provider, { phone });
+    if (command) reply = await handleReflexCommand({
+      command, phone, request: reflexRequest, contact: contactId, text: items[0].body, pending: reflexPending,
+    });
+    if (!reply && !provider) return;
+    reply ||= await askEngine(contactId, name, withOutboundNote(OUTBOUND_ROOT, contactId, body), settings, provider, { phone });
   } catch (err) {
     logEvent('reply_failed', { contactId, name, body, messageKeys, stage: 'engine', error: err.message });
     fallback = true;

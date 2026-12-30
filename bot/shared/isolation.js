@@ -148,7 +148,9 @@ function codexIsolationArgs({ fullAccess, mode, codexBin, platform = process.pla
   if (platform === 'win32') {
     return [...common, '--sandbox', mode === 'chat' || windowsWorkspace ? 'read-only' : 'workspace-write'];
   }
-  return [...common, ...codexProfileArgs({
+  // The run directory is its own project. Otherwise Codex walks up looking for
+  // AGENTS.md, and when a parent is a repository the profile denies, it fails.
+  return [...common, '-c', 'project_root_markers=[]', ...codexProfileArgs({
     codexBin,
     workspaceAccess: mode === 'chat' ? 'read' : 'write',
     readDirs: chatShell ? readDirs : [],

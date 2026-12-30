@@ -189,6 +189,7 @@ session-pins.json
 project-pins.json
 project-tags.json
 reflex-workspaces.json
+reflex-access.json
 /session-forks/
 /chat-locks/
 /session-metadata/

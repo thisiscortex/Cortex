@@ -352,7 +352,7 @@ const CALL_ASSISTANT_QUESTION = /(?<![\p{L}\p{M}])(?:làm\s+sao|làm\s+thế\s+n
 // E.164 with the separators people actually type, or a Vietnamese local number.
 const CALL_ASSISTANT_NUMBER = /(?<![\p{L}\p{N}+])(?:\+[1-9](?:[ .()-]{0,2}\d){7,14}|0\d(?:[ .-]?\d){8})(?![ .-]?\d)/gu;
 const VIETNAMESE_TEXT = /[ăâđêôơư]|[\u1ea0-\u1ef9]|(?<![\p{L}\p{M}])gọi(?![\p{L}\p{M}])/iu;
-const CALL_ASSISTANT_COMMAND_PREFIX = 'User-authored call command (verbatim, number removed): ';
+export const CALL_ASSISTANT_COMMAND_PREFIX = 'User-authored call command (verbatim, number removed): ';
 
 /**
  * Extract the one exact direct-number target from the actual user message.

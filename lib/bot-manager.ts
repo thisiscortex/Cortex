@@ -1,4 +1,5 @@
 import { handleMessengerSendResult, requestMessengerSend, type MessengerSendResult } from './messengers/send-rpc';
+import { publishReflexEndpoint, reflexEndpointFile } from './reflex-workspace/trigger';
 import { spawn, type ChildProcess } from 'child_process';
 import { randomUUID } from 'crypto';
 import fs from 'fs';
@@ -265,6 +266,16 @@ export async function sendWhatsAppMessage(digits: string, text: string, accountI
   return requestMessengerSend(process, 'WhatsApp', { kind: 'phone', value: digits }, text);
 }
 
+/** Where the bot finds the Reflex gate; written here so it is current even before the sidebar loads. */
+function publishedReflexEndpoint(): string {
+  try {
+    publishReflexEndpoint(cortexAppUrl());
+  } catch (error) {
+    console.error('[reflex] Could not publish the trigger address:', error instanceof Error ? error.message : error);
+  }
+  return reflexEndpointFile();
+}
+
 export function startBot(options: { accountantEnabled?: boolean; accountId?: string } = {}): { ok: boolean; error?: string } {
   const accountId = options.accountId ?? LEGACY_WHATSAPP_ACCOUNT_ID;
   const account = getWhatsAppAccount(accountId);
@@ -298,6 +309,7 @@ export function startBot(options: { accountantEnabled?: boolean; accountId?: str
     env: {
       ...runtime.env,
       CORTEX_APP_URL: cortexAppUrl(),
+      CORTEX_REFLEX_ENDPOINT_FILE: publishedReflexEndpoint(),
       CORTEX_WHATSAPP_ACCOUNT_ID: accountId,
       CORTEX_WHATSAPP_ACCOUNT_ROOT: paths.accountRoot,
       CORTEX_WHATSAPP_AUTH_DIR: paths.authDir,

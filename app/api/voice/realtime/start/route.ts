@@ -86,7 +86,7 @@ import {
 } from '@/lib/local-concierge/business-realtime-media';
 import { startClaudeBusinessCall, stopClaudeBusinessCall } from '@/lib/local-concierge/claude-call';
 import { callRecordingEnabled } from '@/lib/voice/call-recording-setting';
-import { callSoul } from '@/lib/voice/call-soul-setting';
+import { callIntro, callSoul, callTask } from '@/lib/voice/call-soul-setting';
 import { callTaskFolder, callTaskScope } from '@/lib/voice/call-voice-setting';
 import { localConciergeRuntime } from '@/lib/local-concierge/runtime';
 import type { CampaignOwner } from '@/lib/local-concierge/types';
@@ -153,8 +153,8 @@ async function startClaudeCall(input: {
       inboundPlatform: lease.inboundPlatform,
       sdp: input.sdp,
       prompt: inbound
-        ? inboundCallRealtimeSpeechPrompt(lease.inboundPlatform ?? 'macos', callSoul())
-        : businessCallRealtimeSpeechPrompt(lease.callBrief, recordCall, callSoul()),
+        ? inboundCallRealtimeSpeechPrompt(lease.inboundPlatform ?? 'macos', callSoul(), callIntro())
+        : businessCallRealtimeSpeechPrompt(lease.callBrief, recordCall, callSoul(), callTask()),
       opening: inbound ? INBOUND_CALL_OPENING_TRIGGER : BUSINESS_CALL_OPENING_TRIGGER,
       language: briefLanguage ?? short(input.language),
       timezone: short(input.timezone),

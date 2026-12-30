@@ -1432,6 +1432,8 @@ if [ -n "$LEGACY_APP_PATH" ] && [ -d "$LEGACY_APP_PATH" ] && [ "$LEGACY_APP_PATH
   fi
 fi
 refresh_launchservices register
+# Swapping the bundle can drop the app from Spotlight until it is re-imported.
+mdimport "$APP_PATH" >/dev/null 2>&1 || true
 INSTALLED_TAG="$(installed_build_tag)"
 if [ -n "$INSTALLED_TAG" ]; then
   ok "installed build ${INSTALLED_TAG}"

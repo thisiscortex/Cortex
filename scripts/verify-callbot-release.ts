@@ -43,6 +43,7 @@ assert.match(installer, /CFBundleIdentifier/);
 assert.match(installer, /CALLBOT_EXPECTED_QUALIFICATION/);
 assert.match(installer, /CFBundleExecutable/);
 assert.match(installer, /xattr -dr com\.apple\.quarantine/);
+assert.match(installer, /die "the CallBot installation failed[^\n]*\nfi\n(?:#[^\n]*\n)*\/usr\/bin\/mdimport "\$APP_PATH"/);
 assert.match(installer, /native\/coreaudio-process-tap\/build\/coreaudio-process-tap/);
 assert.match(installer, /native\/coreaudio-output-player\/build\/coreaudio-output-player/);
 assert.match(installer, /native\/botmic-driver\/build\/WAAudioBridge\.driver/);
