@@ -1,4 +1,5 @@
 import { localConciergeRuntime } from '@/lib/local-concierge/runtime';
+import { consumeInboundClaudeCallRecovery, stopClaudeBusinessCall } from '@/lib/local-concierge/claude-call';
 import {
   consumeInboundCallRecovery,
   stopRealtimeSession,
@@ -24,10 +25,11 @@ export async function POST(request: Request): Promise<Response> {
     if (typeof body.sessionId !== 'string' || !/^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/.test(body.sessionId)) {
       throw Object.assign(new Error('local_concierge_inbound_busy'), { code: 'local_concierge_inbound_busy' });
     }
-    const recovered = consumeInboundCallRecovery(body.sessionId);
+    const recovered = consumeInboundClaudeCallRecovery(body.sessionId) ?? consumeInboundCallRecovery(body.sessionId);
     const inbound = recovered
       ? await localConciergeRuntime().inbound.complete({ sessionId: body.sessionId, ...recovered })
       : await localConciergeRuntime().inbound.abort(body.sessionId);
+    stopClaudeBusinessCall(body.sessionId);
     await stopRealtimeSession(body.sessionId, { cancelPendingStarts: false });
     return localConciergeRendererResponse({ inbound });
   } catch (error) {

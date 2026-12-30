@@ -917,12 +917,17 @@ function hintedPrimaryNotificationEndCallControl() {
   const window = windows[0];
   if (!window) return null;
   const contents = safe(() => window.entireContents(), []);
-  const length = Math.min(Number(safe(() => contents.length, 0)) || 0, 120);
+  const length = Math.min(Number(safe(() => contents.length, 0)) || 0, 200);
   for (let hint = 0; hint < PRIMARY_NOTIFICATION_END_CONTENT_HINTS.length; hint += 1) {
     const index = PRIMARY_NOTIFICATION_END_CONTENT_HINTS[hint];
     if (index < 0 || index >= length) continue;
     const candidate = contents[index];
     if (semanticEndCallButton(candidate)) return candidate;
+  }
+  // macOS 26.2 nests End past every hint (node 125 of 129). It stays among the
+  // last nodes of the banner, so sweep backwards.
+  for (let index = length - 1; index >= 0; index -= 1) {
+    if (semanticEndCallButton(contents[index])) return contents[index];
   }
   return null;
 }

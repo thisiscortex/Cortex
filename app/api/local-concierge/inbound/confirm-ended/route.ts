@@ -1,4 +1,5 @@
 import { localConciergeRuntime } from '@/lib/local-concierge/runtime';
+import { stopClaudeBusinessCall } from '@/lib/local-concierge/claude-call';
 import { stopRealtimeSession } from '@/lib/voice/codex-realtime-session';
 import {
   exactRendererObject,
@@ -26,6 +27,7 @@ export async function POST(request: Request): Promise<Response> {
       throw Object.assign(new Error('local_concierge_inbound_busy'), { code: 'local_concierge_inbound_busy' });
     }
     const inbound = await localConciergeRuntime().inbound.confirmCallerEnded(body.sessionId);
+    stopClaudeBusinessCall(body.sessionId);
     await stopRealtimeSession(body.sessionId, { cancelPendingStarts: false });
     return localConciergeRendererResponse({ inbound });
   } catch (error) {

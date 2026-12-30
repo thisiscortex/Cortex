@@ -2,7 +2,7 @@
 
 import { type ReactNode, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { ChevronDown, PhoneCall, AlertTriangle, ExternalLink, FileText, FolderOpen, X } from 'lucide-react';
-import { CodexRealtimeClient } from '@/lib/voice/codex-realtime-client';
+import { createCallVoiceClient, type CallVoiceClient } from '@/lib/voice/call-voice-client';
 import {
   LocalConciergeBusinessRealtimeSupervisor,
   isBusinessCallUserTurnDone,
@@ -110,7 +110,7 @@ const port: LocalConciergeBusinessRealtimeSupervisorPort = {
     }
 
     let openingTurnPending = false;
-    const realtime = await CodexRealtimeClient.createBusinessCall({
+    const realtime = await createCallVoiceClient({
       // The start bearer is bound to these exact owner fields. The isolated
       // business-call route ignores renderer cwd/slug/voice and chooses its own
       // empty speech cwd and server-approved voice.
@@ -166,7 +166,7 @@ const port: LocalConciergeBusinessRealtimeSupervisorPort = {
           void handlers.firstCalleeSpeech().catch(() => {});
         }
       },
-    }, result.mediaBootstrap);
+    }, result.mediaBootstrap, pending.campaignId);
 
     return {
       setInputMuted: (muted) => realtime.setInputMuted(muted),
@@ -466,7 +466,7 @@ function useInboundCallMedia(): void {
     owner.started = true;
     let stopped = false;
     let activeSessionId: string | null = null;
-    let activeClient: CodexRealtimeClient | null = null;
+    let activeClient: CallVoiceClient | null = null;
     let watchdog: number | null = null;
     let timer: number | null = null;
     const claimed = new Set<string>();
@@ -506,7 +506,7 @@ function useInboundCallMedia(): void {
         if (!completed) void abort(pending.sessionId);
       }, 30_000);
       try {
-        const realtime = await CodexRealtimeClient.createBusinessCall({
+        const realtime = await createCallVoiceClient({
           sessionId: pending.sessionId,
           provider: 'codex',
           cwd: '',
@@ -540,7 +540,7 @@ function useInboundCallMedia(): void {
             }
           },
           onRealtimeEvent: () => {},
-        }, pending.mediaBootstrap);
+        }, pending.mediaBootstrap, pending.sessionId);
         if (stopped || activeSessionId !== pending.sessionId) {
           await realtime.destroy().catch(() => {});
           return;

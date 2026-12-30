@@ -3459,7 +3459,7 @@ app.whenReady().then(async () => {
             : path.join(process.resourcesPath, 'standalone', 'addons', 'cua-driver', 'runtime-descriptor.json'),
         })
         : null;
-      const phoneAutomation = callSystemAudioRoute
+      const phoneRunner = callSystemAudioRoute
         ? createMacosPhoneAutomationRunner({
           sourceEnv: process.env,
           systemAudioRoute: callSystemAudioRoute,
@@ -3477,6 +3477,15 @@ app.whenReady().then(async () => {
           cuaKeypadOpener,
         })
         : null;
+      // Opening Phone is the first step of every call check: a missing
+      // Accessibility grant raises the same popup Jarvis voice does.
+      const phoneAutomation = phoneRunner && {
+        ...phoneRunner,
+        ensureAppOpen: () => {
+          if (!systemPreferences.isTrustedAccessibilityClient(false)) void showPermissionFlow('accessibility');
+          return phoneRunner.ensureAppOpen();
+        },
+      };
       const windowsPhoneAutomation = windowsInboundAvailable
         && phoneHostOptions.phonePlatform === 'win32'
         ? createWindowsPhoneAutomationRunner({
