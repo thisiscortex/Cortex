@@ -29,6 +29,7 @@ import WhatsAppRunControl from './messengers/WhatsAppRunControl';
 import AutoReplySettings from './messengers/AutoReplySettings';
 import SettingsSection from './messengers/SettingsSection';
 import { ReflexWorkspaceButton } from './reflex-workspace/ReflexWorkspaceButton';
+import { ReflexAccessPanel } from './reflex-workspace/ReflexAccessPanel';
 import MessengerRow from './messengers/MessengerRow';
 import { SectionFeatureIcon, featuredSection } from './sidebar-section/SectionFeatureIcon';
 import messengerStyles from './messengers/messengers.module.css';
@@ -1207,6 +1208,7 @@ export default function BotControl({
             {resumeExpanded && (
               <>
                 <ReflexWorkspaceButton providers={WORKSPACE_PROVIDERS.filter((item) => remoteResume[item])} />
+                <ReflexAccessPanel />
                 <div className="control-row">
                   <span className="control-label">Claude</span>
                   <label className="switch" title={t("claudeTooltip")}>

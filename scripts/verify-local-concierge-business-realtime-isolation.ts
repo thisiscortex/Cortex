@@ -265,6 +265,8 @@ assert.match(sessionSource, /onDynamicToolCall: businessCall[\s\S]*?handleBusine
 assert.match(sessionSource, /dynamicTools: businessCall \? \[\.\.\.businessPolicy!\.dynamicTools\] : RELAY_TOOLS/);
 assert.match(sessionSource, /if \(session\.businessCall\) \{[\s\S]*?cannot start a durable executor task/);
 assert.match(sessionSource, /if \(session\.businessCall\) \{[\s\S]*?cannot perform external tasks/);
+// The one widening: an incoming call may also ask a public Reflex (lib/reflex-workspace/front-desk.ts).
+assert.match(sessionSource, /const desk = businessCall\?\.kind === 'inbound' \? frontDesk\(\) : null;/);
 assert.match(sessionSource, /const continuityIdentity = businessCall \? null : createVoiceConversationIdentity/);
 assert.match(sessionSource, /const resumeHandle = session\.continuityIdentity[\s\S]*?realtimeContinuityHandle\(session\.continuityIdentity\)/);
 assert.match(sessionSource, /if \(!session\.businessCall && role && text\) \{[\s\S]*?recordRealtimeContinuityTurn/);

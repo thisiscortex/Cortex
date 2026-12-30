@@ -48,6 +48,7 @@ import {
   recordInboundCallResult,
   type InboundCallResult,
 } from './inbound-call-result';
+import { FRONT_DESK_TOOL, frontDesk, type FrontDesk } from '@/lib/reflex-workspace/front-desk';
 import type { InboundCallTranscriptEntry } from '@/lib/local-concierge/inbound/notes';
 import { cortexBuilderMcpSpawnSpec } from '@/lib/cortex-builder-mcp';
 import { cortexContextMcpSpawnSpec } from '@/lib/cortex-context-mcp';
@@ -358,9 +359,9 @@ export function inboundCallRealtimeSpeechPrompt(platform: 'macos' | 'windows' = 
 const recordsCall = (context: BusinessCallRealtimeSessionContext | null | undefined): boolean =>
   !!context && context.kind !== 'inbound' && callRecordingEnabled();
 
-function isolatedCallRealtimeSpeechPrompt(context: BusinessCallRealtimeSessionContext, recorded: boolean): string {
+function isolatedCallRealtimeSpeechPrompt(context: BusinessCallRealtimeSessionContext, recorded: boolean, desk: FrontDesk | null = null): string {
   return context.kind === 'inbound'
-    ? inboundCallRealtimeSpeechPrompt(context.inboundPlatform, callSoul(), callIntro())
+    ? [inboundCallRealtimeSpeechPrompt(context.inboundPlatform, callSoul(), callIntro()), ...(desk ? [desk.prompt] : [])].join('\n')
     : businessCallRealtimeSpeechPrompt(context.callBrief, recorded, callSoul(), callTask());
 }
 
@@ -3477,7 +3478,10 @@ export async function startRealtimeSession(input: {
   // A business-call can be owned by a Codex session, but never resumes it.
   // It always uses the isolated relay branch below.
   const nativeExecutor = !businessCall && usesNativeRealtimeExecutor(input.provider);
-  const businessPolicy = businessCall ? businessCallRealtimeIsolationPolicy(businessCall.kind) : null;
+  // Public Reflexes only, and only for a receptionist: see front-desk.ts.
+  const desk = businessCall?.kind === 'inbound' ? frontDesk() : null;
+  const basePolicy = businessCall ? businessCallRealtimeIsolationPolicy(businessCall.kind) : null;
+  const businessPolicy = basePolicy && desk ? { ...basePolicy, dynamicTools: desk.dynamicTools } : basePolicy;
   const continuityIdentity = businessCall ? null : createVoiceConversationIdentity({
     provider: input.provider,
     providerHomeKey: input.providerHomeKey,
@@ -3707,7 +3711,10 @@ export async function startRealtimeSession(input: {
       onApproval: speechApprovalHandler,
       onDynamicToolCall: businessCall
         ? (call) => businessCall.kind === 'inbound'
-          ? handleInboundCallResultTool(session, call)
+          ? desk && call.tool === FRONT_DESK_TOOL
+            && call.namespace === INBOUND_CALL_RESULT_NAMESPACE && call.threadId === session.realtimeThreadId
+            ? desk.answer(session.id, call.arguments)
+            : handleInboundCallResultTool(session, call)
           : handleBusinessCallResultTool(session, call)
         : usesNativeRealtimeExecutor(input.provider)
           ? undefined
@@ -3779,7 +3786,7 @@ export async function startRealtimeSession(input: {
         approvalPolicy: businessPolicy?.approvalPolicy ?? 'never',
         ...(!businessCall && input.relayModel ? { model: input.relayModel } : {}),
         developerInstructions: businessCall
-          ? isolatedCallRealtimeSpeechPrompt(businessCall, recordCall)
+          ? isolatedCallRealtimeSpeechPrompt(businessCall, recordCall, desk)
           : directDiveEnabled() ? `${RELAY_INSTRUCTIONS}\n${DIRECT_DIVE_INSTRUCTIONS}` : RELAY_INSTRUCTIONS,
         dynamicTools: businessCall ? [...businessPolicy!.dynamicTools]
           : directDiveEnabled() ? [{ ...RELAY_TOOLS[0], tools: [...RELAY_TOOLS[0].tools, DIRECT_DIVE_TOOL_SPEC] }] : RELAY_TOOLS,
@@ -3822,7 +3829,7 @@ export async function startRealtimeSession(input: {
         // opening route still sends the fixed internal trigger.
         initialItems: [
           ...(businessCall
-            ? [{ role: 'developer' as const, text: isolatedCallRealtimeSpeechPrompt(businessCall, recordCall) }]
+            ? [{ role: 'developer' as const, text: isolatedCallRealtimeSpeechPrompt(businessCall, recordCall, desk) }]
             : []),
           ...(priorTurns.length ? [{
             role: 'developer' as const,
@@ -3833,7 +3840,7 @@ export async function startRealtimeSession(input: {
         ],
         realtimeSessionId: resumeHandle,
         prompt: businessCall
-          ? isolatedCallRealtimeSpeechPrompt(businessCall, recordCall)
+          ? isolatedCallRealtimeSpeechPrompt(businessCall, recordCall, desk)
           : input.speechPrompt,
         codexResponseHandoffMode: businessCall
           ? undefined

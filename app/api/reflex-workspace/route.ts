@@ -4,13 +4,21 @@ import { NextResponse } from 'next/server';
 import { createReflexWorkspace } from '@/lib/reflex-workspace/create';
 import { ReflexWorkspaceError } from '@/lib/reflex-workspace/roles';
 import { readReflexWorkspaces, reflexRoleEntries } from '@/lib/reflex-workspace/store';
+import { publishReflexEndpoint } from '@/lib/reflex-workspace/trigger';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 /** Workspaces plus the flat role list the sidebar uses to draw each session's icon. */
-export async function GET() {
+export async function GET(req: Request) {
   const workspaces = readReflexWorkspaces();
+  // Tells other local apps (CallBot) where to trigger; never fails the sidebar.
+  const host = req.headers.get('host');
+  if (workspaces.length && host) {
+    try { publishReflexEndpoint(`http://${host}`); } catch (error) {
+      console.warn('[reflex-workspace] could not publish the trigger endpoint', error instanceof Error ? error.message : String(error));
+    }
+  }
   return NextResponse.json({ workspaces, roles: reflexRoleEntries(workspaces) }, { headers: { 'Cache-Control': 'no-store' } });
 }
 
