@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl';
 import OutboundCallCard from './OutboundCallCard';
 import CallRecordingCard from './CallRecordingCard';
 import CallTextCard from './CallTextCard';
+import CallTaskFolderCard from './CallTaskFolderCard';
 import CallAssistantStep, { type CallAssistantStepProps } from './CallAssistantStep';
 import { useCallAssistantSetup } from './useCallAssistantSetup';
 import styles from './call-assistant-settings.module.css';
@@ -72,6 +73,7 @@ export default function CallAssistantSettings() {
       <ol className={styles.steps}>
         {steps.map(({ key, ...item }) => <CallAssistantStep key={key} {...item} />)}
       </ol>
+      <CallTaskFolderCard />
       <CallTextCard field="soul" />
       <CallTextCard field="task" />
       <CallTextCard field="intro" />

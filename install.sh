@@ -1314,6 +1314,8 @@ if [ -n "$APP_BACKUP" ] && [ -d "$APP_BACKUP" ]; then
 fi
 ok "installed → $APP_PATH"
 refresh_launchservices register
+# Swapping the bundle can drop the app from Spotlight until it is re-imported.
+mdimport "$APP_PATH" >/dev/null 2>&1 || true
 INSTALLED_TAG="$(installed_build_tag)"
 if [ -n "$INSTALLED_TAG" ]; then
   ok "installed build ${INSTALLED_TAG}"

@@ -6448,6 +6448,11 @@
     "soulTitle": "Trợ lý của bạn là ai",
     "soulHint": "Tên, tính cách và cách nói chuyện, dùng cho mọi cuộc gọi. Nếu được hỏi, trợ lý không nhận mình là người thật. Áp dụng từ cuộc gọi kế tiếp.",
     "soulExample": "Tên em là Emma, trợ lý của anh. Nói tiếng Việt trừ khi được dặn khác, thân thiện và ngắn gọn.\nGọi chủ máy là \"anh Alex\".\nNếu gặp hộp thư thoại, để lại lời nhắn ngắn nêu lý do gọi và báo sẽ gọi lại.",
+    "voiceClaudeNote": "Dùng đăng nhập Claude Desktop và dịch vụ riêng của claude.ai, Anthropic có thể thay đổi hoặc chặn.",
+    "voiceClaudeSignIn": "Hãy đăng nhập Claude Desktop để dùng. Trong lúc đó cuộc gọi dùng Codex Realtime.",
+    "taskFolderTitle": "Thư mục cho tác vụ cuộc gọi",
+    "taskFolderHint": "File trong thư mục con shared/, ví dụ bảng giá hay giờ mở cửa, cuộc gọi nào cũng đọc được. Mỗi số còn có contacts/'<'số>/ riêng, chỉ cuộc gọi với số đó thấy; cuộc gọi đến chỉ đọc shared/. Không chạy lệnh, không dùng connector. Người ở đầu dây kia có thể hỏi về mọi thứ cuộc gọi của họ đọc được.",
+    "taskFolderWrite": "Cho phép cuộc gọi đi ghi chú vào thư mục của số đó",
     "soulSave": "Lưu",
     "soulSaved": "Đã lưu",
     "soulUseExample": "Dùng mẫu"

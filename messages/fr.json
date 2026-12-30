@@ -6338,6 +6338,11 @@
     "soulTitle": "Qui est votre assistant",
     "soulHint": "Son nom, son caractère et sa façon de parler, pour tous les appels. Si on le lui demande, il ne prétend pas être une vraie personne. Dès le prochain appel.",
     "soulExample": "Tu t'appelles Emma, mon assistante. Parle français sauf indication contraire, avec chaleur et concision.\nAppelle-moi « Alex ».\nSi tu tombes sur la messagerie, laisse un court message avec la raison de l'appel et dis que je rappellerai.",
+    "voiceClaudeNote": "Utilise votre connexion Claude Desktop et un service privé de claude.ai qu’Anthropic peut modifier ou restreindre.",
+    "voiceClaudeSignIn": "Connectez-vous à Claude Desktop pour l’utiliser. En attendant, les appels utilisent Codex Realtime.",
+    "taskFolderTitle": "Dossier pour les tâches d’appel",
+    "taskFolderHint": "Les fichiers de son sous-dossier shared/, comme des tarifs ou des horaires, sont lisibles à chaque appel. Chaque numéro a aussi contacts/'<'numéro>/, visible seulement par les appels avec ce numéro ; les appels entrants ne lisent que shared/. Aucune commande, aucun connecteur. La personne peut demander tout ce que son appel peut lire.",
+    "taskFolderWrite": "Autoriser les appels sortants à écrire des notes pour ce numéro",
     "soulSave": "Enregistrer",
     "soulSaved": "Enregistré",
     "soulUseExample": "Utiliser l'exemple"

@@ -6344,6 +6344,11 @@
     "soulTitle": "Who your assistant is",
     "soulHint": "Its name, personality and way of talking, on every call. If someone asks, it won't claim to be a real person. Takes effect from the next call.",
     "soulExample": "Your name is Emma, my assistant. Speak Vietnamese unless I ask otherwise, warm and brief.\nCall me \"Alex\".\nIf you reach voicemail, leave a short message with why you called and say I will call again.",
+    "voiceClaudeNote": "Uses your Claude Desktop login and a private claude.ai service that Anthropic can change or restrict.",
+    "voiceClaudeSignIn": "Sign in to Claude Desktop to use it. Until then calls use Codex Realtime.",
+    "taskFolderTitle": "Folder for call tasks",
+    "taskFolderHint": "Files in its shared/ subfolder, such as a price list or opening hours, can be read on every call. Each number also gets contacts/'<'number>/, seen only by calls with that number; incoming calls read shared/ only. No commands, no connectors. The other person can ask about anything their call can read.",
+    "taskFolderWrite": "Also let outgoing calls write notes for that number",
     "soulSave": "Save",
     "soulSaved": "Saved",
     "soulUseExample": "Use example"

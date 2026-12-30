@@ -7,6 +7,7 @@ import {
   readLocalConciergeRendererJson,
   rendererOwnerFromUrl,
   requireLocalConciergeBusinessRealtimeRendererRequest,
+  localConciergeRendererOrigin,
 } from '@/lib/local-concierge/renderer-route';
 import { toLocalConciergeRendererCampaignSnapshot } from '@/lib/local-concierge/types';
 
@@ -31,7 +32,7 @@ export async function POST(
     const result = await localConciergeRuntime().coordinator.startBusinessRealtimeForBoundCall({
       owner,
       campaignId: campaignIdFromParam(campaignId),
-      origin: url.origin,
+      origin: localConciergeRendererOrigin(request),
       mode: 'automatic_preanswer',
     });
     const response: {

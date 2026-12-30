@@ -7,6 +7,7 @@ import {
   readLocalConciergeRendererJson,
   rendererOwnerFromUrl,
   requireLocalConciergeBusinessRealtimeRendererRequest,
+  localConciergeRendererOrigin,
 } from '@/lib/local-concierge/renderer-route';
 import { toLocalConciergeRendererCampaignSnapshot } from '@/lib/local-concierge/types';
 
@@ -32,7 +33,7 @@ export async function POST(
       campaignId: campaignIdFromParam(campaignId),
       // `require...RendererRequest` has already proved this canonical exact
       // loopback origin against both the route URL and Host/Origin headers.
-      origin: url.origin,
+      origin: localConciergeRendererOrigin(request),
       mode: 'manual_connected',
     });
     const response: {

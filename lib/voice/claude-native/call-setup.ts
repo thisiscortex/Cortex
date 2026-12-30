@@ -3,10 +3,11 @@
  * follows a turn of the conversation. Each call therefore opens with one typed,
  * hidden setup turn, and a call control is the model saying its fixed sentence.
  */
+import { SETUP_MARK } from '../../../packages/claude-voice/marks.mjs';
 import type { VoiceCommand } from './voice-command';
 
-/** Marks the typed turn so its echo is never shown or saved. */
-export const SETUP_MARK = '[Cortex setup, not from the user. Reply with only: Ready.]';
+// The mark keeps the typed turn's echo from being shown or saved.
+export { SETUP_MARK };
 
 const CONTROLS: { when: string; say: string; command: VoiceCommand }[] = [
   { when: 'open Jarvis Live, the screen-aware panel', say: 'Opening Jarvis Live.', command: { kind: 'jarvis_live' } },

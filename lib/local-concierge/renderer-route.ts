@@ -97,6 +97,16 @@ function loopbackOriginFromHostHeader(host: string | null): string | null {
   }
 }
 
+/**
+ * The origin the renderer actually runs on, for grants it must match exactly.
+ * Next rewrites 127.0.0.1 to localhost in `request.url`, while the packaged
+ * window is loaded from 127.0.0.1. Call only after a mutation guard has
+ * validated the Origin header.
+ */
+export function localConciergeRendererOrigin(request: Request): string {
+  return request.headers.get('origin') ?? new URL(request.url).origin;
+}
+
 function sameLoopbackOrigin(value: string, expected: string): boolean {
   try {
     const origin = new URL(value);

@@ -655,6 +655,8 @@ export interface LocalConciergeCoordinator {
    * MCP, persistence, and after recovery/terminal handoff cleanup.
    */
   readDirectCallReview(owner: CampaignOwner, campaignId: string): { phoneNumber: string; purpose: string };
+  /** Host only: who a live direct call is with, or null. */
+  directCallNumber(owner: CampaignOwner, campaignId: string): string | null;
   /** Host-only one-message path. The target and brief were parsed from the
    * actual user turn before the provider received its no-argument tool. */
   createDirectCallFromTurnEvidence(input: {
@@ -801,7 +803,8 @@ export function createLocalConciergeCoordinator(options: LocalConciergeCoordinat
   // this separately keyed bounded purpose only long enough for an exact
   // host-owned muted Realtime start. A map value is purpose text only; owner
   // and campaign binding are re-derived from the durable campaign on use.
-  const directCallBriefs = new Map<string, string>();
+  // Purpose and number of a direct call, both dropped together.
+  const directCallBriefs = new Map<string, { purpose: string; phoneNumber: string }>();
   const pendingMacosHandoffs = new Map<string, PendingMacosHandoff>();
   const phoneHashSalt = deriveEphemeralPhoneHashSalt();
   const places = options.places || (() => {
@@ -917,7 +920,7 @@ export function createLocalConciergeCoordinator(options: LocalConciergeCoordinat
       || !ownerEquals(scope.owner, owner)) {
       coordinatorError('AI call audio is no longer bound to this exact handoff.', 'local_concierge_business_realtime_not_ready');
     }
-    const brief = directCallBriefs.get(campaign.id);
+    const brief = directCallBriefs.get(campaign.id)?.purpose;
     if (brief === undefined) {
       coordinatorError('The private direct-call brief is no longer available for AI call audio.', 'local_concierge_business_realtime_not_ready');
     }
@@ -1642,6 +1645,11 @@ export function createLocalConciergeCoordinator(options: LocalConciergeCoordinat
       return toPublicCampaignSnapshot(persisted);
     },
 
+    directCallNumber(owner, campaignId) {
+      const campaign = requireOwned(options.store, owner, campaignId);
+      return directCallBriefs.get(campaign.id)?.phoneNumber ?? null;
+    },
+
     readDirectCallReview(owner, campaignId) {
       const campaign = requireOwned(options.store, owner, campaignId);
       // A direct target is reviewable only while its live, owner-bound draft
@@ -2111,7 +2119,7 @@ export function createLocalConciergeCoordinator(options: LocalConciergeCoordinat
           // Retain the private purpose only after the native controller has
           // accepted this exact operation. This avoids making Cortex's own
           // early BlackHole capture look like preflight contention.
-          directCallBriefs.set(current.id, target.purpose);
+          directCallBriefs.set(current.id, { purpose: target.purpose, phoneNumber: target.normalizedPhone });
           preanswerReady = true;
         };
         // Entering the number takes many seconds. Prepare AI media as soon as
@@ -2591,7 +2599,7 @@ export function createLocalConciergeCoordinator(options: LocalConciergeCoordinat
           // Preserve only the bounded purpose for the exact host-owned
           // post-handoff start. The raw E.164 target has already been deleted
           // and must never share this map or survive a restart/recovery.
-          directCallBriefs.set(current.id, target.purpose);
+          directCallBriefs.set(current.id, { purpose: target.purpose, phoneNumber: target.normalizedPhone });
           return toPublicCampaignSnapshot(persisted);
         }
 

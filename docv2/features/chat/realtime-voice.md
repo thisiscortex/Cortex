@@ -52,8 +52,12 @@ the new one. The stage only shows an icon for the service in use.
 setting keeps a `codex` default from falling back. Otherwise a provider that
 cannot connect hands over to the other one; the icon shows the one in use.
 
-- `lib/voice/claude-native/`: protocol (pure), server socket, renderer client,
-  provider order. `app/api/voice/claude/{start,events,task,stop}`.
+- `packages/claude-voice` owns the frames, the call socket and the setup and host
+  marks. CallBot vendors a copy of it (its `scripts/sync-claude-voice.js`), so
+  change the protocol there. It also carries a macOS cookie reader that only
+  CallBot uses; Cortex keeps `lib/claude.ts`.
+- `lib/voice/claude-native/`: thin server wrapper, renderer client, provider
+  order. `app/api/voice/claude/{start,events,task,stop}`.
 - Node holds the `claude.ai` WebSocket with the Claude Desktop login cookies
   (`getCookies()`); audio runs renderer to Claude over WebRTC.
 - A delegated `agent.task` is sent as an ordinary chat turn

@@ -26,6 +26,24 @@ export function isolatedTestProfile(profile) {
   };
 }
 
+// A packaged app keeps development call audio off. `--call-audio` lifts that in
+// the throwaway snapshot only, so a real phone call can be tried on an isolated
+// build; the checkout and every release keep the gates.
+export const CALL_AUDIO_GATES = Object.freeze([
+  ['lib/local-concierge/feature-flags.ts', "&& env.NODE_ENV !== 'production'\n          && enabled('CORTEX_LOCAL_CONCIERGE_BUSINESS_CALL_REALTIME', env)", "&& enabled('CORTEX_LOCAL_CONCIERGE_BUSINESS_CALL_REALTIME', env)"],
+  ['lib/local-concierge/feature-flags.ts', "&& env.NODE_ENV !== 'production'\n      && enabled('CORTEX_LOCAL_CONCIERGE_BUSINESS_CALL_REALTIME', env)\n      && enabled('CORTEX_LOCAL_CONCIERGE_DEV_SPEECH_IMPLIES_CONNECTION', env)", "&& enabled('CORTEX_LOCAL_CONCIERGE_BUSINESS_CALL_REALTIME', env)\n      && enabled('CORTEX_LOCAL_CONCIERGE_DEV_SPEECH_IMPLIES_CONNECTION', env)"],
+  ['lib/local-concierge/business-realtime-media.ts', "developmentProfilesEnabled = process.env.NODE_ENV === 'development',", 'developmentProfilesEnabled = true,'],
+]);
+
+export function enableIsolatedCallAudio(source) {
+  for (const [file, gated, open] of CALL_AUDIO_GATES) {
+    const target = path.join(source, file);
+    const parts = fs.readFileSync(target, 'utf8').split(gated);
+    if (parts.length !== 2) throw new Error(`Call-audio gate not found exactly once in ${file}`);
+    fs.writeFileSync(target, parts.join(open));
+  }
+}
+
 export function assertOwnedPath(parent, target, prefix) {
   const resolvedParent = path.resolve(parent);
   const resolvedTarget = path.resolve(target);
@@ -182,6 +200,9 @@ async function main() {
     fs.writeFileSync(path.join(source, 'products', profile.id, 'profile.json'), `${JSON.stringify(profile, null, 2)}\n`);
     fs.writeFileSync(path.join(source, 'version.json'), `${JSON.stringify({ tag: '', commit: '', builtAt: '', publishRepo: '' }, null, 2)}\n`);
 
+    const callAudio = process.argv.includes('--call-audio');
+    if (callAudio) enableIsolatedCallAudio(source);
+
     await run('bun', ['run', 'dist:dir'], {
       cwd: source,
       env: buildEnv,
@@ -216,6 +237,7 @@ async function main() {
       platform: 'darwin',
       arch: 'arm64',
       notarized: false,
+      callAudio,
       app: appName,
       productId: profile.id,
       isolatedStateDirectory: profile.stateDirectoryName,

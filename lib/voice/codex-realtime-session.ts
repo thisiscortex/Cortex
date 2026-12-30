@@ -371,8 +371,8 @@ function isolatedCallRealtimeSpeechPrompt(context: BusinessCallRealtimeSessionCo
  * in the server-owned developer prompt, and the renderer cannot choose what
  * the agent is asked to say.
  */
-const BUSINESS_CALL_OPENING_TRIGGER = 'The native phone call is connected. Begin the approved conversation now.';
-const INBOUND_CALL_OPENING_TRIGGER = 'The inbound phone call is connected. Give the required receptionist greeting now.';
+export const BUSINESS_CALL_OPENING_TRIGGER = 'The native phone call is connected. Begin the approved conversation now.';
+export const INBOUND_CALL_OPENING_TRIGGER = 'The inbound phone call is connected. Give the required receptionist greeting now.';
 
 /**
  * The exact spawn/thread policy for a business-call speech shell.  Keeping it

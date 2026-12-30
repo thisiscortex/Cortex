@@ -141,6 +141,19 @@ async function runAndWait(started, seconds) {
 const PLATFORM = { type: 'string', enum: ['whatsapp', 'telegram'] };
 const KIND = { type: 'string', enum: ['voice', 'video'], description: 'Defaults to voice. video uses the avatar.' };
 
+const PROVIDERS = ['codex-realtime', 'claude-voice', 'elevenlabs'];
+
+/** The call voice CallBot uses now, and whether each desktop login is ready. */
+async function providerState() {
+  const [settings, claudeVoice, chatgptVoice] = await Promise.all(
+    ['settings-read', 'claude-voice-status', 'codex-voice-status']
+      .map((method) => rpc(method).catch((error) => ({ error: error.message }))),
+  );
+  if (settings.error) throw new Error(settings.error);
+  // Empty means CallBot's platform default.
+  return { provider: settings.values?.CALL_AGENT_ENGINE || 'default', options: PROVIDERS, claudeVoice, chatgptVoice };
+}
+
 const SETUP_ACTIONS = [
   'setup-status', 'setup-ready', 'first-install-ready', 'open-permissions', 'prepare-call-audio',
   'prepare-video-avatar', 'check-call-quality-local', 'test-sound-output', 'test-sound-input',
@@ -155,12 +168,12 @@ const TOOLS = [
   {
     name: 'status',
     read: true,
-    description: 'CallBot readiness: app info, running tasks, permissions, ChatGPT voice login, WhatsApp and Telegram login. Call this first.',
+    description: 'CallBot readiness: app info, running tasks, permissions, ChatGPT and Claude voice logins, WhatsApp and Telegram login. Call this first.',
     inputSchema: object(),
     run: async () => {
       const entries = await Promise.all([
         ['app', 'app-info'], ['platform', 'platform-capabilities'], ['permissions', 'permission-status'],
-        ['chatgptVoice', 'codex-voice-status'], ['whatsapp', 'whatsapp-login-status'], ['telegram', 'telegram-login-status'],
+        ['chatgptVoice', 'codex-voice-status'], ['claudeVoice', 'claude-voice-status'], ['whatsapp', 'whatsapp-login-status'], ['telegram', 'telegram-login-status'],
       ].map(async ([key, method]) => [key, await rpc(method).catch((error) => ({ error: error.message }))]));
       return Object.fromEntries(entries);
     },
@@ -174,13 +187,31 @@ const TOOLS = [
   },
   {
     name: 'settings_update',
-    description: 'Change CallBot settings. Keys are those listed by settings_read, e.g. CALL_AGENT_ENGINE (codex-realtime or elevenlabs), CODEX_REALTIME_SOUL (persona, max 8000 chars, empty clears), CALL_KIND, device names. Applies from the next call.',
+    description: 'Change CallBot settings. Keys are those listed by settings_read, e.g. CALL_AGENT_ENGINE (codex-realtime, claude-voice or elevenlabs), CODEX_REALTIME_SOUL (persona, max 8000 chars, empty clears), CALL_KIND, device names. Applies from the next call.',
     inputSchema: object({ values: { type: 'object', additionalProperties: { type: 'string' } } }, ['values']),
     run: async ({ values }) => {
       if (Object.values(values || {}).includes('(set)')) throw new Error('"(set)" is a redaction marker, not a value.');
       const result = await rpc('settings-save', values);
       await rpc('settings-changed');
       return result;
+    },
+  },
+  {
+    name: 'voice_provider',
+    description: 'Show or change which voice talks on CallBot calls: codex-realtime (ChatGPT login), claude-voice (Claude Desktop login, macOS only) or elevenlabs (API key). Omit provider to only read. Change it only when the user asks. A change applies from the next call.',
+    inputSchema: object({ provider: { type: 'string', enum: PROVIDERS } }),
+    run: async ({ provider }) => {
+      if (provider === undefined) return providerState();
+      if (!PROVIDERS.includes(provider)) throw new Error(`provider must be one of: ${PROVIDERS.join(', ')}.`);
+      await rpc('settings-save', { CALL_AGENT_ENGINE: provider });
+      await rpc('settings-changed');
+      const state = await providerState();
+      if (state.provider !== provider) throw new Error(`CallBot kept ${state.provider}; the provider was not changed.`);
+      // Connecting can raise a Keychain prompt, so only CallBot's own button does it.
+      if (provider === 'claude-voice' && !state.claudeVoice.connected) {
+        return { ...state, warning: 'Claude voice is not connected yet. The user must press Connect in the CallBot window.' };
+      }
+      return state;
     },
   },
   {

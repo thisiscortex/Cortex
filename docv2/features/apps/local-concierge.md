@@ -124,3 +124,73 @@ delimited JSON, to the answered-call prompt only.
 The agent does not announce that it is an AI (product decision, 2026-12-30). If
 the other person asks, it must answer truthfully and never claim to be human.
 Recording and transcription notices are unchanged.
+
+## Call voice: Codex Realtime or Claude voice
+
+Calls speak with the voice provider chosen in Cortex Settings
+(`voiceProvider`, also set by the `voice_provider_set` tool); Call Assistant
+has no choice of its own. Codex Realtime is the default. Claude voice is used
+only when chosen and the Claude Desktop login is readable; otherwise the next
+call uses Codex Realtime. A Claude call that fails to start after that check
+does not switch services mid-call.
+
+`lib/local-concierge/claude-call.ts` (server) and
+`lib/voice/claude-call-client.ts` (renderer) reuse the sealed route: the same
+one-use media grant consumed in `/api/voice/realtime/start`, the same capture
+device and sink, the same opening route, soul, recording notice and result
+validators. Claude voice has no result tool, so:
+
+- the call ends when one of its turns closes with a farewell ("bye bye",
+  "goodbye", "tạm biệt", "au revoir"); it is told to use "bye bye";
+- the host then mutes the line, asks for the result as one typed turn and
+  records it; an unreadable answer is saved as inconclusive;
+- a forwarded agent task runs only in the call folder below. Nothing said on
+  a call reaches a chat or a project.
+
+The endpoint is private claude.ai voice, may change with any release, and
+Anthropic's consumer terms may not allow automated access.
+
+Verify: `bun scripts/verify-claude-call.ts` (offline) and a real call.
+
+A Claude voice call also ends when neither side talks for 30 seconds after it
+connected, so a missed goodbye cannot keep the line open. Claude thinking or
+speaking does not count as silence.
+
+### Call tasks in one folder
+
+A request the voice forwards during a Claude voice call runs as one headless
+Claude Code turn in `<Cortex data dir>/call-assistant/` (normally
+`~/.cortex-ai-sessions/call-assistant/`), isolated like WhatsApp auto reply
+(`bot/shared/isolation.js`): `--restricted` file tools, no shell, no MCP, no
+memory or `CLAUDE.md`. The folder is fixed; the owner only chooses whether
+calls may write notes. One task at a time, at most 10 a call, 60 seconds each;
+a Claude Code too old for these flags runs nothing. Codex Realtime calls have
+no tasks.
+
+The folder is split like WhatsApp auto reply: `shared/` is readable on every
+call, `contacts/<E.164 number>/` only on outgoing calls to that number, which
+is also the only place a call can write. Inbound calls have no verified caller
+number, so they read `shared/` and write nothing. Files left at the top of the
+folder, including the voice setting, are not readable by a call. The person on
+the call chooses what is asked, so `shared/` should hold only what any caller
+may hear.
+
+## Accessibility prompt on macOS
+
+A call attempted without the Accessibility grant opens the same permission
+window Jarvis voice uses (`showPermissionFlow` in `electron/main.js`). The call
+itself still fails; ask again after granting.
+
+## Real calls from an isolated build
+
+`bun run build:isolated-test --call-audio` lifts the development call-audio
+gates in the build snapshot only. Launch the result with the flags in
+`lib/call-assistant/granted-flags.json` and the BlackHole usage guard path, and
+grant that app Accessibility and Microphone. Release builds are unaffected.
+
+A call grant is bound to the origin the window runs on (`127.0.0.1` when
+packaged). Take it from the validated `Origin` header, not `request.url`, which
+Next rewrites to `localhost`.
+
+On macOS 26.2 the banner's End button sits late in the NotificationCenter tree
+(node 125 of 129), so the hang-up sweeps it from the end after the index hints.
