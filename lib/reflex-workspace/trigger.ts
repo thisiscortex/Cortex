@@ -51,6 +51,8 @@ export async function triggerReflexWorkspace(input: {
   origin: string;
   workspace: ReflexWorkspaceRecord;
   instruction?: unknown;
+  /** Replaces the default message to the Stimulus session, for event sources. */
+  prompt?: string;
   fetchImpl?: typeof fetch;
 }): Promise<{ target: 'stimulus' | 'action' }> {
   const instruction = typeof input.instruction === 'string' ? input.instruction.trim() : '';
@@ -64,7 +66,7 @@ export async function triggerReflexWorkspace(input: {
   const response = await (input.fetchImpl ?? fetch)(`${input.origin}${route}?provider=${encodeURIComponent(provider)}`, {
     method: 'POST',
     headers: { Origin: input.origin, 'Content-Type': 'application/json', 'x-cortex-notification-owner': 'remote-resume' },
-    body: JSON.stringify({ message: instruction || DEFAULT_SCHEDULE_PROMPT, provider }),
+    body: JSON.stringify({ message: instruction || input.prompt || DEFAULT_SCHEDULE_PROMPT, provider }),
   });
   if (!response.ok) {
     const value = await response.json().catch(() => ({})) as { error?: unknown };

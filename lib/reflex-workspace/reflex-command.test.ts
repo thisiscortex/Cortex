@@ -70,3 +70,20 @@ test('only a real request is handled, other talk about Reflex stays chat', () =>
     assert.equal(parseReflexCommand(text), null, text);
   }
 });
+
+test('naming, negation, batches and an unreachable Cortex', async () => {
+  const { handleReflexCommand: handle, parseReflexBatch, parseReflexCommand: parse } = require('../../bot/shared/reflex-command');
+  assert.equal(parse('đừng chạy reflex 1 nhé'), null);
+  assert.equal(parse('hôm qua anh chạy reflex 2 rồi'), null);
+  assert.equal(parse('chạy reflex 1 để xem tại sao không build được').run, true);
+  assert.equal(parseReflexBatch(['chào em', 'chạy reflex 1', 'kiểm tra git']).rest, 'kiểm tra git');
+  assert.equal(parseReflexBatch(['ok', 'khoan đã'], true), null);
+  const pending = new Map();
+  const request = async () => ({ level: 'trusted', workspaces: [{ id: '1', name: 'check' }, { id: '2', name: 'check btc' }] });
+  const reply = await handle({ command: parse('chạy reflex check btc và báo giá'), phone: '14155550123', request, contact: 'c', text: 'chạy reflex check btc và báo giá', pending });
+  assert.match(reply, /check btc/);
+  assert.equal(pending.get('c').id, '2');
+  assert.equal(pending.get('c').instruction, 'báo giá');
+  const down = async () => { throw new TypeError('fetch failed'); };
+  assert.match(await handle({ command: parse('/reflex 1'), phone: '14155550123', request: down }), /nothing was run/);
+});

@@ -72,6 +72,7 @@ rather than loading the legacy omnibus.
 - [`apps/reflex.md`](apps/reflex.md)
 - [`apps/callbot-mcp.md`](apps/callbot-mcp.md)
 - [`apps/callbot-sessions.md`](apps/callbot-sessions.md)
+- [`apps/dopamine-trade-mcp.md`](apps/dopamine-trade-mcp.md)
 - [`apps/local-concierge.md`](apps/local-concierge.md)
 - [`apps/rea.md`](apps/rea.md)
 - [`apps/gpt-x-codex.md`](apps/gpt-x-codex.md)

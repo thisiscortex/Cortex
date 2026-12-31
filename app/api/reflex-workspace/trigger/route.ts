@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { loadSettings } from '@/lib/settings';
-import { normalizeNumber, readReflexAccess, reflexLevel, workspacesFor } from '@/lib/reflex-workspace/access';
+import { isReflexEvent, normalizeNumber, readReflexAccess, reflexLevel, workspacesFor } from '@/lib/reflex-workspace/access';
+import { fireReflexEvent } from '@/lib/reflex-workspace/events';
 import { askPublicReflex, publicReflexes } from '@/lib/reflex-workspace/gate';
 import { ReflexWorkspaceError } from '@/lib/reflex-workspace/roles';
 import { readReflexWorkspaces, type ReflexWorkspaceRecord } from '@/lib/reflex-workspace/store';
@@ -47,6 +48,14 @@ async function publicTurn(workspace: ReflexWorkspaceRecord, body: { from?: unkno
 export async function POST(req: Request) {
   if (!isReflexToken(req.headers.get(REFLEX_TOKEN_HEADER))) return forbidden();
   const body = await req.json().catch(() => ({}));
+  const host = req.headers.get('host');
+  const origin = host ? `http://${host}` : new URL(req.url).origin;
+  // Something happened on a channel: only Reflexes connected to it are woken.
+  if (body?.event !== undefined) {
+    if (!isReflexEvent(body.event)) return NextResponse.json({ error: 'Unknown event.' }, { status: 400 });
+    const fired = await fireReflexEvent({ event: body.event, from: body.from, name: body.name, text: body.text }, origin);
+    return NextResponse.json({ accepted: true, fired }, { status: 202 });
+  }
   const access = readReflexAccess();
   const level = reflexLevel(body?.channel, body?.from, access);
   const workspace = workspacesFor(level, readReflexWorkspaces(), access).find((item) => item.id === body?.workspaceId);
@@ -56,10 +65,9 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: `Cortex Reflex is off for ${workspace.provider}.` }, { status: 409 });
   }
   if (level === 'public') return publicTurn(workspace, body);
-  const host = req.headers.get('host');
   try {
     const result = await triggerReflexWorkspace({
-      origin: host ? `http://${host}` : new URL(req.url).origin,
+      origin,
       workspace,
       instruction: body?.instruction,
     });

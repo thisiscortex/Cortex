@@ -8,7 +8,7 @@ import styles from './reflex-workspace.module.css';
 interface AccessState {
   trustedNumbers: string[];
   publicWorkspaces: string[];
-  workspaces: { id: string; name: string }[];
+  workspaces: { id: string; name: string; hasPublicFile: boolean }[];
 }
 
 /** Who may fire which Reflex: the owner's numbers, and a level per workspace. */
@@ -76,7 +76,8 @@ export function ReflexAccessPanel() {
           />
           <div className={styles.hint}>{t('numbersHint')}</div>
           {state.workspaces.map((workspace) => (
-            <label key={workspace.id} className={styles.accessRow}>
+            <div key={workspace.id}>
+            <label className={styles.accessRow}>
               <span className={styles.folderText}>{workspace.name}</span>
               <select
                 className={styles.input}
@@ -88,6 +89,10 @@ export function ReflexAccessPanel() {
                 <option value="public">{t('public')}</option>
               </select>
             </label>
+            {state.publicWorkspaces.includes(workspace.id) && !workspace.hasPublicFile && (
+              <div className="bot-error" role="alert">{t('noPublicFile')}</div>
+            )}
+            </div>
           ))}
           {state.publicWorkspaces.length > 0 && <div className={styles.hint}>{t('publicHelp')}</div>}
           <div className={styles.actions}>

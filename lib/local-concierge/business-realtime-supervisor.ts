@@ -68,6 +68,8 @@ export interface LocalConciergeSupervisorStartHandlers {
 
 export interface LocalConciergeBusinessRealtimeSupervisorPort {
   listPending(): Promise<LocalConciergeAutomaticRealtimePending[]>;
+  /** The voice peer is connected, muted; a waiting dial may start. */
+  voiceReady?(pending: LocalConciergeAutomaticRealtimePending): void;
   reportMediaState?(
     pending: LocalConciergeAutomaticRealtimePending,
     state: 'media_connected' | 'audio_active' | 'output_energy' | 'disclosure_complete',
@@ -469,6 +471,7 @@ export class LocalConciergeBusinessRealtimeSupervisor {
   private markConnected(task: ActiveTask): void {
     if (task.settling || this.active !== task) return;
     task.mediaConnected = true;
+    this.port.voiceReady?.(task.pending);
     if (usesWindowsRealtimeSupervisorFlow(task.pending) && !task.mediaStateReported) {
       task.mediaStateReported = true;
       void this.port.reportMediaState?.(task.pending, 'media_connected')?.catch(() => {});

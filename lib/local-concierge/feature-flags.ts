@@ -127,8 +127,9 @@ export function localConciergeFeatureFlags(
       && enabled('CORTEX_LOCAL_CONCIERGE_INBOUND_CALL_ASSISTANT', env),
     developmentCallAudio: root
       && (
+        // macOS releases use this route too (owner decision, 2026-12-31): no
+        // signed Cortex driver exists, so without it a release cannot speak.
         (platform === 'darwin'
-          && env.NODE_ENV !== 'production'
           && enabled('CORTEX_LOCAL_CONCIERGE_BUSINESS_CALL_REALTIME', env)
           && enabled('CORTEX_LOCAL_CONCIERGE_DEV_CALL_AUDIO', env))
         || windowsCallAudio
@@ -136,7 +137,6 @@ export function localConciergeFeatureFlags(
     windowsCallAudio,
     speechImpliedConnection: root
       && platform === 'darwin'
-      && env.NODE_ENV !== 'production'
       && enabled('CORTEX_LOCAL_CONCIERGE_BUSINESS_CALL_REALTIME', env)
       && enabled('CORTEX_LOCAL_CONCIERGE_DEV_SPEECH_IMPLIES_CONNECTION', env),
     productionCallAudio: root

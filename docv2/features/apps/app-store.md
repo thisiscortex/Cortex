@@ -22,6 +22,11 @@ flows. Builder Pass includes Cortex access and gates App Store/Builder mutations
 server-side; service outages fail open for workspace access. See
 [`passes-and-access.md`](passes-and-access.md).
 
+The `appstore_*` and `mini_app_*` routes authorize through
+`lib/cortex-turn-authority.ts`. A voice call holds one approval turn while each
+executor turn registers under its own id, so never require the two ids to match;
+`lib/cortex-turn-authority-routes.test.ts` covers this.
+
 Verify: focused App Store core/strategy/license/install-log/host-bridge tests,
 typecheck, packaged asset inspection and live registry readback when publishing.
 

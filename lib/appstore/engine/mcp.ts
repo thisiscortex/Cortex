@@ -8,6 +8,7 @@ import { portEnvironment } from './supervisor';
 import { chromeDevToolsMcpSpawnSpec, type ChromeDevToolsTarget } from '../../chrome-devtools-mcp';
 import { googleCloudMcpSpawnSpec } from '../../google-cloud-mcp';
 import { callbotMcpSpawnSpec } from '../../callbot-mcp';
+import { dopamineTradeMcpSpawnSpec } from '../../dopamine-trade-mcp';
 import { normalizeCortexCapabilityOrigin } from '../../cortex-context-mcp';
 import { currentHostGrant, hostBridgeEnv } from '../host-bridge/auth';
 import { mintAppSessionBinding, rememberCortexOrigin, type AppSessionIdentity } from '../session-binding';
@@ -187,8 +188,13 @@ export function installedAppMcpSpecs(options: InstalledAppMcpOptions = {}): AppM
   const callbot = options.sessionIdentity
     ? callbotMcpSpawnSpec({ readOnly: normalizePermissionMode(options.permissionMode) === 'plan' })
     : null;
+  // Same rule for orders: an interactive chat only, never a background run.
+  const trade = options.sessionIdentity && normalizePermissionMode(options.permissionMode) !== 'plan'
+    ? dopamineTradeMcpSpawnSpec()
+    : null;
   const builtInSpecs: AppMcpSpec[] = [
     ...(callbot ? [callbot] : []),
+    ...(trade ? [trade] : []),
     ...(chromeDevTools ? [chromeDevTools] : []),
     ...(googleCloud ? [googleCloud] : []),
   ];

@@ -1,3 +1,4 @@
+import { fireReflexEvent } from '@/lib/reflex-workspace/events';
 import { createLocalConciergeCoordinator, type LocalConciergeCoordinator } from './coordinator';
 import {
   createDevelopmentBusinessRealtimeAdapter,
@@ -5,6 +6,7 @@ import {
 } from './business-realtime-adapter';
 import { createLocalConciergeStore, type LocalConciergeStore } from './store';
 import { LocalConciergeInboundCallManager } from './inbound/manager';
+import { identifyInboundCaller } from './inbound/caller';
 import { createInboundCallMediaOwner } from './inbound/media-owner';
 import { localConciergeFeatureFlags } from './feature-flags';
 import { localConciergeNativeBridge } from './native-bridge';
@@ -50,6 +52,7 @@ export function localConciergeRuntime(): LocalConciergeRuntime {
     const inbound = new LocalConciergeInboundCallManager({
       enabled: () => localConciergeFeatureFlags().inboundCallAssistant,
       canAttachVoice: () => inboundMedia !== null,
+      identifyCaller: process.platform === 'darwin' ? identifyAndReportCaller : undefined,
       onConnected: inboundMedia ? (session) => inboundMedia.attach(session) : undefined,
       onCompleted: inboundMedia ? (session) => inboundMedia.complete(session) : undefined,
     });
@@ -61,4 +64,13 @@ export function localConciergeRuntime(): LocalConciergeRuntime {
     });
   }
   return root[RUNTIME_KEY]!;
+}
+
+/** Reflexes connected to incoming calls hear about this one; the call never waits for them. */
+async function identifyAndReportCaller() {
+  const caller = await identifyInboundCaller().catch(() => null);
+  const origin = process.env.CORTEX_APP_URL?.replace(/\/$/, '') || `http://127.0.0.1:${process.env.PORT || '3000'}`;
+  void fireReflexEvent({ event: 'phone-call', from: caller?.numbers[0], name: caller?.name }, origin)
+    .catch((error) => console.warn('[reflex-event] phone call', error instanceof Error ? error.message : String(error)));
+  return caller;
 }

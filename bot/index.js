@@ -11,7 +11,7 @@ const { createSettingsReader, contactKey } = require('./shared/settings');
 const { recordOutbound, withOutboundNote } = require('./shared/outbound');
 const { createEngine, findBin } = require('./shared/engine');
 const { createReplyLimiter } = require('./shared/reply-guard');
-const { createReflexClient, handleReflexCommand, parseReflexCommand } = require('./shared/reflex-command');
+const { createReflexClient, handleReflexCommand, parseReflexBatch, parseReflexCommand, reportReflexEvent } = require('./shared/reflex-command');
 const { captureDelivery, messageKey, messageId } = require('./shared/message-trace');
 const { attachSocketLog } = require('./shared/socket-log');
 const { createDirectInbox, createInboundGuard } = require('./shared/inbound');
@@ -554,6 +554,14 @@ client.on('message', async (message) => {
       }
       // Accountant processing is intentionally reachable only through configured
       // groups. DMs can never enter this path; the legacy DM assistant stays below.
+      // Not awaited: waking a Reflex must never delay the accounting reply.
+      const author = String(message.author || '');
+      void (async () => reportReflexEvent(reflexRequest, {
+        event: 'whatsapp-group',
+        phone: author.endsWith('@lid') ? await phoneForLid(author).catch(() => '') : author.split(/[@:]/)[0].replace(/\D/g, ''),
+        name: message._data?.notifyName || '',
+        text: message.body || '',
+      }))();
       await withCompanyTurn(company, async () => {
         const isMentioned = company.respondToMentions === true && await messageMentionsLinkedAccount(message);
         await handleCompanyMessage(company, chat, message, { isMentioned, delivery });
@@ -601,6 +609,10 @@ client.on('message', async (message) => {
       return;
     }
 
+    // A Reflex command is handled as a command, not also as an event.
+    if (!parseReflexCommand(message.body, reflexPending.has(contactId))) {
+      void reportReflexEvent(reflexRequest, { event: 'whatsapp-message', phone: contactNumber, name, text: message.body });
+    }
     replyBatcher.push(contactId, { message, name, body: message.body, phone: contactNumber });
   } catch (err) {
     console.error(`[${ts()}]    ⚠️  Failed to process incoming message:`, err.message);
@@ -621,8 +633,7 @@ async function answerBatch(contactId, items) {
   const { name } = last;
   const body = items.map((item) => item.body).join('\n');
   const settings = loadSettings();
-  // Only the first line of a batch can be a command; later messages are chat.
-  const command = parseReflexCommand(items[0].body, reflexPending.has(contactId));
+  const command = parseReflexBatch(items.map((item) => item.body), reflexPending.has(contactId));
   // Anything but the yes drops a waiting run.
   if (!command?.confirm) reflexPending.delete(contactId);
   const provider = resolveProvider(contactId, settings, logEvent);
@@ -648,7 +659,7 @@ async function answerBatch(contactId, items) {
   let reply, fallback = false;
   try {
     if (command) reply = await handleReflexCommand({
-      command, phone, request: reflexRequest, contact: contactId, text: items[0].body, pending: reflexPending,
+      command, phone, request: reflexRequest, contact: contactId, text: body, pending: reflexPending,
     });
     if (!reply && !provider) return;
     reply ||= await askEngine(contactId, name, withOutboundNote(OUTBOUND_ROOT, contactId, body), settings, provider, { phone });

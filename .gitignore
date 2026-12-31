@@ -152,6 +152,9 @@ yarn-error.log*
 /native/claude-desktop-bridge/build/
 /native/pointer-context/build/
 /native/mac-keyboard/build/
+/native/macos-audio-switch/build/
+/native/macos-banner-text/build/
+/native/macos-call-ui-probe/build/
 
 # python
 __pycache__/

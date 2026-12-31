@@ -213,6 +213,15 @@ function audioInventory(): string {
 let cachedPlan: { plan: CallAssistantDependencyPlan; at: number } | null = null;
 const PLAN_CACHE_TTL_MS = 10_000;
 
+/** Cortex ships its own switcher; Homebrew's is only needed where it is missing. */
+function bundledAudioSwitchPath(): string | null {
+  const candidates = [
+    process.env.CORTEX_AUDIO_SWITCH_PATH,
+    path.join(process.cwd(), 'native', 'macos-audio-switch', 'build', 'cortex-audio-switch'),
+  ];
+  return candidates.find((candidate) => !!candidate && fs.existsSync(candidate)) ?? null;
+}
+
 /**
  * Probe the host and build the dependency plan. Cached briefly because the Store
  * card polls status while an operation runs and `system_profiler` is not free.
@@ -225,7 +234,7 @@ export function callAssistantDependencyPlan(options: { fresh?: boolean } = {}): 
       platform: process.platform,
       audioInventory: audioInventory(),
       homebrewPath: resolveBinary('brew'),
-      switchAudioSourcePath: resolveBinary('SwitchAudioSource'),
+      switchAudioSourcePath: resolveBinary('SwitchAudioSource') ?? bundledAudioSwitchPath(),
     })
     : planCallAssistantDependencies({
       platform: process.platform,

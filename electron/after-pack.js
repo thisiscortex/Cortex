@@ -83,6 +83,18 @@ exports.default = async function afterPack(context) {
       output: path.join(resourcesDir, 'mac-keyboard.node'),
       arch: require('builder-util').Arch[context.arch],
     });
+    require('../scripts/build-audio-switch.cjs').buildAudioSwitch({
+      output: path.join(resourcesDir, 'cortex-audio-switch'),
+      arch: require('builder-util').Arch[context.arch],
+    });
+    require('../scripts/build-audio-switch.cjs').buildBannerText({
+      output: path.join(resourcesDir, 'cortex-banner-text'),
+      arch: require('builder-util').Arch[context.arch],
+    });
+    require('../scripts/build-audio-switch.cjs').buildCallUiProbe({
+      output: path.join(resourcesDir, 'cortex-call-ui-probe'),
+      arch: require('builder-util').Arch[context.arch],
+    });
     require('../scripts/build-pointer-context.cjs').buildPointerContext({
       output: path.join(resourcesDir, 'pointer-context.node'),
       arch: require('builder-util').Arch[context.arch],

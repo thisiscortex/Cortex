@@ -1,5 +1,6 @@
 import { randomBytes, randomUUID } from 'node:crypto';
 import { CALL_ASSISTANT_COMMAND_PREFIX } from '@/lib/local-concierge/authority';
+import { resolveContactNumber } from '@/lib/local-concierge/contacts';
 import { localConciergeFeatureFlags } from '@/lib/local-concierge/feature-flags';
 import { outboundCallCommand } from '@/lib/local-concierge/outbound-command';
 import {
@@ -28,8 +29,17 @@ export async function POST(request: Request): Promise<Response> {
     requireNoLocalConciergeRendererQuery(url);
     const body = exactRendererObject(await readLocalConciergeRendererJson(request), ['phoneNumber', 'locale']);
     const command = outboundCallCommand(String(body.locale));
+    let target = body.phoneNumber;
+    // Letters mean a contact name. A unique match dials; anything else is shown.
+    if (typeof target === 'string' && /\p{L}/u.test(target) && target.length <= 60) {
+      const found = await resolveContactNumber(target);
+      if (found.status !== 'one') {
+        return localConciergeRendererResponse({ matches: found.status === 'many' ? found.matches : [] });
+      }
+      target = found.contact.phone;
+    }
     const { phoneNumber, purpose } = directCallInputFromRenderer({
-      phoneNumber: body.phoneNumber,
+      phoneNumber: target,
       purpose: `${CALL_ASSISTANT_COMMAND_PREFIX}${command}`,
     });
     const owner: CampaignOwner = { provider: 'codex', sessionId: `call-ui-${randomUUID()}` };

@@ -20,6 +20,7 @@ import {
   writeInboundCallNote,
   type InboundCallTranscriptEntry,
 } from './notes';
+import type { InboundCaller } from './caller';
 
 const CONNECTED_STATUS_POLL_MS = 2_000;
 const AUDIT_LIMIT = 64;
@@ -45,6 +46,8 @@ export interface InboundCallSession {
   /** One-use host media handoff; never include this in state/audit readback. */
   mediaBootstrap: string | null;
   blocker: 'not_ready' | 'answer_unverified' | 'native_busy' | null;
+  /** Read off the banner before answering; null when it could not be read. */
+  caller: InboundCaller | null;
 }
 
 export interface InboundCallAuditEntry {
@@ -76,6 +79,8 @@ export interface InboundCallManagerOptions {
    * caller into silence.
    */
   canAttachVoice?: () => boolean;
+  /** Reads who is ringing. It must run while the banner is still up. */
+  identifyCaller?: () => Promise<InboundCaller | null>;
   onConnected?: (session: Readonly<InboundCallSession>) => Promise<{ mediaBootstrap: string }>;
   /** Exact server-owned media/native cleanup after a voice result is accepted. */
   onCompleted?: (
@@ -125,6 +130,7 @@ export class LocalConciergeInboundCallManager {
   private readonly onCompleted: (
     (session: Readonly<InboundCallSession>, options: { nativeEndObserved: boolean; operatorConfirmedEnd: boolean }) => Promise<void>
   ) | null;
+  private readonly identifyCaller: (() => Promise<InboundCaller | null>) | null;
   private generation = 0;
   private watchRunning = false;
   private readiness: boolean | null = null;
@@ -143,6 +149,7 @@ export class LocalConciergeInboundCallManager {
     this.canAttachVoice = options.canAttachVoice || (() => false);
     this.onConnected = options.onConnected || null;
     this.onCompleted = options.onCompleted || null;
+    this.identifyCaller = options.identifyCaller || null;
   }
 
   state(): InboundCallPresentation {
@@ -202,7 +209,8 @@ export class LocalConciergeInboundCallManager {
         sessionId: completed.id,
         receivedAt: completed.createdAt,
         completedAt: iso(this.now()),
-        result: input.result,
+        result: { ...input.result, callerName: input.result.callerName ?? completed.caller?.name ?? null },
+        caller: completed.caller,
         transcript: input.transcript,
       });
     } catch {
@@ -355,6 +363,7 @@ export class LocalConciergeInboundCallManager {
       rendererOrigin,
       mediaBootstrap: null,
       blocker: null,
+      caller: null,
     };
   }
 
@@ -419,6 +428,12 @@ export class LocalConciergeInboundCallManager {
       this.appendAudit(this.session, null);
       if (this.readSettings().inboundCallAssistantArmed && this.enabled()) this.createArmedSession(this.session.rendererOrigin);
       return;
+    }
+    if (this.identifyCaller) {
+      // A name that cannot be read never keeps the caller waiting or fails.
+      const caller = await this.identifyCaller().catch(() => null);
+      if (!this.session || generation !== this.generation) return;
+      this.session = { ...this.session, caller };
     }
     this.transition('answer_issued');
     try {
