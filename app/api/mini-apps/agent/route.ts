@@ -1,9 +1,8 @@
 import { NextResponse } from 'next/server';
-import { approvalTurnSessionId } from '@/lib/approval-registry';
+import { authorizedTurnSnapshot, realtimeCallSessionId } from '@/lib/cortex-turn-authority';
 import { internalBrowserCapabilitySessionId } from '@/lib/internal-browser-capability';
 import { MiniAppAgentError, parseMiniAppTool } from '@/lib/mini-app-agent/contract';
 import { runMiniAppTool } from '@/lib/mini-app-agent/service';
-import { activeTurnSnapshot } from '@/lib/turn-control-registry';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -14,11 +13,10 @@ const MAX_REQUEST_CHARS = 8_192;
 export async function POST(request: Request) {
   const turnId = request.headers.get('X-Cortex-Turn-Id') || '';
   const capability = request.headers.get('X-Cortex-Capability') || '';
-  const sessionId = internalBrowserCapabilitySessionId(capability, new URL(request.url).origin);
-  const live = () => {
-    const turn = sessionId && approvalTurnSessionId(turnId) === sessionId ? activeTurnSnapshot(turnId) : null;
-    return turn && !turn.stopRequested ? turn : null;
-  };
+  const owner = internalBrowserCapabilitySessionId(capability, new URL(request.url).origin);
+  // A voice call opened on a new chat moves to the provider's session; its worker keeps the earlier capability.
+  const sessionId = (owner && realtimeCallSessionId(turnId, owner)) || owner;
+  const live = () => (sessionId ? authorizedTurnSnapshot(turnId, sessionId, { allowSubagent: true }) : null);
   const headers = { 'Cache-Control': 'no-store' };
   const turn = live();
   if (!turn || !sessionId) {

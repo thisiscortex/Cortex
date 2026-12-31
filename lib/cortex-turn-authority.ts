@@ -27,6 +27,22 @@ export function isActiveAuthorizedTurn(turnId: string, sessionId: string, option
 }
 
 /**
+ * The running turn behind an authorized call, or null when the call is refused.
+ * For a realtime call this is the session's executor turn, which carries the
+ * provider and session that the call's approval id does not.
+ */
+export function authorizedTurnSnapshot(turnId: string, sessionId: string, options: { allowSubagent?: boolean } = {}) {
+  if (!isActiveAuthorizedTurn(turnId, sessionId, options)) return null;
+  const direct = activeTurnSnapshot(turnId);
+  if (direct) return direct;
+  for (const provider of ENGINE_KINDS) {
+    const executorTurnId = controllableTurnIdForSession(provider, sessionId);
+    if (executorTurnId) return activeTurnSnapshot(executorTurnId);
+  }
+  return null;
+}
+
+/**
  * The session a realtime call's approval id now belongs to, for a capability of
  * that session or of the id the call started under. A call opened on a new chat
  * is rebound from its draft id to the provider's session during the first turn,

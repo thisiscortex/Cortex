@@ -1,7 +1,6 @@
 import { NextResponse } from 'next/server';
-import { approvalTurnSessionId } from '@/lib/approval-registry';
+import { isActiveAuthorizedTurn, realtimeCallSessionId } from '@/lib/cortex-turn-authority';
 import { internalBrowserCapabilitySessionId } from '@/lib/internal-browser-capability';
-import { activeTurnSnapshot } from '@/lib/turn-control-registry';
 import { AppStoreLifecycleError, validateAppStoreTool, type AppStoreLifecycleAction } from '@/lib/appstore/lifecycle-contract';
 import { lifecycleStatus, listLifecycleApps, startLifecycleAction } from '@/lib/appstore/lifecycle-service';
 
@@ -33,9 +32,10 @@ export async function POST(request: Request) {
   const capability = request.headers.get('X-Cortex-Capability') || '';
   const origin = new URL(request.url).origin;
   const isActive = () => {
-    const sessionId = internalBrowserCapabilitySessionId(capability, origin);
-    const turn = sessionId && approvalTurnSessionId(turnId) === sessionId ? activeTurnSnapshot(turnId) : null;
-    return !!turn && !turn.stopRequested;
+    const owner = internalBrowserCapabilitySessionId(capability, origin);
+    // A voice call opened on a new chat moves to the provider's session; its worker keeps the earlier capability.
+    const sessionId = (owner && realtimeCallSessionId(turnId, owner)) || owner;
+    return !!sessionId && isActiveAuthorizedTurn(turnId, sessionId, { allowSubagent: true });
   };
   const headers = { 'Cache-Control': 'no-store' };
   if (!isActive()) return NextResponse.json({ ok: false, code: 'appstore_capability_invalid', error: 'App Store tools require an active, authorized Cortex turn.' }, { status: 403, headers });
