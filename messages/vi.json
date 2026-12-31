@@ -2490,6 +2490,7 @@
     "licenseEntry_done_cortex": "Đã kích hoạt Cortex Pass.",
     "licenseEntry_done_builder": "Đã kích hoạt Builder Pass.",
     "restoreManualHint": "Lâu quá? Dán key vào đây:",
+    "builderStoreUnlocked": "Đã mở khóa App Store",
     "builderStoreName": "Builder Pass",
     "errCrmLoad": "Không tải được cấu hình CRM.",
     "errCrmSave": "Không lưu được cấu hình CRM.",

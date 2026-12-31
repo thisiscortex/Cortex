@@ -2417,6 +2417,7 @@
     "licenseEntry_done_cortex": "Cortex Pass activated.",
     "licenseEntry_done_builder": "Builder Pass activated.",
     "restoreManualHint": "Taking long? Paste your key:",
+    "builderStoreUnlocked": "App Store unlocked",
     "builderStoreName": "Builder Pass",
     "errCrmLoad": "Could not load CRM configuration.",
     "errCrmSave": "Could not save CRM configuration.",
