@@ -10,6 +10,7 @@ import {
   revokeAuthority,
   validateCallAuthority,
 } from './authority';
+import { logCallFailure } from './call-log';
 import { publishLocalConciergeEvent } from './events';
 import { localConciergeFeatureFlags } from './feature-flags';
 import {
@@ -2899,6 +2900,7 @@ export function createLocalConciergeCoordinator(options: LocalConciergeCoordinat
         // must not replay a bootstrap for an already-started host route.
         return mediaBootstrap === undefined ? result : { ...result, mediaBootstrap };
       } catch (cause) {
+        logCallFailure('voice_start_failed', cause);
         try {
           businessRealtimeRegistry.revoke({ ...scope, now: now() });
         } catch {

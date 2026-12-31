@@ -536,6 +536,7 @@ let localConciergeDevCallMediaSelfTest = null;
 // to the live Cortex top frame, so it can only trigger the fixed native tone
 // after the preflight's exact BlackHole capture is ready to inspect it.
 let localConciergeCallMediaPreflight = null;
+let localConciergeSystemAudioRoute = null;
 ipcMain.handle('local-concierge-media-preflight:capture-ready', async (event, ...args) => {
   if (args.length !== 0
     || !localConciergeCallMediaPreflight
@@ -3451,6 +3452,7 @@ app.whenReady().then(async () => {
           journalPath: callAudioJournalPath,
         })
         : null;
+      localConciergeSystemAudioRoute = callSystemAudioRoute;
       const windowsInboundAvailable = phoneHostOptions?.phonePlatform === 'win32';
       localConciergeWindowsVoiceMeeterEngine = windowsInboundAvailable
         && phoneHostOptions.phonePlatform === 'win32'
@@ -3584,6 +3586,10 @@ app.whenReady().then(async () => {
                   // has already been reduced to an allowlisted phase and carries
                   // no label, device id, browser error, target, or media.
                   console.log(`[local-concierge-call-media-preflight] phase=${result.phase}`);
+                  fs.appendFile(
+                    path.join(app.getPath('userData'), 'local-concierge-call-diagnostics.ndjson'),
+                    `${JSON.stringify({ at: new Date().toISOString(), event: 'media_preflight', phase: result.phase })}\n`,
+                    { mode: 0o600 }, () => {});
                   return result;
                 }
                 : null,
@@ -3869,6 +3875,12 @@ app.on('before-quit', (event) => {
     shutdowns.push(localConciergeWindowsInboundRuntime.dispose().then(() => { windowsInboundQuitReady = true; }));
   }
   if (chatLockController) shutdowns.push(chatLockController.lockAll());
+  // Quitting mid-call waits for the user's own microphone and speaker.
+  if (localConciergeSystemAudioRoute?.hasActiveLease()) {
+    shutdowns.push(localConciergeSystemAudioRoute.restoreActive().catch((error) => {
+      console.error('Failed to restore system audio before quitting:', error);
+    }));
+  }
   if (serverProcess || isDev) shutdowns.push(interruptServerDaemonTurns());
   if (!shutdowns.length) return;
   event.preventDefault();

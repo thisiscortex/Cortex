@@ -310,3 +310,18 @@ test('a malformed journal is discarded without changing any device', async () =>
   assert.deepEqual(harness.state, { input: 'BlackHole 2ch', output: 'BlackHole 16ch', system: 'BlackHole 16ch' });
   assert.equal(fs.files.has(journalPath), false);
 });
+
+test('a headset that disappeared during the call falls back to the built-in devices', async () => {
+  const harness = routeHarness({ input: 'AirPods', output: 'AirPods' });
+  const lease = await harness.route.prepare();
+  harness.setFailRestore(({ target }) => target === 'AirPods');
+  await harness.route.restore(lease);
+  assert.deepEqual(harness.state, { input: 'UGREEN Camera 4K', output: 'Mac mini Speakers', system: 'Mac mini Speakers' });
+  assert.equal(harness.route.hasActiveLease(), false);
+});
+
+test('a Mac already stuck on the virtual devices is given real ones, not BlackHole again', async () => {
+  const harness = routeHarness({ input: 'BlackHole 2ch', output: 'BlackHole 16ch' });
+  await harness.route.restore(await harness.route.prepare());
+  assert.deepEqual(harness.state, { input: 'UGREEN Camera 4K', output: 'Mac mini Speakers', system: 'Mac mini Speakers' });
+});

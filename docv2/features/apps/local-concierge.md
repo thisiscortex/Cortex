@@ -258,10 +258,9 @@ Before answering, `lib/local-concierge/inbound/caller.ts` runs
 top-right 480x220 of the main display, reads it with Vision on this Mac and
 deletes the picture. It needs Screen Recording. The line above "From Your
 iPhone" is the caller: a number is used as is; a name must match exactly one
-contact; "Maybe: …" is never looked up. The call note records `caller_number`
-and `caller_trusted`, against the Reflex trusted numbers
-(`lib/reflex-workspace/access.ts`). The label grants nothing: caller ID can be
-forged, and `reflexLevel` still gives phone calls no trust. A banner that
+contact; "Maybe: …" is never looked up. The call note records `caller_number`.
+The number identifies the caller for the note and for a Reflex event only;
+caller ID can be forged. A banner that
 cannot be read leaves the caller unknown and the call is answered as before.
 
 ## Call audio in macOS releases

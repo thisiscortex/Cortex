@@ -2,6 +2,44 @@
   "schema": 1,
   "releases": [
     {
+      "tag": "1.1.25",
+      "date": "2026-12-31",
+      "items": [
+        {
+          "kind": "fixed",
+          "text": {
+            "en": "Call Assistant voice now starts in the installed macOS app; earlier releases ended every call before dialing.",
+            "vi": "Voice của Call Assistant đã khởi động được trong app macOS đã cài; các bản trước kết thúc mọi cuộc gọi trước khi quay số.",
+            "fr": "La voix de Call Assistant démarre désormais dans l’application macOS installée ; les versions précédentes terminaient chaque appel avant de composer."
+          }
+        },
+        {
+          "kind": "fixed",
+          "text": {
+            "en": "After any call error your own microphone and speaker are switched back first.",
+            "vi": "Cuộc gọi lỗi ở bất cứ bước nào, mic và loa của bạn được trả lại trước tiên.",
+            "fr": "Après toute erreur d’appel, votre micro et vos haut-parleurs sont d’abord rétablis."
+          }
+        },
+        {
+          "kind": "fixed",
+          "text": {
+            "en": "A call nobody answers now ends on its own instead of waiting.",
+            "vi": "Cuộc gọi không ai bắt máy giờ tự kết thúc thay vì treo chờ.",
+            "fr": "Un appel sans réponse se termine maintenant tout seul."
+          }
+        },
+        {
+          "kind": "improved",
+          "text": {
+            "en": "Calls and messages only trigger Reflexes. Trusted numbers and Reflex commands by WhatsApp or phone are removed.",
+            "vi": "Cuộc gọi và tin nhắn chỉ còn kích hoạt Reflex. Đã bỏ số tin cậy và lệnh chạy Reflex qua WhatsApp hay điện thoại.",
+            "fr": "Les appels et messages ne font que déclencher des Reflex. Les numéros de confiance et les commandes Reflex par WhatsApp ou téléphone sont supprimés."
+          }
+        }
+      ]
+    },
+    {
       "tag": "1.1.24",
       "date": "2026-12-31",
       "items": [

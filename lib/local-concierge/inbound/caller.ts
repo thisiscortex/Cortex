@@ -1,7 +1,6 @@
 import { execFile } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
-import { readReflexAccess, type ReflexAccess } from '@/lib/reflex-workspace/access';
 import { contactNumbersByExactName, dialableNumber } from '../contacts';
 
 /**
@@ -12,7 +11,6 @@ import { contactNumbersByExactName, dialableNumber } from '../contacts';
 export interface InboundCaller {
   name: string;
   numbers: string[];
-  trusted: boolean;
 }
 
 export interface BannerLine { text: string; x: number; y: number; w: number; h: number }
@@ -47,7 +45,6 @@ function readBanner(): Promise<BannerLine[]> {
 export async function identifyInboundCaller(deps: {
   read?: () => Promise<BannerLine[]>;
   numbersFor?: (name: string) => Promise<string[]>;
-  access?: () => ReflexAccess;
 } = {}): Promise<InboundCaller | null> {
   const name = bannerCallerName(await (deps.read || readBanner)());
   if (!name) return null;
@@ -56,6 +53,5 @@ export async function identifyInboundCaller(deps: {
   const typed = /^\+?[\d\s().-]+$/.test(name) ? dialableNumber(name) : null;
   const guessed = /^(maybe|có thể|peut-être)\b/iu.test(name);
   const numbers = typed ? [typed] : guessed ? [] : await (deps.numbersFor || contactNumbersByExactName)(name);
-  const trusted = (deps.access || readReflexAccess)().trustedNumbers;
-  return { name, numbers, trusted: numbers.some((number) => trusted.includes(number)) };
+  return { name, numbers };
 }

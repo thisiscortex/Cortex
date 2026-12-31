@@ -49,9 +49,15 @@ assert.equal(createDevelopmentBusinessRealtimeAdapter({
 assert.equal(createDevelopmentBusinessRealtimeAdapter({
   CORTEX_LOCAL_CONCIERGE_ENABLED: '1',
   CORTEX_LOCAL_CONCIERGE_BUSINESS_CALL_REALTIME: '1',
+  NODE_ENV: 'production',
+}, 'darwin'), null, 'a release without the call-audio flag has no unsigned route');
+// macOS releases use this route too (owner decision, 2026-12-31).
+assert.ok(createDevelopmentBusinessRealtimeAdapter({
+  CORTEX_LOCAL_CONCIERGE_ENABLED: '1',
+  CORTEX_LOCAL_CONCIERGE_BUSINESS_CALL_REALTIME: '1',
   CORTEX_LOCAL_CONCIERGE_DEV_CALL_AUDIO: '1',
   NODE_ENV: 'production',
-}, 'darwin'), null, 'the unsigned development route must never enable in production');
+}, 'darwin'));
 
 const adapter = createDevelopmentBusinessRealtimeAdapter({
   CORTEX_LOCAL_CONCIERGE_ENABLED: '1',

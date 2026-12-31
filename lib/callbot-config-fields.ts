@@ -117,7 +117,6 @@ export const CALLBOT_FIELD_GROUPS: CallbotFieldGroup[] = [
     fields: [
       { key: 'CALL_AUTOMATION_ENABLED', label: 'Auto-answer calls', type: 'boolean' },
       { key: 'IGNORE_GROUP_CALLS', label: 'Ignore group calls', type: 'boolean' },
-      { key: 'CALL_TRUSTED_NUMBER', label: 'Trusted number', type: 'text', help: 'International format (+1...). Can run commands with full access. Once Cortex Reflex has its own trusted numbers, those replace this one.' },
       { key: 'CALL_TTS_ENABLED', label: 'Speak greeting (TTS)', type: 'boolean' },
       { key: 'CALL_AUTO_HANGUP_ENABLED', label: 'Auto hang up on farewell', type: 'boolean' },
       {

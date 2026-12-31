@@ -208,7 +208,6 @@ export function renderInboundCallNote(input: WriteInboundCallNoteInput): string 
     `callback_number: ${frontmatter(input.result.callbackNumber)}`,
     ...(input.caller ? [
       `caller_number: ${frontmatter(input.caller.numbers.join(', ') || null)}`,
-      `caller_trusted: ${input.caller.trusted}`,
     ] : []),
     'transcribed: true',
     '---',

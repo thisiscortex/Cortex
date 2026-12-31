@@ -873,27 +873,27 @@ test('runner rejects unsafe, extra, or command-incompatible child results withou
   }
 });
 
-test('ambiguous JXA failure keeps the audio lease until verified cleanup', async () => {
+test('an ambiguous JXA failure gives the audio back at once', async () => {
   const route = fakeSystemAudioRoute();
   const invalid = fakeChild({ output: JSON.stringify({ ok: true, state: 'connected' }) });
   const ended = fakeChild({ output: JSON.stringify({ ok: true, state: 'ended' }) });
   const { runner } = runnerHarness([invalid, ended], {}, route);
 
   await assert.rejects(runner.dial(PHONE), expectAutomationCode('phone_automation_invalid_result'));
-  assert.deepEqual(route.calls, [['prepare']], 'ambiguous dial failure must retain routing');
+  assert.deepEqual(route.calls, [['prepare'], ['restore', 1]], 'no failure may leave the user mute and deaf');
   assert.deepEqual(await runner.hangup(), { ok: true, state: 'ended' });
-  assert.deepEqual(route.calls, [['prepare'], ['restore', 1]]);
+  // The later hangup only sweeps for a route left behind; there is none.
+  assert.deepEqual(route.calls, [['prepare'], ['restore', 1], ['restoreActive']]);
 });
 
-test('an unverified post-AXPress transition retains the audio lease for semantic cleanup', async () => {
+test('an unverified post-AXPress transition gives the audio back', async () => {
   const route = fakeSystemAudioRoute();
   const { runner } = runnerHarness([
     fakeChild({ output: JSON.stringify({ ok: false, code: 'phone_call_transition_unverified' }) }),
   ], {}, route);
 
   assert.deepEqual(await runner.dial(PHONE), { ok: false, code: 'phone_call_transition_unverified' });
-  assert.deepEqual(route.calls, [['prepare']],
-    'a possibly-live call must not restore the physical route until semantic cleanup succeeds');
+  assert.deepEqual(route.calls, [['prepare'], ['restore', 1]]);
 });
 
 test('AbortSignal cancels pre-spawn and running osascript children deterministically', async () => {
@@ -1512,7 +1512,7 @@ test('Recents Timestamp never proves a connection or substitutes for an observed
     'a clock-shaped label is still never a control and is never pressed');
 });
 
-test('missing semantic End Call proof retains the system audio lease during cleanup', async () => {
+test('hangup gives the audio back even when the call cannot be proven ended', async () => {
   const route = fakeSystemAudioRoute();
   const { runner } = runnerHarness([
     fakeChild({ output: JSON.stringify({ ok: true, state: 'dialing' }) }),
@@ -1521,8 +1521,7 @@ test('missing semantic End Call proof retains the system audio lease during clea
 
   assert.deepEqual(await runner.dial(PHONE), { ok: true, state: 'dialing' });
   assert.deepEqual(await runner.hangup(), { ok: false, code: 'phone_hangup_unverified' });
-  assert.deepEqual(route.calls, [['prepare']],
-    'an ambiguous live call must keep the exact BlackHole lease until semantic cleanup succeeds');
+  assert.deepEqual(route.calls, [['prepare'], ['restore', 1]]);
 });
 
 test('connection monitor requires continuous idle and survives a transient missing End Call snapshot', async () => {
@@ -1609,7 +1608,7 @@ test('records a bounded, target-free diagnostic line for every accessibility com
   assert.deepEqual(monitor, { ok: false, code: 'phone_connection_timeout' });
 
   const events = harness.logLines.map((line) => line.event);
-  assert.deepEqual(events, ['audio_route_leased', 'jxa_result', 'jxa_result']);
+  assert.deepEqual(events, ['audio_route_leased', 'jxa_result', 'jxa_result', 'audio_route_restored']);
   const dialLine = harness.logLines[1];
   assert.equal(dialLine.command, 'dial');
   assert.equal(dialLine.ok, true);

@@ -5,37 +5,12 @@ through real local agent turns. Workspace schedules run only while Cortex is
 open and use provider quota. Unattended runs deny new approvals unless the user
 explicitly configured the supported full-access path.
 
-Another app on the same computer can list and trigger existing workspaces at
-`/api/reflex-workspace/trigger` with the token in
-`~/.cortex-ai-sessions/reflex-trigger.json` (mode 0600, written when the sidebar
-loads the workspaces). Without an instruction the Stimulus session is woken;
-with one, the Action session receives it. The provider's Reflex toggle must be on,
-and the turn runs with that session's own permission mode.
-
-Trigger permissions have two levels, decided by `lib/reflex-workspace/access.ts`
-from the channel and sender: `trusted` (the owner's numbers, several allowed,
-CallBot and WhatsApp only, never a phone caller ID) and `public`. They are kept
-in `reflex-access.json` and edited under "Trigger permissions" in the sidebar.
-A workspace is trusted only unless marked public. A public request never resumes
-a workspace session: `lib/reflex-workspace/public-turn.ts` runs a throwaway
-`codex exec` with every tool feature off, an empty home holding only a link to
-the Codex login, and no app environment. It needs `PUBLIC.md` in the workspace
-folder, takes only the typed fields that file declares, returns a reply to say
-to the caller, and is limited to 10 per sender and 200 in all per day, two at a
-time (counted in memory). It answers only: there is no per-Reflex tool allowlist
-yet. On Windows the login link may need privileges, and then it fails closed.
-Re-run a canary attack with the real CLI after a Codex upgrade. A request that
-names no channel is public.
-
-Channels, all through the gate:
-
-- CallBot sends `callbot` and the inbound WhatsApp caller's number. Once Cortex
-  has trusted numbers its answer also decides CallBot's full access; until then,
-  or when Cortex is not running, CallBot's `CALL_TRUSTED_NUMBER` applies.
-- WhatsApp auto-reply handles `/reflex` in code (`bot/shared/reflex-command.js`),
-  so the model never decides. A stranger with nothing public gets ordinary chat.
-- Call Assistant is public only. When something is public, the receptionist gets
-  one extra tool, `ask_front_desk` (`front-desk.ts`); otherwise it is unchanged.
+Calls and messages are only event sources: a Reflex connected to an event is
+woken, and no caller or sender can list, pick or instruct a Reflex. The
+WhatsApp bot and Call Assistant report events to `/api/reflex-workspace/trigger`
+(POST, `event` only) with the token in
+`~/.cortex-ai-sessions/reflex-trigger.json` (mode 0600). Every call and message is treated the same:
+there is no list of trusted numbers.
 
 Owners: `lib/reflex-workspace/`, subscriber/manager modules, Reflex API/UI,
 scheduler/automation integration and external worker runtime.

@@ -187,6 +187,26 @@ const inboundBootstrap = productionRegistry.mintFromConsumedLease({
 });
 assert.match(inboundBootstrap, /^bcrmb1_/, 'the integrated Windows inbound route must not depend on a development-only media gate');
 
+// A macOS release runs as production and still has to mint the BlackHole route
+// that its granted flags select.
+const releaseEnv = { NODE_ENV: process.env.NODE_ENV, flag: process.env.CORTEX_LOCAL_CONCIERGE_DEV_CALL_AUDIO };
+const mintRelease = () => createBusinessCallRealtimeDeviceMediaRegistry({
+  randomBytes: (size) => new Uint8Array(size).fill(9),
+}).mintFromConsumedLease({
+  lease: LEASE,
+  callBrief: 'Ask when the delivery arrives.',
+  profile: 'blackhole-dual-development-v1',
+  now: NOW,
+});
+Object.assign(process.env, { NODE_ENV: 'production' });
+delete process.env.CORTEX_LOCAL_CONCIERGE_DEV_CALL_AUDIO;
+assert.throws(mintRelease, /profile is unavailable/);
+process.env.CORTEX_LOCAL_CONCIERGE_DEV_CALL_AUDIO = '1';
+if (process.platform === 'darwin') assert.match(mintRelease(), /^bcrmb1_/);
+else assert.throws(mintRelease, /profile is unavailable/);
+Object.assign(process.env, { NODE_ENV: releaseEnv.NODE_ENV ?? '' });
+if (releaseEnv.flag === undefined) delete process.env.CORTEX_LOCAL_CONCIERGE_DEV_CALL_AUDIO;
+
 const recordedResult = recordBusinessCallResult({
   owner: OWNER,
   campaignId: LEASE.campaignId,
@@ -262,11 +282,9 @@ const startSource = fs.readFileSync(path.join(process.cwd(), 'app/api/voice/real
 assert.match(sessionSource, /const nativeExecutor = !businessCall && usesNativeRealtimeExecutor\(input\.provider\)/);
 assert.match(sessionSource, /inheritEnv: false,[\s\S]*?env: realtimeRelayProcessEnv\(\)/);
 assert.match(sessionSource, /onDynamicToolCall: businessCall[\s\S]*?handleBusinessCallResultTool\(session, call\)/);
-assert.match(sessionSource, /dynamicTools: businessCall \? \[\.\.\.businessPolicy!\.dynamicTools\] : RELAY_TOOLS/);
+assert.match(sessionSource, /dynamicTools: businessCall \? \[\.\.\.businessPolicy!\.dynamicTools\]\s*: directDiveEnabled\(\)/);
 assert.match(sessionSource, /if \(session\.businessCall\) \{[\s\S]*?cannot start a durable executor task/);
 assert.match(sessionSource, /if \(session\.businessCall\) \{[\s\S]*?cannot perform external tasks/);
-// The one widening: an incoming call may also ask a public Reflex (lib/reflex-workspace/front-desk.ts).
-assert.match(sessionSource, /const desk = businessCall\?\.kind === 'inbound' \? frontDesk\(\) : null;/);
 assert.match(sessionSource, /const continuityIdentity = businessCall \? null : createVoiceConversationIdentity/);
 assert.match(sessionSource, /const resumeHandle = session\.continuityIdentity[\s\S]*?realtimeContinuityHandle\(session\.continuityIdentity\)/);
 assert.match(sessionSource, /if \(!session\.businessCall && role && text\) \{[\s\S]*?recordRealtimeContinuityTurn/);

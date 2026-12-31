@@ -2301,12 +2301,37 @@ function createMacosPhoneAutomationRunner({
     if (activeRouteLease === lease) activeRouteLease = null;
   }
 
-  async function restoreAfterEnded(result, lease, { restoreActiveIfMissing = false } = {}) {
-    if (result?.ok === true && result.state === 'ended') {
-      if (lease) await restoreExactLease(lease);
-      else if (restoreActiveIfMissing) await systemAudioRoute.restoreActive();
+  async function restoreAfterEnded(result, lease) {
+    if (result?.ok === true && result.state === 'ended' && lease) {
+      await restoreExactLease(lease);
     }
     return result;
+  }
+
+  // Owner rule: once the audio is switched, any failure gives it back first.
+  // A failed restore keeps the lease, so a later cleanup tries again.
+  async function giveBack(lease) {
+    if (!lease || activeRouteLease !== lease) return;
+    try { await restoreExactLease(lease); } catch { /* logged; retried later */ }
+  }
+
+  async function giveBackAny() {
+    try {
+      if (activeRouteLease) await restoreExactLease(activeRouteLease);
+      else await systemAudioRoute.restoreActive();
+    } catch { /* logged; retried later */ }
+  }
+
+  async function watched(lease, watch) {
+    let result;
+    try {
+      result = await watch();
+    } catch (error) {
+      await giveBack(lease);
+      throw error;
+    }
+    if (result?.ok !== true) await giveBack(lease);
+    return restoreAfterEnded(result, lease);
   }
 
   return Object.freeze({
@@ -2443,24 +2468,10 @@ function createMacosPhoneAutomationRunner({
         const result = await runJxa({ command: 'dial', phone }, options, {
           freshIdleProof: freshIdleProofExpires >= Date.now(),
         });
-        const transitionUnverified = result?.ok === false
-          && result.code === 'phone_call_transition_unverified';
-        if ((result?.ok !== true || result.state !== 'dialing') && !transitionUnverified) {
-          await restoreExactLease(lease);
-        }
+        if (result?.ok !== true || result.state !== 'dialing') await restoreExactLease(lease);
         return result;
       } catch (error) {
-        // A structured false result is known to occur before Call and is
-        // restored above, except for an unverified post-AXPress transition:
-        // that result can follow a real call action and intentionally retains
-        // the lease. A cancelled child is immediately followed by the
-        // adapter's exact cleanup and must also restore. Any other process-
-        // level failure is ambiguous because Call may already have been
-        // pressed; retain the lease until verified hangup/reconcile.
-        if (error?.code === 'phone_automation_cancelled'
-          && lease && activeRouteLease === lease) {
-          try { await restoreExactLease(lease); } catch (restoreError) { throw restoreError; }
-        }
+        await giveBack(lease);
         throw error;
       }
     },
@@ -2489,34 +2500,33 @@ function createMacosPhoneAutomationRunner({
         activeRouteLease = lease;
         log({ event: 'audio_route_leased' });
         const result = await runJxa({ command: 'answer' }, options);
-        const ambiguousAfterPress = result?.ok === false && result.code === 'phone_answer_unverified';
-        if ((result?.ok !== true || result.state !== 'connected') && !ambiguousAfterPress) {
-          await restoreExactLease(lease);
-        }
+        if (result?.ok !== true || result.state !== 'connected') await restoreExactLease(lease);
         return result;
       } catch (error) {
-        // Cancellation is explicitly pre/post-process cleanup. Other thrown
-        // failures may follow a real AXPress and retain the route until idle.
-        if (error?.code === 'phone_automation_cancelled'
-          && lease && activeRouteLease === lease) {
-          try { await restoreExactLease(lease); } catch (restoreError) { throw restoreError; }
-        }
+        await giveBack(lease);
         throw error;
       }
     },
     monitor: async (options) => {
       const lease = activeRouteLease;
       if (!lease) automationError('The Phone audio route is not active.', 'phone_audio_route_missing');
-      return restoreAfterEnded(await runJxa({ command: 'monitor' }, options), lease);
+      // A call nobody picks up ends while this still waits for it to connect,
+      // and only the call audio shows that where the banner is drawn empty.
+      return watched(lease, () => monitorCallEnd({
+        banner: (signal) => runJxa({ command: 'monitor' }, { ...options, signal }),
+        callAudioActive: systemAudioRoute.callAudioActive,
+        settles: (result) => result?.ok === true && result.state === 'connected',
+        signal: options?.signal,
+      }));
     },
     monitorEnd: async (options) => {
       const lease = activeRouteLease;
       if (!lease) automationError('The Phone audio route is not active.', 'phone_audio_route_missing');
-      return restoreAfterEnded(await monitorCallEnd({
+      return watched(lease, () => monitorCallEnd({
         banner: (signal) => runJxa({ command: 'monitor_end' }, { ...options, signal }),
         callAudioActive: systemAudioRoute.callAudioActive,
         signal: options?.signal,
-      }), lease);
+      }));
     },
     // This is invoked only after an explicit renderer confirmation that the
     // inbound caller ended. It has no JXA/Phone side effect: it restores the
@@ -2528,21 +2538,18 @@ function createMacosPhoneAutomationRunner({
       return Object.freeze({ ok: true, state: 'ended' });
     },
     reconcileIdle: async () => {
-      const lease = activeRouteLease;
+      await giveBackAny();
       let result = await runJxa({ command: 'reconcile_idle' });
       // An empty banner proves nothing either way; silent call audio does.
       if (result?.ok !== true && await systemAudioRoute.callAudioActive?.() === false) {
         result = { ok: true, state: 'ended' };
       }
-      return restoreAfterEnded(result, lease, {
-        restoreActiveIfMissing: true,
-      });
+      return restoreAfterEnded(result, activeRouteLease);
     },
+    // Audio first: hanging up is slow and can fail.
     hangup: async () => {
-      const lease = activeRouteLease;
-      return restoreAfterEnded(await runJxa({ command: 'hangup' }), lease, {
-        restoreActiveIfMissing: true,
-      });
+      await giveBackAny();
+      return restoreAfterEnded(await runJxa({ command: 'hangup' }), activeRouteLease);
     },
     dispose: async () => {
       await systemAudioRoute.restoreActive();

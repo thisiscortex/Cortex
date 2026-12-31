@@ -41,3 +41,25 @@ test('without any call audio the banner answer stands', async () => {
   });
   assert.equal(result.from, 'banner');
 });
+
+const connected = (result) => result?.ok === true && result.state === 'connected';
+
+test('a call nobody picks up ends while the banner is still waiting to connect', async () => {
+  const result = await monitorCallEnd({
+    banner: hangs,
+    callAudioActive: samples([true, true, false, false, false]),
+    settles: connected,
+    wait: tick,
+  });
+  assert.deepEqual(result, { ok: true, state: 'ended' });
+});
+
+test('a banner that saw the call connect answers at once', async () => {
+  const result = await monitorCallEnd({
+    banner: async () => { await tick(); return { ok: true, state: 'connected' }; },
+    callAudioActive: async () => true,
+    settles: connected,
+    wait: tick,
+  });
+  assert.equal(result.state, 'connected');
+});
