@@ -324,7 +324,6 @@ function testHands(overrides = {}) {
     perform: async (name, args) => { performed.push([name, args]); },
     getDisplays: () => [{ id: 1, bounds: { x: 0, y: 0, width: 2560, height: 1600 } }],
     getCursor: () => ({ x: 500, y: 500 }),
-    getFocusedOwnBounds: () => null,
     getFrontmost: async () => 'com.apple.TextEdit',
     platform: 'darwin',
     ...overrides,
@@ -342,14 +341,9 @@ test('video pixels map to screen points, and keys and scroll are translated', as
   await assert.rejects(run('click', { x: 1280, y: 0 }), /not on any screen/);
 });
 
-test('input is refused on Cortex, on password windows and from the stop corner', async () => {
-  const own = testHands({ getFocusedOwnBounds: () => ({ x: 0, y: 0, width: 400, height: 400 }) });
-  await assert.rejects(own.run('click', { x: 100, y: 100 }), /own window/);
-  await assert.rejects(own.run('type_text', { text: 'a' }), /own window/);
-  await own.run('click', { x: 900, y: 500 }); // outside the Cortex window
+test('input is refused on password windows and from the stop corner', async () => {
   await assert.rejects(testHands({ getFrontmost: async () => 'com.apple.SecurityAgent' }).run('press_key', { key: 'return' }), /password/);
   await assert.rejects(testHands({ getCursor: () => ({ x: 0, y: 0 }) }).run('click', { x: 5, y: 5 }), { code: 'emergency_stop' });
-  assert.equal(own.performed.filter(([name]) => name === 'click').length, 1);
 });
 
 test('a covered app is raised, checked again, then clicked', async () => {
@@ -503,8 +497,6 @@ test('open_app launches by name, waits for it, says which screen it is on and re
     launchApp: async (path) => { launched.push(path); front = 'com.apple.calculator'; },
   };
   const { run } = testHands({ apps, platform: 'darwin', getDisplays: () => TWO_SCREENS, getFrontmost: async () => front,
-    // Cortex's own window being focused does not stop another app from opening.
-    getFocusedOwnBounds: () => ({ x: 0, y: 0, width: 400, height: 400 }),
     perform: async () => ({ windows: [{ app: 'Calculator', bounds: { x: -900, y: 0, width: 300, height: 400 } }] }) });
   const answer = await run('open_app', { name: 'calculator' });
   assert.match(answer, /open and in front, on screen 2 \(left of the main screen, portrait\)/);
@@ -834,24 +826,6 @@ test('vision only reads the screen but clicks nothing; with control, clicks are 
     assert.equal(server.responses[1].resp_json.result.isError, !autoApprove);
     await live.stopCall();
   }
-});
-
-test('an OS click on an unfocused Cortex window on top is refused; another app above it is not', async () => {
-  const bounds = { x: 0, y: 0, width: 800, height: 600 };
-  let listed = [{ pid: 7, bounds: { x: 0, y: 0, width: 200, height: 100 } }, { pid: 7, bounds }];
-  const performed = [];
-  const { run } = testHands({
-    ownPid: 7,
-    getOwnBounds: () => [bounds],
-    perform: async (name) => { if (name !== 'list_windows') performed.push(name); return name === 'list_windows' ? { windows: listed } : {}; },
-  });
-  // The first entry is the Jarvis HUD: ours, but not a window that is read.
-  await assert.rejects(run('click', { x: 20, y: 20 }), /own window/);
-  listed = [{ pid: 9, bounds }, { pid: 7, bounds }];
-  await run('click', { x: 20, y: 20 });
-  listed = undefined;
-  await assert.rejects(run('click', { x: 20, y: 20 }), /own window/);
-  assert.deepEqual(performed, ['click']);
 });
 
 test('after a failed action Jarvis Live is not left until the user speaks again', async () => {

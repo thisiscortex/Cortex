@@ -12,7 +12,6 @@ function createOwnWindows({ hud, showCortex, turboAccess }) {
       return `The HUD is at the ${args.position.replace('_', ' ')}.`;
     }
     if (name === 'show_cortex') { await showCortex(); return 'Cortex is in front.'; }
-    // Cortex never takes input from the model, so its window is resized from here.
     if (name === 'cortex_full_screen') { (await showCortex()).setFullScreen(true); return 'Cortex is full screen.'; }
     if (name === 'cortex_exit_full_screen') { (await showCortex()).setFullScreen(false); return 'Cortex is no longer full screen.'; }
     if (name === 'switch_to_turbo') {

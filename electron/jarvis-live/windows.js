@@ -27,10 +27,4 @@ function listSurfaces(windows, main) {
 }
 
 /** Screen rectangles that must not take OS clicks. */
-function ownBounds(windows) {
-  return windows
-    .filter((window) => usable(window) && isCortexPage(window.webContents.getURL()))
-    .map((window) => window.getBounds());
-}
-
-module.exports = { isCortexPage, listSurfaces, ownBounds };
+module.exports = { isCortexPage, listSurfaces };
