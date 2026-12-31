@@ -8,6 +8,14 @@
         {
           "kind": "new",
           "text": {
+            "en": "Reflex: an incoming WhatsApp call or message, an accounting group message or a Call Assistant call can now start a Reflex, once you approve the trigger.",
+            "vi": "Reflex: cuộc gọi hoặc tin nhắn WhatsApp, tin trong nhóm kế toán, hay cuộc gọi Call Assistant giờ có thể kích hoạt Reflex, sau khi bạn duyệt.",
+            "fr": "Reflex : un appel ou message WhatsApp, un message du groupe comptable ou un appel Call Assistant peut désormais lancer un Reflex, après votre accord."
+          }
+        },
+        {
+          "kind": "new",
+          "text": {
             "en": "Call Assistant: call someone by their name in Contacts, and see on an incoming call whether the number is trusted.",
             "vi": "Call Assistant: gọi theo tên trong Danh bạ, và biết cuộc gọi đến có thuộc số tin cậy hay không.",
             "fr": "Call Assistant : appelez un contact par son nom, et voyez si un appel entrant vient d’un numéro de confiance."
