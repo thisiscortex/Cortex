@@ -46,8 +46,8 @@ export async function POST(req: Request) {
     const raw = await jsonBody(req);
     // Bought in the Cortex browser like Cortex Pro: checkout link, then the receipt.
     if (raw && typeof raw === 'object' && (raw as { action?: unknown }).action === 'checkout') {
-      exactObject<{ action: 'checkout' }>(raw, ['action']);
-      return createBuilderPassCheckout();
+      const body = exactObject<{ action: 'checkout'; interval?: unknown }>(raw, ['action', 'interval']);
+      return createBuilderPassCheckout(body.interval);
     }
     if (raw && typeof raw === 'object' && (raw as { action?: unknown }).action === 'receipt') {
       const body = exactObject<{ action: 'receipt'; receiptId?: unknown }>(raw, ['action', 'receiptId']);

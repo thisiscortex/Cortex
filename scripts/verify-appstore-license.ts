@@ -125,5 +125,16 @@ assert.equal(unlocked.subscribed, true, 'a purchase must unlock without waiting 
 assert.equal(hostedCalls, afterNegative + 1, 'a negative verdict must be re-checked, not cached');
 void getBuilderPassStatus;
 
+// 10. A Builder Pass holder with no Cortex Pass must not be locked out of the app
+//     when the pass cannot be checked: the verdict is "unknown", not "no access".
+const { removeBuilderPass } = await import('../lib/builder/builder-pass');
+removeBuilderPass();
+await subs.removeAppStoreSubscription();
+fs.writeFileSync(path.join(process.env.CORTEX_DATA_DIR!, 'builder-pass.json'), JSON.stringify({ licenseKey: 'B-BUILDER-000001' }), { mode: 0o600 });
+hostedReply = () => new Response('ambiguous_plan', { status: 503 });
+const access = await subs.getAppStoreSubscriptionStatus({ force: true });
+assert.equal(access.subscribed, false);
+assert.equal(access.authoritative, false, 'an unchecked Builder Pass must not block the access gate');
+
 fs.rmSync(root, { recursive: true, force: true });
 console.log('App Store license anchor + entitlement gate verifier ok');

@@ -6374,8 +6374,9 @@ The same entitlement also gates the whole app: `CortexAccessGate` (mounted in
 `ModalsContainer`) shows a non-dismissible "Unlock your Cortex." overlay: a lock
 mark, headline and two side-by-side plan cards (stacked below 680 px) — **Cortex
 Pass** ("For everyone", $9/month, 7-day free trial CTA) and **Builder Pass**
-("For creators", $99/month, "Become a Builder" CTA, "Best value" badge; it
-includes Cortex Pass) — each card has its own compact Restore purchase link that looks for that plan's pass only (Builder's requires a Builder license) — then a "Secure checkout · Cancel anytime" footer. The App Store itself (install/open, its "Pro" status) needs the **Builder Pass**; a Cortex Pass only opens Cortex. Buying, checking and restoring it use the shared checkout dialog, and a successful purchase or check shows a congratulation popup. The server folds both into
+("For creators", a Monthly/Yearly switch, yearly by default with a "months free"
+badge and the Certification Exam bonus, "Get Builder — price" CTA; it includes
+Cortex Pass) — each card has its own compact Restore purchase link that looks for that plan's pass only (Builder's requires a Builder license) — then a "Secure checkout · Taxes calculated at checkout" footer. The App Store itself (install/open, its "Pro" status) needs the **Builder Pass**; a Cortex Pass only opens Cortex. Buying, checking and restoring it use the shared checkout dialog, and a successful purchase or check shows a congratulation popup. The server folds both into
 `getAppStoreSubscriptionStatus`: an active Builder Pass counts as Cortex access
 everywhere that status is read (the gate, App Store install/open, private app
 source download, which then sends the Builder key with `productType: "builder"`).
@@ -6390,9 +6391,9 @@ every Builder Pass entry use that one dialog. The overlay re-checks on focus, ev
 five minutes and when a pass changes, and fails open (no overlay) when the service
 is unreachable or checkout is not configured. Builder Pass is a separate Whop
 product (hosted `BUILDER_PASS_PRODUCT_ID`/`_ROUTE`, optional `BUILDER_PASS_PLAN_ID`).
-Its entries: the project bar's **Activate Pass** (opens the checkout dialog through
-`BuilderPassHost`) and opening Cortex Builder, which needs an active pass —
-`openBuilderWithPass` shows a "Builder Pass required" offer instead when the service
+Its entries: the project bar's **Activate Pass** (opens the upgrade dialog through
+`BuilderPassHost`, then checkout for the chosen billing period) and opening Cortex Builder, which needs an active pass —
+`openBuilderWithPass` shows the "Upgrade to Builder Pass" dialog instead when the service
 says there is none (an unreachable service lets the studio open). Inside Cortex
 Builder itself nothing is locked or labelled; publishing is still refused
 server-side without a pass. Redeeming a Builder Pass receipt also stops a Cortex Pass this Mac holds from

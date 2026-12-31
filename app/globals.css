@@ -2541,10 +2541,10 @@ body.resizing-sidebar * {
 
 
 .appstore-paywall.cortex-gate-card {
-  width: min(800px, 100%);
-  max-height: calc(100vh - 40px);
+  width: min(880px, 100%);
+  max-height: calc(100vh / var(--font-scale, 1) - 48px);
   overflow-y: auto;
-  padding: 32px;
+  padding: 20px 24px 16px;
 }
 
 .cortex-gate-head {
@@ -2553,28 +2553,34 @@ body.resizing-sidebar * {
   text-align: center;
 }
 
+.cortex-gate-head .appstore-paywall-mark {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+}
+
 .cortex-gate-head h2 {
-  margin: 16px 0 8px;
-  font-size: 28px;
+  margin: 10px 0 4px;
+  font-size: 22px;
 }
 
 .cortex-gate-head p {
-  font-size: 15px;
+  font-size: 13px;
 }
 
 .cortex-gate-plans {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 16px;
-  margin: 28px 0 18px;
+  gap: 14px;
+  margin: 18px 0 12px;
 }
 
 .cortex-gate-plan {
   position: relative;
   display: flex;
   flex-direction: column;
-  gap: 14px;
-  padding: 24px;
+  gap: 9px;
+  padding: 16px 18px;
   border: 1px solid rgba(var(--cortex-line), 0.13);
   border-radius: 18px;
 }
@@ -2589,51 +2595,47 @@ body.resizing-sidebar * {
   font-weight: 600;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: var(--cortex-text-muted);
-}
-
-.cortex-gate-plan.primary .cortex-gate-eyebrow {
-  color: rgb(52, 211, 153);
+  color: rgb(34, 197, 94);
 }
 
 .cortex-gate-plan h3 {
   margin: 0;
-  font-size: 24px;
+  font-size: 20px;
   letter-spacing: -0.02em;
 }
 
 .appstore-paywall .cortex-gate-plan .cortex-gate-tagline {
-  font-size: 15px;
+  font-size: 13px;
 }
 
 .cortex-gate-price {
   display: flex;
   gap: 6px;
   align-items: baseline;
-  padding: 6px 0 18px;
+  padding: 0 0 10px;
   border-bottom: 1px solid rgba(var(--cortex-line), 0.13);
 }
 
 .cortex-gate-price b {
-  font-size: 36px;
+  font-size: 30px;
   line-height: 1;
   letter-spacing: -0.02em;
 }
 
 .cortex-gate-price span {
-  font-size: 15px;
+  font-size: 13px;
   color: var(--cortex-text-muted);
 }
 
 .cortex-gate-plan ul {
   flex: 1;
   margin: 0;
-  padding: 4px 0 8px;
+  padding: 2px 0 4px;
   list-style: none;
   display: grid;
   align-content: start;
-  gap: 14px;
-  font-size: 15px;
+  gap: 7px;
+  font-size: 13.5px;
 }
 
 .cortex-gate-plan li {
@@ -2650,11 +2652,11 @@ body.resizing-sidebar * {
 
 .cortex-gate-cta {
   width: 100%;
-  min-height: 46px;
+  min-height: 38px;
   padding: 0 16px;
   border-radius: 10px;
   font: inherit;
-  font-size: 15px;
+  font-size: 14px;
   font-weight: 700;
   cursor: pointer;
 }
@@ -2686,7 +2688,7 @@ body.resizing-sidebar * {
 
 .cortex-gate-note {
   text-align: center;
-  font-size: 13px;
+  font-size: 12px;
   color: var(--cortex-text-muted);
 }
 
@@ -2708,8 +2710,8 @@ body.resizing-sidebar * {
 .cortex-gate-footer {
   display: grid;
   justify-items: center;
-  gap: 14px;
-  padding-top: 18px;
+  gap: 8px;
+  padding-top: 10px;
   border-top: 1px solid rgba(var(--cortex-line), 0.1);
 }
 

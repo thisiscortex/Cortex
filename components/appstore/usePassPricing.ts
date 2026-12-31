@@ -17,7 +17,19 @@ const FALLBACK: Record<'cortex' | 'w3i', { access: PassPrice; builder: PassPrice
   },
 };
 
+export type BillingInterval = 'month' | 'year';
+
+export interface YearlyPriceView {
+  price: string;
+  /** What a year costs less than twelve monthly payments. */
+  saved: string;
+  /** That saving in whole monthly payments. */
+  monthsFree: number;
+}
+
 export interface PassPricingView {
+  /** `null` until the service reports a yearly plan; checkout cannot sell one before that. */
+  builderYearly: YearlyPriceView | null;
   access: string;
   builder: string;
   /** Both passes bought separately. */
@@ -44,15 +56,17 @@ function money(price: number, currency: string): string {
   }
 }
 
-let loaded: Promise<{ access: PassPrice; builder: PassPrice } | null> | null = null;
+interface Prices { access: PassPrice; builder: PassPrice; builderYearly?: PassPrice | null }
 
-function load(): Promise<{ access: PassPrice; builder: PassPrice } | null> {
+let loaded: Promise<Prices | null> | null = null;
+
+function load(): Promise<Prices | null> {
   loaded ??= fetch('/api/appstore/pricing', { cache: 'no-store' })
     .then((res) => (res.ok ? res.json() : null))
     .then((data) => {
       const pricing = data?.pricing;
       if (!pricing?.access || !pricing?.builder) return null;
-      return { access: pricing.access as PassPrice, builder: pricing.builder as PassPrice };
+      return pricing as Prices;
     })
     .catch(() => null)
     // A failed lookup is retried on the next mount instead of sticking.
@@ -62,17 +76,27 @@ function load(): Promise<{ access: PassPrice; builder: PassPrice } | null> {
 
 /** The access and Builder Pass prices, formatted; real ones from Whop, the fallback before that. */
 export function usePassPricing(): PassPricingView {
-  const [prices, setPrices] = useState(FALLBACK[ACTIVE_PRODUCT_ID]);
+  const [prices, setPrices] = useState<Prices>(FALLBACK[ACTIVE_PRODUCT_ID]);
   useEffect(() => {
     let alive = true;
     void load().then((value) => { if (alive && value) setPrices(value); });
     return () => { alive = false; };
   }, []);
-  const { access, builder } = prices;
+  const { access, builder, builderYearly } = prices;
+  const yearlySaved = builderYearly && builderYearly.currency === builder.currency
+    ? builder.price * 12 - builderYearly.price
+    : 0;
   const sameCurrency = access.currency === builder.currency;
   const combinedValue = access.price + builder.price;
   const savedValue = combinedValue - builder.price;
   return {
+    builderYearly: builderYearly && yearlySaved > 0
+      ? {
+        price: money(builderYearly.price, builderYearly.currency),
+        saved: money(yearlySaved, builderYearly.currency),
+        monthsFree: Math.round(yearlySaved / builder.price),
+      }
+      : null,
     access: money(access.price, access.currency),
     builder: money(builder.price, builder.currency),
     combined: sameCurrency ? money(combinedValue, builder.currency) : '',

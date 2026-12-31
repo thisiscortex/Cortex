@@ -201,8 +201,11 @@ async function builderCheckoutRequest(body: Record<string, string>): Promise<Rec
 }
 
 /** A Whop checkout link for the Builder Pass product. */
-export async function createBuilderPassCheckout(): Promise<{ purchaseUrl: string }> {
-  const payload = await builderCheckoutRequest({ action: 'checkout' });
+export async function createBuilderPassCheckout(interval?: unknown): Promise<{ purchaseUrl: string }> {
+  if (interval !== undefined && interval !== 'month' && interval !== 'year') {
+    throw errorWithCode('Choose monthly or yearly billing.', 'BUILDER_PASS_INVALID');
+  }
+  const payload = await builderCheckoutRequest({ action: 'checkout', ...(interval === 'year' ? { interval } : {}) });
   if (typeof payload.purchaseUrl !== 'string' || !/^https:\/\//.test(payload.purchaseUrl)) {
     throw errorWithCode('The Builder Pass service returned an invalid checkout URL.', 'BUILDER_PASS_UNAVAILABLE');
   }

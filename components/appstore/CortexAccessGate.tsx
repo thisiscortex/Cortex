@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useProductT } from './useProductT';
-import { Check, Crown, LockKeyhole, ShieldCheck } from 'lucide-react';
+import { Check, LockKeyhole, ShieldCheck } from 'lucide-react';
 import apiClient from '@/lib/api-client';
 import { AppOverlay } from '../NativeViewOcclusion';
 import { BUILDER_PASS_CHANGED_EVENT } from '../cortex-builder/mini-app/useBuilderPass';
@@ -11,7 +11,8 @@ import GateLicenseEntry from './GateLicenseEntry';
 import GateRestoreLink from './GateRestoreLink';
 import { announcePassActivated } from './passActivated';
 import PassCheckoutDialog, { type PassPurchase } from './PassCheckoutDialog';
-import { usePassPricing } from './usePassPricing';
+import BuilderGateCard from './BuilderGateCard';
+import { usePassPricing, type BillingInterval } from './usePassPricing';
 import { hasActiveAppStoreSubscription } from './subscriptionUi';
 
 const STATUS_URL = '/api/appstore/subscription?scope=access';
@@ -40,6 +41,7 @@ export default function CortexAccessGate() {
   const [status, setStatus] = useState<AppStoreSubscription | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [purchase, setPurchase] = useState<PassPurchase | null>(null);
+  const [billing, setBilling] = useState<BillingInterval>('month');
   // Which pass a restore must recover; each plan restores its own.
   const [restoring, setRestoring] = useState<GatePlan>('cortex');
   const mounted = useRef(true);
@@ -84,6 +86,7 @@ export default function CortexAccessGate() {
     return (
       <PassCheckoutDialog
         purchase={purchase}
+        interval={billing}
         requires={purchase === 'restore' && restoring === 'builder' ? 'builder' : undefined}
         onClose={() => setPurchase(null)}
         onCompleted={() => {
@@ -104,7 +107,7 @@ export default function CortexAccessGate() {
         </header>
 
         <div className="cortex-gate-plans">
-          <article className="cortex-gate-plan primary">
+          <article className="cortex-gate-plan">
             <span className="cortex-gate-eyebrow">{t('gateForEveryone')}</span>
             <h3>{t('gateCortexTitle')}</h3>
             <p className="cortex-gate-tagline">{t('gateCortexTagline')}</p>
@@ -121,26 +124,11 @@ export default function CortexAccessGate() {
             <GateRestoreLink onRestore={() => restore('cortex')} />
           </article>
 
-          <article className="cortex-gate-plan">
-            <span className="cortex-gate-badge"><Crown size={11} /> {t('gateBestValue')}</span>
-            <span className="cortex-gate-eyebrow">{t('gateForCreators')}</span>
-            <h3>{t('gateBuilderTitle')}</h3>
-            <p className="cortex-gate-tagline">{t('gateBuilderTagline')}</p>
-            <div className="cortex-gate-price">
-              <b>{pricing.builder}</b>
-              <span>{t('gatePerMonth')}</span>
-            </div>
-            <ul>
-              <li><Check size={14} /> {t('gateBuilderFeatureEverything')}</li>
-              <li><Check size={14} /> {t('gateBuilderFeaturePublish')}</li>
-              <li><Check size={14} /> {t('gateBuilderFeatureDistribute')}</li>
-            </ul>
-            <button type="button" className="cortex-gate-cta outline" onClick={() => setPurchase('builder')}>
-              {t('gateBecomeBuilder')}
-            </button>
-            <small className="cortex-gate-note">{t('gateBuilderIncluded')}</small>
-            <GateRestoreLink onRestore={() => restore('builder')} />
-          </article>
+          <BuilderGateCard
+            pricing={pricing}
+            onCheckout={(next) => { setBilling(next); setPurchase('builder'); }}
+            onRestore={() => restore('builder')}
+          />
         </div>
 
         {error && <div className="appstore-paywall-error" role="alert">{error}</div>}

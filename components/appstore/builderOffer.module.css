@@ -1,0 +1,248 @@
+/* Builder Pass offer: the access gate's plan card and the upgrade dialog. Plan
+   cards, buttons and notes reuse the gate's global .cortex-gate-* styles. */
+
+.switch {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  padding: 3px;
+  border: 1px solid rgba(var(--cortex-line), 0.16);
+  border-radius: 12px;
+}
+
+.switch button {
+  display: grid;
+  gap: 2px;
+  padding: 5px 6px;
+  border: 0;
+  border-radius: 9px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.switch button span {
+  color: var(--cortex-text-muted);
+  font-size: 12px;
+}
+
+.switch button[aria-pressed='true'] {
+  background: rgba(52, 211, 153, 0.24);
+}
+
+.switch button:focus-visible,
+.option:focus-within,
+.links button:focus-visible {
+  outline: 2px solid rgb(52, 211, 153);
+  outline-offset: 2px;
+}
+
+.price {
+  flex-wrap: wrap;
+}
+
+.price small {
+  flex-basis: 100%;
+  color: var(--cortex-text-muted);
+  font-size: 13px;
+}
+
+.bonus {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  align-items: center;
+  padding: 7px 10px;
+  border: 1px solid rgba(245, 158, 11, 0.45);
+  border-radius: 12px;
+  background: rgba(245, 158, 11, 0.09);
+  text-align: left;
+}
+
+.bonus > svg {
+  flex: none;
+  color: rgb(217, 148, 20);
+}
+
+.bonus > div {
+  display: grid;
+  flex: 1 1 150px;
+  font-size: 13px;
+}
+
+.bonus strong {
+  font-size: 13px;
+}
+
+.bonus em {
+  color: var(--cortex-text-muted);
+  font-size: 12px;
+}
+
+.bonus > svg {
+  width: 24px;
+  height: 24px;
+}
+
+.bonusBadge {
+  display: inline-flex;
+  gap: 5px;
+  align-items: center;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: rgba(245, 158, 11, 0.24);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.dialog {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  width: min(540px, 100%);
+  max-height: calc(100vh / var(--font-scale, 1) - 48px);
+  overflow-y: auto;
+  text-align: center;
+}
+
+/* The column must scroll rather than squeeze its rows. */
+.dialog > * {
+  flex-shrink: 0;
+}
+
+.dialog h2 {
+  margin: 0;
+}
+
+.dialog .subhead {
+  margin: -6px 0 4px;
+  font-size: 16px;
+}
+
+.options {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+  text-align: left;
+}
+
+.options[data-single='true'] {
+  grid-template-columns: 1fr;
+}
+
+.option {
+  display: grid;
+  align-content: start;
+  gap: 6px;
+  padding: 12px 14px;
+  border: 1px solid rgba(var(--cortex-line), 0.16);
+  border-radius: 14px;
+  cursor: pointer;
+}
+
+.option[data-selected='true'] {
+  border-color: rgb(52, 211, 153);
+  background: rgba(52, 211, 153, 0.09);
+}
+
+.optionHead {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  font-weight: 700;
+}
+
+.optionHead input {
+  margin: 0;
+  accent-color: rgb(34, 197, 94);
+}
+
+.optionHead em {
+  margin-left: auto;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(52, 211, 153, 0.24);
+  font-size: 11px;
+  font-style: normal;
+}
+
+.amount {
+  color: var(--cortex-text-muted);
+}
+
+.amount b {
+  margin-right: 4px;
+  color: var(--cortex-text);
+  font-size: 28px;
+  letter-spacing: -0.02em;
+}
+
+.option small {
+  color: var(--cortex-text-muted);
+  font-size: 13px;
+}
+
+.option strong {
+  color: color-mix(in srgb, rgb(217, 119, 6) 75%, var(--cortex-text));
+  font-size: 13px;
+}
+
+.features {
+  display: grid;
+  gap: 8px;
+  justify-self: center;
+  align-self: center;
+  margin: 4px 0;
+  padding: 0;
+  list-style: none;
+  text-align: left;
+}
+
+.features li {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+}
+
+.features svg {
+  flex: none;
+  margin-top: 2px;
+  color: rgb(34, 197, 94);
+}
+
+.links {
+  display: flex;
+  justify-content: center;
+  gap: 22px;
+}
+
+.links button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 2px;
+  border: 0;
+  background: none;
+  color: var(--cortex-text-muted);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.links button:hover:not(:disabled) {
+  color: var(--cortex-text);
+  text-decoration: underline;
+}
+
+.links button:disabled {
+  cursor: default;
+  opacity: 0.5;
+}
+
+@media (max-width: 560px) {
+  .options {
+    grid-template-columns: 1fr;
+  }
+}
