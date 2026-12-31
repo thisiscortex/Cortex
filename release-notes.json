@@ -2,6 +2,44 @@
   "schema": 1,
   "releases": [
     {
+      "tag": "1.1.21",
+      "date": "2026-12-30",
+      "items": [
+        {
+          "kind": "new",
+          "text": {
+            "en": "Call Assistant: speaks with Claude voice, follows the voice set in Settings, and can look things up in a folder you choose for call tasks.",
+            "vi": "Call Assistant: nói bằng giọng Claude, theo giọng đã chọn trong Cài đặt, và tra cứu được trong thư mục công việc cuộc gọi.",
+            "fr": "Call Assistant : parle avec la voix Claude, suit la voix choisie dans les Réglages et peut consulter un dossier dédié aux appels."
+          }
+        },
+        {
+          "kind": "improved",
+          "text": {
+            "en": "Call Assistant: a Call button dials right away, and you save once what to do on outgoing and incoming calls.",
+            "vi": "Call Assistant: nút Gọi quay số ngay, và chỉ cần lưu một lần cách xử lý cuộc gọi đi và cuộc gọi đến.",
+            "fr": "Call Assistant : un bouton Appeler compose aussitôt, et les consignes pour les appels sortants et entrants sont enregistrées une fois."
+          }
+        },
+        {
+          "kind": "new",
+          "text": {
+            "en": "Reflex: calls and WhatsApp can trigger a Reflex, with separate permissions for trusted numbers and public callers.",
+            "vi": "Reflex: cuộc gọi và WhatsApp kích hoạt được Reflex, phân quyền riêng cho số tin cậy và người gọi công khai.",
+            "fr": "Reflex : les appels et WhatsApp peuvent déclencher un Reflex, avec des droits distincts pour les numéros de confiance et le public."
+          }
+        },
+        {
+          "kind": "fixed",
+          "text": {
+            "en": "Cortex no longer disappears from Spotlight after an update.",
+            "vi": "Cortex không còn biến mất khỏi Spotlight sau khi cập nhật.",
+            "fr": "Cortex ne disparaît plus de Spotlight après une mise à jour."
+          }
+        }
+      ]
+    },
+    {
       "tag": "1.1.20",
       "date": "2026-12-29",
       "items": [
