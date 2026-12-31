@@ -3502,11 +3502,15 @@ app.whenReady().then(async () => {
           // Hands-free calling needs an ending even when no end control is
           // exposed to accessibility at all.
           quitFaceTimeToEnd: exactFlag('CORTEX_LOCAL_CONCIERGE_DEV_QUIT_FACETIME_TO_END'),
+          audioOnlyPreflight: macosPhoneDialStrategy() === 'spotlight',
           cuaKeypadOpener,
         })
         : null;
       // Opening Phone is the first step of every call check: a missing
       // Accessibility grant raises the same popup Jarvis voice does.
+      const spotlightDialer = callSystemAudioRoute && macosPhoneDialStrategy() === 'spotlight'
+        ? createSpotlightDialer({ clipboard })
+        : null;
       const phoneAutomation = phoneRunner && {
         ...phoneRunner,
         ensureAppOpen: () => {
@@ -3518,15 +3522,11 @@ app.whenReady().then(async () => {
         && phoneHostOptions.phonePlatform === 'win32'
         ? createWindowsPhoneAutomationRunner({
           platform: process.platform,
-          audioOnlyPreflight: macosPhoneDialStrategy() === 'spotlight',
           logPath: path.join(app.getPath('userData'), 'local-concierge-call-diagnostics.ndjson'),
         })
         : null;
       localConciergeWindowsPhoneAutomation = windowsPhoneAutomation;
       const callMediaPreflight = phoneHostOptions?.automatedPhoneEnabled
-      const spotlightDialer = callSystemAudioRoute && macosPhoneDialStrategy() === 'spotlight'
-        ? createSpotlightDialer({ clipboard })
-        : null;
         && phoneHostOptions.phonePlatform === 'darwin'
         ? createLocalConciergeCallMediaPreflight({
           getMainWebContents: () => mainWindow?.webContents ?? null,
@@ -3567,6 +3567,8 @@ app.whenReady().then(async () => {
               openExternal: (url) => shell.openExternal(url),
               automatedPhoneEnabled: phoneHostOptions.automatedPhoneEnabled,
               automatedDialStrategy: phoneHostOptions.automatedDialStrategy,
+              spotlightDialer,
+              voiceReady: localConciergeVoiceReady,
               phoneAutomation,
               mediaPreflight: callMediaPreflight
                 ? async () => {
@@ -3583,8 +3585,6 @@ app.whenReady().then(async () => {
           // bounded Phone probe (<=~12s) run sequentially. Keep the controller
           // outside that full envelope so it cannot return while a late child
           // or audio-route mutation is still active.
-              spotlightDialer,
-              voiceReady: localConciergeVoiceReady,
           probeTimeoutMs: phoneHostOptions.automatedPhoneEnabled ? 60_000 : undefined,
           selfTestTimeoutMs: phoneHostOptions.automatedPhoneEnabled ? 60_000 : undefined,
           dialTimeoutMs: phoneHostOptions.automatedPhoneEnabled ? 60_000 : undefined,
