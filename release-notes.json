@@ -6,6 +6,22 @@
       "date": "2026-12-31",
       "items": [
         {
+          "kind": "new",
+          "text": {
+            "en": "Jarvis Live can now click and type on Cortex itself, not only on other apps.",
+            "vi": "Jarvis Live giờ có thể bấm và gõ ngay trên Cortex, không chỉ trên các app khác.",
+            "fr": "Jarvis Live peut désormais cliquer et saisir dans Cortex lui-même, et plus seulement dans les autres applications."
+          }
+        },
+        {
+          "kind": "new",
+          "text": {
+            "en": "A “Block clicks on Cortex” switch on the Jarvis Live bar stops those clicks and keys while it is on; you can also toggle it by voice.",
+            "vi": "Công tắc “Chặn click trên Cortex” trên thanh Jarvis Live chặn các thao tác bấm và gõ đó khi bật; bạn cũng có thể bật tắt bằng giọng nói.",
+            "fr": "Un bouton « Bloquer les clics sur Cortex » sur la barre Jarvis Live refuse ces clics et touches lorsqu’il est activé ; il se commande aussi à la voix."
+          }
+        },
+        {
           "kind": "fixed",
           "text": {
             "en": "Call Assistant voice now starts in the installed macOS app; earlier releases ended every call before dialing.",
