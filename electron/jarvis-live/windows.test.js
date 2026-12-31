@@ -2,7 +2,7 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { isCortexPage, listSurfaces } = require('./windows');
+const { isCortexPage, listSurfaces, ownBounds } = require('./windows');
 
 const contents = (id, url) => ({ id, isDestroyed: () => false, getURL: () => url, getTitle: () => `page ${id}` });
 const window = (id, url, { visible = true, views = [] } = {}) => ({
@@ -23,4 +23,5 @@ test('only Cortex pages are operated, never the Jarvis HUD, sign-in pages or hid
     window(6, 'http://127.0.0.1:32000/', { visible: false }),
   ];
   assert.deepEqual(listSurfaces(all, main).map((item) => item.id), [2, 3]);
+  assert.deepEqual(ownBounds(all).map((item) => item.x), [1, 2]);
 });

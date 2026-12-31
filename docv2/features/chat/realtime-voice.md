@@ -142,6 +142,13 @@ a chat not saved yet can run Skyreverse while its picker still reads CUA.
 
 ## Jarvis Live (experimental, on by default)
 
+The HUD has a shield switch, "Block clicks on Cortex", off by default. Off,
+Jarvis Live clicks and types on Cortex windows like on any app, which includes
+the controls `ui_click` marks "user only". On, raw input on a Cortex window is
+refused and the model uses `read_ui` and the `ui_` tools. The choice is stored in
+`jarvis-live.json` and applies to a running call. `cortex_click_block` changes it
+by voice in Jarvis Live, and through the `cortex` MCP from a chat or normal Jarvis.
+
 A voice call that also sees the screen and calls computer tools itself:
 `electron/jarvis-live/` (main), `lib/voice/jarvis-live/client.ts` (media) and
 `components/chat-hud/JarvisHud.tsx` (the HUD itself) with

@@ -32,7 +32,8 @@ const centre = ({ x, y, width, height }) => ({ x: x + width / 2, y: y + height /
 const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 function createHands({
-  perform, getDisplays, toScreenPoint = (point) => point, getCursor,
+  perform, getDisplays, toScreenPoint = (point) => point, getCursor, getFocusedOwnBounds,
+  getOwnBounds = () => [], ownPid = process.pid,
   getFrontmost = frontmostBundleId, apps = appLauncher, platform = process.platform,
 }) {
   /** `frame` is the size of the video being sent; the layout says which display each part shows. */
@@ -49,6 +50,30 @@ function createHands({
       x: Math.round(bounds.x + ((spot.x - rect.x) * bounds.width) / rect.width),
       y: Math.round(bounds.y + ((spot.y - rect.y) * bounds.height) / rect.height),
     };
+  }
+
+  /**
+   * A click on a Cortex window that is not focused only focuses it, so what is
+   * on top at the point decides, not only what has focus.
+   */
+  async function onCortex(point) {
+    if (platform !== 'darwin') return false;
+    const own = getOwnBounds();
+    if (!own.some((rect) => inside(point, rect))) return false;
+    const listed = (await perform('list_windows', {}).catch(() => null))?.windows;
+    if (!listed) return true;
+    const same = (a, b) => ['x', 'y', 'width', 'height'].every((key) => Math.abs(a[key] - b[key]) <= 2);
+    // Cortex's other windows over the point (the Jarvis HUD) are moved away before the input.
+    const top = listed.find((window) => inside(point, window.bounds) && (window.pid !== ownPid || own.some((rect) => same(rect, window.bounds))));
+    return top?.pid === ownPid;
+  }
+
+  /** The user's "Block clicks on Cortex" switch: its own windows then take no raw input. */
+  async function guardCortex(point) {
+    const own = getFocusedOwnBounds();
+    if ((own && (!point || inside(point, own))) || (point && await onCortex(point))) {
+      throw new Error('Refused: the user has blocked screen clicks and keys on Cortex windows. Use read_ui and the ui_ tools (where "cortex" or "browser"), cortex_menu for its menu bar, or cortex_full_screen / cortex_exit_full_screen.');
+    }
   }
 
   async function guard() {
@@ -141,7 +166,12 @@ function createHands({
     const end = args.to_x === undefined ? null : screenPoint({ x: args.to_x, y: args.to_y }, frame);
     // Parsed before anything is sent, so a bad key does nothing.
     const combo = name === 'press_key' ? parseKey(args.key, platform) : null;
-    const check = async () => { await guard(); signal.throwIfAborted(); };
+    // Read on every check, so the switch also applies to a call that is already up.
+    const check = async () => {
+      await guard();
+      if (context.blockCortex?.()) { await guardCortex(point); if (end) await guardCortex(end); }
+      signal.throwIfAborted();
+    };
     await check();
     // Best effort: without it the click still goes through, it may only focus.
     if ((name === 'click' || name === 'drag') && await focusAcrossScreens(point).catch(() => false)) await check();

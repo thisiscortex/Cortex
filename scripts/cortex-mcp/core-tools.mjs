@@ -158,6 +158,9 @@ export const CORE_TOOLS = [
     confirm: { type: 'boolean' },
     close: { type: 'boolean' },
   }, [], true),
+  tool('cortex_click_block', 'The Jarvis HUD switch \"Block clicks on Cortex\". While on, Jarvis Live cannot click or type on Cortex windows with the mouse and keyboard; it does not restrict other computer control. Set blocked to turn it on or off, or omit it to read the current state. Only change it for the user\'s explicit request.', {
+    blocked: { type: 'boolean' },
+  }, [], true),
   tool('tooling_inventory', 'Read a bounded inventory of configured MCP servers, native/app skills, and installed/available plugins for one provider. Commands, URLs, credentials, and skill paths are omitted.', {
     provider: { type: 'string', enum: ['claude', 'codex', 'meta', 'local', 'antigravity', 'grok', 'kimi'] },
     refresh: { type: 'boolean' },

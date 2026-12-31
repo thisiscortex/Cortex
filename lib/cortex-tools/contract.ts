@@ -32,6 +32,7 @@ const FIELDS: Record<string, readonly string[]> = {
   voice_provider_set: ['provider'],
   jarvis_live_open: [],
   cortex_menu: ['item', 'confirm', 'close'],
+  cortex_click_block: ['blocked'],
   project_tag_list: ['provider', 'slug'],
   project_tag_create: ['name', 'color'],
   project_tag_update: ['tagId', 'name', 'color'],
@@ -73,6 +74,10 @@ export function validateCortexTool(body: unknown): { tool: string; args: CortexT
 
   for (const [key, value] of Object.entries(args)) {
     if (value === undefined) continue;
+    if (key === 'blocked') {
+      if (typeof value !== 'boolean') fail('Invalid blocked.');
+      continue;
+    }
     if (key === 'limit') {
       if (!Number.isSafeInteger(value) || Number(value) < 1 || Number(value) > 100) fail('Invalid limit.');
       continue;

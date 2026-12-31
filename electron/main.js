@@ -2515,6 +2515,12 @@ async function pressAppMenu({ item, confirm, close }) {
   }
 }
 
+/** `cortex_click_block` from a chat or its voice: the Jarvis HUD's switch. */
+async function setCortexClickBlock({ blocked }) {
+  if (!jarvisLive) return { ok: false, error: 'Jarvis Live is not available in this build.' };
+  return { ok: true, blocked: jarvisLive.clickBlock(blocked) };
+}
+
 function startJarvisLive() {
   if (!JARVIS_LIVE_ENABLED) return;
   jarvisLive = setupJarvisLive({
@@ -3178,7 +3184,8 @@ app.whenReady().then(async () => {
   const sidebarAgent = createSidebarAgent({ ipcMain, getMainWindow: () => mainWindow });
   app.once('before-quit', () => sidebarAgent.dispose());
   sessionOpenHost = createSessionOpenHost({
-    sidebar: (command) => (command?.action === 'app_menu' ? pressAppMenu(command) : sidebarAgent.request(command)),
+    sidebar: (command) => (command?.action === 'app_menu' ? pressAppMenu(command)
+      : command?.action === 'click_block' ? setCortexClickBlock(command) : sidebarAgent.request(command)),
     openWorkspace: (target) => taskNotificationActivation.activate({ type: 'durable', ...target }, null),
     openPopup: (target) => chatPopupController.open(target),
     openDraft: async (target) => {

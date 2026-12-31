@@ -27,6 +27,7 @@ export function useJarvisLive() {
   const [tool, setTool] = useState<string | null>(null);
   const [notice, setNotice] = useState<JarvisLiveNotice | null>(null);
   const [autoApprove, setAutoApprove] = useState(false);
+  const [blockCortex, setBlockCortex] = useState(false);
   const [account, setAccount] = useState<JarvisLiveAccount | null>(null);
   const call = useRef<JarvisLiveCall | null>(null);
   const [permissions, setPermissions] = useState<JarvisLivePermissions>({ accessibility: true, screen: true });
@@ -37,6 +38,7 @@ export function useJarvisLive() {
     const reply = await bridgeOf()?.status().catch(() => null);
     if (!reply?.ok || !isCurrent()) return;
     setAutoApprove(reply.value.autoApprove);
+    setBlockCortex(reply.value.blockCortex);
     setAccount(reply.value.account);
     setPhase((now) => (now === 'hidden' || now === 'off' || now === 'ready') ? (reply.value.enabled ? 'ready' : 'off') : now);
   }, []);
@@ -101,6 +103,20 @@ export function useJarvisLive() {
       await refreshStatus();
     }
   }, [phase, refreshStatus]);
+
+  /** Applies at once, to a call that is already up too. */
+  const configureBlockCortex = useCallback(async (next: boolean) => {
+    const bridge = bridgeOf();
+    if (!bridge) return;
+    const reply = await bridge.blockCortex(next).catch((error) => ({ ok: false as const, error: errorText(error) }));
+    if (reply.ok) setBlockCortex(reply.value.blockCortex);
+    else setNotice({ kind: 'error', message: reply.error });
+  }, []);
+
+  // A chat or normal Jarvis can flip the switch while no call is listening.
+  useEffect(() => bridgeOf()?.onEvent((event) => {
+    if (event.kind === 'block-cortex') setBlockCortex(event.blocked === true);
+  }), []);
 
   const disable = useCallback(async () => {
     const bridge = bridgeOf();
@@ -191,5 +207,5 @@ export function useJarvisLive() {
     await refreshStatus();
   }, [stop, start, refreshStatus]);
 
-  return { phase, tool, notice, autoApprove, configureAutoApprove, allowControl, account, permissions, refreshStatus, enable, disable, start, stop, grant };
+  return { phase, tool, notice, autoApprove, configureAutoApprove, blockCortex, configureBlockCortex, allowControl, account, permissions, refreshStatus, enable, disable, start, stop, grant };
 }
