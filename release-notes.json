@@ -2,6 +2,82 @@
   "schema": 1,
   "releases": [
     {
+      "tag": "1.1.24",
+      "date": "2026-12-31",
+      "items": [
+        {
+          "kind": "fixed",
+          "text": {
+            "en": "Call Assistant on macOS 14 and 15 no longer stops after opening FaceTime; it checks microphone and speaker directly and dials.",
+            "vi": "Call Assistant trên macOS 14 và 15 không còn đứng lại sau khi mở FaceTime; nó kiểm tra mic, loa trực tiếp rồi gọi.",
+            "fr": "Sur macOS 14 et 15, Call Assistant ne s’arrête plus après l’ouverture de FaceTime : il vérifie directement micro et haut-parleur puis appelle."
+          }
+        },
+        {
+          "kind": "improved",
+          "text": {
+            "en": "On macOS 27 the Phone app is no longer opened before a call, and the other person has more time to answer.",
+            "vi": "Trên macOS 27, app Phone không còn bị mở trước khi gọi, và người nhận có thêm thời gian bắt máy.",
+            "fr": "Sur macOS 27, l’app Téléphone n’est plus ouverte avant l’appel et la personne a plus de temps pour répondre."
+          }
+        },
+        {
+          "kind": "improved",
+          "text": {
+            "en": "The call button setup for macOS 14 and 15 is now 3 steps that Cortex mostly runs by itself.",
+            "vi": "Phần thiết lập nút gọi cho macOS 14 và 15 giờ còn 3 bước, Cortex tự làm gần hết.",
+            "fr": "La configuration des boutons d’appel pour macOS 14 et 15 tient en 3 étapes, en grande partie automatiques."
+          }
+        }
+      ]
+    },
+    {
+      "tag": "1.1.23",
+      "date": "2026-12-31",
+      "items": [
+        {
+          "kind": "new",
+          "text": {
+            "en": "Reflex: an incoming WhatsApp call or message, an accounting group message or a Call Assistant call can now start a Reflex, once you approve the trigger.",
+            "vi": "Reflex: cuộc gọi hoặc tin nhắn WhatsApp, tin trong nhóm kế toán, hay cuộc gọi Call Assistant giờ có thể kích hoạt Reflex, sau khi bạn duyệt.",
+            "fr": "Reflex : un appel ou message WhatsApp, un message du groupe comptable ou un appel Call Assistant peut désormais lancer un Reflex, après votre accord."
+          }
+        },
+        {
+          "kind": "new",
+          "text": {
+            "en": "Call Assistant: call someone by their name in Contacts, and see on an incoming call whether the number is trusted.",
+            "vi": "Call Assistant: gọi theo tên trong Danh bạ, và biết cuộc gọi đến có thuộc số tin cậy hay không.",
+            "fr": "Call Assistant : appelez un contact par son nom, et voyez si un appel entrant vient d’un numéro de confiance."
+          }
+        },
+        {
+          "kind": "new",
+          "text": {
+            "en": "Call Assistant on macOS 14 and 15: a setup card records your call screens so the call buttons can be supported.",
+            "vi": "Call Assistant trên macOS 14 và 15: thêm mục thiết lập ghi lại màn hình cuộc gọi để hỗ trợ nút gọi.",
+            "fr": "Call Assistant sur macOS 14 et 15 : une carte de configuration enregistre vos écrans d’appel pour prendre en charge les boutons."
+          }
+        },
+        {
+          "kind": "improved",
+          "text": {
+            "en": "Call Assistant: the AI voice now works in the app on macOS, and calls on macOS 27 start faster.",
+            "vi": "Call Assistant: giọng AI giờ dùng được trong app trên macOS, và trên macOS 27 cuộc gọi bắt đầu nhanh hơn.",
+            "fr": "Call Assistant : la voix IA fonctionne dans l’app sur macOS, et les appels démarrent plus vite sur macOS 27."
+          }
+        },
+        {
+          "kind": "fixed",
+          "text": {
+            "en": "Call Assistant: incoming calls are answered on macOS 27, and your speakers and microphone come back after a call.",
+            "vi": "Call Assistant: nhận được cuộc gọi đến trên macOS 27, loa và mic được trả lại sau cuộc gọi.",
+            "fr": "Call Assistant : les appels entrants sont pris sur macOS 27, et vos haut-parleurs et micro reviennent après l’appel."
+          }
+        }
+      ]
+    },
+    {
       "tag": "1.1.21",
       "date": "2026-12-30",
       "items": [

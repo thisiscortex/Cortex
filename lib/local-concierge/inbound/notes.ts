@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { INBOUND_CALL_NOTES_DIR } from '@/lib/paths';
 import type { InboundCallResult } from '@/lib/voice/inbound-call-result';
+import type { InboundCaller } from './caller';
 
 const SESSION_ID = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/;
 const TRANSCRIPT_LIMIT = 256;
@@ -20,6 +21,8 @@ export interface InboundCallTranscriptEntry {
 }
 
 export interface WriteInboundCallNoteInput {
+  /** What the banner showed and Contacts knows; not something the caller said. */
+  caller?: InboundCaller | null;
   sessionId: string;
   receivedAt: string;
   completedAt: string;
@@ -203,6 +206,10 @@ export function renderInboundCallNote(input: WriteInboundCallNoteInput): string 
     `urgency: ${frontmatter(input.result.urgency)}`,
     `caller_name: ${frontmatter(input.result.callerName)}`,
     `callback_number: ${frontmatter(input.result.callbackNumber)}`,
+    ...(input.caller ? [
+      `caller_number: ${frontmatter(input.caller.numbers.join(', ') || null)}`,
+      `caller_trusted: ${input.caller.trusted}`,
+    ] : []),
     'transcribed: true',
     '---',
     '',

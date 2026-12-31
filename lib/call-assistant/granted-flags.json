@@ -11,10 +11,9 @@
     "build: FaceTime Audio owns the live call, Phone exposes no End Call",
     "control, and the native connected transition rarely fires. See HANDOFF.md.",
     "",
-    "NODE_ENV note: feature-flags.ts resolves developmentCallAudio and",
-    "speechImpliedConnection only when NODE_ENV is not production, so a",
-    "packaged release keeps them off no matter what is granted here. That",
-    "boundary is deliberate and this grant does not try to defeat it.",
+    "NODE_ENV note: on macOS the DEV_CALL_AUDIO and",
+    "DEV_SPEECH_IMPLIES_CONNECTION gates also work in a packaged release",
+    "(owner decision, 2026-12-31). Windows call audio stays development only.",
     "The win32 platformFlags select the reviewed VoiceMeeter development",
     "profile only. Electron and the Next applier ignore them for production",
     "Windows, where the signed physical audio route is not certified."

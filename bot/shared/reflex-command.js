@@ -22,6 +22,8 @@ const LIST = new RegExp([
   '(?:how many|what|which|list|show)[^.?!]{0,20}?reflex',
   '^(?:reflex(?:es)?|rèlex)(?:\\s+(?:á|đi|em|nhé))*[\\s?!.]*$',
 ].join('|'), 'iu');
+// "đừng chạy reflex" and "hôm qua anh chạy reflex" are not requests.
+const NOT_NOW = /(?<!\p{L})(?:đừng|không|chưa|khỏi|đã|hôm qua|hôm nọ|lúc nãy|don't|do not|never|not|yesterday|already)(?!\p{L})[^,.;?!\n]{0,15}?(?<!\p{L})(?:run|start|trigger|chạy|kích hoạt|kích|thực hiện|bật)(?!\p{L})/iu;
 const LEAD = /^(?:[\s,.:;-]|(?:để|và|to|and|giúp anh|giùm anh|dùm anh|nhé|đi)(?!\p{L}))+/iu;
 const YES = /^(?:ok(?:ay|ie)?|yes|yep|ừ+m?|uh|có|đúng rồi|đúng|được|đồng ý|chạy|làm|go ahead|go)(?:\s+(?:đi|em|nhé|luôn))*[\s.!]*$/iu;
 
@@ -32,7 +34,7 @@ function parseReflexCommand(body, waiting = false) {
   if (waiting && YES.test(text)) return { confirm: true };
   const word = WORD.exec(text);
   if (!word || text.length > 400) return null;
-  const run = RUN.test(text) && !ABOUT.test(text) && !/(?:reflex|rèlex)\s+(?:nào|gì)/iu.test(text);
+  const run = RUN.test(text) && !NOT_NOW.test(text) && !ABOUT.test(text) && !/(?:reflex|rèlex)\s+(?:nào|gì)/iu.test(text);
   if (!run && (text.length > 120 || !LIST.test(text) || ABOUT.test(text))) return null;
   return {
     mention: true,
@@ -40,6 +42,39 @@ function parseReflexCommand(body, waiting = false) {
     index: word[1] ? Number(word[1]) - 1 : null,
     rest: run ? text.slice(word.index + word[0].length).replace(LEAD, '').trim() : '',
   };
+}
+
+// A batch is several messages sent in a row. Any of them may be the command;
+// what follows it is part of the request. A yes counts only on its own.
+function parseReflexBatch(bodies, waiting = false) {
+  if (bodies.length === 1) return parseReflexCommand(bodies[0], waiting);
+  for (let at = 0; at < bodies.length; at += 1) {
+    const command = parseReflexCommand(bodies[at]);
+    if (!command) continue;
+    const rest = [command.rest, ...bodies.slice(at + 1)].map((line) => String(line).trim()).filter(Boolean).join('\n');
+    return { ...command, rest };
+  }
+  return null;
+}
+
+// "chạy reflex check btc ..." names the Reflex instead of numbering it. The
+// longest name that starts the text wins.
+function namedIn(rest, workspaces) {
+  const text = rest.normalize('NFC').toLowerCase();
+  let best = null;
+  workspaces.forEach((item, index) => {
+    const name = String(item.name).normalize('NFC').toLowerCase();
+    if (!text.startsWith(name) || /[\p{L}\p{N}]/u.test(text.charAt(name.length))) return;
+    if (!best || name.length > best.length) best = { index, length: name.length };
+  });
+  return best && { index: best.index, rest: rest.slice(best.length).replace(LEAD, '').trim() };
+}
+
+// Tells Cortex that something happened; it decides whether any Reflex cares.
+async function reportReflexEvent(request, { event, phone, name, text }) {
+  try {
+    await request({ body: { event, from: phone ? `+${phone}` : '', name, text } });
+  } catch { /* Cortex is off or has no Reflex: the message is handled as usual */ }
 }
 
 const PENDING_MS = 5 * 60 * 1000;
@@ -83,6 +118,10 @@ async function handleReflexCommand({ command, phone, request, contact = '', text
   try {
     const { level, workspaces = [] } = await request({ query: who });
     const owner = level === 'trusted';
+    if (command.index === null && command.rest) {
+      const named = namedIn(command.rest, workspaces);
+      if (named) command = { ...command, ...named, mention: command.run ? command.mention : false };
+    }
     if ((command.mention || command.confirm) && !owner) return null;
     if (command.confirm) {
       const wanted = pending.get(contact);
@@ -121,8 +160,12 @@ async function handleReflexCommand({ command, phone, request, contact = '', text
     return owner ? `${workspace.name} has been accepted and is starting.` : result.reply;
   } catch (error) {
     // Cortex's own messages are safe to show; anything else is not.
-    return error.fromCortex ? error.message : null;
+    if (error.fromCortex) return error.message;
+    // Never leave a command to the AI: it could answer as if the run happened.
+    return inVietnamese(text) || command.confirm
+      ? 'Không kết nối được Reflex, chưa có gì được chạy. Hãy kiểm tra Cortex đang mở.'
+      : 'Reflex cannot be reached, so nothing was run. Check that Cortex is open.';
   }
 }
 
-module.exports = { createReflexClient, handleReflexCommand, parseReflexCommand };
+module.exports = { createReflexClient, handleReflexCommand, parseReflexBatch, parseReflexCommand, reportReflexEvent };

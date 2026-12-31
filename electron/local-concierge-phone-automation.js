@@ -5,6 +5,7 @@
 // child's stdin, so the E.164 number never appears in argv, a URL, an Electron
 // IPC payload, or the renderer. The script has no shell/network/file surface.
 
+const { monitorCallEnd } = require('./local-concierge-call-audio-end');
 const { spawn: spawnDefault, execFile: execFileDefault } = require('node:child_process');
 const fsDefault = require('node:fs');
 // Darwin 27 is macOS 27, whose call banner keeps its status on one known line.
@@ -409,6 +410,18 @@ function waitForDirectKeypadSurface(process, windowMs) {
   } while (Date.now() - started < windowMs);
   return null;
 }
+function clickPoint(x, y) {
+  return safe(() => {
+    const target = $.CGPointMake(x, y);
+    const down = $.CGEventCreateMouseEvent($(), $.kCGEventLeftMouseDown, target, $.kCGMouseButtonLeft);
+    const up = $.CGEventCreateMouseEvent($(), $.kCGEventLeftMouseUp, target, $.kCGMouseButtonLeft);
+    if (!down || !up) return false;
+    $.CGEventPost($.kCGHIDEventTap, down);
+    sleep(0.05);
+    $.CGEventPost($.kCGHIDEventTap, up);
+    return true;
+  }, false);
+}
 function clickReviewedControlCenter(window, control) {
   // Phone's toolbar segment ignores AXPress, so the only way to reach its
   // Keypad is a real mouse press. Aim it at the center of the control that was
@@ -434,16 +447,7 @@ function clickReviewedControlCenter(window, control) {
   const y = point[1] + size[1] / 2;
   if (x < origin[0] || x > origin[0] + extent[0]) return false;
   if (y < origin[1] || y > origin[1] + extent[1]) return false;
-  return safe(() => {
-    const target = $.CGPointMake(x, y);
-    const down = $.CGEventCreateMouseEvent($(), $.kCGEventLeftMouseDown, target, $.kCGMouseButtonLeft);
-    const up = $.CGEventCreateMouseEvent($(), $.kCGEventLeftMouseUp, target, $.kCGMouseButtonLeft);
-    if (!down || !up) return false;
-    $.CGEventPost($.kCGHIDEventTap, down);
-    sleep(0.05);
-    $.CGEventPost($.kCGHIDEventTap, up);
-    return true;
-  }, false);
+  return clickPoint(x, y);
 }
 function openDirectKeypad(process) {
   // A person may already have Phone on its reviewed Keypad surface. Reuse it
@@ -838,6 +842,26 @@ function incomingControlMatches(element, matcher) {
   return [name(element), description(element), value(element)]
     .some((entry) => matcher.test(String(entry).trim()));
 }
+// macOS 27.0.1 draws the call banner in another process: NotificationCenter
+// shows one empty group, with no buttons and no text, under this identifier.
+function isCallBannerShell(element) {
+  const attributes = safe(() => element.attributes(), []);
+  const limit = Math.min(Number(safe(() => attributes.length, 0)) || 0, 32);
+  for (let index = 0; index < limit; index += 1) {
+    const attribute = attributes[index];
+    if (text(() => attribute.name()) !== 'AXIdentifier') continue;
+    return text(() => attribute.value()) === 'FACETIME_NOTIFICATION';
+  }
+  return false;
+}
+// Where Accept sits in that banner, measured on a 338x81 ringing banner. A
+// frame of another shape is never clicked.
+function emptyBannerAcceptPoint(shell) {
+  const origin = safe(() => shell.position(), null);
+  const size = safe(() => shell.size(), null);
+  if (!origin || !size || size[0] < 260 || size[0] > 460 || size[1] < 60 || size[1] > 120) return null;
+  return [origin[0] + size[0] * 0.87, origin[1] + size[1] * 0.31];
+}
 function incomingCallBannerIn(window) {
   const elements = boundedWindowElements(window, 80);
   // A connected/live banner is never eligible for answer even if its tree
@@ -854,6 +878,13 @@ function incomingCallBannerIn(window) {
   // release and carrier. The exact, visible Accept + Decline pair in one
   // NotificationCenter window is the actionable incoming-call signal; do not
   // let an optional presentation label suppress the user-armed answer action.
+  // Never guess beside real controls: a banner that exposes any button is
+  // judged by those alone.
+  if (!elements.some((element) => role(element) === 'AXButton')) {
+    const shell = elements.find(isCallBannerShell);
+    const point = shell ? emptyBannerAcceptPoint(shell) : null;
+    if (point) return { point };
+  }
   return accept && decline ? { accept, decline } : null;
 }
 function incomingCallBanner() {
@@ -1460,8 +1491,12 @@ function answerInbound() {
   // NotificationCenter's incoming control can ignore AXPress just as Phone's
   // Keypad toolbar does. Click the center of this exact, visible Accept button
   // first; the semantic AXPress is retained only as the same-control fallback.
-  const clicked = clickReviewedControlCenter(banner.window, banner.accept);
-  if (!clicked && !pressExactAXPress(banner.accept)) return { ok: false, code: 'phone_answer_control_press_failed' };
+  if (banner.point) {
+    if (!clickPoint(banner.point[0], banner.point[1])) return { ok: false, code: 'phone_answer_control_press_failed' };
+  } else {
+    const clicked = clickReviewedControlCenter(banner.window, banner.accept);
+    if (!clicked && !pressExactAXPress(banner.accept)) return { ok: false, code: 'phone_answer_control_press_failed' };
+  }
   timing('answer_press', pressStarted, true);
   stage('answer_connect');
   // The reviewed physical action is sufficient for the user-armed inbound
@@ -1867,6 +1902,9 @@ function createMacosPhoneAutomationRunner({
   acceptPressOnlyDial = false,
   // Ends a hands-free call on builds that expose no end control at all.
   quitFaceTimeToEnd = false,
+  // Spotlight places the call, so nothing is pressed inside Phone: the devices
+  // are checked through CoreAudio instead of opening Phone's Video menu.
+  audioOnlyPreflight = false,
   // Optional best-effort accelerant (see local-concierge-cua-keypad.js): a
   // background, verified click that can open Phone's Keypad popover faster
   // than the JXA program's own CGEvent click, without moving the real
@@ -2279,6 +2317,9 @@ function createMacosPhoneAutomationRunner({
     // an earlier gate (Wi-Fi, media preflight) ends up blocking the call
     // before phoneAutomation.probe()/dial() would otherwise have reached it.
     ensureAppOpen: async () => {
+      // A Spotlight dial needs nothing from the Phone app before the call, so
+      // opening it only costs time and puts a window in the person's way.
+      if (audioOnlyPreflight) return true;
       try {
         const alreadyRunning = await resolvePhonePid(execFile);
         if (alreadyRunning) return true;
@@ -2294,6 +2335,18 @@ function createMacosPhoneAutomationRunner({
     },
     probe: async () => {
       freshIdleProofExpiresAt = 0;
+      if (audioOnlyPreflight) {
+        const [route, busy] = await Promise.all([
+          systemAudioRoute.probe(), systemAudioRoute.callAudioActive?.(),
+        ]);
+        return Object.freeze({
+          ok: route?.inputAvailable === true && route?.outputAvailable === true,
+          keypad: true, // not used by this dial path
+          inputAvailable: route?.inputAvailable === true,
+          outputAvailable: route?.outputAvailable === true,
+          currentCall: busy === true ? 'busy' : 'idle',
+        });
+      }
       // The audio-device inventory and the Phone AX probe are independent
       // subsystems (CoreAudio vs. accessibility) queried by different child
       // processes, so run them concurrently instead of paying their latency
@@ -2337,7 +2390,12 @@ function createMacosPhoneAutomationRunner({
         lease = await systemAudioRoute.prepare(options);
         activeRouteLease = lease;
         log({ event: 'audio_route_leased' });
-        const result = await runJxa({ command: 'prepare' }, options);
+        const result = !audioOnlyPreflight
+          ? await runJxa({ command: 'prepare' }, options)
+          // prepare() above already read the switched devices back.
+          : await systemAudioRoute.callAudioActive?.() === true
+            ? { ok: false, code: 'current_call_busy' }
+            : { ok: true, state: 'ready' };
         if (result?.ok !== true || result.state !== 'ready') await restoreExactLease(lease);
         return result;
       } catch (error) {
@@ -2409,12 +2467,21 @@ function createMacosPhoneAutomationRunner({
     // Pure observation: this never opens Phone or acquires the process-wide
     // audio-route lease, so an armed inbound watch cannot disturb another call
     // or continuously reconfigure the user's audio devices.
-    watchInbound: async (options = {}) => runJxa({ command: 'watch_inbound' }, options, { launchPhone: false }),
+    watchInbound: async (options = {}) => {
+      const result = await runJxa({ command: 'watch_inbound' }, options, { launchPhone: false });
+      // A banner with no text cannot say whether it is ringing or already the
+      // person's own call; a microphone in use can.
+      if (result?.state === 'ringing' && await systemAudioRoute.inputInUse?.()) return { ...result, state: 'busy' };
+      return result;
+    },
     answer: async (options = {}) => {
       exactRequest({ command: 'answer' });
       exactRunOptions(options);
       if (activeRouteLease) {
         automationError('A Phone audio route is already active.', 'phone_audio_route_busy');
+      }
+      if (await systemAudioRoute.inputInUse?.()) {
+        return { ok: false, code: 'phone_inbound_call_not_ringing' };
       }
       let lease = null;
       try {
@@ -2445,7 +2512,11 @@ function createMacosPhoneAutomationRunner({
     monitorEnd: async (options) => {
       const lease = activeRouteLease;
       if (!lease) automationError('The Phone audio route is not active.', 'phone_audio_route_missing');
-      return restoreAfterEnded(await runJxa({ command: 'monitor_end' }, options), lease);
+      return restoreAfterEnded(await monitorCallEnd({
+        banner: (signal) => runJxa({ command: 'monitor_end' }, { ...options, signal }),
+        callAudioActive: systemAudioRoute.callAudioActive,
+        signal: options?.signal,
+      }), lease);
     },
     // This is invoked only after an explicit renderer confirmation that the
     // inbound caller ended. It has no JXA/Phone side effect: it restores the
@@ -2458,7 +2529,12 @@ function createMacosPhoneAutomationRunner({
     },
     reconcileIdle: async () => {
       const lease = activeRouteLease;
-      return restoreAfterEnded(await runJxa({ command: 'reconcile_idle' }), lease, {
+      let result = await runJxa({ command: 'reconcile_idle' });
+      // An empty banner proves nothing either way; silent call audio does.
+      if (result?.ok !== true && await systemAudioRoute.callAudioActive?.() === false) {
+        result = { ok: true, state: 'ended' };
+      }
+      return restoreAfterEnded(result, lease, {
         restoreActiveIfMissing: true,
       });
     },

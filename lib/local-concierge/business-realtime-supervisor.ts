@@ -4,6 +4,8 @@ import type {
 } from './types';
 
 export const LOCAL_CONCIERGE_CONNECTED_MEDIA_WATCHDOG_MS = 30_000;
+/** Once the macOS voice is up, the dial and the ringing get their own window. */
+export const LOCAL_CONCIERGE_MACOS_ANSWER_WATCHDOG_MS = 75_000;
 export const LOCAL_CONCIERGE_AUDIO_ENERGY_WATCHDOG_MS = 20_000;
 /**
  * Phone Link can leave an outbound call in ringing state longer than the
@@ -68,6 +70,8 @@ export interface LocalConciergeSupervisorStartHandlers {
 
 export interface LocalConciergeBusinessRealtimeSupervisorPort {
   listPending(): Promise<LocalConciergeAutomaticRealtimePending[]>;
+  /** The voice peer is connected, muted; a waiting dial may start. */
+  voiceReady?(pending: LocalConciergeAutomaticRealtimePending): void;
   reportMediaState?(
     pending: LocalConciergeAutomaticRealtimePending,
     state: 'media_connected' | 'audio_active' | 'output_energy' | 'disclosure_complete',
@@ -469,6 +473,15 @@ export class LocalConciergeBusinessRealtimeSupervisor {
   private markConnected(task: ActiveTask): void {
     if (task.settling || this.active !== task) return;
     task.mediaConnected = true;
+    this.port.voiceReady?.(task.pending);
+    // Dialing starts only now on macOS, so the time the voice took to connect
+    // must not be taken out of the time the other person has to answer.
+    if (this.watchdogMs === undefined && !usesWindowsRealtimeSupervisorFlow(task.pending) && !task.nativeConnected) {
+      this.clearWatchdog(task);
+      task.watchdog = this.setTimer(() => {
+        void this.fail(task, 'Cortex did not see the call answered before the connected-call deadline.');
+      }, LOCAL_CONCIERGE_MACOS_ANSWER_WATCHDOG_MS);
+    }
     if (usesWindowsRealtimeSupervisorFlow(task.pending) && !task.mediaStateReported) {
       task.mediaStateReported = true;
       void this.port.reportMediaState?.(task.pending, 'media_connected')?.catch(() => {});

@@ -3,14 +3,14 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
-import { readReflexAccess, reflexLevel, workspacesFor, writeReflexAccess } from './access';
+import { readReflexAccess, reflexLevel, workspacesFor, writeReflexAccess, setReflexSources } from './access';
 import type { ReflexWorkspaceRecord } from './store';
 
 const file = () => path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'reflex-access-')), 'reflex-access.json');
 
 test('nobody is trusted and nothing is public until the owner says so', () => {
   const empty = readReflexAccess(file());
-  assert.deepEqual(empty, { trustedNumbers: [], publicWorkspaces: [] });
+  assert.deepEqual(empty, { trustedNumbers: [], publicWorkspaces: [], sources: {} });
   assert.equal(reflexLevel('callbot', '+14155550123', empty), 'public');
 });
 
@@ -40,4 +40,13 @@ test('the public sees only workspaces marked public', () => {
   const access = { trustedNumbers: [], publicWorkspaces: ['b'] };
   assert.deepEqual(workspacesFor('public', workspaces, access).map((item) => item.id), ['b']);
   assert.equal(workspacesFor('trusted', workspaces, access).length, 2);
+});
+
+test('setting event sources keeps numbers and public workspaces, and an empty list removes them', () => {
+  const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'reflex-sources-')), 'access.json');
+  writeReflexAccess({ trustedNumbers: ['+14155550123'], publicWorkspaces: ['a'] }, file);
+  setReflexSources('b', { events: ['whatsapp-call'], details: false }, file);
+  assert.deepEqual(readReflexAccess(file), { trustedNumbers: ['+14155550123'], publicWorkspaces: ['a'], sources: { b: { events: ['whatsapp-call'], details: false } } });
+  setReflexSources('b', { events: [], details: false }, file);
+  assert.deepEqual(readReflexAccess(file).sources, {});
 });

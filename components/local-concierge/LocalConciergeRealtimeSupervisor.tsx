@@ -70,6 +70,13 @@ const port: LocalConciergeBusinessRealtimeSupervisorPort = {
       : [];
   },
 
+  voiceReady(pending) {
+    const nativeApi = window as typeof window & {
+      claudeSessions?: { localConciergeVoiceReady?: (campaignId: string) => void };
+    };
+    nativeApi.claudeSessions?.localConciergeVoiceReady?.(pending.campaignId);
+  },
+
   async reportMediaState(pending, state) {
     await mutation(campaignPath(pending, 'report-media-state'), { state });
   },

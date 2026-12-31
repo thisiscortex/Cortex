@@ -1,9 +1,11 @@
 import { randomBytes, timingSafeEqual } from 'node:crypto';
 import type { EngineKind } from '@/lib/engines/types';
 import {
+  contactCallIntentFromUserMessage,
   directCallIntentFromUserMessage,
   type LocalConciergeDirectCallIntent,
 } from './authority';
+import { resolveContactNumber, type ContactResolution } from './contacts';
 
 /**
  * Provider-facing tools deliberately use workflow verbs rather than exposing
@@ -69,6 +71,8 @@ interface CapabilityRecord extends Omit<LocalConciergeMcpTurnCapability, 'allowe
   allowedCampaignIds: Set<string>;
   /** Host-parsed, one-use private intent. Never included in publicCapability. */
   directCallIntent: LocalConciergeMcpDirectCallIntent | null;
+  /** A call by name, until the host looks the number up. */
+  contactCallIntent: { contactQuery: string; purpose: string } | null;
 }
 
 export interface LocalConciergeMcpCapabilityBinding {
@@ -281,6 +285,9 @@ export function mintLocalConciergeMcpTurnCapability(input: {
     evidenceDigest: evidenceDigest(input.evidenceDigest),
     explicitCallConsent: input.explicitCallConsent === true,
     directCallIntent,
+    contactCallIntent: input.explicitCallConsent === true && !directCallIntent
+      ? contactCallIntentFromUserMessage(actualUserMessage)
+      : null,
     surface: LOCAL_CONCIERGE_MCP_SURFACE,
     allowedCampaignIds,
     expiresAt: now + LOCAL_CONCIERGE_CAPABILITY_TTL_MS,
@@ -303,6 +310,27 @@ export function consumeLocalConciergeMcpDirectCallIntent(
   }
   record.directCallIntent = null;
   return Object.freeze({ mode: 'automatic' as const, phoneNumber: intent.phoneNumber, purpose: intent.purpose });
+}
+
+/**
+ * Look up the name of a call-by-name turn. A unique match becomes the direct
+ * intent; anything else is returned so the user can say which number.
+ */
+export async function resolveLocalConciergeMcpContactCallIntent(
+  input: LocalConciergeMcpCapabilityBinding,
+  resolve: typeof resolveContactNumber = resolveContactNumber,
+): Promise<ContactResolution | null> {
+  const record = requireRecord(input);
+  const intent = record.contactCallIntent;
+  if (!intent) return null;
+  const found = await resolve(intent.contactQuery);
+  if (found.status === 'one' && record.contactCallIntent === intent) {
+    record.contactCallIntent = null;
+    record.directCallIntent = Object.freeze({
+      mode: 'automatic' as const, phoneNumber: found.contact.phone, purpose: intent.purpose,
+    });
+  }
+  return found;
 }
 
 /** Validate the opaque grant and optionally pin it to expected host claims. */

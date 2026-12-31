@@ -117,7 +117,13 @@ const { createIosSimulatorController } = require('./ios-simulator-main');
 const { createAndroidEmulatorController } = require('./android-emulator-main');
 const { startLocalConciergeHost } = require('./local-concierge-host');
 const { createLocalConciergeCallController } = require('./local-concierge-main');
-const { createMacosContinuityAssistedAdapter } = require('./local-concierge-macos');
+const {
+  createMacosContinuityAssistedAdapter, usesFaceTimeCalling, usesSpotlightDialing,
+} = require('./local-concierge-macos');
+const { createMacosFaceTimeAutomationRunner } = require('./local-concierge-facetime-automation');
+const { createSpotlightDialer } = require('./local-concierge-spotlight-dial');
+const { createVoiceReadyGate } = require('./local-concierge-voice-ready');
+const { registerCallUiProbeIpc } = require('./local-concierge-call-ui-probe');
 const { createWindowsPhoneLinkAdapter } = require('./local-concierge-windows');
 const {
   readWindowsCallAudioStatus,
@@ -656,13 +662,17 @@ function windowsPhoneAutomationEnabled() {
     && exactFlag('CORTEX_LOCAL_CONCIERGE_WINDOWS_VOICEMEETER');
 }
 
+const localConciergeVoiceReady = createVoiceReadyGate();
+ipcMain.on('local-concierge:voice-ready', (event, campaignId) => {
+  if (isExactTrustedTopFrame(event, mainWindow, APP_URL)) localConciergeVoiceReady.signal(campaignId);
+});
+
 function macosPhoneDialStrategy() {
-  // The reviewed Phone Keypad action is the automatic mechanism. A tel: URL
-  // can stop at macOS's user-confirmed "Click to Call" notification, so keep
-  // it an explicit diagnostic/manual-surface opt-in, never an automatic retry.
-  return process.env.CORTEX_LOCAL_CONCIERGE_DEV_PHONE_DIAL_STRATEGY === 'tel'
-    ? 'tel'
-    : 'keypad';
+  // `open tel:` can stop at macOS's "Click to Call" confirmation, so it stays
+  // an explicit diagnostic opt-in, never an automatic retry. The same link
+  // entered in Spotlight dials at once; older Phone-app Macs keep the Keypad.
+  if (process.env.CORTEX_LOCAL_CONCIERGE_DEV_PHONE_DIAL_STRATEGY === 'tel') return 'tel';
+  return process.platform === 'darwin' && usesSpotlightDialing() ? 'spotlight' : 'keypad';
 }
 
 function validLocalConciergeLaunchToken(value) {
@@ -775,6 +785,10 @@ function updateWindowsInboundTray(state) {
 }
 
 function startServer() {
+  if (process.platform === 'darwin' && app.isPackaged) {
+    process.env.CORTEX_AUDIO_SWITCH_PATH = path.join(process.resourcesPath, 'cortex-audio-switch');
+    process.env.CORTEX_BANNER_TEXT_PATH = path.join(process.resourcesPath, 'cortex-banner-text');
+  }
   if (isDev) return; // next dev is already running on PORT
 
   const standaloneDir = path.join(process.resourcesPath, 'standalone');
@@ -2924,6 +2938,19 @@ app.whenReady().then(async () => {
     getMainWindow: () => mainWindow,
     getAppUrl: () => APP_URL,
   });
+  registerCallUiProbeIpc({
+    ipcMain,
+    // The card lives in the Call Assistant window, not the workspace.
+    isTrusted: (event) => callAssistantWindow?.isSender(event) === true,
+    shell,
+    systemPreferences,
+    BrowserWindow,
+    dial: (phone) => createSpotlightDialer({ clipboard }).dial(phone),
+    helperPath: app.isPackaged
+      ? path.join(process.resourcesPath, 'cortex-call-ui-probe')
+      : path.join(__dirname, '..', 'native', 'macos-call-ui-probe', 'build', 'cortex-call-ui-probe'),
+    logDirectory: path.join(app.getPath('userData'), 'call-ui-probe'),
+  });
   accountantController = createAccountantController({
     BrowserWindow,
     ipcMain,
@@ -3459,7 +3486,10 @@ app.whenReady().then(async () => {
             : path.join(process.resourcesPath, 'standalone', 'addons', 'cua-driver', 'runtime-descriptor.json'),
         })
         : null;
-      const phoneRunner = callSystemAudioRoute
+      const faceTimeCalling = !!callSystemAudioRoute && usesFaceTimeCalling();
+      const phoneRunner = faceTimeCalling
+        ? createMacosFaceTimeAutomationRunner({ systemAudioRoute: callSystemAudioRoute, sourceEnv: process.env })
+        : callSystemAudioRoute
         ? createMacosPhoneAutomationRunner({
           sourceEnv: process.env,
           systemAudioRoute: callSystemAudioRoute,
@@ -3474,11 +3504,20 @@ app.whenReady().then(async () => {
           // Hands-free calling needs an ending even when no end control is
           // exposed to accessibility at all.
           quitFaceTimeToEnd: exactFlag('CORTEX_LOCAL_CONCIERGE_DEV_QUIT_FACETIME_TO_END'),
+          audioOnlyPreflight: macosPhoneDialStrategy() === 'spotlight',
           cuaKeypadOpener,
         })
         : null;
       // Opening Phone is the first step of every call check: a missing
       // Accessibility grant raises the same popup Jarvis voice does.
+      const spotlightDialer = callSystemAudioRoute && macosPhoneDialStrategy() === 'spotlight'
+        ? createSpotlightDialer({
+          clipboard,
+          log: (entry) => fs.appendFile(
+            path.join(app.getPath('userData'), 'local-concierge-call-diagnostics.ndjson'),
+            `${JSON.stringify({ at: new Date().toISOString(), ...entry })}\n`, { mode: 0o600 }, () => {}),
+        })
+        : null;
       const phoneAutomation = phoneRunner && {
         ...phoneRunner,
         ensureAppOpen: () => {
@@ -3535,6 +3574,8 @@ app.whenReady().then(async () => {
               openExternal: (url) => shell.openExternal(url),
               automatedPhoneEnabled: phoneHostOptions.automatedPhoneEnabled,
               automatedDialStrategy: phoneHostOptions.automatedDialStrategy,
+              spotlightDialer,
+              voiceReady: localConciergeVoiceReady,
               phoneAutomation,
               mediaPreflight: callMediaPreflight
                 ? async () => {

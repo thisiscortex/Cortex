@@ -3,6 +3,7 @@
 import { AudioLines, Download, Lock, Mic, MonitorSmartphone, PersonStanding, PhoneCall, RotateCw, Sparkles } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import OutboundCallCard from './OutboundCallCard';
+import CallUiProbeCard from './CallUiProbeCard';
 import CallRecordingCard from './CallRecordingCard';
 import CallTextCard from './CallTextCard';
 import CallTaskFolderCard from './CallTaskFolderCard';
@@ -87,6 +88,7 @@ export default function CallAssistantSettings() {
           <div className={styles.hint}>{t('greetingFixed')} {t('historyHint')}</div>
         </div>
       </div>
+      {mac && <CallUiProbeCard />}
     </section>
   );
 }

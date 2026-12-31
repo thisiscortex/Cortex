@@ -9,10 +9,15 @@
 
 const { execFile: execFileDefault } = require('node:child_process');
 const fsDefault = require('node:fs');
+const path = require('node:path');
 
 const SWITCH_AUDIO_SOURCE_PATHS = Object.freeze([
   '/opt/homebrew/bin/SwitchAudioSource',
   '/usr/local/bin/SwitchAudioSource',
+  // Cortex's own helper, so a Mac without Homebrew's copy can still switch:
+  // the packaged one, then a development checkout's build.
+  ...(process.resourcesPath ? [path.join(process.resourcesPath, 'cortex-audio-switch')] : []),
+  path.join(__dirname, '..', 'native', 'macos-audio-switch', 'build', 'cortex-audio-switch'),
 ]);
 const TARGET_INPUT = 'BlackHole 2ch';
 const TARGET_OUTPUT = 'BlackHole 16ch';
@@ -386,8 +391,32 @@ function createMacosSystemAudioRoute({
     });
   }
 
+  /** Cortex's own helper, the only tool that can answer the two checks below. */
+  function askHelper(args) {
+    const helper = SWITCH_AUDIO_SOURCE_PATHS.find(
+      (candidate) => candidate.endsWith('cortex-audio-switch') && fs.existsSync(candidate));
+    if (!helper) return Promise.resolve(null);
+    return new Promise((resolve) => {
+      execFile(helper, args, { timeout: commandTimeoutMs, env: childEnv, encoding: 'utf8' },
+        (error, stdout) => resolve(error ? null : String(stdout).trim() === '1'));
+    });
+  }
+
+  /**
+   * True while some app records from the default microphone, which during a
+   * Continuity call is the call itself. Without the helper it answers false.
+   */
+  async function inputInUse() {
+    return await askHelper(['-r', '-t', 'input']) === true;
+  }
+
+  /** Whether the call daemon is using audio; null when that cannot be told. */
+  const callAudioActive = () => askHelper(['-p']);
+
   return Object.freeze({
     probe,
+    inputInUse,
+    callAudioActive,
     prepare,
     restore: restoreLease,
     restoreActive: async () => {

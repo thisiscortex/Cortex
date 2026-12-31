@@ -34,13 +34,30 @@ const MACOS_CONTINUITY_CAPABILITY_TAG_BYTES = 16;
 const MAX_MACOS_CONTINUITY_CAPABILITY_BYTES = 4 * 1024;
 const MAX_NONCE_BYTES = 48;
 const MIN_NONCE_BYTES = 12;
-const AUTOMATED_DIAL_STRATEGIES = new Set(['tel', 'keypad']);
+const AUTOMATED_DIAL_STRATEGIES = new Set(['tel', 'keypad', 'spotlight']);
+/** How long the dial waits for the AI voice connection before giving up. */
+const VOICE_READY_TIMEOUT_MS = 25_000;
 
 /** The current macOS Phone app installation locations, checked without launch. */
 const MACOS_PHONE_APP_PATHS = Object.freeze([
   '/System/Applications/Phone.app',
   '/Applications/Phone.app',
 ]);
+const MACOS_FACETIME_APP_PATH = '/System/Applications/FaceTime.app';
+
+/** macOS 14 and 15 (Darwin 23, 24) have no Phone app; FaceTime places the call. */
+function usesFaceTimeCalling({ fs = fsDefault, release = os.release() } = {}) {
+  const major = Number(String(release).split('.')[0]);
+  return major < 25 && !MACOS_PHONE_APP_PATHS.some((target) => safeExists(fs, target));
+}
+
+/**
+ * Where an outgoing call is opened from Spotlight: Macs without the Phone app,
+ * and macOS 27, where `tel:` entered there dials without a confirmation.
+ */
+function usesSpotlightDialing({ fs = fsDefault, release = os.release() } = {}) {
+  return Number(String(release).split('.')[0]) >= 27 || usesFaceTimeCalling({ fs, release });
+}
 
 /**
  * Wire format, with every binary field encoded as canonical unpadded
@@ -294,7 +311,8 @@ function safeExists(fs, target) {
 
 function createReadiness({ platform, fs }) {
   const isMacos = platform === 'darwin';
-  const phoneAppAvailable = isMacos && MACOS_PHONE_APP_PATHS.some((target) => safeExists(fs, target));
+  const phoneAppAvailable = isMacos && (MACOS_PHONE_APP_PATHS.some((target) => safeExists(fs, target))
+    || (usesFaceTimeCalling({ fs }) && safeExists(fs, MACOS_FACETIME_APP_PATH)));
   return {
     // Keep ordinary dial readiness conservative. Phone reachability,
     // connectivity, onboarding and current-call state are intentionally not
@@ -621,6 +639,9 @@ function createMacosContinuityAssistedAdapter({
   phoneAutomation = automatedPhoneEnabled ? createMacosPhoneAutomationRunner() : null,
   wifiReadiness = automatedPhoneEnabled ? createMacosWifiReadinessProbe() : null,
   mediaPreflight = null,
+  // 'spotlight' strategy only: opens the call, and waits for the AI voice.
+  spotlightDialer = null,
+  voiceReady = null,
   fs = fsDefault,
   platform = process.platform,
   now = Date.now,
@@ -634,8 +655,10 @@ function createMacosContinuityAssistedAdapter({
   if (!fs || typeof fs.existsSync !== 'function' || typeof openExternal !== 'function' || typeof now !== 'function'
     || (automatedPhoneEnabled && (!phoneAutomation
       || typeof phoneAutomation.probe !== 'function'
-      || typeof phoneAutomation.dial !== 'function'
-      || (automatedDialStrategy === 'tel' && typeof phoneAutomation.prepareForExternalDial !== 'function')
+      || (automatedDialStrategy !== 'spotlight' && typeof phoneAutomation.dial !== 'function')
+      || (automatedDialStrategy !== 'keypad' && typeof phoneAutomation.prepareForExternalDial !== 'function')
+      || (automatedDialStrategy === 'spotlight'
+        && (typeof spotlightDialer?.dial !== 'function' || typeof voiceReady?.wait !== 'function'))
       || typeof phoneAutomation.monitor !== 'function'
       || typeof phoneAutomation.monitorEnd !== 'function'
       || (phoneAutomation.reconcileIdle !== undefined && typeof phoneAutomation.reconcileIdle !== 'function')
@@ -804,6 +827,23 @@ function createMacosContinuityAssistedAdapter({
       });
       if (!prepared || prepared.ok !== true || prepared.state !== 'ready') return prepared;
       if (dialTask.abortController.signal.aborted) return undefined;
+      if (automatedDialStrategy === 'spotlight') {
+        const { signal } = dialTask.abortController;
+        // The audio route is ours, so the voice can connect now. Dialing only
+        // starts once it has: the person answering is never met by silence.
+        const ready = voiceReady.wait(scope.campaignId, { timeoutMs: VOICE_READY_TIMEOUT_MS, signal });
+        reportDialing();
+        try {
+          if (await ready !== true) throw new Error('voice_not_ready');
+          await spotlightDialer.dial(payload.phone, { signal });
+          await phoneAutomation.confirmExternalDial?.({ signal });
+        } catch (error) {
+          // Nothing is left to hang up when the call was never opened.
+          if (!signal.aborted) await phoneAutomation.release?.();
+          throw error;
+        }
+        return { ok: true, state: 'dialing' };
+      }
       await Promise.resolve(openExternal(`tel:${payload.phone}`));
       return { ok: true, state: 'dialing' };
     });
@@ -1184,6 +1224,8 @@ module.exports = {
   MACOS_CONTINUITY_CAPABILITY_TAG_BYTES,
   MACOS_CONTINUITY_CAPABILITY_TOKEN_FORMAT,
   MACOS_PHONE_APP_PATHS,
+  usesFaceTimeCalling,
+  usesSpotlightDialing,
   LocalConciergeMacosAdapterError,
   // The sealed capability format is platform-neutral at the host boundary.
   // Windows Phone Link uses the same one-launch key and scope checks; keep the

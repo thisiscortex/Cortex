@@ -146,7 +146,7 @@ const BASE_TOOLS = [
     sessionId: { type: 'string', pattern: '^[A-Za-z0-9_-]{8,128}$' },
     message: { type: 'string', minLength: 1, maxLength: 2000 },
   }, ['provider', 'sessionId'], true, false, true),
-  tool('cortex_reflex_schedule_status', 'List the Cortex schedules that wake the Stimulus session of a Cortex Reflex workspace: taskId, schedule (RRULE), prompt, enabled, next and last run. Read-only.'),
+  tool('cortex_reflex_schedule_status', 'List the Cortex schedules that wake the Stimulus session of a Cortex Reflex workspace: taskId, schedule (RRULE), prompt, enabled, next and last run; also eventTriggers, the events that wake each workspace. Read-only.'),
   tool('cortex_reflex_schedule_set', 'Create, change or remove a Cortex schedule on the Stimulus session of a Cortex Reflex workspace (the session id is in the Settings session\'s first message). Create: stimulusSessionId + rrule (e.g. RRULE:FREQ=DAILY;BYHOUR=9;BYMINUTE=0; MINUTELY needs INTERVAL of 5 or more; prompt defaults to "Follow STIMULUS.md in this folder."). Change: taskId + any of rrule, prompt, name, enabled (false pauses). Remove: taskId + delete:true. Each fire runs a real agent turn and uses provider quota, and only runs while Cortex is open; every call needs the user\'s approval on a card. Only Stimulus sessions of Reflex workspaces can be scheduled this way.', {
     stimulusSessionId: { type: 'string', pattern: '^[A-Za-z0-9_-]{8,128}$' },
     taskId: { type: 'string', pattern: '^[A-Za-z0-9_-]{1,200}$', description: 'From cortex_reflex_schedule_status; omit to create.' },
@@ -157,6 +157,12 @@ const BASE_TOOLS = [
     delete: { type: 'boolean' },
     fullAccess: { type: 'boolean', description: 'Also set the Stimulus session to Full access (needed for a scheduled run to use the network, e.g. to call the webhook with curl: its sandbox has none and nobody can approve). Shown on the approval card.' },
   }, [], true),
+  tool('cortex_reflex_event_set', 'Choose which events wake the Stimulus session of a Cortex Reflex workspace (the session id is in the Settings session\'s first message). events replaces the current list: whatsapp-call (incoming WhatsApp call to CallBot), whatsapp-message (direct message to the auto-reply bot), whatsapp-group (message in an accounting group), phone-call (Call Assistant answered a call, macOS); an empty list removes them. These are mostly caused by strangers; every call needs the user\'s approval on a card.', {
+    stimulusSessionId: { type: 'string', pattern: '^[A-Za-z0-9_-]{8,128}$' },
+    events: { type: 'array', maxItems: 4, items: { type: 'string', enum: ['whatsapp-call', 'whatsapp-message', 'whatsapp-group', 'phone-call'] } },
+    includeDetails: { type: 'boolean', description: 'Also pass the sender\'s name and message text, not only the number. Default false.' },
+    fullAccess: { type: 'boolean', description: 'Also set the Stimulus session to Full access (needed for an event run to use the network or run commands unattended). Risky with events from strangers; shown on the approval card.' },
+  }, ['stimulusSessionId', 'events'], true),
   tool('cortex_reflex_test_status', 'Follow one cortex_reflex_test through the Reflex worker log by eventId: waiting, running, done or failed (with the worker\'s reason). waitMs (up to 25000) waits for a terminal state.', {
     eventId: { type: 'string', minLength: 8, maxLength: 64 },
     waitMs: { type: 'integer', minimum: 0, maximum: 25000 },

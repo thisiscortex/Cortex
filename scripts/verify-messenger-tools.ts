@@ -53,6 +53,9 @@ rejects({ tool: 'telegram_credentials_set', arguments: { apiId: 1.5 } }, 'apiId 
 ok('telegram_credentials_set', { apiId: 12345, apiHash: '0123456789abcdef0123456789abcdef' });
 ok('telegram_credentials_set', { apiId: 12345 });
 rejects({ tool: 'cortex_reflex_set', arguments: { providers: {} } }, 'empty provider flags');
+ok('cortex_reflex_event_set', { stimulusSessionId: 'abcdefgh-1234', events: ['whatsapp-call'] });
+ok('cortex_reflex_event_set', { stimulusSessionId: 'abcdefgh-1234', events: [] });
+rejects({ tool: 'cortex_reflex_event_set', arguments: { stimulusSessionId: 'abcdefgh-1234', events: ['sms'] } }, 'unknown event');
 ok('cortex_reflex_set', { providers: { claude: false, codex: false } });
 ok('cortex_reflex_webhook', { provider: 'codex' });
 ok('cortex_reflex_test', { provider: 'claude', sessionId: 'abcdefgh-1234', message: 'pong' });

@@ -10,6 +10,7 @@ import { accountantAccountIdOf, accountIdOf, readBlacklist, readReplyLimit, read
 import { accountantCompanyDelete, accountantCompanySave, accountantCompanySet, accountantConversationList, accountantConversationNew, accountantConversationSelect, accountantSheetsConnect, accountantSetupApply, accountantSheetsDisconnect, accountantSkillSet, accountantStatus, accountantSync } from './accountant';
 import { whatsappContactAdd, whatsappContactPersonaGet, whatsappContactPersonaSet, whatsappContactsList, whatsappConversationChange, whatsappConversationList } from './contacts';
 import { whatsappAccountAdd, whatsappAccountRemove, whatsappAccountRename, whatsappAccountsList, whatsappAutoReplySet, whatsappLogout, whatsappLogs, whatsappSetRunning, whatsappStatus } from './whatsapp';
+import { reflexEventSet } from './reflex-event';
 import { reflexScheduleSet, reflexScheduleStatus } from './reflex-schedule';
 import { reflexSessionCreate, reflexSessionStatus, reflexTest, reflexTestStatus, reflexWebhook } from './reflex';
 
@@ -146,6 +147,7 @@ export async function runMessengerTool(authority: MessengerAuthority, tool: stri
     case 'cortex_reflex_test_status': return reflexTestStatus(args);
     case 'cortex_reflex_schedule_status': return reflexScheduleStatus();
     case 'cortex_reflex_schedule_set': return reflexScheduleSet(authority, args);
+    case 'cortex_reflex_event_set': return reflexEventSet(authority, args);
     case 'accountant_status': return accountantStatus(authority, args);
     case 'whatsapp_send_message': return sendMessages(authority, 'whatsapp', args, () => {
       const status = getBotStatus(accountIdOf(args));

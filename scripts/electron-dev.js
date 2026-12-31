@@ -51,6 +51,9 @@ const DEVELOPMENT_PORT_RANGE = productPortRange(activeProductProfile, 'desktop',
 const ELECTRON_EXECUTABLE = require('electron');
 require('./build-notification-permission.cjs').buildNotificationPermission();
 require('./build-mac-keyboard.cjs').buildMacKeyboard();
+require('./build-audio-switch.cjs').buildAudioSwitch();
+require('./build-audio-switch.cjs').buildBannerText();
+require('./build-audio-switch.cjs').buildCallUiProbe();
 require('./build-claude-desktop-bridge.cjs').buildClaudeDesktopBridge();
 if (typeof ELECTRON_EXECUTABLE !== 'string'
   || !path.isAbsolute(ELECTRON_EXECUTABLE)

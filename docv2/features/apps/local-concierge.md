@@ -194,3 +194,115 @@ Next rewrites to `localhost`.
 
 On macOS 26.2 the banner's End button sits late in the NotificationCenter tree
 (node 125 of 129), so the hang-up sweeps it from the end after the index hints.
+
+## macOS 14 and 15 (FaceTime, no Phone app)
+
+Not yet verified on a real macOS 14/15 Mac. On Darwin below 25 without
+`Phone.app`, `electron/main.js` picks the `spotlight` dial strategy and the
+FaceTime runner (`electron/local-concierge-facetime-automation.js`). The order
+is fixed: lease the call audio, report `dialing`, wait up to 25 s for the AI
+voice (`local-concierge:voice-ready`), then
+`electron/local-concierge-spotlight-dial.js` sends Cmd+Space, paste
+`tel:<number>` and Return through `osascript`. `open tel:` from a shell does not
+work on those releases. Nothing is read back; if Spotlight does not appear, no
+key is typed. No voice means no call.
+
+FaceTime's menus are never read. A menu check here opened FaceTime and then
+refused to dial. The audio route switches the system devices and reads them back
+through `cortex-audio-switch`, so FaceTime must stay on "Use System Setting".
+Busy and end-of-call use call audio (`-p`, macOS 14.2 and later), with the
+banner as the fallback; that `avconferenced` carries the audio on 14/15 is not
+yet measured.
+
+FaceTime and banner controls are matched by label and are unmeasured. The
+setup card at the bottom of Call Assistant records them in three steps: Cortex
+opens FaceTime, records an incoming call, and dials the person's other phone
+itself (`electron/local-concierge-call-ui-probe.js`). Call Assistant install is
+still refused on Intel Macs.
+
+On a Spotlight dial (macOS 27, and 14/15) the Phone app is not opened before the
+call.
+
+## Audio switching
+
+Cortex ships `cortex-audio-switch` (`native/macos-audio-switch/`, built by
+`scripts/build-audio-switch.cjs`, packaged by `after-pack.js`). The audio route
+uses an installed `SwitchAudioSource` first and this helper otherwise, so only
+the BlackHole drivers still need Homebrew.
+
+## Calling by name
+
+"Call Assistant gọi anh Minh" and the Call button accept a Contacts name
+(`lib/local-concierge/contacts.ts`, read through `osascript`, filtered locally).
+A unique number dials at once with no confirmation; a contact's single mobile
+number wins over its others. Several matches or none are shown instead, and no
+call is placed. Incoming calls do not look names up yet.
+
+## Incoming banner on macOS 27.0.1
+
+`FaceTimeNotificationExtension` draws the banner; NotificationCenter exposes
+only an empty group identified `FACETIME_NOTIFICATION`, with no buttons or
+text. When a banner has no button at all, the watch treats that group as
+ringing and Answer clicks where Accept sits in it (87% across, 31% down),
+after checking the frame looks like a banner. Because an empty banner cannot
+tell ringing from the person's own call, nothing is answered while the default
+microphone is in use (`cortex-audio-switch -r`). Caller name, live-call
+detection and hang-up have not been verified on this layout.
+
+Run `swift scripts/find-call-banner.swift` to see what a new release exposes.
+
+## Who is calling (macOS)
+
+Before answering, `lib/local-concierge/inbound/caller.ts` runs
+`cortex-banner-text` (`native/macos-banner-text/`), which photographs the
+top-right 480x220 of the main display, reads it with Vision on this Mac and
+deletes the picture. It needs Screen Recording. The line above "From Your
+iPhone" is the caller: a number is used as is; a name must match exactly one
+contact; "Maybe: …" is never looked up. The call note records `caller_number`
+and `caller_trusted`, against the Reflex trusted numbers
+(`lib/reflex-workspace/access.ts`). The label grants nothing: caller ID can be
+forged, and `reflexLevel` still gives phone calls no trust. A banner that
+cannot be read leaves the caller unknown and the call is answered as before.
+
+## Call audio in macOS releases
+
+Owner decision, 2026-12-31: `developmentCallAudio` and `speechImpliedConnection`
+no longer require a non-production `NODE_ENV` on macOS, so an installed Call
+Assistant in a packaged build uses the BlackHole route. The grant still needs
+the install (settings flag plus usage guard). A packaged build has not yet been
+tested after this change. Windows is unchanged.
+
+## Noticing the end of a call (macOS)
+
+The empty banner of 27.0.1 cannot show that a call ended, which left the audio
+on BlackHole and the call marked active. `electron/local-concierge-call-audio-end.js`
+now also asks `cortex-audio-switch -p` whether `com.apple.avconferenced` is
+recording or playing. Once it has been active, three quiet samples end the call
+and restore the devices; the banner watch is the fallback where it never is.
+Sampled on one real outgoing call on 27.0.1; not yet tried end to end.
+
+## Dialing through Spotlight (macOS 27)
+
+On macOS 27, and on Macs without the Phone app, an outgoing call is opened by
+entering `tel:<number>` in Spotlight, which dials without a confirmation.
+`electron/local-concierge-spotlight-dial.js` sends Cmd+Space, paste and Return
+in one `osascript` run under the Accessibility grant; no CUA driver is needed.
+It pastes only once the Spotlight window is on screen (owned by "Siri" on 27),
+does not read the text back, and restores the clipboard. The route and the AI
+voice are ready before the number is entered.
+
+For Spotlight dialing the preflight reads CoreAudio only (devices present,
+switched and read back, `avconferenced` idle). It no longer opens Phone's Video
+menu, so Phone's Microphone and Output must stay on "Use System Setting"; a
+device picked there would not be noticed.
+
+## Recording the call UI of macOS 14 and 15
+
+Call Assistant settings show a five-step card on macOS 14 and 15 only
+(`CallUiProbeCard.tsx`, collapsed by default). Each
+step runs `native/macos-call-ui-probe`, which presses nothing and records
+windows, Accessibility trees with frames, hit tests, on-device OCR with
+positions and audio processes into one log under
+`<userData>/call-ui-probe/`. Digit runs are masked; names stay. The Answer and
+End controls in `electron/local-concierge-facetime-automation.js` are still
+guesses until such a log has been read.
