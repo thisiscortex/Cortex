@@ -1489,6 +1489,7 @@
     "publicHelp": "Le public n’atteint jamais vos sessions : il a une exécution séparée, sans outil, et seulement pour un Reflex dont le dossier contient PUBLIC.md.",
     "save": "Enregistrer",
     "saved": "Enregistré.",
+    "noPublicFile": "Le public ne la verra pas : son dossier n’a pas encore de PUBLIC.md.",
     "failed": "Chargement ou enregistrement impossible."
   },
   "reflexWorkspace": {

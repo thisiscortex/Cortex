@@ -80,6 +80,13 @@ const sessionId: FieldCheck = (value) => {
   // Same shape the Cortex Reflex worker accepts for a session id.
   if (typeof value !== 'string' || !/^[A-Za-z0-9_-]{8,128}$/.test(value)) fail('sessionId must be 8-128 letters, digits, - or _.');
 };
+// Mirrors REFLEX_EVENTS; this module imports nothing so verifiers can load it.
+const REFLEX_EVENT_NAMES = ['whatsapp-call', 'whatsapp-message', 'whatsapp-group', 'phone-call'];
+const reflexEvents: FieldCheck = (value) => {
+  if (!Array.isArray(value) || value.length > REFLEX_EVENT_NAMES.length || value.some((event) => !REFLEX_EVENT_NAMES.includes(event))) {
+    fail(`events must be a list of: ${REFLEX_EVENT_NAMES.join(', ')}.`);
+  }
+};
 const contactList = (max: number): FieldCheck => (value) => {
   if (!Array.isArray(value) || !value.length || value.length > max) fail(`Expected a list of 1-${max} contacts.`);
   for (const entry of value as unknown[]) text(64)(entry);
@@ -178,6 +185,9 @@ export const MESSENGER_TOOL_SPECS: Record<string, ToolSpec> = {
   cortex_reflex_schedule_status: { fields: {}, write: false },
   cortex_reflex_schedule_set: {
     fields: { stimulusSessionId: sessionId, taskId: scheduleTaskId, rrule: text(500), prompt: text(2000), name: text(200), enabled: bool, delete: bool, fullAccess: bool }, write: true,
+  },
+  cortex_reflex_event_set: {
+    fields: { stimulusSessionId: sessionId, events: reflexEvents, includeDetails: bool, fullAccess: bool }, required: ['stimulusSessionId', 'events'], write: true,
   },
   accountant_status: { fields: { accountId: whatsappAccountId }, write: false },
   accountant_company_save: { fields: { accountId: whatsappAccountId, company, originalGroupId: text(512) }, required: ['company'], write: true },

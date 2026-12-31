@@ -1521,6 +1521,7 @@
     "publicHelp": "Người ngoài không chạm vào phiên của bạn: họ dùng một lượt chạy riêng, không có tool, và chỉ với Reflex có file PUBLIC.md.",
     "save": "Lưu",
     "saved": "Đã lưu.",
+    "noPublicFile": "Khách sẽ không thấy Reflex này: thư mục chưa có PUBLIC.md.",
     "failed": "Không tải hoặc lưu được."
   },
   "reflexWorkspace": {

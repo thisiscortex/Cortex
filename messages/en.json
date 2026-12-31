@@ -1495,6 +1495,7 @@
     "publicHelp": "Public callers never reach your sessions: they get a separate run with no tools, and only for a Reflex whose folder has PUBLIC.md.",
     "save": "Save",
     "saved": "Saved.",
+    "noPublicFile": "Public callers will not see this: its folder has no PUBLIC.md yet.",
     "failed": "Could not load or save."
   },
   "reflexWorkspace": {

@@ -54,3 +54,14 @@ only for providers the user has turned Reflex on for. Each
 shop/action/provider/email is sent at most once per server process after it
 succeeds; a failed send is retried by the next caller (`registerEmail` in
 `lib/subscriber-manager.ts`).
+
+## Event sources
+
+A workspace can also be woken by an event. The Settings session sets it up with
+`cortex_reflex_event_set` (approval card), like a schedule; there is no separate
+control. Events: `whatsapp-call` (CallBot), `whatsapp-message` and
+`whatsapp-group` (auto-reply bot; groups need the accountant and a company) and
+`phone-call` (Call Assistant on macOS). `lib/reflex-workspace/events.ts` wakes
+the Stimulus session with the sender number; name and text are added only when
+the tool was approved with `includeDetails`, because they come from strangers. One run per sender
+per minute and 30 per workspace per hour; a session that is busy drops the event.

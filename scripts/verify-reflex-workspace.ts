@@ -36,7 +36,7 @@ await check('settings prompt carries both ids and the tools', () => {
     name: 'n', provider: 'codex', folder: '/f',
     action: { sessionId: 'ACTION-ID-1', slug: 's' }, stimulus: { sessionId: 'STIMULUS-ID-1', slug: 's' },
   });
-  for (const needle of ['ACTION-ID-1', 'STIMULUS-ID-1', 'cortex_reflex_status', 'cortex_reflex_webhook', 'cortex_reflex_test', 'STIMULUS.md', 'launchd', 'schtasks', 'Cortex schedule', 'one question at a time', 'Done: sent', 'Failed: <reason>']) {
+  for (const needle of ['ACTION-ID-1', 'STIMULUS-ID-1', 'cortex_reflex_status', 'cortex_reflex_webhook', 'cortex_reflex_test', 'STIMULUS.md', 'launchd', 'schtasks', 'Cortex schedule', 'cortex_reflex_event_set', 'one question at a time', 'Done: sent', 'Failed: <reason>']) {
     assert.ok(prompt.includes(needle), needle);
   }
   assert.ok(!roles.buildPrimingPrompt('stimulus', 'n').includes('cortex_reflex'));

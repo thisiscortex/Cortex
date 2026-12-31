@@ -1,3 +1,5 @@
+import { readReflexAccess } from '@/lib/reflex-workspace/access';
+import { readReflexWorkspaces } from '@/lib/reflex-workspace/store';
 import { ReflexWorkspaceError } from '@/lib/reflex-workspace/roles';
 import {
   DEFAULT_SCHEDULE_PROMPT,
@@ -21,7 +23,7 @@ import { approve, internal, type MessengerAuthority } from './host';
 const FULL_ACCESS_NOTE = 'Also sets the Stimulus session to Full access. A scheduled run has nobody to approve anything and its sandbox has no network, so without it the trigger cannot reach the webhook. With it the session runs commands and uses the network without asking, so only what STIMULUS.md tells it to do should be there.';
 
 /** Full access for the Stimulus session, through the route the session header's permission control uses. */
-async function grantFullAccess(authority: MessengerAuthority, stimulusSessionId: string): Promise<void> {
+export async function grantFullAccess(authority: MessengerAuthority, stimulusSessionId: string): Promise<void> {
   const workspace = assertStimulusSession(stimulusSessionId);
   const ref = workspace.sessions.stimulus;
   await internal(authority, `/api/session/${encodeURIComponent(ref.slug)}/${encodeURIComponent(ref.sessionId)}?provider=${encodeURIComponent(workspace.provider)}`, {
@@ -42,8 +44,10 @@ const describe = (schedule: ReflexScheduleView) =>
 
 export function reflexScheduleStatus(): Record<string, unknown> {
   const schedules = listReflexSchedules();
+  const sources = readReflexAccess().sources ?? {};
   return {
     schedules,
+    eventTriggers: readReflexWorkspaces().flatMap(({ id, name }) => (sources[id] ? [{ workspace: name, ...sources[id] }] : [])),
     nextStep: schedules.length
       ? 'Schedules run only while Cortex is open (one missed fire is caught up after relaunch). Change or remove one with cortex_reflex_schedule_set and its taskId.'
       : 'No Cortex Reflex schedule yet. Create one on the Stimulus session with cortex_reflex_schedule_set (stimulusSessionId, rrule).',
