@@ -45,6 +45,8 @@ export interface AppStoreSubscriptionStatus {
   cancelAtPeriodEnd: boolean;
   manageUrl: string | null;
   checkedAt: string;
+  /** Builder Pass period end, for display only: entitlement never depends on it. */
+  periodEndsAt?: string;
   /**
    * Whether this answer actually reflects entitlement state. A hosted verdict
    * and a definitive "no license on this machine" are both authoritative; a
@@ -470,6 +472,7 @@ export async function getAppStoreProStatus(options: { force?: boolean } = {}): P
     subscribed: pass.active,
     status: pass.active ? 'builder_pass' : null,
     expiresAt: null,
+    ...(pass.active && pass.periodEndsAt ? { periodEndsAt: pass.periodEndsAt } : {}),
     cancelAtPeriodEnd: false,
     manageUrl: null,
     checkedAt: pass.checkedAt,

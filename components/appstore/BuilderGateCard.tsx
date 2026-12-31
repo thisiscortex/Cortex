@@ -1,7 +1,6 @@
 'use client';
 
 import { Check, Crown } from 'lucide-react';
-import { ACTIVE_PRODUCT_ID } from '@/lib/product/profile';
 import CertificationBonus from './CertificationBonus';
 import GateRestoreLink from './GateRestoreLink';
 import { useBillingInterval } from './useBillingInterval';
@@ -23,7 +22,7 @@ export default function BuilderGateCard({
   const [billing, setBilling] = useBillingInterval(pricing);
   const yearly = pricing.builderYearly;
   const isYear = billing === 'year';
-  const bonus = Boolean(yearly) && ACTIVE_PRODUCT_ID === 'cortex';
+  const bonus = Boolean(yearly);
   const price = isYear && yearly ? yearly.price : pricing.builder;
 
   return (
@@ -57,7 +56,7 @@ export default function BuilderGateCard({
         <li><Check size={14} /> {t('gateBuilderFeatureBuild')}</li>
         <li><Check size={14} /> {t('gateBuilderFeatureSell')}</li>
       </ul>
-      {bonus && <CertificationBonus />}
+      {bonus && billing === 'year' && <CertificationBonus />}
       <button type="button" className="cortex-gate-cta solid" onClick={() => onCheckout(billing)}>
         {t(isYear ? 'gateGetBuilderYearly' : 'gateGetBuilderMonthly', { price })}
       </button>

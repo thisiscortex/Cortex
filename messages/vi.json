@@ -2177,6 +2177,7 @@
       "searchLabel": "Tìm trong App Store",
       "searchPlaceholder": "Tìm ứng dụng, công cụ, agent…",
       "builderProActive": "Builder Pass · Đang hoạt động",
+      "builderProActiveUntil": "Builder Pass · Còn hạn đến {date}",
       "builderProInactive": "Builder Pass · Chưa kích hoạt",
       "builderProChecking": "Builder Pass · Đang kiểm tra…",
       "close": "Đóng App Store",

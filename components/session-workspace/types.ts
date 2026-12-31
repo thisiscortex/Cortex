@@ -399,6 +399,8 @@ export type AppStoreSubscription = {
   cancelAtPeriodEnd: boolean;
   manageUrl: string | null;
   checkedAt: string;
+  /** Builder Pass period end, for display only. */
+  periodEndsAt?: string;
   authoritative: boolean;
   error?: string;
 };

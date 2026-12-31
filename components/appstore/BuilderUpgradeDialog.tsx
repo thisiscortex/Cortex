@@ -2,7 +2,6 @@
 
 import type { ReactNode } from 'react';
 import { Check, X } from 'lucide-react';
-import { ACTIVE_PRODUCT_ID } from '@/lib/product/profile';
 import { AppOverlay } from '../NativeViewOcclusion';
 import CertificationBonus from './CertificationBonus';
 import { useBillingInterval } from './useBillingInterval';
@@ -31,7 +30,7 @@ export default function BuilderUpgradeDialog({
   const pricing = usePassPricing();
   const [billing, setBilling] = useBillingInterval(pricing);
   const yearly = pricing.builderYearly;
-  const bonus = Boolean(yearly) && ACTIVE_PRODUCT_ID === 'cortex';
+  const bonus = Boolean(yearly);
   const price = billing === 'year' && yearly ? yearly.price : pricing.builder;
 
   const option = (value: BillingInterval, amount: string) => (
@@ -75,7 +74,7 @@ export default function BuilderUpgradeDialog({
           <li><Check size={15} aria-hidden="true" /> {t('upgradeFeatureBuild')}</li>
           <li><Check size={15} aria-hidden="true" /> {t('upgradeFeatureSell')}</li>
         </ul>
-        {bonus && <CertificationBonus />}
+        {bonus && billing === 'year' && <CertificationBonus />}
         {error && <div className="appstore-paywall-error" role="alert">{error}</div>}
         <button type="button" className="cortex-gate-cta solid" onClick={() => onCheckout(billing)} disabled={busy}>
           {t(billing === 'year' ? 'upgradeCtaYearly' : 'upgradeCtaMonthly', { price })}

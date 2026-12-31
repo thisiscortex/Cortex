@@ -2098,6 +2098,7 @@
       "searchLabel": "Rechercher dans l’App Store",
       "searchPlaceholder": "Rechercher des apps, outils, agents…",
       "builderProActive": "Builder Pass · Actif",
+      "builderProActiveUntil": "Builder Pass · Actif jusqu’au {date}",
       "builderProInactive": "Builder Pass · Inactif",
       "builderProChecking": "Builder Pass · Vérification…",
       "close": "Fermer l’App Store",
