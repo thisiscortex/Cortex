@@ -2,6 +2,36 @@
   "schema": 1,
   "releases": [
     {
+      "tag": "1.1.24",
+      "date": "2026-12-31",
+      "items": [
+        {
+          "kind": "fixed",
+          "text": {
+            "en": "Call Assistant on macOS 14 and 15 no longer stops after opening FaceTime; it checks microphone and speaker directly and dials.",
+            "vi": "Call Assistant trên macOS 14 và 15 không còn đứng lại sau khi mở FaceTime; nó kiểm tra mic, loa trực tiếp rồi gọi.",
+            "fr": "Sur macOS 14 et 15, Call Assistant ne s’arrête plus après l’ouverture de FaceTime : il vérifie directement micro et haut-parleur puis appelle."
+          }
+        },
+        {
+          "kind": "improved",
+          "text": {
+            "en": "On macOS 27 the Phone app is no longer opened before a call, and the other person has more time to answer.",
+            "vi": "Trên macOS 27, app Phone không còn bị mở trước khi gọi, và người nhận có thêm thời gian bắt máy.",
+            "fr": "Sur macOS 27, l’app Téléphone n’est plus ouverte avant l’appel et la personne a plus de temps pour répondre."
+          }
+        },
+        {
+          "kind": "improved",
+          "text": {
+            "en": "The call button setup for macOS 14 and 15 is now 3 steps that Cortex mostly runs by itself.",
+            "vi": "Phần thiết lập nút gọi cho macOS 14 và 15 giờ còn 3 bước, Cortex tự làm gần hết.",
+            "fr": "La configuration des boutons d’appel pour macOS 14 et 15 tient en 3 étapes, en grande partie automatiques."
+          }
+        }
+      ]
+    },
+    {
       "tag": "1.1.23",
       "date": "2026-12-31",
       "items": [

@@ -43,7 +43,7 @@ class SpotlightDialError extends Error {
   }
 }
 
-function createSpotlightDialer({ clipboard, execFile = execFileDefault } = {}) {
+function createSpotlightDialer({ clipboard, execFile = execFileDefault, log = () => {} } = {}) {
   if (!clipboard || typeof clipboard.readText !== 'function' || typeof clipboard.write !== 'function'
     || typeof clipboard.writeText !== 'function') {
     throw new TypeError('The Spotlight dialer needs a clipboard.');
@@ -81,6 +81,11 @@ function createSpotlightDialer({ clipboard, execFile = execFileDefault } = {}) {
       if (await pressKeys(signal) !== 'entered') {
         throw new SpotlightDialError('Spotlight did not open.', 'spotlight_not_open');
       }
+      // Without these two lines a call that never started leaves no trace.
+      log({ event: 'spotlight_dial', ok: true });
+    } catch (error) {
+      log({ event: 'spotlight_dial', ok: false, code: error.code ?? 'unknown' });
+      throw error;
     } finally {
       clipboard.write(previous);
     }

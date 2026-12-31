@@ -5,11 +5,15 @@
 // the same surface as the Phone runner, so the adapter does not branch on it.
 // Dialing itself is not here: the adapter opens `tel:` through Spotlight.
 //
+// Microphone and speaker are never read from FaceTime's menus: the audio route
+// switches the system devices and reads them back through Cortex's helper.
+//
 // Controls are matched by their label, not by position, because these layouts
 // have not been measured. Run scripts/measure-facetime-call-ui.mjs on the
 // target Mac to confirm them.
 
 const { spawn: spawnDefault, execFile: execFileDefault } = require('node:child_process');
+const { monitorCallEnd } = require('./local-concierge-call-audio-end');
 
 const MONITOR_WINDOW_MS = 75_000;
 const END_WINDOW_MS = 4 * 60 * 60_000;
@@ -95,27 +99,10 @@ function run(argv) {
     let quiet = 0;
     return until(limitMs, () => { quiet = live() ? 0 : quiet + 1; return quiet >= 5 || null; }) === true;
   }
-  function systemSettingSelected() {
-    const process = events.processes.byName('FaceTime');
-    const items = safe(() => process.menuBars[0].menuBarItems(), []);
-    const video = items.find((item) => ['Video', 'Audio'].includes(safe(() => item.name(), '')));
-    if (!video) return { input: false, output: false };
-    const entries = safe(() => video.menus[0].menuItems(), []);
-    const names = entries.map((entry) => safe(() => entry.name(), '') || '');
-    const checked = (from, to) => entries.slice(from + 1, to).some((entry, offset) => (
-      names[from + 1 + offset] === 'Use System Setting'
-      && safe(() => entry.attributes.byName('AXMenuItemMarkChar').value(), null)));
-    const microphone = names.indexOf('Microphone');
-    const output = names.indexOf('Output');
-    if (microphone < 0 || output <= microphone) return { input: false, output: false };
-    return { input: checked(microphone, output), output: checked(output, names.length) };
-  }
   const reply = (value) => JSON.stringify(value);
 
   if (command === 'probe') {
-    const audio = systemSettingSelected();
-    return reply({ ok: true, inputAvailable: audio.input, outputAvailable: audio.output,
-      currentCall: live() ? 'busy' : 'idle' });
+    return reply({ ok: true, currentCall: live() ? 'busy' : 'idle' });
   }
   if (command === 'confirm') {
     // macOS may still ask "Call?" after Spotlight. Press it when it shows up.
@@ -238,41 +225,64 @@ function createMacosFaceTimeAutomationRunner({
     }
     activeLease = await systemAudioRoute.prepare(options);
   }
-  async function probeFaceTime() {
-    await openFaceTime();
-    return run('probe');
+  const audioActive = async () => await systemAudioRoute.callAudioActive?.() ?? null;
+  // Call audio answers on macOS 14.2 and later. Before that only the banner can,
+  // and a banner that cannot be read must not stop the call.
+  async function currentCall() {
+    const audio = await audioActive();
+    if (audio !== null) return audio ? 'busy' : 'idle';
+    try { return (await run('probe')).currentCall === 'busy' ? 'busy' : 'idle'; } catch { return 'idle'; }
+  }
+  // A banner that shows no call proves nothing while call audio is running.
+  async function unlessAudible(result) {
+    if (result?.ok === true && result.state === 'ended' && await audioActive() === true) {
+      return { ok: false, code: 'facetime_end_unverified' };
+    }
+    return result;
   }
 
   return Object.freeze({
     ensureAppOpen: openFaceTime,
     probe: async () => {
-      const [route, app] = await Promise.all([systemAudioRoute.probe(), probeFaceTime()]);
-      const inputAvailable = app.inputAvailable === true && route?.inputAvailable === true;
-      const outputAvailable = app.outputAvailable === true && route?.outputAvailable === true;
+      const [route, call] = await Promise.all([systemAudioRoute.probe(), currentCall()]);
+      const inputAvailable = route?.inputAvailable === true;
+      const outputAvailable = route?.outputAvailable === true;
       // `keypad` is the adapter's name for "the app can be driven".
-      return { ok: app.ok === true && inputAvailable && outputAvailable,
-        keypad: app.ok === true, inputAvailable, outputAvailable, currentCall: app.currentCall };
+      return { ok: inputAvailable && outputAvailable, keypad: true,
+        inputAvailable, outputAvailable, currentCall: call };
     },
     prepareForExternalDial: async (options = {}) => {
+      // lease() switches the system devices and reads them back.
       await lease(options);
       try {
-        const app = await probeFaceTime();
-        const ready = app.ok === true && app.inputAvailable === true && app.outputAvailable === true
-          && app.currentCall === 'idle';
-        if (!ready) await restore();
-        return ready ? { ok: true, state: 'ready' } : { ok: false, code: 'facetime_not_ready' };
+        if (await currentCall() !== 'busy') return { ok: true, state: 'ready' };
+        await restore();
+        return { ok: false, code: 'current_call_busy' };
       } catch (error) {
         await restore();
         throw error;
       }
     },
     confirmExternalDial: async (options = {}) => run('confirm', { windowMs: 4_000, signal: options.signal }),
-    monitor: async (options = {}) => restoreWhenEnded(
-      await run('monitor', { windowMs: MONITOR_WINDOW_MS, signal: options.signal })),
-    monitorEnd: async (options = {}) => restoreWhenEnded(
-      await run('monitor_end', { windowMs: END_WINDOW_MS, signal: options.signal })),
-    hangup: async () => restoreWhenEnded(await run('hangup')),
-    reconcileIdle: async () => restoreWhenEnded(await run('reconcile_idle')),
+    monitor: async (options = {}) => {
+      let result = await run('monitor', { windowMs: MONITOR_WINDOW_MS, signal: options.signal });
+      // An unread banner or a false "ended" is overruled by running call audio.
+      if ((result?.ok !== true || result.state === 'ended') && await audioActive() === true) {
+        result = { ok: true, state: 'connected' };
+      }
+      return restoreWhenEnded(result);
+    },
+    monitorEnd: async (options = {}) => restoreWhenEnded(await monitorCallEnd({
+      banner: (signal) => run('monitor_end', { windowMs: END_WINDOW_MS, signal }),
+      callAudioActive: systemAudioRoute.callAudioActive,
+      signal: options.signal,
+    })),
+    hangup: async () => restoreWhenEnded(await unlessAudible(await run('hangup'))),
+    reconcileIdle: async () => {
+      let result = await unlessAudible(await run('reconcile_idle'));
+      if (result?.ok !== true && await audioActive() === false) result = { ok: true, state: 'ended' };
+      return restoreWhenEnded(result);
+    },
     watchInbound: async (options = {}) => run('watch_inbound', {
       windowMs: INBOUND_WINDOW_MS, signal: options.signal }),
     answer: async (options = {}) => {

@@ -5,7 +5,6 @@ const assert = require('node:assert/strict');
 
 const { createSpotlightDialer } = require('./local-concierge-spotlight-dial');
 const { createVoiceReadyGate } = require('./local-concierge-voice-ready');
-const { createMacosFaceTimeAutomationRunner } = require('./local-concierge-facetime-automation');
 const {
   createMacosContinuityAssistedAdapter, sealMacosContinuityDialCapability,
 } = require('./local-concierge-macos');
@@ -89,31 +88,6 @@ test('a voice that never connects places no call and restores the audio', async 
   assert.deepEqual(order, ['audio', 'voice', 'release']);
 });
 
-test('the FaceTime runner restores the route when FaceTime is not set up', async () => {
-  const restored = [];
-  const route = {
-    probe: async () => ({ inputAvailable: true, outputAvailable: true }),
-    prepare: async () => ({ id: 1 }),
-    restore: async () => { restored.push(true); },
-  };
-  const spawn = () => {
-    const { EventEmitter } = require('node:events');
-    const child = new EventEmitter();
-    child.stdout = new EventEmitter();
-    child.kill = () => {};
-    child.stdin = { end: () => setImmediate(() => {
-      child.stdout.emit('data', '{"ok":true,"inputAvailable":false,"outputAvailable":true,"currentCall":"idle"}');
-      child.emit('exit', 0);
-    }) };
-    return child;
-  };
-  const runner = createMacosFaceTimeAutomationRunner({
-    systemAudioRoute: route, spawn, execFile: (file, args, options, done) => done(null),
-  });
-  assert.deepEqual(await runner.prepareForExternalDial(), { ok: false, code: 'facetime_not_ready' });
-  assert.equal(restored.length, 1);
-});
-
 test('the microphone check asks Cortex helper only, and says no without it', async () => {
   const { createMacosSystemAudioRoute } = require('./local-concierge-system-audio-route');
   const asked = [];
@@ -159,4 +133,25 @@ test('the Spotlight preflight reads CoreAudio and never drives Phone', async () 
   busy = true;
   assert.equal((await runner.probe()).currentCall, 'busy');
   assert.equal((await runner.prepareForExternalDial()).ok, false);
+});
+
+test('a Spotlight dial never opens the Phone app while getting ready', async () => {
+  const { createMacosPhoneAutomationRunner } = require('./local-concierge-phone-automation');
+  const started = [];
+  const runner = createMacosPhoneAutomationRunner({
+    audioOnlyPreflight: true,
+    execFile: (file) => { started.push(file); },
+    spawn: (file) => { started.push(file); },
+    systemAudioRoute: {
+      probe: async () => ({ inputAvailable: true, outputAvailable: true }),
+      prepare: async () => ({ id: 1 }),
+      restore: async () => {},
+      restoreActive: async () => {},
+      callAudioActive: async () => false,
+    },
+  });
+  assert.equal(await runner.ensureAppOpen(), true);
+  assert.equal((await runner.probe()).ok, true);
+  assert.equal((await runner.prepareForExternalDial()).ok, true);
+  assert.deepEqual(started, []);
 });
