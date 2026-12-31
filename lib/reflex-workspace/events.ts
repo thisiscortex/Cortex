@@ -41,11 +41,10 @@ function claim(workspaceId: string, sender: string, now: number): boolean {
 
 const clean = (value: unknown, max: number): string => (typeof value === 'string' ? value.trim().slice(0, max) : '');
 
-export function eventPrompt(input: ReflexEventInput, details: boolean, trusted: boolean): string {
+export function eventPrompt(input: ReflexEventInput, details: boolean): string {
   const data = {
     event: input.event,
     number: normalizeNumber(input.from) || 'unknown',
-    trustedNumber: trusted,
     ...(details ? { name: clean(input.name, 80), text: clean(input.text, 1500) } : {}),
   };
   return [
@@ -73,15 +72,13 @@ export async function fireReflexEvent(
   if (!subscribed.length) return 0;
   const enabled = (deps.enabled ?? (() => loadSettings().resumeSubscriberProviders))();
   const number = normalizeNumber(input.from);
-  // A phone line's caller ID can be forged, so it is never reported as trusted.
-  const trusted = input.event !== 'phone-call' && !!number && access.trustedNumbers.includes(number);
   let fired = 0;
   for (const workspace of subscribed) {
     if (enabled[workspace.provider] !== true) continue;
     if (!claim(workspace.id, `${workspace.id}|${input.event}|${number}`, deps.now ?? Date.now())) continue;
     try {
       await (deps.trigger ?? triggerReflexWorkspace)({
-        origin, workspace, prompt: eventPrompt(input, !!access.sources?.[workspace.id]?.details, trusted),
+        origin, workspace, prompt: eventPrompt(input, !!access.sources?.[workspace.id]?.details),
       });
       fired += 1;
     } catch (error) {

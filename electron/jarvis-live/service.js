@@ -65,6 +65,12 @@ function createJarvisLive({ storeFile, api = createApi(), execute, appUi = async
     setTimeout(() => { if (call === current) emit({ kind: 'close-requested' }); }, closeDelayMs).unref?.();
   }
 
+  /** Local only; the HUD is told, so its switch follows a change made by voice or chat. */
+  function setBlockCortex(blocked) {
+    store.update({ blockCortex: blocked === true });
+    emit({ kind: 'block-cortex', blocked: blocked === true });
+  }
+
   async function callTool(name, args) {
     const current = call;
     const valid = validArguments(name, args);
@@ -106,6 +112,12 @@ function createJarvisLive({ storeFile, api = createApi(), execute, appUi = async
       emit({ kind: 'approval-needed', name });
       throw new Error('Refused: computer control is off for this call, so nothing was done. Tell the user to turn on "Run without asking" and start again.');
     }
+    // Changes what later input may touch, so it needs control like any action.
+    if (name === 'cortex_click_block') {
+      setBlockCortex(valid.blocked);
+      actions.add(name, valid);
+      return `Screen clicks and keys on Cortex are now ${valid.blocked ? 'blocked' : 'allowed'}.`;
+    }
     // Hands the computer to another agent, so it needs control like any action.
     if (name === 'switch_to_turbo' || name === 'switch_to_normal') {
       await ownWindows(name, valid);
@@ -117,7 +129,7 @@ function createJarvisLive({ storeFile, api = createApi(), execute, appUi = async
       current.abort.signal.throwIfAborted();
       emit({ kind: 'tool', name });
       try {
-        const context = { signal: current.abort.signal, frame: current.frame };
+        const context = { signal: current.abort.signal, frame: current.frame, blockCortex: () => store.read().blockCortex === true };
         const done = APP_UI_TOOLS.has(name) ? await appUi(name, valid, context) : { text: await execute(name, valid, context) };
         actions.add(name, valid, undefined, done.note);
         return done.text;
@@ -165,9 +177,12 @@ function createJarvisLive({ storeFile, api = createApi(), execute, appUi = async
 
   return {
     status: () => {
-      const { enabled, autoApprove } = store.read();
-      return { enabled: enabled === true, autoApprove: autoApprove === true, inCall: call !== null, account: api.account?.() ?? { signedIn: true } };
+      const { enabled, autoApprove, blockCortex } = store.read();
+      return { enabled: enabled === true, autoApprove: autoApprove === true, blockCortex: blockCortex === true, inCall: call !== null, account: api.account?.() ?? { signedIn: true } };
     },
+
+    /** Whether screen clicks and keys on Cortex's own windows are refused. Local only. */
+    setBlockCortex,
 
     enable: ({ autoApprove } = {}) => serial(async () => {
       sameAccount();

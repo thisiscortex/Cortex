@@ -84,7 +84,6 @@
 .folderEmpty { color: var(--cortex-text-muted); }
 .folderText { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: left; }
 
-.accessRow { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 12px; }
 
 /* "Turn on a provider first": needs attention, so it uses the warning colour. */
 .warning {

@@ -541,6 +541,7 @@ let localConciergeDevCallMediaSelfTest = null;
 // to the live Cortex top frame, so it can only trigger the fixed native tone
 // after the preflight's exact BlackHole capture is ready to inspect it.
 let localConciergeCallMediaPreflight = null;
+let localConciergeSystemAudioRoute = null;
 ipcMain.handle('local-concierge-media-preflight:capture-ready', async (event, ...args) => {
   if (args.length !== 0
     || !localConciergeCallMediaPreflight
@@ -2561,6 +2562,12 @@ async function pressAppMenu({ item, confirm, close }) {
   }
 }
 
+/** `cortex_click_block` from a chat or its voice: the Jarvis HUD's switch. */
+async function setCortexClickBlock({ blocked }) {
+  if (!jarvisLive) return { ok: false, error: 'Jarvis Live is not available in this build.' };
+  return { ok: true, blocked: jarvisLive.clickBlock(blocked) };
+}
+
 function startJarvisLive() {
   if (!JARVIS_LIVE_ENABLED) return;
   jarvisLive = setupJarvisLive({
@@ -3261,7 +3268,8 @@ app.whenReady().then(async () => {
   const sidebarAgent = createSidebarAgent({ ipcMain, getMainWindow: () => mainWindow });
   app.once('before-quit', () => sidebarAgent.dispose());
   sessionOpenHost = createSessionOpenHost({
-    sidebar: (command) => (command?.action === 'app_menu' ? pressAppMenu(command) : sidebarAgent.request(command)),
+    sidebar: (command) => (command?.action === 'app_menu' ? pressAppMenu(command)
+      : command?.action === 'click_block' ? setCortexClickBlock(command) : sidebarAgent.request(command)),
     openWorkspace: (target) => taskNotificationActivation.activate({ type: 'durable', ...target }, null),
     openPopup: (target) => chatPopupController.open(target),
     openDraft: async (target) => {
@@ -3543,6 +3551,7 @@ app.whenReady().then(async () => {
           journalPath: callAudioJournalPath,
         })
         : null;
+      localConciergeSystemAudioRoute = callSystemAudioRoute;
       const windowsInboundAvailable = phoneHostOptions?.phonePlatform === 'win32';
       localConciergeWindowsVoiceMeeterEngine = windowsInboundAvailable
         && phoneHostOptions.phonePlatform === 'win32'
@@ -3676,6 +3685,10 @@ app.whenReady().then(async () => {
                   // has already been reduced to an allowlisted phase and carries
                   // no label, device id, browser error, target, or media.
                   console.log(`[local-concierge-call-media-preflight] phase=${result.phase}`);
+                  fs.appendFile(
+                    path.join(app.getPath('userData'), 'local-concierge-call-diagnostics.ndjson'),
+                    `${JSON.stringify({ at: new Date().toISOString(), event: 'media_preflight', phase: result.phase })}\n`,
+                    { mode: 0o600 }, () => {});
                   return result;
                 }
                 : null,
@@ -3961,6 +3974,12 @@ app.on('before-quit', (event) => {
     shutdowns.push(localConciergeWindowsInboundRuntime.dispose().then(() => { windowsInboundQuitReady = true; }));
   }
   if (chatLockController) shutdowns.push(chatLockController.lockAll());
+  // Quitting mid-call waits for the user's own microphone and speaker.
+  if (localConciergeSystemAudioRoute?.hasActiveLease()) {
+    shutdowns.push(localConciergeSystemAudioRoute.restoreActive().catch((error) => {
+      console.error('Failed to restore system audio before quitting:', error);
+    }));
+  }
   if (serverProcess || isDev) shutdowns.push(interruptServerDaemonTurns());
   if (!shutdowns.length) return;
   event.preventDefault();

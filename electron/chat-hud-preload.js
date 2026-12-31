@@ -57,6 +57,7 @@ contextBridge.exposeInMainWorld('claudeSessions', {
     status: () => ipcRenderer.invoke('jarvis-live:status'),
     enable: (autoApprove) => ipcRenderer.invoke('jarvis-live:enable', { autoApprove }),
     disable: () => ipcRenderer.invoke('jarvis-live:disable'),
+    blockCortex: (blocked) => ipcRenderer.invoke('jarvis-live:block-cortex', { blocked }),
     start: () => ipcRenderer.invoke('jarvis-live:start'),
     frame: (width, height) => ipcRenderer.invoke('jarvis-live:frame', { width, height }),
     source: (index) => ipcRenderer.invoke('jarvis-live:source', { index }),

@@ -10,7 +10,7 @@ function setup(details: boolean) {
   return {
     prompts,
     deps: (now: number) => ({
-      access: () => ({ trustedNumbers: ['+14155550123'], publicWorkspaces: [], sources: { a: { events: ['whatsapp-message' as const, 'phone-call' as const], details } } }),
+      access: () => ({ sources: { a: { events: ['whatsapp-message' as const, 'phone-call' as const], details } } }),
       workspaces: () => [workspace('a'), workspace('b')],
       enabled: () => ({ codex: true }),
       trigger: (async (input: { prompt?: string }) => { prompts.push(input.prompt ?? ''); return { target: 'stimulus' as const }; }),
@@ -34,6 +34,5 @@ test('details are inert data, repeats are limited, and a phone line is never tru
   assert.equal(await fireReflexEvent(input, 'http://127.0.0.1:1', deps(9_000_000)), 1);
   assert.equal(await fireReflexEvent(input, 'http://127.0.0.1:1', deps(9_010_000)), 0);
   assert.equal(await fireReflexEvent(input, 'http://127.0.0.1:1', deps(9_070_000)), 1);
-  assert.match(prompts[0], /"trustedNumber":false/);
   assert.equal(prompts[0].split('</event_data>').length, 2);
 });

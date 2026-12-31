@@ -4,7 +4,8 @@
 type Reply<T> = { ok: true; value: T } | { ok: false; error: string };
 
 export type JarvisLiveEvent = {
-  kind: 'tool' | 'approval-needed' | 'error' | 'control-lost' | 'control-restored' | 'control-stopped' | 'stopped' | 'message' | 'close-requested' | 'call-starting';
+  kind: 'tool' | 'approval-needed' | 'error' | 'control-lost' | 'control-restored' | 'control-stopped' | 'stopped' | 'message' | 'close-requested' | 'call-starting' | 'block-cortex';
+  blocked?: boolean;
   name?: string;
   message?: string;
   reason?: string;
@@ -26,9 +27,10 @@ export type JarvisLiveVideo = { width: number; height: number; screens: Area[] }
 export type JarvisLivePermissions = { accessibility: boolean; screen: boolean };
 
 export type JarvisLiveBridge = {
-  status(): Promise<Reply<{ enabled: boolean; autoApprove: boolean; inCall: boolean; account: JarvisLiveAccount }>>;
+  status(): Promise<Reply<{ enabled: boolean; autoApprove: boolean; blockCortex: boolean; inCall: boolean; account: JarvisLiveAccount }>>;
   enable(autoApprove: boolean): Promise<Reply<{ enabled: boolean }>>;
   disable(): Promise<Reply<void>>;
+  blockCortex(blocked: boolean): Promise<Reply<{ blockCortex: boolean }>>;
   start(): Promise<Reply<JarvisLiveVideo>>;
   source(index: number): Promise<Reply<void>>;
   permissions(): Promise<Reply<JarvisLivePermissions>>;

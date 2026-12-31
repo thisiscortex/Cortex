@@ -21,6 +21,9 @@ const SWITCH_AUDIO_SOURCE_PATHS = Object.freeze([
 ]);
 const TARGET_INPUT = 'BlackHole 2ch';
 const TARGET_OUTPUT = 'BlackHole 16ch';
+// Never a fallback: these carry no sound to or from a person.
+const VIRTUAL_DEVICE = /blackhole|cortex|wa audio|zoomaudio|teams audio|aggregate|multi-output|loopback/i;
+const BUILT_IN_DEVICE = /macbook|built-in|mac mini|mac studio|imac/i;
 const COMMAND_TIMEOUT_MS = 5_000;
 const MAX_OUTPUT_BYTES = 16 * 1024;
 const MAX_DEVICE_LABEL_BYTES = 512;
@@ -250,6 +253,21 @@ function createMacosSystemAudioRoute({
     }
   }
 
+  // A person must never be left mute and deaf. When the device they had is
+  // gone, or was already one of Cortex's virtual ones, a real one is chosen.
+  async function putBack(type, previous) {
+    if (previous !== TARGET_INPUT && previous !== TARGET_OUTPUT) {
+      for (let attempt = 0; attempt < 2; attempt += 1) {
+        try { await setAndVerify(type, previous); return previous; } catch { /* try again, then fall back */ }
+      }
+    }
+    const devices = (await list(type)).filter((name) => !VIRTUAL_DEVICE.test(name));
+    const fallback = devices.find((name) => BUILT_IN_DEVICE.test(name)) || devices[0];
+    if (!fallback) routeError('No real audio device is available.', 'system_audio_route_restore_failed');
+    await setAndVerify(type, fallback);
+    return fallback;
+  }
+
   async function restoreLease(token) {
     if (!token || typeof token !== 'object') {
       routeError('The system audio lease is invalid.', 'system_audio_route_invalid');
@@ -274,9 +292,10 @@ function createMacosSystemAudioRoute({
         // partial restore remains an active, retryable lease and is never
         // reported as successful.
         const failures = [];
-        try { await setAndVerify('input', lease.previousInput); } catch { failures.push('input'); }
-        try { await setAndVerify('output', lease.previousOutput); } catch { failures.push('output'); }
-        try { await setAndVerify('system', lease.previousSystemOutput); } catch { failures.push('system_output'); }
+        const restored = {};
+        try { restored.input = await putBack('input', lease.previousInput); } catch { failures.push('input'); }
+        try { restored.output = await putBack('output', lease.previousOutput); } catch { failures.push('output'); }
+        try { restored.system = await putBack('system', lease.previousSystemOutput); } catch { failures.push('system_output'); }
         if (!failures.length) {
           const [input, output, systemOutput] = await Promise.all([
             current('input'),
@@ -284,9 +303,9 @@ function createMacosSystemAudioRoute({
             current('system'),
           ]);
           if (
-            input !== lease.previousInput
-            || output !== lease.previousOutput
-            || systemOutput !== lease.previousSystemOutput
+            input !== restored.input
+            || output !== restored.output
+            || systemOutput !== restored.system
           ) failures.push('readback');
         }
         if (failures.length) {
@@ -442,11 +461,11 @@ function createMacosSystemAudioRoute({
       if (previousSystemOutput !== null && typeof previousSystemOutput !== 'string') {
         routeError('The system audio route is invalid.', 'system_audio_route_invalid');
       }
-      await setAndVerify('input', previousInput);
-      await setAndVerify('output', previousOutput);
+      await putBack('input', previousInput);
+      await putBack('output', previousOutput);
       // A v1 crash journal predates this selector and therefore must not alter
       // whatever system output the prior build left untouched.
-      if (previousSystemOutput !== null) await setAndVerify('system', previousSystemOutput);
+      if (previousSystemOutput !== null) await putBack('system', previousSystemOutput);
     },
   });
 }

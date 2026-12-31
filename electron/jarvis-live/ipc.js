@@ -66,6 +66,10 @@ function registerJarvisLiveIpc({ ipcMain, createService, isTrustedSender, videoS
     await service.enable({ autoApprove: payload.autoApprove === true });
     return { enabled: true };
   });
+  handle('block-cortex', async (_sender, payload) => {
+    await service.setBlockCortex(payload.blocked === true);
+    return { blockCortex: payload.blocked === true };
+  });
   handle('disable', () => { disown(); return service.disable(); });
   handle('start', async (sender) => {
     if (owner && owner !== sender) throw new Error('A call is already active in another window.');
@@ -103,7 +107,7 @@ function registerJarvisLiveIpc({ ipcMain, createService, isTrustedSender, videoS
   void service.recover()
     .then(() => service.prepare())
     .catch((error) => console.error('[jarvis-live] startup preparation failed:', error.message));
-  return { dispose: end, stop, conversation: () => service.conversation(), source: () => service.source?.() ?? 0, ownsFrame: (frame) => Boolean(owner && frame && owner.mainFrame
+  return { dispose: end, stop, setBlockCortex: (blocked) => service.setBlockCortex(blocked), blocksCortex: () => service.status().blockCortex, conversation: () => service.conversation(), source: () => service.source?.() ?? 0, ownsFrame: (frame) => Boolean(owner && frame && owner.mainFrame
     && frame.processId === owner.mainFrame.processId && frame.routingId === owner.mainFrame.routingId) };
 }
 

@@ -11,7 +11,7 @@ const { createSettingsReader, contactKey } = require('./shared/settings');
 const { recordOutbound, withOutboundNote } = require('./shared/outbound');
 const { createEngine, findBin } = require('./shared/engine');
 const { createReplyLimiter } = require('./shared/reply-guard');
-const { createReflexClient, handleReflexCommand, parseReflexBatch, parseReflexCommand, reportReflexEvent } = require('./shared/reflex-command');
+const { createReflexClient, reportReflexEvent } = require('./shared/reflex-event');
 const { captureDelivery, messageKey, messageId } = require('./shared/message-trace');
 const { attachSocketLog } = require('./shared/socket-log');
 const { createDirectInbox, createInboundGuard } = require('./shared/inbound');
@@ -609,10 +609,7 @@ client.on('message', async (message) => {
       return;
     }
 
-    // A Reflex command is handled as a command, not also as an event.
-    if (!parseReflexCommand(message.body, reflexPending.has(contactId))) {
-      void reportReflexEvent(reflexRequest, { event: 'whatsapp-message', phone: contactNumber, name, text: message.body });
-    }
+    void reportReflexEvent(reflexRequest, { event: 'whatsapp-message', phone: contactNumber, name, text: message.body });
     replyBatcher.push(contactId, { message, name, body: message.body, phone: contactNumber });
   } catch (err) {
     console.error(`[${ts()}]    ⚠️  Failed to process incoming message:`, err.message);
@@ -622,7 +619,6 @@ client.on('message', async (message) => {
 
 const replyLimiter = createReplyLimiter();
 // Runs asked for in plain words, waiting for the owner's yes.
-const reflexPending = new Map();
 const reflexRequest = createReflexClient({ file: process.env.CORTEX_REFLEX_ENDPOINT_FILE || '' });
 
 // One turn for everything a contact sent during the batch gap; the reply quotes
@@ -633,11 +629,8 @@ async function answerBatch(contactId, items) {
   const { name } = last;
   const body = items.map((item) => item.body).join('\n');
   const settings = loadSettings();
-  const command = parseReflexBatch(items.map((item) => item.body), reflexPending.has(contactId));
-  // Anything but the yes drops a waiting run.
-  if (!command?.confirm) reflexPending.delete(contactId);
   const provider = resolveProvider(contactId, settings, logEvent);
-  if (!provider && !command) {
+  if (!provider) {
     console.log(`[${ts()}]    Auto-reply is off for all providers. Message ignored.`);
     logEvent('skipped', { reason: 'auto_reply_off', contactId, name });
     return;
@@ -658,11 +651,7 @@ async function answerBatch(contactId, items) {
   for (const item of items) item.ticket.seal();
   let reply, fallback = false;
   try {
-    if (command) reply = await handleReflexCommand({
-      command, phone, request: reflexRequest, contact: contactId, text: body, pending: reflexPending,
-    });
-    if (!reply && !provider) return;
-    reply ||= await askEngine(contactId, name, withOutboundNote(OUTBOUND_ROOT, contactId, body), settings, provider, { phone });
+    reply = await askEngine(contactId, name, withOutboundNote(OUTBOUND_ROOT, contactId, body), settings, provider, { phone });
   } catch (err) {
     logEvent('reply_failed', { contactId, name, body, messageKeys, stage: 'engine', error: err.message });
     fallback = true;

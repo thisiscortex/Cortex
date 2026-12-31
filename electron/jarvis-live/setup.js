@@ -8,7 +8,7 @@ const { createHands } = require('./hands');
 const { createOwnWindows } = require('./own-windows');
 const { createAppUi } = require('./app-ui');
 const { createAppMenu, createMenuOpener } = require('./app-menu');
-const { listSurfaces } = require('./windows');
+const { listSurfaces, ownBounds } = require('./windows');
 const { orderedDisplays, videoLayout, movesScreens } = require('./screens');
 
 const STOP_SHORTCUT = 'CommandOrControl+Alt+.';
@@ -40,6 +40,8 @@ function setupJarvisLive({ app, ipcMain, screen, globalShortcut, desktopCapturer
       return { x: Math.round((point.x - bounds.x) * scaleFactor), y: Math.round((point.y - bounds.y) * scaleFactor) };
     },
     getCursor: () => screen.getCursorScreenPoint(),
+    getFocusedOwnBounds: () => BrowserWindow.getFocusedWindow()?.getBounds() ?? null,
+    getOwnBounds: () => ownBounds(BrowserWindow.getAllWindows()),
   });
   // Shared with normal Jarvis and typed chats, which reach it through the desktop host.
   const appMenu = createAppMenu({ opener: process.platform === 'darwin' ? menuOpener : undefined, getMenu, window: () => mainWindow() ?? undefined, runners: menuRunners });
@@ -119,7 +121,13 @@ function setupJarvisLive({ app, ipcMain, screen, globalShortcut, desktopCapturer
     return appMenu(args);
   };
 
-  return { menu, dispose: () => controller.dispose(), stop: controller.stop, conversation: controller.conversation, allowsPermissionRequest };
+  /** The same switch for `cortex_click_block` from a chat or its voice; no `blocked` reads it. */
+  const clickBlock = (blocked) => {
+    if (typeof blocked === 'boolean') controller.setBlockCortex(blocked);
+    return controller.blocksCortex();
+  };
+
+  return { menu, clickBlock, dispose: () => controller.dispose(), stop: controller.stop, conversation: controller.conversation, allowsPermissionRequest };
 }
 
 module.exports = { setupJarvisLive, STOP_SHORTCUT };

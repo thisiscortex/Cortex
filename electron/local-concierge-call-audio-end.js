@@ -11,7 +11,11 @@ const QUIET_SAMPLES = 3;
 
 const sleep = (ms) => new Promise((resolve) => { setTimeout(resolve, ms); });
 
-async function monitorCallEnd({ banner, callAudioActive, signal, pollMs = POLL_MS, wait = sleep }) {
+// `settles` marks a banner answer that stands on its own, such as a call it saw
+// connect; every other answer yields to the audio once audio has been seen.
+async function monitorCallEnd({
+  banner, callAudioActive, signal, settles = () => false, pollMs = POLL_MS, wait = sleep,
+}) {
   if (typeof callAudioActive !== 'function') return banner(signal);
   const stopBanner = new AbortController();
   const stop = () => stopBanner.abort();
@@ -37,7 +41,7 @@ async function monitorCallEnd({ banner, callAudioActive, signal, pollMs = POLL_M
     if (first.audio) return first.audio;
     const outcome = 'audio' in first ? await fromBanner : first;
     // A banner that gave up, or cannot see the call, is overruled by audio.
-    if (seen && !signal?.aborted) {
+    if (seen && !signal?.aborted && !settles(outcome.result)) {
       const ended = await audioEnd;
       if (ended) return ended;
     }

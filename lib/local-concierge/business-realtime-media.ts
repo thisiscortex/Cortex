@@ -360,6 +360,7 @@ function canonicalVoicemeeterAiVoice(): CortexCallDeviceIdentity {
 function mediaProfile(
   value: unknown,
   developmentProfilesEnabled: boolean,
+  blackHoleReleaseEnabled: boolean,
   kind: LocalConciergeIsolatedCallKind,
   inboundPlatform: LocalConciergeInboundPlatform | null,
 ): BusinessCallRealtimeDeviceMediaProfile {
@@ -367,7 +368,7 @@ function mediaProfile(
     return BUSINESS_CALL_DEVICE_MEDIA_PROFILE_CORTEX;
   }
   if (value === BUSINESS_CALL_DEVICE_MEDIA_PROFILE_BLACKHOLE_DUAL_DEV) {
-    if (!developmentProfilesEnabled) {
+    if (!developmentProfilesEnabled && !blackHoleReleaseEnabled) {
       mediaError('The development business-call media profile is unavailable.', 'business_call_device_media_invalid');
     }
     return BUSINESS_CALL_DEVICE_MEDIA_PROFILE_BLACKHOLE_DUAL_DEV;
@@ -471,6 +472,10 @@ class InMemoryBusinessCallRealtimeDeviceMediaRegistry implements BusinessCallRea
   constructor(
     private readonly random: (size: number) => Uint8Array,
     private readonly developmentProfilesEnabled = process.env.NODE_ENV === 'development',
+    // macOS releases use the BlackHole pair too (owner decision, 2026-12-31),
+    // behind the same flag as the call-audio adapter.
+    private readonly blackHoleReleaseEnabled = process.platform === 'darwin'
+      && process.env.CORTEX_LOCAL_CONCIERGE_DEV_CALL_AUDIO === '1',
   ) {}
 
   mintFromConsumedLease(input: MintBusinessCallRealtimeDeviceMediaBootstrapInput): string {
@@ -492,7 +497,9 @@ class InMemoryBusinessCallRealtimeDeviceMediaRegistry implements BusinessCallRea
       : input.inboundPlatform === undefined
         ? null
         : (() => { mediaError('The inbound call platform is invalid.', 'business_call_device_media_invalid'); })();
-    const profile = mediaProfile(input.profile, this.developmentProfilesEnabled, kind, inboundPlatform);
+    const profile = mediaProfile(
+      input.profile, this.developmentProfilesEnabled, this.blackHoleReleaseEnabled, kind, inboundPlatform,
+    );
     const devices = canonicalDevices(profile);
     const requestedExpiry = now + expiry(input.ttlMs);
     const expiresAt = Math.min(requestedExpiry, lease.expiresAt);

@@ -324,6 +324,7 @@ function testHands(overrides = {}) {
     perform: async (name, args) => { performed.push([name, args]); },
     getDisplays: () => [{ id: 1, bounds: { x: 0, y: 0, width: 2560, height: 1600 } }],
     getCursor: () => ({ x: 500, y: 500 }),
+    getFocusedOwnBounds: () => null,
     getFrontmost: async () => 'com.apple.TextEdit',
     platform: 'darwin',
     ...overrides,
@@ -344,6 +345,57 @@ test('video pixels map to screen points, and keys and scroll are translated', as
 test('input is refused on password windows and from the stop corner', async () => {
   await assert.rejects(testHands({ getFrontmost: async () => 'com.apple.SecurityAgent' }).run('press_key', { key: 'return' }), /password/);
   await assert.rejects(testHands({ getCursor: () => ({ x: 0, y: 0 }) }).run('click', { x: 5, y: 5 }), { code: 'emergency_stop' });
+});
+
+test('with the switch on, Cortex takes no raw input; with it off, it does', async () => {
+  const bounds = { x: 0, y: 0, width: 400, height: 400 };
+  const blocked = { blockCortex: () => true };
+  const focused = testHands({ getFocusedOwnBounds: () => bounds });
+  await assert.rejects(focused.run('click', { x: 100, y: 100 }, undefined, blocked), /has blocked/);
+  await assert.rejects(focused.run('type_text', { text: 'a' }, undefined, blocked), /has blocked/);
+  await focused.run('click', { x: 900, y: 500 }, undefined, blocked); // outside the Cortex window
+  await focused.run('click', { x: 100, y: 100 });
+  assert.equal(focused.performed.filter(([name]) => name === 'click').length, 2);
+
+  let listed = [{ pid: 7, bounds: { x: 0, y: 0, width: 50, height: 50 } }, { pid: 7, bounds }];
+  const performed = [];
+  const { run } = testHands({
+    ownPid: 7,
+    getOwnBounds: () => [bounds],
+    perform: async (name) => { if (name !== 'list_windows') performed.push(name); return name === 'list_windows' ? { windows: listed } : {}; },
+  });
+  // The first entry is the Jarvis HUD: ours, but not a window that is read.
+  await assert.rejects(run('click', { x: 20, y: 20 }, undefined, blocked), /has blocked/);
+  listed = [{ pid: 9, bounds }, { pid: 7, bounds }];
+  await run('click', { x: 20, y: 20 }, undefined, blocked);
+  listed = undefined;
+  await assert.rejects(run('click', { x: 20, y: 20 }, undefined, blocked), /has blocked/);
+  assert.deepEqual(performed, ['click']);
+});
+
+test('the Cortex switch is off by default and is kept', () => {
+  const storeFile = temporaryFile();
+  const make = () => createJarvisLive({ storeFile, api: fakeServer().api, execute: async () => '' });
+  assert.equal(make().status().blockCortex, false);
+  make().setBlockCortex(true);
+  assert.equal(make().status().blockCortex, true);
+});
+
+test('cortex_click_block flips the switch and tells the HUD, only with computer control on', async () => {
+  for (const autoApprove of [true, false]) {
+    const server = fakeServer();
+    const events = [];
+    const live = createJarvisLive({ storeFile: temporaryFile(), api: server.api, execute: async () => '', emit: (event) => events.push(event) });
+    await live.enable({ autoApprove });
+    await live.startCall();
+    const args = { blocked: true };
+    live.event(toolCall('t1', 'link_1', 'cortex_click_block', args));
+    server.commands.push(command(1, 'cortex_click_block', args));
+    await until(() => server.responses.length === 1);
+    assert.equal(live.status().blockCortex, autoApprove);
+    assert.equal(events.some((event) => event.kind === 'block-cortex' && event.blocked), autoApprove);
+    await live.stopCall();
+  }
 });
 
 test('a covered app is raised, checked again, then clicked', async () => {

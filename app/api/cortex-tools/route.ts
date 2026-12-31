@@ -9,7 +9,7 @@ import { controlSidebar } from '@/lib/cortex-tools/sidebar';
 import { controlFontSize } from '@/lib/cortex-tools/font-size';
 import { controlVoiceProvider } from '@/lib/cortex-tools/voice-provider';
 import { openJarvisLiveTool } from '@/lib/cortex-tools/jarvis-live';
-import { controlAppMenu } from '@/lib/cortex-tools/app-menu';
+import { controlAppMenu, controlClickBlock } from '@/lib/cortex-tools/app-menu';
 import { mutateProjectTags } from '@/lib/cortex-tools/project-tags';
 import { openSessionDraft } from '@/lib/cortex-tools/session-draft';
 import { cancelCouncil, previewCouncil, readCouncilOperation, startCouncil } from '@/lib/cortex-tools/council';
@@ -76,6 +76,7 @@ export async function POST(request: Request) {
               : ['voice_provider_get', 'voice_provider_set'].includes(tool) ? controlVoiceProvider(tool, args)
               : tool === 'jarvis_live_open' ? await openJarvisLiveTool()
               : tool === 'cortex_menu' ? await controlAppMenu(args)
+              : tool === 'cortex_click_block' ? await controlClickBlock(args)
               : tool === 'council_preview' ? await previewCouncil(args, authority.provider)
               : tool === 'council_run' ? startCouncil(authority, args)
                 : tool === 'council_operation_status' ? await readCouncilOperation(authority, args)

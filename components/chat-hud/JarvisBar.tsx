@@ -2,7 +2,7 @@
 
 import type { ReactNode } from 'react';
 import { useTranslations } from 'next-intl';
-import { Mic, MonitorDot, MousePointerClick, Power, Square, X } from 'lucide-react';
+import { Mic, MonitorDot, MousePointerClick, Power, ShieldCheck, ShieldOff, Square, X } from 'lucide-react';
 import { getChatHudWindowBridge } from '@/lib/chat-hud';
 import { JarvisModeBadge } from '@/components/chat/composites/JarvisModeBadge';
 import type { JarvisLive } from './useJarvisLive';
@@ -22,7 +22,7 @@ export default function JarvisBar({ live, composer, onClose, closing }: {
   closing: boolean;
 }) {
   const t = useTranslations('chatHud');
-  const { phase, tool, autoApprove, configureAutoApprove, disable, start, stop } = live;
+  const { phase, tool, autoApprove, configureAutoApprove, blockCortex, configureBlockCortex, disable, start, stop } = live;
   const inCall = phase === 'live' || phase === 'connecting';
   const status = phase === 'connecting' ? t('liveConnecting')
     : phase === 'turningOff' ? t('liveTurningOff')
@@ -39,6 +39,11 @@ export default function JarvisBar({ live, composer, onClose, closing }: {
           <JarvisModeBadge mode="live" />
           {(inCall || phase === 'turningOff') && <span>{status}</span>}
         </span>
+      )}
+      {(phase === 'ready' || phase === 'live') && (
+        <button type="button" className={`${styles.icon}${blockCortex ? ` ${styles.on}` : ''}`} onClick={() => void configureBlockCortex(!blockCortex)} aria-pressed={blockCortex} aria-label={t('liveBlockCortex')} title={t(blockCortex ? 'liveBlockCortexOn' : 'liveBlockCortexOff')}>
+          {blockCortex ? <ShieldCheck size={14} aria-hidden="true" /> : <ShieldOff size={14} aria-hidden="true" />}
+        </button>
       )}
       {phase === 'ready' && (
         <>

@@ -1480,18 +1480,6 @@
     "nextStartsWith": "Le prochain message de {name} démarrera une nouvelle conversation {provider}.",
     "noChatsYet": "Aucune conversation pour l'instant. La première réponse en créera une."
   },
-  "reflexAccess": {
-    "title": "Autorisations de déclenchement",
-    "numbers": "Numéros de confiance",
-    "numbersHint": "Un par ligne, au format international. Ils peuvent déclencher tous les Reflex.",
-    "trusted": "Confiance seulement",
-    "public": "Public",
-    "publicHelp": "Le public n’atteint jamais vos sessions : il a une exécution séparée, sans outil, et seulement pour un Reflex dont le dossier contient PUBLIC.md.",
-    "save": "Enregistrer",
-    "saved": "Enregistré.",
-    "noPublicFile": "Le public ne la verra pas : son dossier n’a pas encore de PUBLIC.md.",
-    "failed": "Chargement ou enregistrement impossible."
-  },
   "reflexWorkspace": {
     "setup": "Configurer un espace",
     "nameLabel": "Nom de l’espace",
@@ -3684,6 +3672,9 @@
     "liveControlLost": "Contrôle de l’ordinateur perdu. La voix continue.",
     "liveControlStopped": "Contrôle de l’ordinateur arrêté. La voix continue.",
     "liveStopHint": "Arrêt : {shortcut}",
+    "liveBlockCortex": "Bloquer les clics sur Cortex",
+    "liveBlockCortexOn": "Cortex est protégé : Jarvis ne peut ni cliquer ni saisir dessus avec la souris et le clavier.",
+    "liveBlockCortexOff": "Jarvis peut cliquer et saisir dans Cortex comme dans toute autre application.",
     "liveAutoApprove": "Exécuter sans demander",
     "liveAutoApproveHint": "Le contrôle de l’ordinateur est activé. ChatGPT peut cliquer et saisir sans demander chaque action.",
     "liveVisionOnly": "Mode visuel uniquement : Jarvis peut voir et parler, mais ne peut ni cliquer ni saisir.",

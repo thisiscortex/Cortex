@@ -1486,18 +1486,6 @@
     "nextStartsWith": "{name}'s next message starts a new {provider} conversation.",
     "noChatsYet": "No conversations yet. The first reply creates one."
   },
-  "reflexAccess": {
-    "title": "Trigger permissions",
-    "numbers": "Trusted numbers",
-    "numbersHint": "One per line, international format. These can fire every Reflex.",
-    "trusted": "Trusted only",
-    "public": "Public",
-    "publicHelp": "Public callers never reach your sessions: they get a separate run with no tools, and only for a Reflex whose folder has PUBLIC.md.",
-    "save": "Save",
-    "saved": "Saved.",
-    "noPublicFile": "Public callers will not see this: its folder has no PUBLIC.md yet.",
-    "failed": "Could not load or save."
-  },
   "reflexWorkspace": {
     "setup": "Set up workspace",
     "nameLabel": "Workspace name",
@@ -3690,6 +3678,9 @@
     "liveControlLost": "Lost control of the computer. Voice continues.",
     "liveControlStopped": "Computer control stopped. Voice continues.",
     "liveStopHint": "Stop: {shortcut}",
+    "liveBlockCortex": "Block clicks on Cortex",
+    "liveBlockCortexOn": "Cortex is protected: Jarvis cannot click or type on it with the mouse and keyboard.",
+    "liveBlockCortexOff": "Jarvis can click and type on Cortex like any other app.",
     "liveAutoApprove": "Run without asking",
     "liveAutoApproveHint": "Computer control is enabled. ChatGPT can click and type without asking for each action.",
     "liveVisionOnly": "Vision-only mode: Jarvis can see and talk, but cannot click or type.",

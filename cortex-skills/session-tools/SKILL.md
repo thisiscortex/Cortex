@@ -208,6 +208,7 @@ Use them only on an explicit user request.
 app-wide font size from Settings (large is the default); explicit user request only.
 
 `jarvis_live_open()` opens Jarvis Live and starts its call when the user asks for it.
+`cortex_click_block({ blocked })` turns the HUD switch "Block clicks on Cortex" on or off; omit `blocked` to read it.
 The `cortex-jarvis-live` connector cannot do this: it answers only during a live call.
 
 `session_rename`, `session_pin`, and `project_rename` are explicit user-request
