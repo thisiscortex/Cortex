@@ -319,7 +319,7 @@ export interface PassPrice {
   trialDays: number;
   billingDays: number | null;
 }
-export interface PassPricing { access: PassPrice | null; builder: PassPrice | null }
+export interface PassPricing { access: PassPrice | null; builder: PassPrice | null; builderYearly: PassPrice | null }
 
 const PRICING_CACHE_MS = 5 * 60_000;
 let cachedPricing: { value: PassPricing; at: number } | null = null;
@@ -334,7 +334,10 @@ export async function getPassPricing(): Promise<PassPricing | null> {
     const payload = await hostedRequest('pricing');
     const pricing = payload?.pricing as PassPricing | undefined;
     if (!pricing || typeof pricing !== 'object') return null;
-    cachedPricing = { value: { access: pricing.access ?? null, builder: pricing.builder ?? null }, at: Date.now() };
+    cachedPricing = {
+      value: { access: pricing.access ?? null, builder: pricing.builder ?? null, builderYearly: pricing.builderYearly ?? null },
+      at: Date.now(),
+    };
     return cachedPricing.value;
   } catch {
     return cachedPricing?.value ?? null;
@@ -371,6 +374,11 @@ export async function getAppStoreSubscriptionStatus(options: { force?: boolean }
         checkedAt: pass.checkedAt,
         authoritative: true,
       };
+    }
+    // A saved Builder Pass the service could not check is "unknown", not "no
+    // access": the Cortex Pass verdict alone must not lock its holder out.
+    if (pass.hasKey && !pass.authoritative) {
+      return { ...own, authoritative: false, ...(pass.error ? { error: pass.error } : {}) };
     }
   } catch {
     // A Builder Pass check that fails must not hide the Cortex Pass verdict.

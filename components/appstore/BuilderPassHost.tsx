@@ -3,8 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { builderApi } from '../cortex-builder/builderApi';
 import { useProductT } from '@/components/appstore/useProductT';
-import { Check, Crown, RefreshCw, X } from 'lucide-react';
-import { AppOverlay } from '../NativeViewOcclusion';
+import { RefreshCw } from 'lucide-react';
 import {
   BUILDER_PASS_CHANGED_EVENT,
   BUILDER_PASS_CHECKOUT_EVENT,
@@ -13,7 +12,8 @@ import {
   type BuilderPassStatus,
 } from '../cortex-builder/mini-app/useBuilderPass';
 import PassCheckoutDialog from './PassCheckoutDialog';
-import { usePassPricing } from './usePassPricing';
+import BuilderUpgradeDialog from './BuilderUpgradeDialog';
+import type { BillingInterval } from './usePassPricing';
 import PassCongratsDialog from './PassCongratsDialog';
 import { announcePassActivated, PASS_ACTIVATED_EVENT, type ActivatedPass } from './passActivated';
 
@@ -24,14 +24,20 @@ import { announcePassActivated, PASS_ACTIVATED_EVENT, type ActivatedPass } from 
  */
 export default function BuilderPassHost() {
   const t = useProductT();
-  const pricing = usePassPricing();
   const [view, setView] = useState<'offer' | 'checkout' | 'restore' | null>(null);
+  const [billing, setBilling] = useState<BillingInterval>('month');
   const [congrats, setCongrats] = useState<ActivatedPass | null>(null);
   const [checking, setChecking] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    const checkout = () => setView('checkout');
+    // A buy button that has not asked for a billing period opens the offer first.
+    const checkout = (event: Event) => {
+      const picked = (event as CustomEvent<{ interval?: BillingInterval } | null>).detail?.interval;
+      if (picked) setBilling(picked);
+      setError(null);
+      setView(picked ? 'checkout' : 'offer');
+    };
     const offer = () => { setError(null); setView('offer'); };
     const activated = (event: Event) => setCongrats((event as CustomEvent<ActivatedPass>).detail);
     window.addEventListener(PASS_ACTIVATED_EVENT, activated);
@@ -49,6 +55,11 @@ export default function BuilderPassHost() {
 
   const close = useCallback(() => setView(null), []);
   const closeCongrats = useCallback(() => setCongrats(null), []);
+
+  const startCheckout = (next: BillingInterval) => {
+    setBilling(next);
+    setView('checkout');
+  };
 
   // The user says they paid: ask the service, and celebrate only a real answer.
   const checkPayment = async () => {
@@ -73,7 +84,7 @@ export default function BuilderPassHost() {
   if (view === 'checkout' || view === 'restore') {
     return (
       <>
-        <PassCheckoutDialog purchase={view === 'restore' ? 'restore' : 'builder'} requires="builder" onClose={close} onCompleted={close} />
+        <PassCheckoutDialog purchase={view === 'restore' ? 'restore' : 'builder'} interval={billing} requires="builder" onClose={close} onCompleted={close} />
         {congrats && <PassCongratsDialog pass={congrats} onClose={closeCongrats} />}
       </>
     );
@@ -83,37 +94,11 @@ export default function BuilderPassHost() {
   }
 
   return (
-    <AppOverlay className="appstore-paywall-overlay cortex-access-gate" onClick={close} role="presentation">
-      <section
-        className="appstore-paywall"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="builder-pass-offer-title"
-        onClick={(event) => event.stopPropagation()}
-      >
-        <button type="button" className="appstore-drawer-close" onClick={close} aria-label={t('closePaymentPopup')}>
-          <X size={16} />
-        </button>
-        <span className="appstore-paywall-mark" aria-hidden="true"><Crown size={24} /></span>
-        <h2 id="builder-pass-offer-title">{t('builderOfferTitle')}</h2>
-        <p>{t('builderOfferBody')}</p>
-        <div className="appstore-paywall-points">
-          <span><Check size={14} /> {t('gateBuilderIncludesCortex')}</span>
-          <span><Check size={14} /> {t('gateBuilderPublish')}</span>
-        </div>
-        {error && <div className="appstore-paywall-error" role="alert">{error}</div>}
-        <div className="appstore-paywall-actions">
-          <button type="button" className="appstore-btn install" onClick={() => setView('checkout')}>
-            {t('gateGetBuilder')} {pricing.builder}
-          </button>
-        </div>
-        <div className="cortex-gate-links">
-          <button type="button" onClick={() => void checkPayment()} disabled={checking}>
-            <RefreshCw size={12} className={checking ? 'spin' : ''} /> {t('checkPayment')}
-          </button>
-          <button type="button" onClick={() => { setError(null); setView('restore'); }}>{t('restorePurchase')}</button>
-        </div>
-      </section>
-    </AppOverlay>
+    <BuilderUpgradeDialog error={error} onClose={close} onCheckout={startCheckout}>
+      <button type="button" onClick={() => void checkPayment()} disabled={checking}>
+        <RefreshCw size={12} className={checking ? 'spin' : ''} /> {t('checkPayment')}
+      </button>
+      <button type="button" onClick={() => { setError(null); setView('restore'); }}>{t('restorePurchase')}</button>
+    </BuilderUpgradeDialog>
   );
 }

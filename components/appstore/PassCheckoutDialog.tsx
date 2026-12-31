@@ -12,6 +12,7 @@ import type { BrowserSnapshot } from '../InternalBrowser';
 import { announcePassActivated, type ActivatedPass } from './passActivated';
 import LicenseKeyForm from './LicenseKeyForm';
 import { redeemPassLicense } from './redeemPassLicense';
+import type { BillingInterval } from './usePassPricing';
 import { createAppStoreCheckoutUrl, hasActiveAppStoreSubscription } from './subscriptionUi';
 import type { AppStoreSubscription } from '../session-workspace/types';
 import { useWhopPurchaseRestore } from './useWhopPurchaseRestore';
@@ -34,11 +35,14 @@ export type PassPurchase = 'cortex' | 'builder' | 'restore';
  */
 export default function PassCheckoutDialog({
   purchase,
+  interval = 'month',
   requires = purchase === 'builder' ? 'builder' : 'access',
   onClose,
   onCompleted,
 }: {
   purchase: PassPurchase;
+  /** Billing period of a Builder Pass purchase. */
+  interval?: BillingInterval;
   /**
    * What counts as success. `builder`: only a Builder Pass (the App Store and Builder
    * need it, so a Cortex Pass found on the way must not read as done). `access`: Cortex access.
@@ -100,7 +104,7 @@ export default function PassCheckoutDialog({
         const url = purchase === 'builder'
           ? (await builderApi<{ purchaseUrl: string }>('pass', {
             method: 'POST',
-            body: JSON.stringify({ action: 'checkout' }),
+            body: JSON.stringify({ action: 'checkout', interval }),
           })).purchaseUrl
           : await createAppStoreCheckoutUrl();
         pending.current = purchase;
