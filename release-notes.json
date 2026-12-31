@@ -2,6 +2,44 @@
   "schema": 1,
   "releases": [
     {
+      "tag": "1.1.13",
+      "date": "2026-12-31",
+      "items": [
+        {
+          "kind": "new",
+          "text": {
+            "en": "The Builder Pass can now be bought monthly or yearly.",
+            "vi": "Builder Pass giờ mua được theo tháng hoặc theo năm.",
+            "fr": "Le Builder Pass peut maintenant être acheté au mois ou à l’année."
+          }
+        },
+        {
+          "kind": "new",
+          "text": {
+            "en": "Jarvis Live can click and type on the app itself, with a switch to block it.",
+            "vi": "Jarvis Live có thể bấm và gõ ngay trên ứng dụng, kèm công tắc để chặn.",
+            "fr": "Jarvis Live peut cliquer et écrire dans l’application elle-même, avec un réglage pour l’en empêcher."
+          }
+        },
+        {
+          "kind": "fixed",
+          "text": {
+            "en": "Call Assistant calls start more reliably on macOS, and your own microphone and speaker are restored after any error.",
+            "vi": "Call Assistant trên macOS gọi ổn định hơn, và mic, loa của bạn được trả lại sau mọi lỗi.",
+            "fr": "Les appels de Call Assistant démarrent plus fiablement sur macOS, et votre micro et vos haut-parleurs sont rétablis après toute erreur."
+          }
+        },
+        {
+          "kind": "improved",
+          "text": {
+            "en": "Calls and messages only trigger Reflexes; trusted numbers and Reflex commands by chat or phone are removed.",
+            "vi": "Cuộc gọi và tin nhắn chỉ còn kích hoạt Reflex; đã bỏ số tin cậy và lệnh Reflex qua chat hay điện thoại.",
+            "fr": "Les appels et messages ne font que déclencher des Reflex ; les numéros de confiance et les commandes Reflex par messagerie ou téléphone sont supprimés."
+          }
+        }
+      ]
+    },
+    {
       "tag": "1.1.5",
       "date": "2026-12-19",
       "items": [
