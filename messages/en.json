@@ -2111,6 +2111,7 @@
       "proInactive": "Pro · Inactive",
       "proChecking": "Pro · Checking…",
       "builderProActive": "Builder Pass · Active",
+      "builderProActiveUntil": "Builder Pass · Active until {date}",
       "builderProInactive": "Builder Pass · Inactive",
       "builderProChecking": "Builder Pass · Checking…",
       "close": "Close App Store",

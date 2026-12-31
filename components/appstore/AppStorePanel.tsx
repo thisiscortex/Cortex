@@ -2144,6 +2144,7 @@ export default function AppStorePanel({
               query={query}
               onQueryChange={setQuery}
               pro={proState}
+              periodEndsAt={subscription?.periodEndsAt}
               proExpanded={proOpen}
               onProClick={() => setProOpen((open) => !open)}
               onClose={onClose}

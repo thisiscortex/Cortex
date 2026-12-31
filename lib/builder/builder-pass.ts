@@ -36,6 +36,8 @@ export interface BuilderPassStatus {
   /** The saved key with its middle hidden, for display. */
   maskedKey: string | null;
   checkedAt: string;
+  /** End of the paid period, for display only; absent when the service reports none. */
+  periodEndsAt?: string;
   /** False when the service could not be reached; `active` is then unknown. */
   authoritative: boolean;
   error?: string;
@@ -77,7 +79,7 @@ function errorWithCode(message: string, code: string, cause?: unknown): Error {
 export const builderPassUnavailableCauses = new WeakMap<BuilderPassStatus, unknown>();
 
 /** Asks the hosted service about one key. Throws on transport/protocol failure. */
-async function verifyWithService(licenseKey: string): Promise<boolean> {
+async function verifyWithService(licenseKey: string): Promise<{ valid: boolean; periodEndsAt?: string }> {
   let response: Response;
   try {
     response = await fetch(BUILDER_PASS_API_URL, {
@@ -97,13 +99,14 @@ async function verifyWithService(licenseKey: string): Promise<boolean> {
       error,
     );
   }
-  const payload = await response.json().catch(() => null) as { ok?: unknown; valid?: unknown; error?: unknown } | null;
+  const payload = await response.json().catch(() => null) as { ok?: unknown; valid?: unknown; error?: unknown; periodEndsAt?: unknown } | null;
   // A malformed key is a definitive "no", not an outage.
-  if (response.status === 400 && payload?.error === 'invalid_license_key') return false;
+  if (response.status === 400 && payload?.error === 'invalid_license_key') return { valid: false };
   if (!response.ok || payload?.ok !== true || typeof payload.valid !== 'boolean') {
     throw errorWithCode('The Builder Pass service returned an invalid response.', 'BUILDER_PASS_UNAVAILABLE');
   }
-  return payload.valid;
+  const end = payload.periodEndsAt;
+  return { valid: payload.valid, ...(typeof end === 'string' && Number.isFinite(Date.parse(end)) ? { periodEndsAt: end } : {}) };
 }
 
 function statusFor(key: string | null, active: boolean, authoritative: boolean, error?: string): BuilderPassStatus {
@@ -129,8 +132,11 @@ export async function getBuilderPassStatus(options: { force?: boolean } = {}): P
     return statusFor(null, false, true);
   }
   try {
-    const valid = await verifyWithService(key);
-    const value = statusFor(key, valid, true, valid ? undefined : 'This Builder Pass license is no longer valid.');
+    const { valid, periodEndsAt } = await verifyWithService(key);
+    const value: BuilderPassStatus = {
+      ...statusFor(key, valid, true, valid ? undefined : 'This Builder Pass license is no longer valid.'),
+      ...(periodEndsAt ? { periodEndsAt } : {}),
+    };
     cached = valid ? { value, at: Date.now() } : null;
     console.log(JSON.stringify({ event: 'builder.pass.checked', valid }));
     return value;
@@ -148,10 +154,10 @@ export async function getBuilderPassStatus(options: { force?: boolean } = {}): P
 export async function activateBuilderPass(raw: unknown): Promise<BuilderPassStatus> {
   const key = normalizeBuilderPassKey(raw);
   if (!key) throw errorWithCode('Enter a valid Builder Pass license key.', 'BUILDER_PASS_INVALID');
-  const valid = await verifyWithService(key);
+  const { valid, periodEndsAt } = await verifyWithService(key);
   if (!valid) throw errorWithCode('This Builder Pass license key is not valid.', 'BUILDER_PASS_INVALID');
   writePrivateJson(BUILDER_PASS_FILE, { licenseKey: key } satisfies StoredPass);
-  const value = statusFor(key, true, true);
+  const value: BuilderPassStatus = { ...statusFor(key, true, true), ...(periodEndsAt ? { periodEndsAt } : {}) };
   cached = { value, at: Date.now() };
   console.log(JSON.stringify({ event: 'builder.pass.activated', key: value.maskedKey }));
   return value;

@@ -10,8 +10,14 @@ The Builder Pass is sold monthly or yearly. The gate card and the upgrade dialog
 (`BuilderUpgradeDialog`, used by the App Store paywall and the Builder Pass offer)
 default to yearly, and offer it only when hosted pricing reports
 `builderYearly`; a service that does not know yearly plans would otherwise open
-the monthly checkout. Cortex's yearly offer also shows the certification exam
-bonus (`CertificationBonus`).
+the monthly checkout. The yearly offer also shows the certification exam
+bonus (`CertificationBonus`), in both products; the bonus box is hidden while
+Monthly is selected.
+
+The App Store's "Builder Pass · Active" pill adds "until <date>" when the
+service reports `periodEndsAt`. That field is for display only; Whop records no
+period end for some memberships (seen on fully discounted ones), and the pill
+then shows no date.
 
 Checkout and restore run through the shared internal-browser dialog and
 receipt/host capture paths; no license value is logged or exposed to provider

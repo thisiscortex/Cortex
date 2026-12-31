@@ -1,6 +1,6 @@
 'use client';
 
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import { Search, X } from 'lucide-react';
 import { ACTIVE_PRODUCT_ID } from '@/lib/product/profile';
 import styles from './appstore.module.css';
@@ -13,6 +13,7 @@ export default function AppStoreHeader({
   query,
   onQueryChange,
   pro,
+  periodEndsAt,
   proExpanded,
   onProClick,
   onClose,
@@ -20,12 +21,18 @@ export default function AppStoreHeader({
   query: string;
   onQueryChange: (value: string) => void;
   pro: ProPillState;
+  /** End of the Builder Pass period, when the service reports one. */
+  periodEndsAt?: string;
   proExpanded: boolean;
   onProClick: () => void;
   onClose: (() => void) | undefined;
 }) {
   const t = useTranslations('appstore.store');
-  const proLabel = pro === 'active' ? t('builderProActive') : pro === 'cortex' ? t('cortexPassActive') : pro === 'checking' ? t('builderProChecking') : t('builderProInactive');
+  const locale = useLocale();
+  const activeLabel = periodEndsAt
+    ? t('builderProActiveUntil', { date: new Date(periodEndsAt).toLocaleDateString(locale, { dateStyle: 'medium' }) })
+    : t('builderProActive');
+  const proLabel = pro === 'active' ? activeLabel : pro === 'cortex' ? t('cortexPassActive') : pro === 'checking' ? t('builderProChecking') : t('builderProInactive');
   return (
     <header className={styles.header}>
       <div>

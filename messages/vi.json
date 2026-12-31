@@ -2184,6 +2184,7 @@
       "proInactive": "Pro · Chưa kích hoạt",
       "proChecking": "Pro · Đang kiểm tra…",
       "builderProActive": "Builder Pass · Đang hoạt động",
+      "builderProActiveUntil": "Builder Pass · Còn hạn đến {date}",
       "builderProInactive": "Builder Pass · Chưa kích hoạt",
       "builderProChecking": "Builder Pass · Đang kiểm tra…",
       "close": "Đóng App Store",
