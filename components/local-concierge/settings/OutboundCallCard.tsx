@@ -37,8 +37,10 @@ export default function OutboundCallCard() {
   const [starting, setStarting] = useState(false);
   const [call, setCall] = useState<ActiveCall | null>(null);
   const [message, setMessage] = useState('');
-  const dial = number.replace(/[\s().-]/g, '');
-  const valid = /^\+[1-9]\d{7,14}$/.test(dial);
+  const [matches, setMatches] = useState<{ name: string; phone: string }[]>([]);
+  const byName = /\p{L}/u.test(number);
+  const dial = byName ? number.trim() : number.replace(/[\s().-]/g, '');
+  const valid = byName ? dial.length <= 60 : /^\+[1-9]\d{7,14}$/.test(dial);
 
   useEffect(() => {
     if (!call) return;
@@ -66,12 +68,19 @@ export default function OutboundCallCard() {
     return () => { stopped = true; clearTimeout(timer); };
   }, [call, t]);
 
-  const start = async () => {
+  const start = async (target: string) => {
     setStarting(true);
     setMessage('');
+    setMatches([]);
     try {
-      const body = await post('/api/local-concierge/direct-call/start', { phoneNumber: dial, locale });
-      setCall(body as unknown as ActiveCall);
+      const body = await post('/api/local-concierge/direct-call/start', { phoneNumber: target, locale });
+      const found = (body as { matches?: { name: string; phone: string }[] }).matches;
+      if (found) {
+        setMatches(found);
+        setMessage(found.length ? t('outboundChoose') : t('outboundNoContact'));
+      } else {
+        setCall(body as unknown as ActiveCall);
+      }
     } catch (error) {
       setMessage(t('outboundFailed', { code: (error as Error).message }));
     } finally {
@@ -94,7 +103,7 @@ export default function OutboundCallCard() {
       <div className={styles.hint}>{t('outboundHint')}</div>
       <label className={styles.field}>
         {t('outboundNumber')}
-        <input type="tel" value={number} placeholder={t('outboundNumberExample')}
+        <input type="text" value={number} placeholder={t('outboundNumberExample')}
           onChange={(event) => setNumber(event.target.value)} />
       </label>
       {call ? (
@@ -102,10 +111,16 @@ export default function OutboundCallCard() {
           <PhoneOff size={14} aria-hidden="true" /> {t('outboundHangUp')}
         </button>
       ) : (
-        <button type="button" className={styles.action} disabled={!valid || starting} onClick={() => void start()}>
+        <button type="button" className={styles.action} disabled={!valid || starting} onClick={() => void start(dial)}>
           <PhoneOutgoing size={14} aria-hidden="true" /> {t('outboundCall')}
         </button>
       )}
+      {!call && matches.map((match) => (
+        <button key={match.phone} type="button" className={styles.action} disabled={starting}
+          onClick={() => void start(match.phone)}>
+          {match.name} {match.phone}
+        </button>
+      ))}
       {(call || message) && <div className={styles.hint} role="status">{call ? t('outboundCalling') : message}</div>}
     </div>
   );

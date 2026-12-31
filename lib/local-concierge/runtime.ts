@@ -5,6 +5,7 @@ import {
 } from './business-realtime-adapter';
 import { createLocalConciergeStore, type LocalConciergeStore } from './store';
 import { LocalConciergeInboundCallManager } from './inbound/manager';
+import { identifyInboundCaller } from './inbound/caller';
 import { createInboundCallMediaOwner } from './inbound/media-owner';
 import { localConciergeFeatureFlags } from './feature-flags';
 import { localConciergeNativeBridge } from './native-bridge';
@@ -50,6 +51,7 @@ export function localConciergeRuntime(): LocalConciergeRuntime {
     const inbound = new LocalConciergeInboundCallManager({
       enabled: () => localConciergeFeatureFlags().inboundCallAssistant,
       canAttachVoice: () => inboundMedia !== null,
+      identifyCaller: process.platform === 'darwin' ? identifyInboundCaller : undefined,
       onConnected: inboundMedia ? (session) => inboundMedia.attach(session) : undefined,
       onCompleted: inboundMedia ? (session) => inboundMedia.complete(session) : undefined,
     });

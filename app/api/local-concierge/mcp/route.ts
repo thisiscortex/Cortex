@@ -7,6 +7,7 @@ import { parseLocalConciergeJson } from '@/lib/local-concierge/json';
 import { parseMcpCampaignSpec } from '@/lib/local-concierge/schema';
 import {
   consumeLocalConciergeMcpDirectCallIntent,
+  resolveLocalConciergeMcpContactCallIntent,
   grantLocalConciergeMcpCampaign,
   isLocalConciergeProviderToolName,
   requireLocalConciergeMcpCampaign,
@@ -279,6 +280,14 @@ async function dispatch(input: {
       exactArguments(args, []);
       if (capability.sessionId.startsWith('draft:')) {
         routeError('local_concierge_capability_invalid', 'The Local Concierge turn has not adopted its canonical session yet.');
+      }
+      const contact = await resolveLocalConciergeMcpContactCallIntent({ token: capability.token, origin });
+      if (contact && contact.status !== 'one') {
+        return {
+          start: { state: 'not_started' },
+          reason: contact.status === 'many' ? 'contact_ambiguous' : 'contact_not_found',
+          matches: contact.status === 'many' ? contact.matches : [],
+        };
       }
       const intent = consumeLocalConciergeMcpDirectCallIntent({ token: capability.token, origin });
       const evidence = userEvidence(capability);

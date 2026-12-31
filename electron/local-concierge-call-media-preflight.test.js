@@ -611,7 +611,7 @@ test('Electron main injects the same bounded system route into preflight and Pho
   const source = readFileSync(require.resolve('./main.js'), 'utf8');
   assert.match(source, /const callSystemAudioRoute = phoneHostOptions\?\.automatedPhoneEnabled\s*&& phoneHostOptions\.phonePlatform === 'darwin'\s*\? createMacosSystemAudioRoute\(\{/);
   assert.match(source, /commandTimeoutMs: 1_500/);
-  assert.equal((source.match(/systemAudioRoute: callSystemAudioRoute/g) || []).length, 2);
+  assert.equal((source.match(/systemAudioRoute: callSystemAudioRoute/g) || []).length, 3);
   assert.match(source, /phoneAutomation,\s*mediaPreflight:/);
   assert.match(source, /probeTimeoutMs: phoneHostOptions\.automatedPhoneEnabled \? 60_000/);
   assert.match(source, /hangupTimeoutMs: phoneHostOptions\.automatedPhoneEnabled \? 60_000/);

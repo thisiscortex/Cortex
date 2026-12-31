@@ -324,7 +324,7 @@ export function hasExplicitLocalConciergeCallConsent(message: string): boolean {
   // A sentence that contains both a positive verb and a denial (for example,
   // "do not approve this call") is not authority. Reject rather than trying
   // to infer grammatical scope from untrusted natural language.
-  if (directCallIntentFromUserMessage(message)) return true;
+  if (directCallIntentFromUserMessage(message) || contactCallIntentFromUserMessage(message)) return true;
   if (containsCallNegation(message) || containsDeclineLanguage(message)) return false;
   const call = ENGLISH_CALL.test(message);
   const intent = ENGLISH_CONTACT_INTENT.test(message);
@@ -383,6 +383,30 @@ export function directCallIntentFromUserMessage(message: string): LocalConcierge
   if (!/^\+[1-9]\d{7,14}$/.test(phoneNumber)) return null;
   text = text.replace(typed, phoneNumber);
   return grammarDirectCallIntent(text) ?? looseDirectCallIntent(text, phoneNumber);
+}
+
+const CONTACT_CALL_TARGET = /(?<![\p{L}\p{M}])(?:gọi(?:\s+điện(?:\s+thoại)?)?(?:\s+cho)?|call|phone|dial|ring)\s+(.+)$/iu;
+const CONTACT_CALL_STOP = /[,.;:!?]|\s(?:để|hỏi|nói|báo|nhắc|xem|về|giúp|dùm|giùm|nhé|nha|and|to|about|that|ask|tell|for|please)(?![\p{L}\p{M}])/iu;
+
+/**
+ * A call by name instead of by number. Same gate as a numbered call; the host
+ * turns the name into a number from Contacts, never the model.
+ */
+export function contactCallIntentFromUserMessage(
+  message: string,
+): { contactQuery: string; purpose: string } | null {
+  const raw = typeof message === 'string' ? message.trim().normalize('NFC') : '';
+  if (!raw || raw.length > 32_000 || /\d{5}/.test(raw.replace(/[\s().-]/g, ''))) return null;
+  const flat = raw.replace(/[\t\n\r]+/g, ' ');
+  if (DIRECT_PRIVATE_CONTROL.test(flat) || !flat.match(CALL_ASSISTANT_NAME)) return null;
+  const text = flat.replace(CALL_ASSISTANT_NAME, ' ').replace(/\s+/g, ' ').trim().replace(/^[,.;:!-]+\s*/, '');
+  if (CALL_ASSISTANT_REFUSAL.test(flat) || CALL_ASSISTANT_REFUSAL.test(text) || CALL_ASSISTANT_QUESTION.test(flat)
+    || containsCallNegation(text)) return null;
+  const target = CONTACT_CALL_TARGET.exec(text)?.[1];
+  const contactQuery = target?.split(CONTACT_CALL_STOP)[0]?.trim() || '';
+  if (!/^[\p{L}\p{M}'’ -]{1,60}$/u.test(contactQuery) || contactQuery.split(/\s+/).length > 5) return null;
+  const purpose = `${CALL_ASSISTANT_COMMAND_PREFIX}${text}`;
+  return Array.from(purpose).length <= 280 ? Object.freeze({ contactQuery, purpose }) : null;
 }
 
 /** Any other wording: the user's own sentence, without the number, is the brief. */

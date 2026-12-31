@@ -2,6 +2,44 @@
   "schema": 1,
   "releases": [
     {
+      "tag": "1.1.22",
+      "date": "2026-12-31",
+      "items": [
+        {
+          "kind": "new",
+          "text": {
+            "en": "Call Assistant: call someone by their name in Contacts, and see on an incoming call whether the number is trusted.",
+            "vi": "Call Assistant: gọi theo tên trong Danh bạ, và biết cuộc gọi đến có thuộc số tin cậy hay không.",
+            "fr": "Call Assistant : appelez un contact par son nom, et voyez si un appel entrant vient d’un numéro de confiance."
+          }
+        },
+        {
+          "kind": "new",
+          "text": {
+            "en": "Call Assistant on macOS 14 and 15: a setup card records your call screens so the call buttons can be supported.",
+            "vi": "Call Assistant trên macOS 14 và 15: thêm mục thiết lập ghi lại màn hình cuộc gọi để hỗ trợ nút gọi.",
+            "fr": "Call Assistant sur macOS 14 et 15 : une carte de configuration enregistre vos écrans d’appel pour prendre en charge les boutons."
+          }
+        },
+        {
+          "kind": "improved",
+          "text": {
+            "en": "Call Assistant: the AI voice now works in the app on macOS, and calls on macOS 27 start faster.",
+            "vi": "Call Assistant: giọng AI giờ dùng được trong app trên macOS, và trên macOS 27 cuộc gọi bắt đầu nhanh hơn.",
+            "fr": "Call Assistant : la voix IA fonctionne dans l’app sur macOS, et les appels démarrent plus vite sur macOS 27."
+          }
+        },
+        {
+          "kind": "fixed",
+          "text": {
+            "en": "Call Assistant: incoming calls are answered on macOS 27, and your speakers and microphone come back after a call.",
+            "vi": "Call Assistant: nhận được cuộc gọi đến trên macOS 27, loa và mic được trả lại sau cuộc gọi.",
+            "fr": "Call Assistant : les appels entrants sont pris sur macOS 27, et vos haut-parleurs et micro reviennent après l’appel."
+          }
+        }
+      ]
+    },
+    {
       "tag": "1.1.21",
       "date": "2026-12-30",
       "items": [

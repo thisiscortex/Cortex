@@ -9,4 +9,5 @@ contextBridge.exposeInMainWorld('claudeSessions', {
     status: () => ipcRenderer.invoke('permission-flow:status'),
   },
   ensureMicrophone: () => ipcRenderer.invoke('ensure-microphone'),
+  localConciergeUiProbe: (action, step) => ipcRenderer.invoke('local-concierge:ui-probe', action, step),
 });

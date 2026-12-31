@@ -302,6 +302,7 @@ const claudeSessionsBridge = {
     mark: (input) => ipcRenderer.invoke('pointer-context:mark', input),
   },
   ensureMicrophone: () => ipcRenderer.invoke('ensure-microphone'),
+  localConciergeVoiceReady: (campaignId) => ipcRenderer.send('local-concierge:voice-ready', campaignId),
   ...(process.platform === 'win32' ? {
     // Boolean-only, read-only proof. It never returns Windows endpoint IDs,
     // paths, package output, or driver diagnostics to the renderer.
