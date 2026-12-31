@@ -147,9 +147,12 @@ struct Picture { let label: String; let at: String; let origin: CGPoint; let fil
 let pictureFolder = FileManager.default.temporaryDirectory.appendingPathComponent("cortex-probe-\(UUID().uuidString)")
 var pictures: [Picture] = []
 var lastPicture: [String: Data] = [:]
+var lastTaken: [String: Date] = [:]
 
 func photograph(_ label: String, _ options: [String], origin: CGPoint) {
-  if pictures.count >= 40 { return }
+  // A call timer changes every second; one picture per place every 3 s is enough.
+  if pictures.count >= 80 || Date().timeIntervalSince(lastTaken[label] ?? .distantPast) < 3 { return }
+  lastTaken[label] = Date()
   try? FileManager.default.createDirectory(at: pictureFolder, withIntermediateDirectories: true,
                                            attributes: [.posixPermissions: 0o700])
   let file = pictureFolder.appendingPathComponent("\(pictures.count).png")

@@ -2317,6 +2317,9 @@ function createMacosPhoneAutomationRunner({
     // an earlier gate (Wi-Fi, media preflight) ends up blocking the call
     // before phoneAutomation.probe()/dial() would otherwise have reached it.
     ensureAppOpen: async () => {
+      // A Spotlight dial needs nothing from the Phone app before the call, so
+      // opening it only costs time and puts a window in the person's way.
+      if (audioOnlyPreflight) return true;
       try {
         const alreadyRunning = await resolvePhonePid(execFile);
         if (alreadyRunning) return true;

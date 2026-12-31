@@ -2995,6 +2995,8 @@ app.whenReady().then(async () => {
     isTrusted: (event) => callAssistantWindow?.isSender(event) === true,
     shell,
     systemPreferences,
+    BrowserWindow,
+    dial: (phone) => createSpotlightDialer({ clipboard }).dial(phone),
     helperPath: app.isPackaged
       ? path.join(process.resourcesPath, 'cortex-call-ui-probe')
       : path.join(__dirname, '..', 'native', 'macos-call-ui-probe', 'build', 'cortex-call-ui-probe'),
@@ -3601,7 +3603,12 @@ app.whenReady().then(async () => {
       // Opening Phone is the first step of every call check: a missing
       // Accessibility grant raises the same popup Jarvis voice does.
       const spotlightDialer = callSystemAudioRoute && macosPhoneDialStrategy() === 'spotlight'
-        ? createSpotlightDialer({ clipboard })
+        ? createSpotlightDialer({
+          clipboard,
+          log: (entry) => fs.appendFile(
+            path.join(app.getPath('userData'), 'local-concierge-call-diagnostics.ndjson'),
+            `${JSON.stringify({ at: new Date().toISOString(), ...entry })}\n`, { mode: 0o600 }, () => {}),
+        })
         : null;
       const phoneAutomation = phoneRunner && {
         ...phoneRunner,

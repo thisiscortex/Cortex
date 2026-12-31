@@ -202,15 +202,26 @@ Not yet verified on a real macOS 14/15 Mac. On Darwin below 25 without
 FaceTime runner (`electron/local-concierge-facetime-automation.js`). The order
 is fixed: lease the call audio, report `dialing`, wait up to 25 s for the AI
 voice (`local-concierge:voice-ready`), then
-`electron/local-concierge-spotlight-dial.js` uses CuaDriver to send Cmd+Space,
-paste `tel:<number>` and press Return. `open tel:` from a shell does not work on
-those releases. Nothing is read back; if Spotlight does not appear, no key is
-typed. No voice means no call. FaceTime's Microphone and Output menu must be on
-"Use System Setting".
+`electron/local-concierge-spotlight-dial.js` sends Cmd+Space, paste
+`tel:<number>` and Return through `osascript`. `open tel:` from a shell does not
+work on those releases. Nothing is read back; if Spotlight does not appear, no
+key is typed. No voice means no call.
 
-FaceTime and banner controls are matched by label and are unmeasured. Run
-`node scripts/measure-facetime-call-ui.mjs` on the target Mac (read-only,
-digits masked). Call Assistant install is still refused on Intel Macs.
+FaceTime's menus are never read. A menu check here opened FaceTime and then
+refused to dial. The audio route switches the system devices and reads them back
+through `cortex-audio-switch`, so FaceTime must stay on "Use System Setting".
+Busy and end-of-call use call audio (`-p`, macOS 14.2 and later), with the
+banner as the fallback; that `avconferenced` carries the audio on 14/15 is not
+yet measured.
+
+FaceTime and banner controls are matched by label and are unmeasured. The
+setup card at the bottom of Call Assistant records them in three steps: Cortex
+opens FaceTime, records an incoming call, and dials the person's other phone
+itself (`electron/local-concierge-call-ui-probe.js`). Call Assistant install is
+still refused on Intel Macs.
+
+On a Spotlight dial (macOS 27, and 14/15) the Phone app is not opened before the
+call.
 
 ## Audio switching
 
